@@ -23,7 +23,7 @@
     "@nestjs/schematics": "latest",
     "@nestjs/testing": "latest",
     "@types/express": "latest",
-    "@types/node": "latest",
+    "@types/node": "^26.1.0",
     "eslint": "^9.39.4",
     "globals": "^17.7.0",
     "prettier": "latest",

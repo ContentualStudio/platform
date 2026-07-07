@@ -293,7 +293,7 @@ __metadata:
     "@nestjs/schematics": "npm:latest"
     "@nestjs/testing": "npm:latest"
     "@types/express": "npm:latest"
-    "@types/node": "npm:latest"
+    "@types/node": "npm:^26.1.0"
     eslint: "npm:^9.39.4"
     globals: "npm:^17.7.0"
     prettier: "npm:latest"
