@@ -1,9 +1,8 @@
 [build]
 builder = "RAILPACK"
-buildCommand = "yarn build"
-
+buildCommand = "npm run build"
 [deploy]
-startCommand = "yarn start"
+startCommand = "npm run start"
 healthcheckPath = "/api/health"
 healthcheckTimeout = 300
 restartPolicyType = "ON_FAILURE"
