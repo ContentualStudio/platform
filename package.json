@@ -22,7 +22,7 @@
     "start:api": "yarn workspace @contentual/api start:prod",
     "lint": "yarn workspace @contentual/web lint && yarn workspace @contentual/api lint"
   },
-  "packageManager": "yarn@4.14.1",
+  "packageManager": "yarn@4.17.0",
   "devDependencies": {
     "@types/node": "^26.1.0",
     "typescript": "^6.0.3"
