@@ -1,0 +1,30 @@
+{
+  "name": "contentual",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Isolated monorepo for the Contentual frontend and backend.",
+  "workspaces": [
+    "web",
+    "api"
+  ],
+  "engines": {
+    "node": ">=20.19.0",
+    "yarn": ">=4.0.0"
+  },
+  "scripts": {
+    "dev": "yarn dev:web",
+    "dev:web": "yarn workspace @contentual/web dev",
+    "dev:api": "yarn workspace @contentual/api start:dev",
+    "build": "yarn build:web && yarn build:api",
+    "build:web": "yarn workspace @contentual/web build",
+    "build:api": "yarn workspace @contentual/api build",
+    "start:web": "yarn workspace @contentual/web start",
+    "start:api": "yarn workspace @contentual/api start:prod",
+    "lint": "yarn workspace @contentual/web lint && yarn workspace @contentual/api lint"
+  },
+  "packageManager": "yarn@4.14.1",
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "typescript": "^6.0.3"
+  }
+}
