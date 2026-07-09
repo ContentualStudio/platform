@@ -1,5 +1,20 @@
 import type { Metadata } from "next";
+import { Inter, Pacifico } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-contentual-sans",
+  weight: ["400", "500", "600", "700", "800"]
+});
+
+const pacifico = Pacifico({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-contentual-script",
+  weight: "400"
+});
 
 export const metadata: Metadata = {
   title: "Contentual",
@@ -13,7 +28,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body suppressHydrationWarning>{children}</body>
+      <body
+        className={`${inter.variable} ${pacifico.variable}`}
+        suppressHydrationWarning
+      >
+        {children}
+      </body>
     </html>
   );
 }
