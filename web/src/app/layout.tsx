@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { Inter, Pacifico } from "next/font/google";
+import { Providers } from "@/app/providers";
 import "./globals.css";
 
 const inter = Inter({
   display: "swap",
   subsets: ["latin"],
-  variable: "--font-contentual-sans",
+  variable: "--font-inter",
   weight: ["400", "500", "600", "700", "800"]
 });
 
 const pacifico = Pacifico({
   display: "swap",
   subsets: ["latin"],
-  variable: "--font-contentual-script",
+  variable: "--font-pacifico",
   weight: "400"
 });
 
@@ -32,7 +33,7 @@ export default function RootLayout({
         className={`${inter.variable} ${pacifico.variable}`}
         suppressHydrationWarning
       >
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

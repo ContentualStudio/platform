@@ -11,13 +11,26 @@
   --color-border-strong: var(--ds-border-strong);
   --color-accent: var(--ds-accent);
   --color-accent-foreground: var(--ds-accent-on);
+  --color-primary: var(--ds-fg);
+  --color-primary-foreground: var(--ds-bg);
+  --color-secondary: var(--ds-surface);
+  --color-secondary-foreground: var(--ds-fg);
+  --color-card: var(--ds-surface);
+  --color-card-foreground: var(--ds-fg);
+  --color-popover: var(--ds-surface-raised);
+  --color-popover-foreground: var(--ds-fg);
+  --color-destructive: var(--ds-error);
+  --color-destructive-foreground: var(--ds-accent-on);
+  --color-input: var(--ds-border);
+  --color-ring: var(--ds-accent);
   --color-error: var(--ds-error);
   --color-control: var(--ds-control);
   --color-control-hover: var(--ds-control-hover);
 
-  --font-sans: var(--font-contentual-sans);
-  --font-display: var(--font-contentual-display);
-  --font-script: var(--font-contentual-script);
+  --font-sans: var(--font-inter);
+  --font-inter: var(--font-inter);
+  --font-pacifico: var(--font-pacifico);
+  --font-georgia: var(--font-georgia);
 
   --radius-sm: 6px;
   --radius-md: var(--ds-radius-md);
@@ -39,9 +52,11 @@
 :root {
   color-scheme: light;
 
-  --font-contentual-sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
-  --font-contentual-display: Georgia, "Times New Roman", serif;
-  --font-contentual-script: "Pacifico", var(--font-contentual-display);
+  --font-inter:
+    "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui,
+    sans-serif;
+  --font-pacifico: "Pacifico", var(--font-georgia);
+  --font-georgia: Georgia, "Times New Roman", serif;
 
   --ds-bg: #ffffff;
   --ds-surface: #f5f5f5;
@@ -113,7 +128,7 @@ body {
   margin: 0;
   background: var(--ds-bg);
   color: var(--ds-fg);
-  font-family: var(--font-contentual-sans);
+  font-family: var(--font-inter);
   line-height: 1.5;
   overflow-x: hidden;
 }
@@ -135,9 +150,38 @@ code {
     outline: 2px solid var(--ds-accent);
     outline-offset: 3px;
   }
+
+  @keyframes auth-fade-slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes caret-blink {
+    0%,
+    70%,
+    100% {
+      opacity: 1;
+    }
+
+    20%,
+    50% {
+      opacity: 0;
+    }
+  }
 }
 
 @layer components {
+  .auth-screen-enter {
+    animation: auth-fade-slide-in 300ms ease;
+  }
+
   .contentual-card {
     background: var(--ds-surface);
     border: 1px solid var(--ds-border);
