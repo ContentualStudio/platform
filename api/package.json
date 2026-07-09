@@ -46,7 +46,7 @@
     "source-map-support": "latest",
     "ts-node": "latest",
     "tsconfig-paths": "latest",
-    "typescript": "latest",
+    "typescript": "~5.8.0",
     "typescript-eslint": "^8.63.0"
   }
 }
