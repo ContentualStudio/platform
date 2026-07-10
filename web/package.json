@@ -16,22 +16,22 @@
     "clsx": "^2.1.1",
     "input-otp": "^1.4.2",
     "lucide-react": "^1.23.0",
-    "next": "latest",
+    "next": "16.2.10",
     "nextjs-toploader": "^3.9.17",
-    "react": "latest",
-    "react-dom": "latest",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
     "tailwind-merge": "^3.6.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.2",
-    "@types/node": "latest",
+    "@types/node": "26.1.1",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "eslint": "^9.39.4",
-    "eslint-config-next": "latest",
+    "eslint-config-next": "16.2.10",
     "tailwindcss": "^4.3.2",
-    "typescript": "latest"
+    "typescript": "6.0.3"
   }
 }
