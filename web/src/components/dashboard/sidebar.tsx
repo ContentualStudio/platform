@@ -18,6 +18,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { signOut } from "@/services/auth.service";
+import { useAuthStore } from "@/stores/auth-store";
 
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
@@ -68,6 +69,7 @@ export function DashboardSidebar() {
     try {
       await signOut();
     } finally {
+      useAuthStore.getState().reset();
       router.replace("/auth/sign");
       router.refresh();
     }

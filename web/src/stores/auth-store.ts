@@ -13,6 +13,7 @@ interface AuthStore {
   changeEmail: () => void;
   clearCodeError: () => void;
   decrementResendTimer: () => void;
+  reset: () => void;
   resetCodeEntry: () => void;
   setCode: (code: string) => void;
   setCodeError: (error: string) => void;
@@ -22,13 +23,17 @@ interface AuthStore {
   startResendTimer: () => void;
 }
 
-export const useAuthStore = create<AuthStore>((set) => ({
+const initialState = {
   code: "",
   codeError: "",
   email: "",
   emailError: "",
   secondsUntilResend: resendWindowSeconds,
-  step: "email",
+  step: "email" as AuthStep,
+};
+
+export const useAuthStore = create<AuthStore>((set) => ({
+  ...initialState,
 
   changeEmail: () =>
     set({
@@ -43,6 +48,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set((state) => ({
       secondsUntilResend: Math.max(state.secondsUntilResend - 1, 0),
     })),
+
+  reset: () => set(initialState),
 
   resetCodeEntry: () =>
     set({
