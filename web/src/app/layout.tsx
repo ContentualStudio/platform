@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Pacifico } from "next/font/google";
 import { Providers } from "@/app/providers";
+import { THEME_PRE_PAINT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({
@@ -29,6 +30,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: THEME_PRE_PAINT_SCRIPT }}
+        />
+      </head>
       <body
         className={`${inter.variable} ${pacifico.variable}`}
         suppressHydrationWarning

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import NextTopLoader from "nextjs-toploader";
+import { ThemeProvider } from "@/components/theme/theme-provider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = React.useState(
@@ -23,8 +24,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <NextTopLoader color="#f95616" showSpinner={false} height={2} />
-      {children}
+      <ThemeProvider>
+        <NextTopLoader color="#f95616" showSpinner={false} height={2} />
+        {children}
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

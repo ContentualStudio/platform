@@ -1,37 +1,44 @@
-import { redirect } from "next/navigation";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { getProfileServer } from "@/lib/server-profile";
+import { loadStageContext } from "@/lib/stage-gate";
 
 export default async function DashboardPage() {
-  const profile = await getProfileServer();
-
-  if (!profile) {
-    redirect("/auth/sign");
-  }
-
-  if (!profile.onboardingCompleted) {
-    redirect("/onboarding");
-  }
+  const { setup } = await loadStageContext();
+  const programmeStarted = Boolean(setup?.programmeStarted);
 
   return (
     <main className="w-full">
-      <DashboardHeader profile={profile} />
-
       <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-[1.2fr_0.8fr]">
         <div className="flex min-h-[280px] flex-col justify-between rounded-xl bg-accent p-6 text-accent-foreground">
           <div>
             <h2 className="text-4xl font-extrabold leading-[1.1] tracking-tight">
-              Start Your
-              <br />
-              First Challenge.
+              {programmeStarted ? (
+                <>
+                  Your Challenge
+                  <br />
+                  Is Underway.
+                </>
+              ) : (
+                <>
+                  Start Your
+                  <br />
+                  First Challenge.
+                </>
+              )}
             </h2>
             <p className="mt-2 text-[15px] text-accent-foreground/85">
-              Let&apos;s help you get set up for your first creative challenge.
+              {programmeStarted
+                ? "Jump back into your daily tasks and keep your streak alive."
+                : "Let's help you get set up for your first creative challenge."}
             </p>
           </div>
-          <Button className="mt-4 self-start bg-background text-foreground hover:opacity-90">
-            Get Started
+          <Button
+            asChild
+            className="mt-4 self-start bg-background text-foreground hover:opacity-90"
+          >
+            <Link href={programmeStarted ? "/challenge" : "/challenge-setup"}>
+              {programmeStarted ? "View Challenge" : "Get Started"}
+            </Link>
           </Button>
         </div>
 

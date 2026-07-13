@@ -14,7 +14,8 @@
     "migration:generate": "yarn typeorm migration:generate -d src/database/data-source.ts",
     "migration:run": "yarn typeorm migration:run -d src/database/data-source.ts",
     "migration:revert": "yarn typeorm migration:revert -d src/database/data-source.ts",
-    "reset:test-user": "node --require ts-node/register src/scripts/reset-test-user.ts"
+    "reset:test-user": "node --require ts-node/register src/scripts/reset-test-user.ts",
+    "reset:challenge": "node --require ts-node/register src/scripts/reset-challenge.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1079.0",

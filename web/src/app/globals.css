@@ -11,6 +11,7 @@
   --color-border-strong: var(--ds-border-strong);
   --color-accent: var(--ds-accent);
   --color-accent-foreground: var(--ds-accent-on);
+  --color-accent-soft: var(--ds-accent-soft);
   --color-primary: var(--ds-fg);
   --color-primary-foreground: var(--ds-bg);
   --color-secondary: var(--ds-surface);
@@ -21,6 +22,7 @@
   --color-popover-foreground: var(--ds-fg);
   --color-destructive: var(--ds-error);
   --color-destructive-foreground: var(--ds-accent-on);
+  --color-success: var(--ds-success);
   --color-input: var(--ds-border);
   --color-ring: var(--ds-accent);
   --color-error: var(--ds-error);
@@ -72,6 +74,7 @@
   --ds-accent-soft: #fff0e8;
   --ds-accent-on: #ffffff;
   --ds-error: #d32f2f;
+  --ds-success: #34c759;
   --ds-control: #f5f5f5;
   --ds-control-hover: #e8e8e8;
 
@@ -109,6 +112,7 @@
   --ds-accent-soft: #3a1a0a;
   --ds-accent-on: #ffffff;
   --ds-error: #ef5350;
+  --ds-success: #30d158;
   --ds-control: #2a2a2a;
   --ds-control-hover: #333333;
 }

@@ -7,6 +7,7 @@ import authConfig from "./config/auth.config";
 import databaseConfig from "./config/database.config";
 import emailConfig from "./config/email.config";
 import { AuthModule } from "./auth/auth.module";
+import { ChallengeSetupModule } from "./challenge-setup/challenge-setup.module";
 import { DatabaseModule } from "./database/database.module";
 import { EmailModule } from "./email/email.module";
 import { ProfileModule } from "./profile/profile.module";
@@ -22,6 +23,7 @@ import { StorageModule } from "./storage/storage.module";
     DatabaseModule,
     AuthModule,
     ProfileModule,
+    ChallengeSetupModule,
     StorageModule,
     EmailModule,
   ],

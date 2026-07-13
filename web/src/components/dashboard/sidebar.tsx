@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useTheme } from "@/components/theme/theme-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { signOut } from "@/services/auth.service";
@@ -24,7 +25,7 @@ const navItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
   { href: "/challenge", icon: Trophy, label: "Challenge" },
   { href: "/community", icon: Users, label: "Community" },
-  { href: "/platforms", icon: Globe, label: "Platforms" },
+  { href: "/analytics", icon: Globe, label: "Analytics" },
   { href: "/research", icon: Search, label: "Research" },
   { href: "/studio", icon: Video, label: "Studio" },
 ];
@@ -34,22 +35,8 @@ export function DashboardSidebar() {
   const router = useRouter();
   const [isLogoutOpen, setIsLogoutOpen] = React.useState(false);
   const [isSigningOut, setIsSigningOut] = React.useState(false);
-  const [isDark, setIsDark] = React.useState(() => {
-    if (typeof window === "undefined") {
-      return false;
-    }
-
-    return localStorage.getItem("theme") === "dark";
-  });
-
-  React.useEffect(() => {
-    document.documentElement.dataset.theme = isDark ? "dark" : "light";
-    localStorage.setItem("theme", isDark ? "dark" : "light");
-  }, [isDark]);
-
-  function toggleTheme() {
-    setIsDark((current) => !current);
-  }
+  const { resolvedTheme, setPreference } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
   function isActiveRoute(href: string) {
     if (href === "/dashboard") {
@@ -110,7 +97,7 @@ export function DashboardSidebar() {
 
       <button
         className="flex items-center gap-3 rounded-md px-3 py-2 text-left text-[15px] text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
-        onClick={toggleTheme}
+        onClick={() => setPreference(isDark ? "light" : "dark")}
         type="button"
       >
         {isDark ? <Sun className="size-5" /> : <Moon className="size-5" />}

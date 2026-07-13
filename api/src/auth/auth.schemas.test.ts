@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import { sendEmailCodeSchema, verifyEmailCodeSchema } from "./auth.schemas";
 
 test("sendEmailCodeSchema normalizes email addresses", () => {

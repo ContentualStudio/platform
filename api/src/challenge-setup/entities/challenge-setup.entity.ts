@@ -1,0 +1,80 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  OneToOne,
+  PrimaryColumn,
+  UpdateDateColumn,
+} from "typeorm";
+import { BetterAuthUserEntity } from "../../auth/entities";
+
+// Stage 2 of onboarding: the challenge-setup questionnaire the user runs from
+// the dashboard ("Get Started"). On completion the matcher assigns a
+// programme; the Welcome Page then gates access to Day 1 until the user taps
+// "Begin Programme". Kept as its own table so the stage 1 profile concern
+// stays untouched.
+@Entity({ name: "challenge_setup" })
+export class ChallengeSetupEntity {
+  @PrimaryColumn("text", { name: "userId" })
+  userId!: string;
+
+  @OneToOne(() => BetterAuthUserEntity, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "userId" })
+  user!: BetterAuthUserEntity;
+
+  // ── Stage 2 answers ──
+  @Column("text", { array: true, nullable: true })
+  platforms!: string[] | null;
+
+  @Column("text", { name: "postingGoal", nullable: true })
+  postingGoal!: string | null;
+
+  @Column("integer", { name: "weeklyCommitment", nullable: true })
+  weeklyCommitment!: number | null;
+
+  @Column("text", { name: "nicheDefined", nullable: true })
+  nicheDefined!: string | null;
+
+  @Column("text", { name: "contentType", nullable: true })
+  contentType!: string | null;
+
+  @Column("text", { name: "followerRange", nullable: true })
+  followerRange!: string | null;
+
+  // Mock for now: `true` once the user taps "Connect Instagram". Real OAuth
+  // will replace the write path later (see challenge-setup.controller).
+  @Column("boolean", { name: "instagramConnected", nullable: true })
+  instagramConnected!: boolean | null;
+
+  @Column("text", { nullable: true })
+  milestone!: string | null;
+
+  // ── Assignment (produced by the matcher on questionnaire completion) ──
+  @Column("timestamptz", { name: "setupCompletedAt", nullable: true })
+  setupCompletedAt!: Date | null;
+
+  // Points at an authored programme in the in-memory content mirror today;
+  // will point at a real programme row once Content Engine's sync lands.
+  @Column("text", { name: "assignedProgrammeId", nullable: true })
+  assignedProgrammeId!: string | null;
+
+  @Column("timestamptz", { name: "programmeAssignedAt", nullable: true })
+  programmeAssignedAt!: Date | null;
+
+  // ── Begin Programme (the Welcome Page gate) ──
+  // programmeStartedAt is the single source of truth for "programme begun":
+  // onboarding-complete, task access, and the one-time gate all derive from
+  // it, and it is the idempotency key for begin().
+  @Column("timestamptz", { name: "programmeStartedAt", nullable: true })
+  programmeStartedAt!: Date | null;
+
+  @Column("timestamptz", { name: "day1ScheduledFor", nullable: true })
+  day1ScheduledFor!: Date | null;
+
+  @CreateDateColumn({ name: "createdAt", type: "timestamptz" })
+  createdAt!: Date;
+
+  @UpdateDateColumn({ name: "updatedAt", type: "timestamptz" })
+  updatedAt!: Date;
+}

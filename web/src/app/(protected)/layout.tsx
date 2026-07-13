@@ -1,7 +1,5 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ProtectedShell } from "@/components/dashboard/protected-shell";
-import { getCachedSession } from "@/lib/session-cache";
 import { getProfileServer } from "@/lib/server-profile";
 
 export default async function ProtectedLayout({
@@ -9,19 +7,15 @@ export default async function ProtectedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const cached = await getCachedSession(await headers());
+  // The shell renders a persistent header (name, avatar, notifications) on
+  // every protected page, so we always need the profile here. getProfileServer
+  // is wrapped in React's cache(), so pages that also read it within the same
+  // request share this fetch rather than hitting the api twice.
+  const profile = await getProfileServer();
 
-  if (!cached) {
-    // Cache miss (expired or first request this minute) — fall back to the
-    // real, DB-backed check. Pages that need actual profile data call
-    // getProfileServer() too, but it's wrapped in React's cache(), so this
-    // doesn't cost a second network round trip within the same request.
-    const profile = await getProfileServer();
-
-    if (!profile) {
-      redirect("/auth/sign");
-    }
+  if (!profile) {
+    redirect("/auth/sign");
   }
 
-  return <ProtectedShell>{children}</ProtectedShell>;
+  return <ProtectedShell profile={profile}>{children}</ProtectedShell>;
 }
