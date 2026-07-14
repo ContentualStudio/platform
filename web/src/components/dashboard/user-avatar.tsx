@@ -1,3 +1,6 @@
+"use client";
+
+import * as React from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -19,29 +22,30 @@ function initialsFromName(name: string) {
 
 export function UserAvatar({ className, image, name }: UserAvatarProps) {
   const initials = initialsFromName(name);
+  const [failedImage, setFailedImage] = React.useState<string | null>(null);
+  const showImage = Boolean(image && failedImage !== image);
 
   return (
-    <div
-      aria-label={`${name} profile`}
+    <span
+      aria-hidden="true"
       className={cn(
-        "flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground text-lg font-bold text-background",
+        "relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground text-lg font-bold text-background",
         className,
       )}
-      title={name}
     >
-      {image ? (
+      {initials}
+      {showImage && image ? (
         <Image
           alt=""
-          className="size-full object-cover"
+          className="absolute inset-0 size-full object-cover"
           height={44}
+          onError={() => setFailedImage(image)}
           referrerPolicy="no-referrer"
           src={image}
           unoptimized
           width={44}
         />
-      ) : (
-        initials
-      )}
-    </div>
+      ) : null}
+    </span>
   );
 }

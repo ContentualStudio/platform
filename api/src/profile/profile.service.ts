@@ -2,12 +2,20 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { BetterAuthUserEntity } from "../auth/entities";
+import { StorageService } from "../storage/storage.service";
 import { UserProfileEntity } from "./entities/user-profile.entity";
-import { Stage1PartialAnswersInput } from "./profile.schemas";
+import {
+  NotificationPreferencesInput,
+  ProfileUpdateInput,
+  Stage1PartialAnswersInput,
+  ThemePreferenceInput,
+} from "./profile.schemas";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
 
 export interface ProfileSummary {
   onboardingCompleted: boolean;
+  notifications: NotificationPreferencesInput;
+  preferences: ThemePreferenceInput;
   user: {
     id: string;
     email: string;
@@ -24,7 +32,15 @@ export interface ProfileSummary {
     postingFrequency: string | null;
     mainGoal: string | null;
     biggestChallenge: string | null;
+    bio: string | null;
   };
+}
+
+export interface AvatarUpload {
+  buffer: Buffer;
+  mimetype: string;
+  originalname: string;
+  size: number;
 }
 
 @Injectable()
@@ -34,6 +50,7 @@ export class ProfileService {
     private readonly profileRepository: Repository<UserProfileEntity>,
     @InjectRepository(BetterAuthUserEntity)
     private readonly userRepository: Repository<BetterAuthUserEntity>,
+    private readonly storageService: StorageService,
   ) {}
 
   async getProfile(user: AuthenticatedUser): Promise<ProfileSummary> {
@@ -88,6 +105,134 @@ export class ProfileService {
     );
   }
 
+  async updateProfile(
+    currentUser: AuthenticatedUser,
+    input: ProfileUpdateInput,
+  ): Promise<ProfileSummary> {
+    const { name, ...profileFields } = input;
+    const writes: Promise<unknown>[] = [];
+
+    if (name !== undefined && name !== currentUser.name) {
+      writes.push(
+        this.userRepository.update({ id: currentUser.id }, { name }),
+      );
+    }
+
+    if (Object.keys(profileFields).length > 0) {
+      writes.push(
+        this.profileRepository.upsert(
+          { userId: currentUser.id, ...profileFields },
+          ["userId"],
+        ),
+      );
+    }
+
+    await Promise.all(writes);
+
+    const profile = await this.profileRepository.findOneBy({
+      userId: currentUser.id,
+    });
+
+    return this.toSummary(
+      { ...currentUser, name: name ?? currentUser.name },
+      profile,
+    );
+  }
+
+  async updateNotificationPreferences(
+    currentUser: AuthenticatedUser,
+    input: NotificationPreferencesInput,
+  ): Promise<ProfileSummary> {
+    await this.profileRepository.upsert(
+      { userId: currentUser.id, ...input },
+      ["userId"],
+    );
+
+    const profile = await this.profileRepository.findOneBy({
+      userId: currentUser.id,
+    });
+
+    return this.toSummary(currentUser, profile);
+  }
+
+  async updateThemePreference(
+    currentUser: AuthenticatedUser,
+    input: ThemePreferenceInput,
+  ): Promise<ProfileSummary> {
+    await this.profileRepository.upsert(
+      { userId: currentUser.id, themePreference: input.theme },
+      ["userId"],
+    );
+
+    const profile = await this.profileRepository.findOneBy({
+      userId: currentUser.id,
+    });
+
+    return this.toSummary(currentUser, profile);
+  }
+
+  async uploadAvatar(
+    currentUser: AuthenticatedUser,
+    file: AvatarUpload,
+  ): Promise<ProfileSummary> {
+    const currentProfile = await this.profileRepository.findOneBy({
+      userId: currentUser.id,
+    });
+    const uploaded = await this.storageService.replaceAvatar({
+      body: file.buffer,
+      contentType: file.mimetype,
+      fileName: file.originalname,
+      previousKey: currentProfile?.avatarKey,
+      userId: currentUser.id,
+    });
+
+    await Promise.all([
+      this.userRepository.update(
+        { id: currentUser.id },
+        { image: uploaded.url },
+      ),
+      this.profileRepository.upsert(
+        { userId: currentUser.id, avatarKey: uploaded.key },
+        ["userId"],
+      ),
+    ]);
+
+    const profile = await this.profileRepository.findOneBy({
+      userId: currentUser.id,
+    });
+
+    return this.toSummary(
+      { ...currentUser, image: uploaded.url },
+      profile,
+    );
+  }
+
+  async removeAvatar(
+    currentUser: AuthenticatedUser,
+  ): Promise<ProfileSummary> {
+    const currentProfile = await this.profileRepository.findOneBy({
+      userId: currentUser.id,
+    });
+
+    if (currentProfile?.avatarKey) {
+      await this.storageService.deleteObject(currentProfile.avatarKey);
+    }
+
+    await Promise.all([
+      this.userRepository.update({ id: currentUser.id }, { image: null }),
+      this.profileRepository.upsert(
+        { userId: currentUser.id, avatarKey: null },
+        ["userId"],
+      ),
+    ]);
+
+    const profile = await this.profileRepository.findOneBy({
+      userId: currentUser.id,
+    });
+
+    return this.toSummary({ ...currentUser, image: null }, profile);
+  }
+
   private isComplete(profile: UserProfileEntity): boolean {
     return (
       Boolean(profile.userType) &&
@@ -107,6 +252,15 @@ export class ProfileService {
   ): ProfileSummary {
     return {
       onboardingCompleted: Boolean(profile?.onboardingCompletedAt),
+      notifications: {
+        dailyTaskNotice: profile?.dailyTaskNotice ?? true,
+        badgeEarned: profile?.badgeEarned ?? true,
+        streakAtRisk: profile?.streakAtRisk ?? true,
+        milestoneReached: profile?.milestoneReached ?? true,
+      },
+      preferences: {
+        theme: profile?.themePreference ?? "system",
+      },
       user: {
         id: user.id,
         email: user.email,
@@ -123,6 +277,7 @@ export class ProfileService {
         postingFrequency: profile?.postingFrequency ?? null,
         mainGoal: profile?.mainGoal ?? null,
         biggestChallenge: profile?.biggestChallenge ?? null,
+        bio: profile?.bio ?? null,
       },
     };
   }

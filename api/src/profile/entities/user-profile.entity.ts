@@ -45,6 +45,27 @@ export class UserProfileEntity {
   @Column("text", { name: "biggestChallenge", nullable: true })
   biggestChallenge!: string | null;
 
+  @Column("text", { nullable: true })
+  bio!: string | null;
+
+  @Column("text", { name: "avatarKey", nullable: true })
+  avatarKey!: string | null;
+
+  @Column("boolean", { name: "dailyTaskNotice", default: true })
+  dailyTaskNotice!: boolean;
+
+  @Column("boolean", { name: "badgeEarned", default: true })
+  badgeEarned!: boolean;
+
+  @Column("boolean", { name: "streakAtRisk", default: true })
+  streakAtRisk!: boolean;
+
+  @Column("boolean", { name: "milestoneReached", default: true })
+  milestoneReached!: boolean;
+
+  @Column("text", { name: "themePreference", default: "system" })
+  themePreference!: "light" | "dark" | "system";
+
   @CreateDateColumn({ name: "createdAt", type: "timestamptz" })
   createdAt!: Date;
 

@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
-import { UserAvatar } from "@/components/dashboard/user-avatar";
+import { UserMenu } from "@/components/dashboard/user-menu";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
 interface DashboardHeaderProps {
@@ -89,7 +89,7 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
       </div>
       <div className="flex flex-shrink-0 items-center gap-3">
         <NotificationBell />
-        <UserAvatar image={profile.user.image} name={displayName} />
+        <UserMenu image={profile.user.image} name={displayName} />
       </div>
     </header>
   );

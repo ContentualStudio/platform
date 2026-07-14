@@ -20,12 +20,9 @@ type ThemeContextValue = {
 const ThemeContext = React.createContext<ThemeContextValue | null>(null);
 
 const DARK_MEDIA_QUERY = "(prefers-color-scheme: dark)";
+const THEME_CHANGE_EVENT = "contentual-theme-change";
 
 function readStoredPreference(): ThemePreference {
-  if (typeof window === "undefined") {
-    return "system";
-  }
-
   const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
 
   return isThemePreference(stored) ? stored : "system";
@@ -35,29 +32,36 @@ function applyResolvedTheme(resolved: ResolvedTheme) {
   document.documentElement.dataset.theme = resolved;
 }
 
+function subscribeToPreference(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(THEME_CHANGE_EVENT, onStoreChange);
+
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(THEME_CHANGE_EVENT, onStoreChange);
+  };
+}
+
+function subscribeToSystemTheme(onStoreChange: () => void) {
+  const media = window.matchMedia(DARK_MEDIA_QUERY);
+  media.addEventListener("change", onStoreChange);
+
+  return () => media.removeEventListener("change", onStoreChange);
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // Lazy init matches the pre-paint script so there is no mismatch on mount.
-  const [preference, setPreferenceState] =
-    React.useState<ThemePreference>(readStoredPreference);
-  const [systemPrefersDark, setSystemPrefersDark] = React.useState(() => {
-    if (typeof window === "undefined") {
-      return false;
-    }
-
-    return window.matchMedia(DARK_MEDIA_QUERY).matches;
-  });
-
-  // Track OS preference so `system` reacts to changes live.
-  React.useEffect(() => {
-    const media = window.matchMedia(DARK_MEDIA_QUERY);
-    const onChange = (event: MediaQueryListEvent) => {
-      setSystemPrefersDark(event.matches);
-    };
-
-    media.addEventListener("change", onChange);
-
-    return () => media.removeEventListener("change", onChange);
-  }, []);
+  // useSyncExternalStore supplies deterministic server snapshots for
+  // hydration, then switches to localStorage and matchMedia on the client.
+  const preference = React.useSyncExternalStore<ThemePreference>(
+    subscribeToPreference,
+    readStoredPreference,
+    () => "system",
+  );
+  const systemPrefersDark = React.useSyncExternalStore<boolean>(
+    subscribeToSystemTheme,
+    () => window.matchMedia(DARK_MEDIA_QUERY).matches,
+    () => false,
+  );
 
   const resolvedTheme = resolveTheme(preference, systemPrefersDark);
 
@@ -67,8 +71,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [resolvedTheme]);
 
   const setPreference = React.useCallback((next: ThemePreference) => {
-    setPreferenceState(next);
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }, []);
 
   const value = React.useMemo<ThemeContextValue>(

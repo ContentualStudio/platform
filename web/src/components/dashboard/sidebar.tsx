@@ -4,7 +4,6 @@ import * as React from "react";
 import {
   Globe,
   Home,
-  LogOut,
   Moon,
   Search,
   Sparkles,
@@ -14,12 +13,9 @@ import {
   Video,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTheme } from "@/components/theme/theme-provider";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { signOut } from "@/services/auth.service";
-import { useAuthStore } from "@/stores/auth-store";
 
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
@@ -32,9 +28,6 @@ const navItems = [
 
 export function DashboardSidebar() {
   const pathname = usePathname();
-  const router = useRouter();
-  const [isLogoutOpen, setIsLogoutOpen] = React.useState(false);
-  const [isSigningOut, setIsSigningOut] = React.useState(false);
   const { resolvedTheme, setPreference } = useTheme();
   const isDark = resolvedTheme === "dark";
 
@@ -46,24 +39,8 @@ export function DashboardSidebar() {
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
-  async function handleSignOut() {
-    if (isSigningOut) {
-      return;
-    }
-
-    setIsSigningOut(true);
-
-    try {
-      await signOut();
-    } finally {
-      useAuthStore.getState().reset();
-      router.replace("/auth/sign");
-      router.refresh();
-    }
-  }
-
   return (
-    <aside className="flex w-[300px] shrink-0 flex-col bg-surface px-6 py-9">
+    <aside className="hidden w-[300px] shrink-0 flex-col bg-surface px-6 py-9 md:flex">
       <Link
         aria-label="Contentual dashboard"
         className="mb-12 flex size-12 items-center justify-center rounded-full bg-foreground text-xl font-bold text-background transition-opacity hover:opacity-90"
@@ -107,7 +84,7 @@ export function DashboardSidebar() {
       <Link
         aria-current={isActiveRoute("/dashboard/cee-ai") ? "page" : undefined}
         className={cn(
-          "mt-6 flex items-center gap-3 rounded-md px-3 py-2 text-left text-[15px] font-semibold transition-colors",
+          "mt-2 flex items-center gap-3 rounded-md px-3 py-2 text-left text-[15px] font-semibold transition-colors",
           isActiveRoute("/dashboard/cee-ai")
             ? "bg-accent/10 text-accent"
             : "text-accent hover:bg-accent/10",
@@ -117,56 +94,6 @@ export function DashboardSidebar() {
         <Sparkles className="size-5" />
         Cee AI
       </Link>
-
-      <button
-        className="mt-4 flex items-center gap-3 rounded-md px-3 py-2 text-left text-[15px] text-muted transition-colors hover:bg-foreground/5 hover:text-foreground disabled:opacity-50"
-        disabled={isSigningOut}
-        onClick={() => setIsLogoutOpen(true)}
-        type="button"
-      >
-        <LogOut className="size-5" />
-        {isSigningOut ? "Signing out" : "Sign out"}
-      </button>
-
-      {isLogoutOpen ? (
-        <div
-          aria-labelledby="logout-title"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/35 p-4"
-          role="dialog"
-        >
-          <div className="w-full max-w-[360px] rounded-2xl bg-popover p-6 text-popover-foreground shadow-menu">
-            <h2
-              className="text-xl font-extrabold tracking-tight text-foreground"
-              id="logout-title"
-            >
-              Sign out?
-            </h2>
-            <p className="mt-2 text-[15px] leading-6 text-muted-foreground">
-              You will need to sign in again to access your dashboard.
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <Button
-                disabled={isSigningOut}
-                onClick={() => setIsLogoutOpen(false)}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                Cancel
-              </Button>
-              <Button
-                disabled={isSigningOut}
-                onClick={() => void handleSignOut()}
-                size="sm"
-                type="button"
-              >
-                {isSigningOut ? "Signing out" : "Sign out"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </aside>
   );
 }

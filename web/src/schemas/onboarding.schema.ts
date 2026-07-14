@@ -93,10 +93,43 @@ export const stage1SummarySchema = z.object({
   postingFrequency: z.string().nullable(),
   mainGoal: z.string().nullable(),
   biggestChallenge: z.string().nullable(),
+  bio: z.string().nullable(),
 });
+
+const supportedTimezones = new Set(Intl.supportedValuesOf("timeZone"));
+
+export const profileUpdateSchema = z.object({
+  name: z.string().trim().min(1, "Enter your display name.").max(120),
+  bio: z.string().trim().max(280, "Keep your bio under 280 characters."),
+  region: z.string().trim().min(2, "Choose your country.").max(56),
+  timezone: z.string().refine((value) => supportedTimezones.has(value), {
+    message: "Choose a recognized timezone.",
+  }),
+});
+
+export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
+
+export const notificationPreferencesSchema = z.object({
+  dailyTaskNotice: z.boolean(),
+  badgeEarned: z.boolean(),
+  streakAtRisk: z.boolean(),
+  milestoneReached: z.boolean(),
+});
+
+export type NotificationPreferences = z.infer<
+  typeof notificationPreferencesSchema
+>;
+
+export const themePreferenceSchema = z.object({
+  theme: z.enum(["light", "dark", "system"]),
+});
+
+export type PersistedThemePreference = z.infer<typeof themePreferenceSchema>;
 
 export const profileResponseSchema = z.object({
   onboardingCompleted: z.boolean(),
+  notifications: notificationPreferencesSchema,
+  preferences: themePreferenceSchema,
   user: z.object({
     id: z.string(),
     email: z.string(),
