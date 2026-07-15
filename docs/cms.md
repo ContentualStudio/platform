@@ -69,6 +69,10 @@ Deploys apply migrations automatically: the `cms` Railway service start command 
 
 Do not add Payload tables to `api/src/database/migrations`, and do not point the API at the Payload `DATABASE_URL`.
 
+`cms/tsconfig.json` excludes `src/migrations` from type-checking. This is deliberate. `drizzle-orm` declares 28 peer dependencies, so package managers install a separate copy for `@payloadcms/db-postgres` and for `@payloadcms/drizzle`. Their `SQL` class has a `private` field, which makes TypeScript treat the two copies as incompatible types — so the generated migration's `db.execute(sql\`...\`)` fails to type-check even though it runs correctly. Migrations are generated code, are executed by Payload's own loader rather than `tsc`, and are excluded from ESLint for the same reason.
+
+Version pinning does **not** fix this: both copies are already the same version, so `resolutions` (Yarn), `overrides` (npm) and `yarn dedupe` are all no-ops. A `paths` mapping in `tsconfig.json` is also not a fix — it silently works on a local Yarn install, where one copy is hoisted to the repo root, and silently fails on Railway, which builds `cms` standalone with npm and nests both copies.
+
 ## Media URLs
 
 Media is uploaded straight to S3 (`disableLocalStorage`) and served from `AWS_S3_CDN_BASE_URL`, not proxied through Payload. A file stored under the `payload/media` prefix resolves to `<AWS_S3_CDN_BASE_URL>/payload/media/<filename>`. `AWS_S3_CDN_BASE_URL` must point at the CDN provisioned in the S3/CDN ticket.

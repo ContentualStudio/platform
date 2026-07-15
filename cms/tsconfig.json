@@ -19,9 +19,7 @@
       }
     ],
     "paths": {
-      "@payload-config": ["./src/payload.config.ts"],
-      "drizzle-orm": ["../node_modules/drizzle-orm"],
-      "drizzle-orm/*": ["../node_modules/drizzle-orm/*"]
+      "@payload-config": ["./src/payload.config.ts"]
     }
   },
   "include": [
@@ -31,5 +29,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "src/migrations"]
 }
