@@ -2,6 +2,12 @@
 builder = "RAILPACK"
 buildCommand = "npm run build"
 [deploy]
+# Railway runs this once between build and deploy, with the service's variables
+# available. A failing migration exits non-zero and halts the deploy, so a bad
+# migration never reaches a running container. It must not live in the start
+# command: that runs on every restart and replica scale-up, which would let
+# concurrent migrations race each other.
+preDeployCommand = ["npm run migration:run:prod"]
 startCommand = "npm run start:prod"
 healthcheckPath = "/health"
 healthcheckTimeout = 300
