@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { contentSyncHooks } from "../content-sync/hooks";
 
 export const Tasks: CollectionConfig = {
   slug: "tasks",
@@ -11,6 +12,7 @@ export const Tasks: CollectionConfig = {
       autosave: true,
     },
   },
+  hooks: contentSyncHooks("tasks"),
   fields: [
     {
       name: "title",

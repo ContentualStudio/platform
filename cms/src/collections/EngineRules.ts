@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { contentSyncHooks } from "../content-sync/hooks";
 
 export const EngineRules: CollectionConfig = {
   slug: "engine-rules",
@@ -11,6 +12,7 @@ export const EngineRules: CollectionConfig = {
       autosave: true,
     },
   },
+  hooks: contentSyncHooks("engine-rules"),
   fields: [
     {
       name: "name",

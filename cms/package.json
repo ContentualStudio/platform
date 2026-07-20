@@ -12,7 +12,8 @@
     "generate:importmap": "cross-env PAYLOAD_SCHEMA_COMMAND=true payload generate:importmap",
     "generate:types": "cross-env PAYLOAD_SCHEMA_COMMAND=true payload generate:types",
     "migrate": "cross-env PAYLOAD_SCHEMA_COMMAND=true payload migrate",
-    "migrate:create": "cross-env PAYLOAD_SCHEMA_COMMAND=true payload migrate:create"
+    "migrate:create": "cross-env PAYLOAD_SCHEMA_COMMAND=true payload migrate:create",
+    "test": "node --import tsx --test src/**/*.test.ts"
   },
   "dependencies": {
     "@faceless-ui/modal": "3.0.0",
@@ -38,6 +39,7 @@
     "@types/react-dom": "^18.3.7",
     "eslint": "^9.39.4",
     "eslint-config-next": "16.2.10",
+    "tsx": "4.22.4",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.63.0"
   }

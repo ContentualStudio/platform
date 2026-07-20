@@ -11,6 +11,8 @@ import { Media } from "./collections/Media";
 import { Programmes } from "./collections/Programmes";
 import { Tasks } from "./collections/Tasks";
 import { Users } from "./collections/Users";
+import { contentMirrorTasks } from "./content-sync/tasks";
+import { contentMirrorBackfillEndpoint } from "./content-sync/backfill.endpoint";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -83,6 +85,20 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, "migrations"),
   }),
   editor: lexicalEditor(),
+  endpoints: [contentMirrorBackfillEndpoint],
+  jobs: {
+    // Retain successful jobs so content operators can inspect every publish
+    // result alongside failures in the Payload admin UI.
+    autoRun: [
+      {
+        cron: "* * * * *",
+        limit: 10,
+        queue: "content-mirror",
+      },
+    ],
+    deleteJobOnComplete: false,
+    tasks: contentMirrorTasks,
+  },
   plugins: [
     s3Storage({
       enabled: hasS3Config,
