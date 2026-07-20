@@ -13,7 +13,7 @@
     "generate:types": "cross-env PAYLOAD_SCHEMA_COMMAND=true payload generate:types",
     "migrate": "cross-env PAYLOAD_SCHEMA_COMMAND=true payload migrate",
     "migrate:create": "cross-env PAYLOAD_SCHEMA_COMMAND=true payload migrate:create",
-    "test": "node --import tsx --test src/**/*.test.ts"
+    "test": "node --import tsx --test --test-concurrency=1 src/**/*.test.ts"
   },
   "dependencies": {
     "@faceless-ui/modal": "3.0.0",
