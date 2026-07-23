@@ -1,11 +1,15 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { DataSource, EntityManager, Repository } from "typeorm";
+import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
+import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
+import { ContentEventEmitter } from "../content-engine/event-emitter";
 import { UserProfileEntity } from "../profile/entities/user-profile.entity";
 import {
   stage2AnswersSchema,
@@ -34,14 +38,27 @@ export interface ChallengeSetupStatus {
   };
 }
 
+// Whether the programme start actually transitioned, and the durable event ID
+// to deliver once the transaction has committed. `eventId` is null for every
+// no-op path: an already-started setup, or a lost race.
+interface BeginProgrammeTransactionResult {
+  setup: ChallengeSetupEntity | null;
+  eventId: string | null;
+}
+
 @Injectable()
 export class ChallengeSetupService {
+  private readonly logger = new Logger(ChallengeSetupService.name);
+
   constructor(
     @InjectRepository(ChallengeSetupEntity)
     private readonly setupRepository: Repository<ChallengeSetupEntity>,
     @InjectRepository(UserProfileEntity)
     private readonly profileRepository: Repository<UserProfileEntity>,
     private readonly matcher: ProgrammeMatcher,
+    private readonly dataSource: DataSource,
+    private readonly eventEmitter: ContentEventEmitter,
+    private readonly eventDispatcher: ContentEventDispatcher,
   ) {}
 
   async getStatus(user: AuthenticatedUser): Promise<ChallengeSetupStatus> {
@@ -146,8 +163,46 @@ export class ChallengeSetupService {
   // Day 1 to the user's next local day and unlocks task access; repeat calls
   // (double-tap, ret). return the same already-started status without starting
   // a second time or rescheduling Day 1.
+  //
+  // The start is also the Content Engine's `programme.started` source of truth,
+  // so the fact and its event are written in one transaction: an event can
+  // never describe a start that rolled back, and a start can never commit
+  // without its event. Delivery to the evaluator happens after that transaction
+  // resolves — see below.
   async beginProgramme(user: AuthenticatedUser): Promise<ChallengeSetupStatus> {
-    const setup = await this.setupRepository.findOneBy({ userId: user.id });
+    const result = await this.dataSource.transaction((manager) =>
+      this.startProgramme(manager, user),
+    );
+
+    if (result.eventId) {
+      try {
+        await this.eventDispatcher.dispatch(result.eventId);
+      } catch (error) {
+        // The programme genuinely started and the event is durably stored as
+        // pending, so failing the request here would misreport a committed
+        // fact. The outbox row stays retryable; the ID is logged so it can be
+        // found.
+        this.logger.error(
+          `Programme start event ${result.eventId} remains pending`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
+    }
+
+    return this.toStatus(result.setup);
+  }
+
+  // Runs entirely inside the caller's transaction. Every read and write uses
+  // the transaction's manager, including the event emit — a repository bound to
+  // the default connection would write outside the transaction and break the
+  // all-or-nothing guarantee.
+  private async startProgramme(
+    manager: EntityManager,
+    user: AuthenticatedUser,
+  ): Promise<BeginProgrammeTransactionResult> {
+    const setup = await manager.findOneBy(ChallengeSetupEntity, {
+      userId: user.id,
+    });
 
     if (!setup?.assignedProgrammeId) {
       throw new NotFoundException({
@@ -157,10 +212,10 @@ export class ChallengeSetupService {
     }
 
     if (setup.programmeStartedAt) {
-      return this.toStatus(setup);
+      return { setup, eventId: null };
     }
 
-    const profile = await this.profileRepository.findOneBy({
+    const profile = await manager.findOneBy(UserProfileEntity, {
       userId: user.id,
     });
     const timezone = profile?.timezone ?? "UTC";
@@ -169,7 +224,7 @@ export class ChallengeSetupService {
 
     // Conditional write guards the idempotency race: a concurrent second
     // request finds programmeStartedAt already set and updates nothing.
-    const result = await this.setupRepository
+    const result = await manager
       .createQueryBuilder()
       .update(ChallengeSetupEntity)
       .set({ programmeStartedAt: now, day1ScheduledFor: day1 })
@@ -178,14 +233,28 @@ export class ChallengeSetupService {
       .execute();
 
     if (result.affected === 0) {
-      // Lost the race — return whatever the winner committed.
-      const winner = await this.setupRepository.findOneBy({ userId: user.id });
-      return this.toStatus(winner);
+      // Lost the race — return whatever the winner committed. The winner emits
+      // the event; emitting here too would double-count the same start.
+      const winner = await manager.findOneBy(ChallengeSetupEntity, {
+        userId: user.id,
+      });
+      return { setup: winner, eventId: null };
     }
+
+    // Derived from the fact, not generated: a retried request produces the same
+    // ID and the outbox insert becomes a no-op instead of a second event.
+    const event = await this.eventEmitter.emit(manager, {
+      eventId: `${eventNameTokens.programmeStarted}:${user.id}:${setup.assignedProgrammeId}`,
+      eventName: eventNameTokens.programmeStarted,
+      payload: {
+        userId: user.id,
+        programmeId: setup.assignedProgrammeId,
+      },
+    });
 
     setup.programmeStartedAt = now;
     setup.day1ScheduledFor = day1;
-    return this.toStatus(setup);
+    return { setup, eventId: event.id };
   }
 
   private toStatus(setup: ChallengeSetupEntity | null): ChallengeSetupStatus {
