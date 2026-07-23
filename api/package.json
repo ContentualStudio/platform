@@ -19,7 +19,8 @@
     "migration:revert": "yarn typeorm migration:revert -d src/database/data-source.ts",
     "reset:test-user": "node --require ts-node/register src/scripts/reset-test-user.ts",
     "reset:challenge": "node --require ts-node/register src/scripts/reset-challenge.ts",
-    "demo:firing-ledger": "yarn build:deps && node --require ts-node/register src/scripts/demo-firing-ledger.ts"
+    "demo:firing-ledger": "yarn build:deps && node --require ts-node/register src/scripts/demo-firing-ledger.ts",
+    "demo:programme-event": "yarn build:deps && node --require ts-node/register src/scripts/demo-programme-event.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1079.0",
