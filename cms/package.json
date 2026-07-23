@@ -16,6 +16,7 @@
     "test": "node --import tsx --test --test-concurrency=1 src/**/*.test.ts"
   },
   "dependencies": {
+    "@contentual/content-engine-vocabulary": "workspace:*",
     "@faceless-ui/modal": "3.0.0",
     "@faceless-ui/scroll-info": "^2.0.0",
     "@payloadcms/db-postgres": "3.86.0",

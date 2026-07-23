@@ -6,6 +6,13 @@ import {
   replaceCollection,
   upsertProjection,
 } from "./app-mirror";
+import {
+  conditionSourceTokens,
+  dedupeScopeTokens,
+  effectTypeTokens,
+  eventNameTokens,
+  operatorTokens,
+} from "@contentual/content-engine-vocabulary";
 import { projectDocument } from "./mappings";
 
 // These cover the generated SQL, which unit tests cannot reach. They run only
@@ -27,7 +34,8 @@ after(async () => {
 
 beforeEach(async () => {
   await pool?.query(
-    `TRUNCATE programme, studio_lessons, engine_rules, content_mirror_sync_events`,
+    `TRUNCATE programme, studio_lessons, engine_rules, engine_badges,
+              engine_call_types, content_mirror_sync_events`,
   );
 });
 
@@ -154,4 +162,225 @@ test("every sync operation records an observable outcome", options, async () => 
       { operation: "backfill", status: "succeeded", payloadJobId: "job-13" },
     ],
   );
+});
+
+function rule(id: number, overrides: Record<string, unknown> = {}) {
+  return projectDocument("engine-rules", {
+    _status: "published",
+    active: true,
+    conditions: [],
+    dedupeScope: dedupeScopeTokens.oncePerUser,
+    description: null,
+    effectType: effectTypeTokens.inAppMessage,
+    id,
+    key: `rule-${id}`,
+    message: "Nice work",
+    name: `Rule ${id}`,
+    triggerEvent: eventNameTokens.taskCompleted,
+    updatedAt: "2026-07-21T09:00:00.000Z",
+    ...overrides,
+  });
+}
+
+function catalogueEntry(
+  collection: "engine-badges" | "engine-call-types",
+  id: number,
+  overrides: Record<string, unknown> = {},
+) {
+  return projectDocument(collection, {
+    _status: "published",
+    active: true,
+    description: null,
+    id,
+    key: `entry-${id}`,
+    name: `Entry ${id}`,
+    updatedAt: "2026-07-21T09:00:00.000Z",
+    ...overrides,
+  });
+}
+
+test("normalized conditions and every effect parameter shape round-trip", options, async () => {
+  const conditions = [
+    {
+      source: conditionSourceTokens.event,
+      field: "contentType",
+      operator: operatorTokens.eq,
+      value: "video",
+    },
+    {
+      source: conditionSourceTokens.user,
+      field: "programmes_completed",
+      operator: operatorTokens.gte,
+      value: 2,
+    },
+    {
+      source: conditionSourceTokens.user,
+      field: "subscription_status",
+      operator: operatorTokens.in,
+      value: ["pro", "trial"],
+    },
+  ];
+
+  await upsertProjection(rule(1, { conditions }), "job-rule-1");
+  await upsertProjection(
+    rule(2, { effectType: effectTypeTokens.suggestProgramme, programme: 12, message: null }),
+    "job-rule-2",
+  );
+  await upsertProjection(
+    rule(3, { effectType: effectTypeTokens.unlockProgramme, programme: { id: 12 }, message: null }),
+    "job-rule-3",
+  );
+  await upsertProjection(
+    rule(4, { effectType: effectTypeTokens.awardBadge, badge: 7, message: null }),
+    "job-rule-4",
+  );
+  await upsertProjection(
+    rule(5, { effectType: effectTypeTokens.promptCall, callType: "3", message: null }),
+    "job-rule-5",
+  );
+
+  const stored = await rows("engine_rules");
+
+  assert.deepEqual(stored[0].conditions, conditions, "jsonb must survive verbatim");
+  assert.deepEqual(
+    stored.map((row) => row.effectParams),
+    [
+      { message: "Nice work" },
+      { programmeSourceId: "12" },
+      { programmeSourceId: "12" },
+      { badgeSourceId: "7" },
+      { callTypeSourceId: "3" },
+    ],
+  );
+  assert.equal(stored[0].triggerEvent, eventNameTokens.taskCompleted);
+  assert.equal(stored[0].dedupeScope, dedupeScopeTokens.oncePerUser);
+});
+
+test("a published inactive rule stays mirrored and is excluded only by the query", options, async () => {
+  await upsertProjection(rule(1), "job-active");
+  await upsertProjection(rule(2, { active: false }), "job-inactive");
+
+  const all = await rows("engine_rules");
+  assert.deepEqual(
+    all.map((row) => [row.sourceDocumentId, row.active]),
+    [
+      ["1", true],
+      ["2", false],
+    ],
+    "an inactive rule must remain in the mirror",
+  );
+
+  // How the evaluator will read it: filtered, not deleted.
+  const eligible = await pool!.query(
+    `SELECT "sourceDocumentId" FROM engine_rules
+     WHERE "triggerEvent" = $1 AND "active" ORDER BY 1`,
+    [eventNameTokens.taskCompleted],
+  );
+  assert.deepEqual(
+    eligible.rows.map((row) => row.sourceDocumentId),
+    ["1"],
+  );
+});
+
+test("catalogue entries publish, update and delete", options, async () => {
+  for (const collection of ["engine-badges", "engine-call-types"] as const) {
+    const table = collection.replace(/-/g, "_");
+
+    await upsertProjection(catalogueEntry(collection, 1), `job-${table}-1`);
+    let stored = await rows(table);
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].active, true);
+    assert.equal(stored[0].key, "entry-1");
+
+    // Deactivating is an update, not a removal: consumers must be able to see
+    // that a definition exists but is switched off.
+    await upsertProjection(
+      catalogueEntry(collection, 1, { active: false, name: "Renamed" }),
+      `job-${table}-2`,
+    );
+    stored = await rows(table);
+    assert.equal(stored.length, 1, "re-publish must not insert a second row");
+    assert.equal(stored[0].active, false);
+    assert.equal(stored[0].name, "Renamed");
+
+    await deleteProjection(collection, "1", `job-${table}-3`);
+    assert.equal((await rows(table)).length, 0);
+  }
+});
+
+test("a rule backfill produces the same rows as incremental sync", options, async () => {
+  const projections = [
+    rule(1, {
+      conditions: [
+        {
+          source: conditionSourceTokens.user,
+          field: "is_founding_creator",
+          operator: operatorTokens.eq,
+          value: true,
+        },
+      ],
+    }),
+    rule(2, { active: false, effectType: effectTypeTokens.awardBadge, badge: 7, message: null }),
+  ];
+
+  for (const projection of projections) {
+    await upsertProjection(projection, "job-incremental");
+  }
+  const incremental = await rows("engine_rules");
+
+  await pool!.query(`TRUNCATE engine_rules`);
+  await replaceCollection("engine-rules", projections, "job-backfill");
+  const backfilled = await rows("engine_rules");
+
+  // mirroredAt is write-time metadata, so it differs by construction.
+  const comparable = (source: Record<string, unknown>[]) =>
+    source.map((row) =>
+      Object.fromEntries(
+        Object.entries(row).filter(([column]) => column !== "mirroredAt"),
+      ),
+    );
+
+  assert.deepEqual(comparable(backfilled), comparable(incremental));
+});
+
+test("the mirror roles keep write access separated from read access", options, async () => {
+  // Asserted through the privilege catalogue rather than by logging in: the
+  // login roles are environment-specific, but the grants these tables carry are
+  // the actual authorization boundary.
+  const tables = ["engine_rules", "engine_badges", "engine_call_types"];
+  const writes = ["INSERT", "UPDATE", "DELETE"];
+
+  for (const table of tables) {
+    const granted = async (role: string, privilege: string) => {
+      const result = await pool!.query(
+        `SELECT has_table_privilege($1, $2, $3) AS allowed`,
+        [role, table, privilege],
+      );
+      return result.rows[0].allowed as boolean;
+    };
+
+    assert.equal(
+      await granted("content_mirror_reader", "SELECT"),
+      true,
+      `${table}: the reader must be able to select`,
+    );
+    assert.equal(
+      await granted("content_mirror_writer", "SELECT"),
+      true,
+      `${table}: the writer must be able to select`,
+    );
+
+    for (const privilege of writes) {
+      assert.equal(
+        await granted("content_mirror_writer", privilege),
+        true,
+        `${table}: the writer must be able to ${privilege}`,
+      );
+      assert.equal(
+        await granted("content_mirror_reader", privilege),
+        false,
+        `${table}: the reader must not be able to ${privilege}`,
+      );
+    }
+  }
 });

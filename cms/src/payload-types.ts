@@ -72,6 +72,8 @@ export interface Config {
     lessons: Lesson;
     programmes: Programme;
     tasks: Task;
+    'engine-badges': EngineBadge;
+    'engine-call-types': EngineCallType;
     'engine-rules': EngineRule;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -86,6 +88,8 @@ export interface Config {
     lessons: LessonsSelect<false> | LessonsSelect<true>;
     programmes: ProgrammesSelect<false> | ProgrammesSelect<true>;
     tasks: TasksSelect<false> | TasksSelect<true>;
+    'engine-badges': EngineBadgesSelect<false> | EngineBadgesSelect<true>;
+    'engine-call-types': EngineCallTypesSelect<false> | EngineCallTypesSelect<true>;
     'engine-rules': EngineRulesSelect<false> | EngineRulesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -254,6 +258,34 @@ export interface Task {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "engine-badges".
+ */
+export interface EngineBadge {
+  id: number;
+  name: string;
+  key: string;
+  description?: string | null;
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "engine-call-types".
+ */
+export interface EngineCallType {
+  id: number;
+  name: string;
+  key: string;
+  description?: string | null;
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "engine-rules".
  */
 export interface EngineRule {
@@ -261,7 +293,26 @@ export interface EngineRule {
   name: string;
   key: string;
   description?: string | null;
-  rules:
+  /**
+   * The event that makes this rule eligible to fire. It also decides which fields the conditions can read.
+   */
+  triggerEvent:
+    | 'task.completed'
+    | 'task.skipped'
+    | 'programme.started'
+    | 'programme.completed'
+    | 'programme.count_reached'
+    | 'streak.reached'
+    | 'streak.broken'
+    | 'streak.resumed'
+    | 'week.completed'
+    | 'level.changed'
+    | 'platform.connected'
+    | 'follower.milestone';
+  /**
+   * All conditions must hold for the rule to fire.
+   */
+  conditions?:
     | {
         [k: string]: unknown;
       }
@@ -270,6 +321,16 @@ export interface EngineRule {
     | number
     | boolean
     | null;
+  effectType: 'suggest_programme' | 'unlock_programme' | 'prompt_call' | 'award_badge' | 'in-app-message';
+  programme?: (number | null) | Programme;
+  badge?: (number | null) | EngineBadge;
+  callType?: (number | null) | EngineCallType;
+  message?: string | null;
+  /**
+   * How often this rule may fire for the same user.
+   */
+  dedupeScope: 'once_per_user' | 'once_per_user_per_programme' | 'every_time';
+  active: boolean;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -411,6 +472,14 @@ export interface PayloadLockedDocument {
         value: number | Task;
       } | null)
     | ({
+        relationTo: 'engine-badges';
+        value: number | EngineBadge;
+      } | null)
+    | ({
+        relationTo: 'engine-call-types';
+        value: number | EngineCallType;
+      } | null)
+    | ({
         relationTo: 'engine-rules';
         value: number | EngineRule;
       } | null);
@@ -540,13 +609,47 @@ export interface TasksSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "engine-badges_select".
+ */
+export interface EngineBadgesSelect<T extends boolean = true> {
+  name?: T;
+  key?: T;
+  description?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "engine-call-types_select".
+ */
+export interface EngineCallTypesSelect<T extends boolean = true> {
+  name?: T;
+  key?: T;
+  description?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "engine-rules_select".
  */
 export interface EngineRulesSelect<T extends boolean = true> {
   name?: T;
   key?: T;
   description?: T;
-  rules?: T;
+  triggerEvent?: T;
+  conditions?: T;
+  effectType?: T;
+  programme?: T;
+  badge?: T;
+  callType?: T;
+  message?: T;
+  dedupeScope?: T;
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

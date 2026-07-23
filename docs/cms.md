@@ -52,9 +52,31 @@ The initial CMS exposes:
 - `lessons`: draftable lesson content with optional PDF template media.
 - `programmes`: draftable programme content linked to lessons.
 - `tasks`: draftable task content linked to lessons.
-- `engine-rules`: draftable JSON rules for the content engine.
+- `engine-rules`: draftable content engine rules, authored from the closed vocabulary.
+- `engine-badges`: the catalogue of badges an `award_badge` rule may target.
+- `engine-call-types`: the catalogue of call types a `prompt_call` rule may target.
 
-`lessons`, `programmes`, `tasks`, and `engine-rules` all use Payload drafts. Only published documents should be considered eligible for the future publish sync.
+`lessons`, `programmes`, `tasks`, `engine-rules`, `engine-badges`, and `engine-call-types` all use Payload drafts. Only published documents are eligible for the mirror.
+
+### Authoring an engine rule
+
+A rule is `name` + immutable `key` + `description`, plus:
+
+- **Trigger event** — one of the twelve v1 events. It also decides which fields the rule's conditions can read.
+- **Conditions** — a flat list combined with AND. Each row picks a field (the trigger event's payload fields, or one of the six allowlisted user attributes), an operator permitted for that field's type, and a typed value. Ordering operators (`gte`, `lte`) are offered for number fields only; `in` takes a list of typed entries. Nested groups and OR are not part of v1.
+- **Effect** — one of `suggest_programme`, `unlock_programme`, `award_badge`, `prompt_call`, `in-app-message`, with exactly the parameter that effect needs. Programme, badge, and call-type targets are relationships; their dropdowns show only published, active documents. `grant_call` exists in the vocabulary but cannot be authored in v1 and is rejected on publish with `grant_call is not available in v1`.
+- **Dedupe scope** — how often the rule may fire for the same user.
+- **Active** — off by default.
+
+Every token in those dropdowns comes from `@contentual/content-engine-vocabulary`; the CMS never restates one. The admin UI narrows the choices, but the server is the trust boundary: a `beforeValidate` hook merges the incoming update with the stored document and validates the whole rule whenever the result would be published. Incomplete drafts stay saveable — they simply cannot be published, and so cannot reach the mirror.
+
+**Published is not the same as active.** Publishing makes a rule real and mirrors it; activating makes it fire. A published rule is mirrored either way, with `active` reflecting the checkbox, so an operator can stage a rule and switch it on later, and can switch one off without deleting it. The evaluator filters `active = true` when it reads. Only draft, unpublished, and deleted rules are absent from the mirror.
+
+### Badge and call-type catalogues
+
+Both catalogues hold `name`, an immutable unique `key`, `description`, and `active`. Create the entry a rule needs before authoring the rule that targets it — the relationship dropdown only lists published, active documents. Deactivating an entry keeps its mirror row with `active = false` rather than removing it, so runtime consumers can tell a deactivated definition from an unknown one.
+
+The catalogues intentionally ship empty: their contents are a product decision, not a schema one.
 
 ## App Content Mirror
 
@@ -65,9 +87,13 @@ Payload projects published content into read-only tables in the app database. Ea
 | `lessons` | `studio_lessons` | `slug`, `title`, `summary`, `body`, `pdfTemplateId` |
 | `programmes` | `programme` | `slug`, `title`, `description`, `lessonIds` |
 | `tasks` | `programme_tasks` | `slug`, `title`, `instructions`, `lessonId` |
-| `engine-rules` | `engine_rules` | `key`, `name`, `description`, `rules` |
+| `engine-rules` | `engine_rules` | `key`, `name`, `description`, `triggerEvent`, `conditions`, `effectType`, `effectParams`, `dedupeScope`, `active` |
+| `engine-badges` | `engine_badges` | `key`, `name`, `description`, `active` |
+| `engine-call-types` | `engine_call_types` | `key`, `name`, `description`, `active` |
 
 Every mirror also carries the projection envelope: `sourceDocumentId` (the primary key, the Payload document id), `sourceUpdatedAt`, `publishedAt`, and `mirroredAt`. Relationship ids are stored as `text` so the column type does not change with the shape Payload returns.
+
+`engine_rules` stores evaluator-shaped data, not Payload's form layout: `conditions` is the normalized `{ source, field, operator, value }` list and `effectParams` is exactly one of `{ programmeSourceId }`, `{ badgeSourceId }`, `{ callTypeSourceId }`, or `{ message }`, with relationships normalized to source-document ids. The projection runs the same validator that gates publication, so the CMS and the mirror cannot disagree about what a rule means. `(triggerEvent, active)` is indexed for the evaluator's hot path. There are no foreign keys between mirror tables — they synchronize independently, and effect handlers validate their target at execution time.
 
 Columns are typed rather than a single `jsonb` blob so downstream features can index, join, and constrain against mirror rows. Adding a synced collection means adding an entry to `cms/src/content-sync/mappings.ts` and a mirror table to the app migration — the hook, queue, retry, audit, and backfill machinery is collection-agnostic.
 
@@ -77,7 +103,7 @@ Each synced collection has an `afterChange` / `afterDelete` hook that queues a d
 
 The mirror migration creates two `NOLOGIN` group roles and revokes mirror privileges from `PUBLIC`:
 
-- `content_mirror_writer` — `SELECT`/`INSERT`/`UPDATE`/`DELETE` on the four mirror tables and `content_mirror_sync_events`. Granted to the CMS login role.
+- `content_mirror_writer` — `SELECT`/`INSERT`/`UPDATE`/`DELETE` on the mirror tables and `content_mirror_sync_events`. Granted to the CMS login role.
 - `content_mirror_reader` — `SELECT` only. Granted to the API login role.
 
 Grant them to the deployed login roles:
@@ -91,7 +117,18 @@ GRANT content_mirror_reader TO api_app_user;
 
 One caveat: a table's owner bypasses grants. If migrations run as the same role the API connects with, that role owns the mirror tables and can still write to them regardless of the revoke. In deployed environments run migrations as a separate owner role so the restriction is actually enforced. Locally both are `postgres`, so the grants are documentation rather than enforcement.
 
-To reconcile drift, `POST /api/content-mirror/backfill/:collection` as a logged-in Payload admin, where `collection` is one of `lessons`, `programmes`, `tasks`, or `engine-rules`. This queues the `backfill-content-mirror` task. A backfill stages the published projection into a transaction-scoped temp table and applies inserts, updates, and deletions in one app-Postgres transaction, so readers continue seeing the existing mirror until it commits.
+To reconcile drift, `POST /api/content-mirror/backfill/:collection` as a logged-in Payload admin, where `collection` is one of `lessons`, `programmes`, `tasks`, `engine-rules`, `engine-badges`, or `engine-call-types`.
+
+For a full engine resync, run the backfills in dependency order so a rule never lands before the target it names: `programmes`, then `engine-badges`, then `engine-call-types`, then `engine-rules`.
+
+```bash
+for collection in programmes engine-badges engine-call-types engine-rules; do
+  curl -X POST "$CMS_URL/api/content-mirror/backfill/$collection" \
+    -H "Cookie: payload-token=$PAYLOAD_TOKEN"
+done
+```
+
+A projection that fails — say a published rule that no longer validates — is recorded and rethrown, so it is visible both in the Payload admin's jobs view (failed `mirror-document` / `backfill-content-mirror` jobs, retained because `deleteJobOnComplete` is false) and in the app-side `content_mirror_sync_events` table, which holds the collection, document id, operation, status, and error for each attempt. This queues the `backfill-content-mirror` task. A backfill stages the published projection into a transaction-scoped temp table and applies inserts, updates, and deletions in one app-Postgres transaction, so readers continue seeing the existing mirror until it commits.
 
 ### Tests
 

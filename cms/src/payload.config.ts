@@ -5,6 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildConfig } from "payload";
 
+import { EngineBadges } from "./collections/EngineBadges";
+import { EngineCallTypes } from "./collections/EngineCallTypes";
 import { EngineRules } from "./collections/EngineRules";
 import { Lessons } from "./collections/Lessons";
 import { Media } from "./collections/Media";
@@ -77,7 +79,18 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Lessons, Programmes, Tasks, EngineRules],
+  // Engine Rules relates to the two catalogues, so they are registered first and
+  // their slugs are known when the rule collection's relationships build.
+  collections: [
+    Users,
+    Media,
+    Lessons,
+    Programmes,
+    Tasks,
+    EngineBadges,
+    EngineCallTypes,
+    EngineRules,
+  ],
   db: postgresAdapter({
     pool: {
       connectionString: requiredEnv("DATABASE_URL"),

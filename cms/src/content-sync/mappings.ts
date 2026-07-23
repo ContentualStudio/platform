@@ -1,15 +1,22 @@
+import {
+  validateRuleForPublish,
+  type AuthoredEngineRule,
+} from "../content-engine/rule-authoring";
+
 export const syncedCollections = [
   "lessons",
   "programmes",
   "tasks",
   "engine-rules",
+  "engine-badges",
+  "engine-call-types",
 ] as const;
 
 export type SyncedCollection = (typeof syncedCollections)[number];
 
 // How a projected value is bound into the mirror INSERT. The kind drives both
 // the SQL cast and the encoding of the JavaScript value into a pg parameter.
-export type MirrorColumnKind = "jsonb" | "text" | "text[]";
+export type MirrorColumnKind = "boolean" | "jsonb" | "text" | "text[]";
 
 export interface SourceDocument {
   id: number | string;
@@ -59,6 +66,32 @@ function relationIds(value: unknown): string[] {
 
 function text(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+// Payload omits an unchecked checkbox entirely on some update paths, so anything
+// that is not explicitly true mirrors as false rather than null.
+function boolean(value: unknown): boolean {
+  return value === true;
+}
+
+// Both engine catalogues are the same shape; the only difference is the table
+// they land in.
+function catalogueMapping(table: string): SyncMapping {
+  return {
+    table,
+    columns: {
+      key: "text",
+      name: "text",
+      description: "text",
+      active: "boolean",
+    },
+    project: (document) => ({
+      key: text(document.key),
+      name: text(document.name),
+      description: text(document.description),
+      active: boolean(document.active),
+    }),
+  };
 }
 
 // Each mapping owns only its document-to-row projection and the column types
@@ -119,15 +152,45 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       key: "text",
       name: "text",
       description: "text",
-      rules: "jsonb",
+      triggerEvent: "text",
+      conditions: "jsonb",
+      effectType: "text",
+      effectParams: "jsonb",
+      dedupeScope: "text",
+      active: "boolean",
     },
-    project: (document) => ({
-      key: text(document.key),
-      name: text(document.name),
-      description: text(document.description),
-      rules: document.rules ?? {},
-    }),
+    // The projection runs the same validator that gates publication, so the
+    // mirror and the CMS can never disagree about what a rule means. Only a
+    // published document reaches here, so a failure is drift — it is raised
+    // rather than mirrored, and the sync event records it for an operator.
+    project: (document) => {
+      const result = validateRuleForPublish(
+        document as unknown as AuthoredEngineRule,
+      );
+
+      if (!result.valid) {
+        throw new Error(
+          `Cannot mirror engine rule ${String(document.key ?? document.id)}: ${result.errors
+            .map((error) => error.message)
+            .join("; ")}`,
+        );
+      }
+
+      return {
+        key: text(document.key),
+        name: text(document.name),
+        description: text(document.description),
+        triggerEvent: result.rule.triggerEvent,
+        conditions: result.rule.conditions,
+        effectType: result.rule.effectType,
+        effectParams: result.rule.effectParams,
+        dedupeScope: result.rule.dedupeScope,
+        active: result.rule.active,
+      };
+    },
   },
+  "engine-badges": catalogueMapping("engine_badges"),
+  "engine-call-types": catalogueMapping("engine_call_types"),
 };
 
 export function isSyncedCollection(value: string): value is SyncedCollection {
