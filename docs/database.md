@@ -15,7 +15,7 @@ Keep `TYPEORM_SYNCHRONIZE=false` by default. It can mutate schema at runtime and
 
 ## Integration tests
 
-A few suites — currently the Content Engine firing ledger — run against a real database, because their behaviour lives in the SQL (conditional `ON CONFLICT`, unique indexes, concurrent writers) and cannot be proven with a fake repository.
+A few suites — currently the Content Engine firing ledger and the Content Engine event outbox — run against a real database, because their behaviour lives in the SQL (conditional `ON CONFLICT`, unique indexes, transactional rollback, concurrent writers) and cannot be proven with a fake repository. See [content-engine-events.md](content-engine-events.md) for what the outbox suite covers.
 
 ```bash
 TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual_test \
