@@ -30,6 +30,21 @@ test("reports a vocabulary token redefined as a string literal", () => {
   );
 });
 
+test("ignores generated files, which restate tokens by construction", () => {
+  // payload-types.ts is emitted from the Payload config, whose own option lists
+  // are mapped from these tuples. Flagging it would demand hand-editing a
+  // generated file on every codegen run.
+  assert.deepEqual(
+    findVocabularyLiteralViolations([
+      {
+        filePath: "cms/src/payload-types.ts",
+        sourceText: "export type Effect = 'award_badge';",
+      },
+    ]),
+    [],
+  );
+});
+
 test("current workspaces contain no vocabulary redefinitions", async () => {
   const repositoryRoot = path.resolve(process.cwd(), "../..");
   assert.deepEqual(await scanWorkspaceVocabularyOwnership(repositoryRoot), []);

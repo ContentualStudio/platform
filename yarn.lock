@@ -973,6 +973,7 @@ __metadata:
   dependencies:
     "@aws-sdk/client-s3": "npm:^3.1079.0"
     "@aws-sdk/s3-request-presigner": "npm:^3.1079.0"
+    "@contentual/content-engine-vocabulary": "workspace:*"
     "@eslint/js": "npm:^9.39.4"
     "@nestjs/cli": "npm:latest"
     "@nestjs/common": "npm:latest"
@@ -1035,7 +1036,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@contentual/content-engine-vocabulary@workspace:packages/content-engine-vocabulary":
+"@contentual/content-engine-vocabulary@workspace:*, @contentual/content-engine-vocabulary@workspace:packages/content-engine-vocabulary":
   version: 0.0.0-use.local
   resolution: "@contentual/content-engine-vocabulary@workspace:packages/content-engine-vocabulary"
   dependencies:

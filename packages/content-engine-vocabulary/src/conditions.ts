@@ -5,8 +5,8 @@ import {
   userAttributeFields,
   type FieldDefinition,
   type FieldType,
-} from "./catalogue";
-import { compareConditionValue } from "./comparison";
+} from "./catalogue.js";
+import { compareConditionValue } from "./comparison.js";
 
 export interface AuthoredCondition {
   readonly source: string;

@@ -8,6 +8,7 @@ import databaseConfig from "./config/database.config";
 import emailConfig from "./config/email.config";
 import { AuthModule } from "./auth/auth.module";
 import { ChallengeSetupModule } from "./challenge-setup/challenge-setup.module";
+import { ContentEngineModule } from "./content-engine/content-engine.module";
 import { DatabaseModule } from "./database/database.module";
 import { EmailModule } from "./email/email.module";
 import { ProfileModule } from "./profile/profile.module";
@@ -24,6 +25,7 @@ import { StorageModule } from "./storage/storage.module";
     AuthModule,
     ProfileModule,
     ChallengeSetupModule,
+    ContentEngineModule,
     StorageModule,
     EmailModule,
   ],

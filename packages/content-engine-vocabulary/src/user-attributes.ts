@@ -2,7 +2,7 @@ import {
   userAttributeFields,
   userAttributeNames,
   type UserAttributeName,
-} from "./catalogue";
+} from "./catalogue.js";
 
 export interface UserAttributeValueByName {
   readonly subscription_status: string | null;

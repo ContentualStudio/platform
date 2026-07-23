@@ -27,12 +27,25 @@ const vocabularyTokens = new Set<string>([
   ...dedupeScopes,
 ]);
 
+// Files whose contents are emitted from the Payload config — which builds its
+// option lists from these very tuples. They restate tokens by construction, and
+// a codegen run would reintroduce any hand-edit.
+const generatedFiles = ["payload-types.ts"];
+
+function isGenerated(filePath: string): boolean {
+  return generatedFiles.some((name) => filePath.endsWith(name));
+}
+
 export function findVocabularyLiteralViolations(
   sources: readonly SourceInput[],
 ): VocabularyLiteralViolation[] {
   const violations: VocabularyLiteralViolation[] = [];
 
   for (const source of sources) {
+    if (isGenerated(source.filePath)) {
+      continue;
+    }
+
     const sourceFile = ts.createSourceFile(
       source.filePath,
       source.sourceText,

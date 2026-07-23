@@ -3,7 +3,7 @@ import {
   operatorSchema,
   type FieldType,
   type Operator,
-} from "./catalogue";
+} from "./catalogue.js";
 
 export type ComparisonResult =
   | { readonly valid: true; readonly matches: boolean }

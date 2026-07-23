@@ -46,6 +46,73 @@ export const levelNames = [
   "Champion",
 ] as const;
 
+// Named handles for the closed tuples. Consumers must never write these tokens
+// as string literals (the ownership check forbids it), so they need a way to
+// refer to an individual token — a switch case, a lookup key, a test fixture —
+// without restating it. Position in the tuples is not a stable contract; these
+// names are.
+export const dedupeScopeTokens = {
+  oncePerUser: "once_per_user",
+  oncePerUserPerProgramme: "once_per_user_per_programme",
+  everyTime: "every_time",
+} as const satisfies Record<string, (typeof dedupeScopes)[number]>;
+
+export const eventNameTokens = {
+  taskCompleted: "task.completed",
+  taskSkipped: "task.skipped",
+  programmeStarted: "programme.started",
+  programmeCompleted: "programme.completed",
+  programmeCountReached: "programme.count_reached",
+  streakReached: "streak.reached",
+  streakBroken: "streak.broken",
+  streakResumed: "streak.resumed",
+  weekCompleted: "week.completed",
+  levelChanged: "level.changed",
+  platformConnected: "platform.connected",
+  followerMilestone: "follower.milestone",
+} as const satisfies Record<string, (typeof eventNames)[number]>;
+
+export const operatorTokens = {
+  eq: "eq",
+  neq: "neq",
+  in: "in",
+  gte: "gte",
+  lte: "lte",
+} as const satisfies Record<string, (typeof operators)[number]>;
+
+export const effectTypeTokens = {
+  suggestProgramme: "suggest_programme",
+  unlockProgramme: "unlock_programme",
+  promptCall: "prompt_call",
+  awardBadge: "award_badge",
+  inAppMessage: "in-app-message",
+  grantCall: "grant_call",
+} as const satisfies Record<string, (typeof effectTypes)[number]>;
+
+export const conditionSourceTokens = {
+  event: "event",
+  user: "user",
+} as const satisfies Record<string, (typeof conditionSources)[number]>;
+
+// `satisfies` constrains the values but not the key set, so on its own it would
+// let a newly added token go unnamed — and consumers cannot fall back to a
+// literal. These make the coverage a compile error rather than a runtime one.
+type Unnamed<
+  Tuple extends readonly string[],
+  Tokens extends Record<string, string>,
+> = Exclude<Tuple[number], Tokens[keyof Tokens]>;
+
+const everyTokenIsNamed: [
+  Unnamed<typeof dedupeScopes, typeof dedupeScopeTokens>,
+  Unnamed<typeof eventNames, typeof eventNameTokens>,
+  Unnamed<typeof operators, typeof operatorTokens>,
+  Unnamed<typeof effectTypes, typeof effectTypeTokens>,
+  Unnamed<typeof conditionSources, typeof conditionSourceTokens>,
+] extends never[]
+  ? true
+  : never = true;
+void everyTokenIsNamed;
+
 export const eventNameSchema = z.enum(eventNames);
 export const operatorSchema = z.enum(operators);
 export const conditionSourceSchema = z.enum(conditionSources);

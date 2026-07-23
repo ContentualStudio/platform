@@ -3,13 +3,23 @@
   "private": true,
   "version": "0.1.0",
   "type": "commonjs",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": "dist/cjs/index.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/cjs/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    }
+  },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "yarn build:cjs && yarn build:esm",
+    "build:cjs": "tsc -p tsconfig.json",
+    "build:esm": "tsc -p tsconfig.esm.json && node -e \"require('fs').writeFileSync('dist/esm/package.json', '{\\\"type\\\":\\\"module\\\"}')\"",
     "check:ownership": "node --import tsx scripts/check-vocabulary-ownership.ts",
     "lint": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tools.json --noEmit && yarn verify:consumer && yarn check:ownership",
     "test": "node --import tsx --test src/**/*.test.ts",

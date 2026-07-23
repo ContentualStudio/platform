@@ -2,12 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  conditionSources,
+  conditionSourceTokens,
   contentEngineCatalogue,
   dedupeScopes,
+  dedupeScopeTokens,
   effectTypes,
+  effectTypeTokens,
   eventNames,
+  eventNameTokens,
   eventPayloadSchemas,
   operators,
+  operatorTokens,
   userAttributeNames,
 } from "./catalogue";
 
@@ -40,6 +46,13 @@ test("exports the exact closed v1 tokens", () => {
     "once_per_user_per_programme",
     "every_time",
   ]);
+  // The named handles consumers use in place of literals must stay in step with
+  // the tuple: every scope reachable by name, and no name for a scope that does
+  // not exist.
+  assert.deepEqual(
+    [...Object.values(dedupeScopeTokens)].sort(),
+    [...dedupeScopes].sort(),
+  );
   assert.deepEqual(userAttributeNames, [
     "subscription_status",
     "user_type",
@@ -48,6 +61,23 @@ test("exports the exact closed v1 tokens", () => {
     "lifetime_task_completions",
     "programmes_completed",
   ]);
+});
+
+test("names every token consumers are forbidden to write as a literal", () => {
+  // Consumer code (and consumer tests) cannot restate these tokens, so each
+  // tuple needs a complete set of importable handles. Comparing sorted values
+  // catches both a missing name and a name for a token that no longer exists.
+  const namesMatchTuple = (
+    tokens: Record<string, string>,
+    tuple: readonly string[],
+  ) =>
+    assert.deepEqual([...Object.values(tokens)].sort(), [...tuple].sort());
+
+  namesMatchTuple(eventNameTokens, eventNames);
+  namesMatchTuple(operatorTokens, operators);
+  namesMatchTuple(effectTypeTokens, effectTypes);
+  namesMatchTuple(dedupeScopeTokens, dedupeScopes);
+  namesMatchTuple(conditionSourceTokens, conditionSources);
 });
 
 test("marks only grant_call as author-time rejected", () => {
