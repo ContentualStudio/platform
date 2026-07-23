@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import type { EventName, EventPayload } from "@contentual/content-engine-vocabulary";
+import type { EventName } from "@contentual/content-engine-vocabulary";
 import type { ContentEvent } from "./content-event";
 import { ContentEngineEventEntity } from "./entities/content-engine-event.entity";
 import {
@@ -156,12 +156,18 @@ export class ContentEventDispatcher {
       return { eventId, delivered: false, reason: "not_available" };
     }
 
-    const event: ContentEvent = {
+    // The row's name and payload were validated together by the emitter before
+    // they were ever stored, but that correlation is not recoverable from the
+    // column types on the way back out — the driver hands back a plain
+    // `eventName` string and an opaque `jsonb`. The assertion re-establishes
+    // the pairing the outbox already guarantees; it is the one place in the
+    // event path where it cannot be proven statically.
+    const event = {
       id: claimed.id,
       eventName: claimed.eventName,
       userId: claimed.userId,
-      payload: claimed.payload as EventPayload<EventName>,
-    };
+      payload: claimed.payload,
+    } as ContentEvent;
 
     try {
       await this.evaluator.evaluate(event);

@@ -9,7 +9,7 @@ import {
 import {
   ContentEventCollisionError,
   ContentEventValidationError,
-  type ContentEvent,
+  type ContentEventOf,
 } from "./content-event";
 
 export interface EmitContentEventInput<Event extends EventName> {
@@ -83,7 +83,7 @@ export class ContentEventEmitter {
   async emit<Event extends EventName>(
     manager: EntityManager,
     input: EmitContentEventInput<Event>,
-  ): Promise<ContentEvent<Event>> {
+  ): Promise<ContentEventOf<Event>> {
     const eventId = input.eventId?.trim();
 
     if (!eventId) {

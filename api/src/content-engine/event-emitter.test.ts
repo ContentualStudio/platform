@@ -8,6 +8,7 @@ import {
 import {
   ContentEventCollisionError,
   ContentEventValidationError,
+  type ContentEvent,
 } from "./content-event";
 import { ContentEventEmitter } from "./event-emitter";
 
@@ -305,5 +306,45 @@ test("a conflict with no readable row is an integrity error", async () => {
         payload: { userId: "user-1", programmeId: "programme-1" },
       }),
     ContentEventCollisionError,
+  );
+});
+
+// Compile-time only: the value of ContentEvent being a distributive union is
+// that a handler switching on `eventName` narrows `payload` with it. A plain
+// generic interface would give two independent unions and let a task.completed
+// event carry a streak.reached payload, so these assignments are the guard
+// against that regression.
+test("the event envelope correlates its name with its payload", () => {
+  const narrow = (event: ContentEvent): string => {
+    switch (event.eventName) {
+      case eventNameTokens.programmeStarted:
+        // Narrowed: programmeId exists only on this event's payload.
+        return event.payload.programmeId;
+      case eventNameTokens.streakReached:
+        return String(event.payload.streakLength);
+      case eventNameTokens.followerMilestone:
+        return `${event.payload.tier}/${event.payload.followerCount}`;
+      default:
+        return event.userId;
+    }
+  };
+
+  assert.equal(
+    narrow({
+      id: "programme.started:user-1:programme-1",
+      eventName: eventNameTokens.programmeStarted,
+      userId: "user-1",
+      payload: { userId: "user-1", programmeId: "programme-1" },
+    }),
+    "programme-1",
+  );
+  assert.equal(
+    narrow({
+      id: "streak.reached:user-1",
+      eventName: eventNameTokens.streakReached,
+      userId: "user-1",
+      payload: { userId: "user-1", streakLength: 7 },
+    }),
+    "7",
   );
 });
