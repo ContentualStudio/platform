@@ -179,17 +179,34 @@ A failed delivery is never discarded. The row stays `pending` with its
 `lastError`, its claim released, and `availableAt` pushed out by
 `min(30s * 2^(attemptCount - 1), 15m)`.
 
-There is no scheduled worker calling `dispatchPending()` yet. Pending rows
-accumulate by design — see below.
+There is **no scheduled worker calling `dispatchPending()`**. A row left pending
+by a failed delivery is retried only when something calls that path — today
+that is the operational runner below, invoked deliberately. Until a sweep
+exists, a failed event waits rather than recovering on its own.
 
 ## The evaluator is active
 
 `CONTENT_EVENT_EVALUATOR` is bound to `RuleEvaluatorService`, and
 `CONTENT_ENGINE_EFFECT_DISPATCHER` to `ContentEngineEffectRouter`. Both were
 previously bound to a provider that threw, so that events accumulated as
-`pending` rather than draining into a no-op. Any backlog from that period is
-replayed by `dispatchPending()` — nothing was lost by the delay, which is what
-the durable outbox is for.
+`pending` rather than draining into a no-op.
+
+### Draining the backlog
+
+Events that piled up while the placeholder was bound are **not** replayed
+automatically. Drain them explicitly, in bounded batches, after deploying:
+
+```bash
+yarn workspace @contentual/api replay:pending --dry-run
+yarn workspace @contentual/api replay:pending --batch 25 --max 500
+```
+
+The runner boots a full Nest application context, so the replay goes through
+exactly the providers production uses. It is safe to re-run and safe to
+interrupt: every event takes the same claim, reservation and dedupe path as a
+live delivery, so a replayed event cannot re-fire a rule that already fired.
+Each batch prints delivered/failed counts; failures stay pending with their
+backoff. Watch the pending count fall and PostHog for per-rule detail.
 
 ### How a rule is evaluated
 
@@ -244,9 +261,29 @@ bad rule must never silence the rest. A parse failure, an unusable condition, a
 reservation somebody else holds, a throwing handler, or a failing observer
 affects exactly one rule; evaluation continues with the next.
 
-The one exception is selecting the rules. If that fails, no rule has been
-considered and the event has not been evaluated, so `evaluate()` rejects — the
-dispatcher then leaves the row `pending` and retryable.
+Isolation is not the same as forgetting. Once every rule has been attempted and
+the run reported, `evaluate()` rejects if any rule's work is *unfinished and
+worth retrying*, which leaves the outbox row `pending` so the event comes back.
+Retrying is safe because the ledger already dedupes: a rule that fired reports
+`already_fired` on the next pass and is skipped, so no successful effect runs
+twice.
+
+Two kinds of failure are distinguished, because retrying only helps one of them:
+
+| Outcome | Retried? |
+| --- | --- |
+| Transient effect failure, condition read failure, reserve failure | yes |
+| `reservation_held` — a previous attempt still owns the key | yes |
+| `PermanentEffectError` — bad parameters, unknown target, `grant_call` | no |
+| Unparseable mirror row | no |
+
+Without this, a handler failure would return normally, the event would be
+marked `delivered`, and nothing would look at it again — an `every_time` rule
+would lose its firing permanently, since its dedupe key is that event's id and
+the event would never be evaluated a second time.
+
+Selecting the rules is the other rejection: if that fails no rule has been
+considered at all, so the event has not been evaluated.
 
 ### The five v1 effects
 

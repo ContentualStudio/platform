@@ -386,3 +386,112 @@ test("an invalid parameter writes nothing at all for that rule", { skip }, async
   assert.equal((await rows("user_achievement")).length, 0);
   assert.equal((await rows("badge_cooldown_queue")).length, 0);
 });
+
+test("a transient effect failure leaves the event pending, not delivered", { skip }, async () => {
+  await seedRule("rule-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
+  await seedEvent();
+
+  // Hiding the table makes the handler's INSERT fail the way a real outage
+  // would — an ordinary database error rather than a parameter problem, so it
+  // is classified transient.
+  await dataSource.query(`ALTER TABLE "user_achievement" RENAME TO "user_achievement_hidden"`);
+
+  try {
+    await buildHarness().dispatcher.dispatchPending();
+  } finally {
+    await dataSource.query(`ALTER TABLE "user_achievement_hidden" RENAME TO "user_achievement"`);
+  }
+
+  // The failure was transient, so the event must remain retryable.
+  assert.equal(await outboxStatus(), "pending");
+
+  const [ledgerRow] = (await dataSource.query(
+    `SELECT "status" FROM "engine_firing_ledger" WHERE "ruleId" = $1`,
+    ["rule-badge"],
+  )) as { status: string }[];
+  assert.equal(ledgerRow.status, "reserved");
+});
+
+test("a permanent effect failure still delivers the event", { skip }, async () => {
+  // Retrying a rule whose badge does not exist would fail identically forever.
+  await seedRule("rule-bad", effectTypeTokens.awardBadge, { badgeSourceId: "no-such-badge" });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal(await outboxStatus(), "delivered");
+});
+
+test("an every_time effect survives a transient failure", { skip }, async () => {
+  // The regression this guards: every_time keys its dedupe scope on the event
+  // id, so an event marked delivered after a failure loses the firing forever.
+  await dataSource.query(
+    `INSERT INTO "engine_rules"
+       ("sourceDocumentId", "sourceUpdatedAt", "publishedAt", "key", "name",
+        "triggerEvent", "conditions", "effectType", "effectParams",
+        "dedupeScope", "active")
+     VALUES ('rule-every', now(), now(), 'rule-every', 'rule-every', $1,
+             '[]'::jsonb, $2, $3::jsonb, $4, true)`,
+    [
+      eventNameTokens.taskCompleted,
+      effectTypeTokens.awardBadge,
+      JSON.stringify({ badgeSourceId: BADGE_ID }),
+      dedupeScopeTokens.everyTime,
+    ],
+  );
+  await seedEvent();
+
+  await dataSource.query(`ALTER TABLE "user_achievement" RENAME TO "user_achievement_hidden"`);
+  try {
+    await buildHarness().dispatcher.dispatchPending();
+  } finally {
+    await dataSource.query(`ALTER TABLE "user_achievement_hidden" RENAME TO "user_achievement"`);
+  }
+
+  assert.equal((await rows("user_achievement")).length, 0);
+  assert.equal(await outboxStatus(), "pending");
+
+  // Make it due again and let the lease be reclaimable, as the retry sweep
+  // would once the backoff elapses.
+  await dataSource.query(`UPDATE "content_engine_events" SET "availableAt" = now()`);
+  await dataSource.query(
+    `UPDATE "engine_firing_ledger" SET "reservedAt" = now() - interval '1 hour'`,
+  );
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("user_achievement")).length, 1);
+  assert.equal(await outboxStatus(), "delivered");
+});
+
+test("a retry re-runs only the failed rule", { skip }, async () => {
+  await seedRule("rule-a-message", effectTypeTokens.inAppMessage, { message: "once only" });
+  await seedRule("rule-b-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
+  await seedEvent();
+
+  await dataSource.query(`ALTER TABLE "user_achievement" RENAME TO "user_achievement_hidden"`);
+  try {
+    await buildHarness().dispatcher.dispatchPending();
+  } finally {
+    await dataSource.query(`ALTER TABLE "user_achievement_hidden" RENAME TO "user_achievement"`);
+  }
+
+  assert.equal((await rows("engine_in_app_message")).length, 1);
+  assert.equal(await outboxStatus(), "pending");
+
+  await dataSource.query(`UPDATE "content_engine_events" SET "availableAt" = now()`);
+  await dataSource.query(
+    `UPDATE "engine_firing_ledger" SET "reservedAt" = now() - interval '1 hour'`,
+  );
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  // The message rule already fired: the ledger refuses it, so no duplicate.
+  assert.equal(
+    (await rows("engine_in_app_message")).length,
+    1,
+    "a successful rule must not run again on the retry",
+  );
+  assert.equal((await rows("user_achievement")).length, 1);
+  assert.equal(await outboxStatus(), "delivered");
+});

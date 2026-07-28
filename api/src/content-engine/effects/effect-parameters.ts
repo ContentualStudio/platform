@@ -1,3 +1,5 @@
+import { PermanentEffectError } from "../effect-dispatcher.port";
+
 // The CMS normalises every rule's effect parameters to exactly one of
 // { programmeSourceId }, { badgeSourceId }, { callTypeSourceId } or { message }
 // before it writes the mirror. They are re-read defensively here for the same
@@ -7,12 +9,12 @@
 /**
  * A handler was given parameters it cannot act on.
  *
- * Distinct from an infrastructure failure because it is not retryable — the
- * rule needs re-authoring, not another attempt. The evaluator reports it to
- * PostHog as an effect-stage failure, and the reservation stays unmarked so no
- * effect is ever recorded as having happened.
+ * Permanent by nature: the rule needs re-authoring, not another attempt, so
+ * retrying the event would fail identically forever. The evaluator reports it
+ * to PostHog as an effect-stage failure, and the reservation stays unmarked so
+ * no effect is ever recorded as having happened.
  */
-export class EffectParameterError extends Error {
+export class EffectParameterError extends PermanentEffectError {
   constructor(message: string) {
     super(message);
     this.name = "EffectParameterError";

@@ -1,4 +1,9 @@
-import { Injectable, Logger, type OnApplicationShutdown } from "@nestjs/common";
+import {
+  Injectable,
+  Logger,
+  Optional,
+  type OnApplicationShutdown,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PostHog } from "posthog-node";
 import type {
@@ -42,7 +47,13 @@ export class PostHogRuleEvaluationObserver
   private readonly logger = new Logger(PostHogRuleEvaluationObserver.name);
   private readonly client: PostHogCapture | null;
 
-  constructor(configService: ConfigService, client?: PostHogCapture) {
+  // The client is a test seam, never a provider. Without @Optional() Nest sees
+  // a second constructor parameter, tries to resolve PostHogCapture from the
+  // module, finds nothing, and the application fails to boot.
+  constructor(
+    configService: ConfigService,
+    @Optional() client?: PostHogCapture,
+  ) {
     if (client) {
       this.client = client;
       return;

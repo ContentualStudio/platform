@@ -15,9 +15,10 @@ import type {
   InvalidRule,
   SelectedRules,
 } from "./engine-rule.repository";
-import type {
-  ContentEngineEffectDispatcher,
-  EffectDispatchInput,
+import {
+  PermanentEffectError,
+  type ContentEngineEffectDispatcher,
+  type EffectDispatchInput,
 } from "./effect-dispatcher.port";
 import type { FiringLedgerService, Reservation } from "./firing-ledger.service";
 import type {
@@ -25,7 +26,10 @@ import type {
   RuleEvaluationObserver,
   RuleEvaluationRuleError,
 } from "./rule-evaluation-observer.port";
-import { RuleEvaluatorService } from "./rule-evaluator.service";
+import {
+  RuleEvaluationIncompleteError,
+  RuleEvaluatorService,
+} from "./rule-evaluator.service";
 import type { UserAttributeReaderFactory } from "./user-attribute.reader";
 
 function rule(overrides: Partial<RuntimeEngineRule> = {}): RuntimeEngineRule {
@@ -388,7 +392,10 @@ test("an effect failure isolates one rule and leaves the reservation unmarked", 
     },
   });
 
-  await h.service.evaluate(taskCompleted());
+  await assert.rejects(
+    () => h.service.evaluate(taskCompleted()),
+    RuleEvaluationIncompleteError,
+  );
 
   assert.deepEqual(h.summaries[0].firedRuleIds, ["rule-b"]);
   assert.deepEqual(h.summaries[0].failed, [
@@ -418,7 +425,10 @@ test("a reserve failure isolates one rule", async () => {
     },
   });
 
-  await h.service.evaluate(taskCompleted());
+  await assert.rejects(
+    () => h.service.evaluate(taskCompleted()),
+    RuleEvaluationIncompleteError,
+  );
 
   assert.deepEqual(h.summaries[0].firedRuleIds, ["rule-b"]);
   assert.deepEqual(h.summaries[0].failed, [
@@ -443,7 +453,10 @@ test("a condition failure isolates one rule", async () => {
     qualifyThrowsFor: "attribute read failed",
   });
 
-  await h.service.evaluate(taskCompleted());
+  await assert.rejects(
+    () => h.service.evaluate(taskCompleted()),
+    RuleEvaluationIncompleteError,
+  );
 
   assert.deepEqual(h.summaries[0].firedRuleIds, ["rule-b"]);
   assert.deepEqual(h.summaries[0].failed, [
@@ -488,7 +501,10 @@ test("the summary names considered, qualified, fired, skipped and failed rules",
     },
   });
 
-  await h.service.evaluate(taskCompleted());
+  await assert.rejects(
+    () => h.service.evaluate(taskCompleted()),
+    RuleEvaluationIncompleteError,
+  );
   const summary = h.summaries[0];
 
   assert.deepEqual(summary.consideredRuleIds, [
@@ -548,4 +564,98 @@ test("the reservation handed to a handler is always fresh", async () => {
   assert.equal(h.dispatched[0].reservation.ledgerId, "ledger-rule-1");
   assert.equal(h.dispatched[0].rule.id, "rule-1");
   assert.equal(h.dispatched[0].event.id, "event-1");
+});
+
+test("a permanent effect failure does not hold the event open", async () => {
+  // A rule naming a badge that does not exist fails identically forever, so
+  // retrying the event would never deliver it.
+  const h = harness({
+    selected: { valid: [rule()], invalid: [] },
+    dispatch: async () => {
+      throw new PermanentEffectError("award_badge requires badgeSourceId");
+    },
+  });
+
+  await assert.doesNotReject(() => h.service.evaluate(taskCompleted()));
+  assert.deepEqual(h.summaries[0].failed, [
+    {
+      ruleId: "rule-1",
+      stage: "effect",
+      error: "award_badge requires badgeSourceId",
+    },
+  ]);
+});
+
+test("a transient effect failure keeps the event retryable", async () => {
+  const h = harness({
+    selected: { valid: [rule()], invalid: [] },
+    dispatch: async () => {
+      throw new Error("connection terminated");
+    },
+  });
+
+  await assert.rejects(
+    () => h.service.evaluate(taskCompleted()),
+    RuleEvaluationIncompleteError,
+  );
+});
+
+test("a held reservation keeps the event retryable", async () => {
+  // Its effect has not run and nothing else will come back for it.
+  const h = harness({
+    selected: { valid: [rule()], invalid: [] },
+    reserve: () => ({ fresh: false, reason: "reservation_held" }),
+  });
+
+  await assert.rejects(
+    () => h.service.evaluate(taskCompleted()),
+    RuleEvaluationIncompleteError,
+  );
+});
+
+test("an already-fired reservation lets the event complete", async () => {
+  // The effect ran on a previous attempt; there is nothing left to retry.
+  const h = harness({
+    selected: { valid: [rule()], invalid: [] },
+    reserve: () => ({ fresh: false, reason: "already_fired" }),
+  });
+
+  await assert.doesNotReject(() => h.service.evaluate(taskCompleted()));
+});
+
+test("an unparseable rule does not hold the event open", async () => {
+  const h = harness({
+    selected: {
+      valid: [],
+      invalid: [{ valid: false, ruleId: "rule-bad", reason: "bad row" }],
+    },
+  });
+
+  await assert.doesNotReject(() => h.service.evaluate(taskCompleted()));
+});
+
+test("the retry names only the unfinished rules and reports the run first", async () => {
+  const h = harness({
+    selected: {
+      valid: [rule({ id: "rule-ok" }), rule({ id: "rule-transient" })],
+      invalid: [],
+    },
+    dispatch: async (input) => {
+      if (input.rule.id === "rule-transient") throw new Error("db down");
+    },
+  });
+
+  await assert.rejects(
+    () => h.service.evaluate(taskCompleted()),
+    (error: unknown) => {
+      assert.ok(error instanceof RuleEvaluationIncompleteError);
+      assert.deepEqual(error.ruleIds, ["rule-transient"]);
+      assert.equal(error.eventId, "event-1");
+      return true;
+    },
+  );
+
+  // The successful rule kept its firing, and the run was still observed.
+  assert.deepEqual(h.summaries[0].firedRuleIds, ["rule-ok"]);
+  assert.deepEqual(h.marked, ["ledger-rule-ok"]);
 });

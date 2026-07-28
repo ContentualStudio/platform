@@ -13,6 +13,25 @@ export interface EffectDispatchInput {
 }
 
 /**
+ * An effect that cannot succeed however many times it is attempted.
+ *
+ * The distinction matters to delivery, not to the handler. A transient failure
+ * — a lost connection, a lock timeout — must leave the event retryable, or the
+ * effect is silently lost. A permanent one — a rule naming a badge that does
+ * not exist, or carrying an effect type with no handler — would retry forever
+ * and never succeed, because the fix is re-authoring the rule.
+ *
+ * Handlers raise this for the second kind; everything else is treated as
+ * transient, which is the safe default when a handler is unsure.
+ */
+export class PermanentEffectError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PermanentEffectError";
+  }
+}
+
+/**
  * The seam between rule evaluation and the effect handlers.
  *
  * The evaluator decides *whether* an effect may run and reserves the right to

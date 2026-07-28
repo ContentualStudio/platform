@@ -4,6 +4,7 @@ import { EngineRuleRepository } from "./engine-rule.repository";
 import type { RuntimeEngineRule } from "./engine-rule";
 import {
   CONTENT_ENGINE_EFFECT_DISPATCHER,
+  PermanentEffectError,
   type ContentEngineEffectDispatcher,
 } from "./effect-dispatcher.port";
 import type { ContentEventEvaluator } from "./event-evaluator.port";
@@ -19,6 +20,35 @@ import { UserAttributeReaderFactory } from "./user-attribute.reader";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Some rules could not be completed, and retrying the event would help.
+ *
+ * Thrown after every rule has been attempted and the run has been reported, so
+ * isolation still holds: the rules that succeeded have already fired and been
+ * marked, and the ones that failed are the only reason this is raised.
+ *
+ * The dispatcher reads a rejection as "leave the row pending and back off",
+ * which is the only durable retry the engine has. Returning normally would mark
+ * the event `delivered`, and nothing would ever look at it again — an
+ * `every_time` rule would lose its firing permanently, because its dedupe key
+ * is that event's id and the event would never be evaluated a second time.
+ *
+ * Re-running the event is safe precisely because the ledger already dedupes:
+ * a rule that fired reports `already_fired` on the retry and is skipped, so no
+ * successful effect runs twice.
+ */
+export class RuleEvaluationIncompleteError extends Error {
+  constructor(
+    readonly eventId: string,
+    readonly ruleIds: readonly string[],
+  ) {
+    super(
+      `Rule evaluation incomplete for event ${eventId}; retryable rules: ${ruleIds.join(", ")}`,
+    );
+    this.name = "RuleEvaluationIncompleteError";
+  }
 }
 
 // Only the validated payload may supply the programme a firing is scoped to.
@@ -90,18 +120,36 @@ export class RuleEvaluatorService implements ContentEventEvaluator {
     const skipped: { ruleId: string; reason: string }[] = [];
     const failed: { ruleId: string; stage: string; error: string }[] = [];
 
+    // Rules whose work is unfinished *and* worth another attempt. A permanent
+    // failure is recorded but left out: retrying a rule that names a badge
+    // which does not exist would fail identically forever and hold the event
+    // pending with it.
+    const retryableRuleIds: string[] = [];
+
     const fail = async (
       ruleId: string,
       stage: RuleEvaluationStage,
       error: string,
+      retryable: boolean,
     ) => {
       failed.push({ ruleId, stage, error });
+
+      if (retryable) {
+        retryableRuleIds.push(ruleId);
+      }
+
       await this.reportRuleError(event, ruleId, stage, error);
     };
 
     for (const invalid of selected.invalid) {
       consideredRuleIds.push(invalid.ruleId);
-      await fail(invalid.ruleId, ruleEvaluationStages.parse, invalid.reason);
+      // A row that will not parse will not parse on the next attempt either.
+      await fail(
+        invalid.ruleId,
+        ruleEvaluationStages.parse,
+        invalid.reason,
+        false,
+      );
     }
 
     for (const rule of selected.valid) {
@@ -110,10 +158,13 @@ export class RuleEvaluatorService implements ContentEventEvaluator {
       const qualification = await this.qualify(rule, event, reader);
 
       if (qualification.outcome === "error") {
+        // A condition threw rather than not matching: an attribute read failed,
+        // which is infrastructure and worth retrying.
         await fail(
           rule.id,
           ruleEvaluationStages.condition,
           qualification.error,
+          true,
         );
         continue;
       }
@@ -139,6 +190,7 @@ export class RuleEvaluatorService implements ContentEventEvaluator {
           rule.id,
           ruleEvaluationStages.reserve,
           errorMessage(error),
+          true,
         );
         continue;
       }
@@ -147,6 +199,16 @@ export class RuleEvaluatorService implements ContentEventEvaluator {
       // already happened all land here, and none of them may run the effect.
       if (!reservation.fresh) {
         skipped.push({ ruleId: rule.id, reason: reservation.reason });
+
+        // `reservation_held` means somebody still owns this key — most often a
+        // previous attempt that died before completing. Its effect has not run
+        // and nothing else will come back for it, so this event has to. Once
+        // the lease expires the retry reclaims it; if the holder was a live
+        // worker that succeeded, the retry sees `already_fired` and skips.
+        if (reservation.reason === "reservation_held") {
+          retryableRuleIds.push(rule.id);
+        }
+
         continue;
       }
 
@@ -158,7 +220,12 @@ export class RuleEvaluatorService implements ContentEventEvaluator {
         // fired here would claim an effect that did not happen; releasing it
         // would race the handler's own retry. The ledger's lease expiry is the
         // only correct arbiter.
-        await fail(rule.id, ruleEvaluationStages.effect, errorMessage(error));
+        await fail(
+          rule.id,
+          ruleEvaluationStages.effect,
+          errorMessage(error),
+          !(error instanceof PermanentEffectError),
+        );
       }
     }
 
@@ -174,6 +241,13 @@ export class RuleEvaluatorService implements ContentEventEvaluator {
         failed,
       }),
     );
+
+    // Reported first, then raised: the run is observable either way, and the
+    // rules that succeeded keep their firings. Only the unfinished ones bring
+    // the event back.
+    if (retryableRuleIds.length > 0) {
+      throw new RuleEvaluationIncompleteError(event.id, retryableRuleIds);
+    }
   }
 
   private async qualify(

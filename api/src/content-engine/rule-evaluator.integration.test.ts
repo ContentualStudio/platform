@@ -31,13 +31,12 @@ import { UserAttributeReaderFactory } from "./user-attribute.reader";
 
 // These prove the composition a fake repository cannot: real rule selection
 // against real rows, a real ledger reservation taken before the effect and
-// completed by the handler, and a real outbox row reaching `delivered` even
-// when one handler throws.
+// completed by the handler, and a real outbox row that stays retryable when a
+// handler throws.
 //
 // The effect dispatcher here is a fake, but it is the only fake in the chain —
 // it writes to a scratch table and completes the *real* reservation, which is
-// exactly the contract the production handlers must honour. The production
-// binding still waits on the effect-handler ticket; this does not.
+// exactly the contract the production handlers must honour.
 //
 //   TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual_api_test \
 //   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual \
@@ -361,7 +360,7 @@ test("the outbox row becomes delivered", { skip }, async () => {
   assert.ok(row.deliveredAt instanceof Date);
 });
 
-test("a throwing handler does not stop a later rule or the delivery", { skip }, async () => {
+test("a throwing handler does not stop a later rule, and keeps the event retryable", { skip }, async () => {
   await seedRule({ id: "rule-a-fails", triggerEvent: eventNameTokens.taskCompleted, active: true });
   await seedRule({ id: "rule-b-fires", triggerEvent: eventNameTokens.taskCompleted, active: true });
   await seedPendingEvent();
@@ -382,8 +381,9 @@ test("a throwing handler does not stop a later rule or the delivery", { skip }, 
     { ruleId: "rule-b-fires", status: "fired" },
   ]);
 
-  // A per-rule effect failure is not a delivery failure.
-  assert.equal((await outboxRow()).status, "delivered");
+  // The failed rule's work is unfinished, so the event stays retryable rather
+  // than being acknowledged with an effect that never ran.
+  assert.equal((await outboxRow()).status, "pending");
   assert.equal(harness.ruleErrors[0].ruleId, "rule-a-fails");
   assert.equal(harness.ruleErrors[0].stage, "effect");
 });
@@ -424,7 +424,10 @@ test("a refused ledger completion rolls back the effect write", { skip }, async 
   ]);
   assert.equal(harness.ruleErrors[0].stage, "effect");
   assert.match(harness.ruleErrors[0].error, /stale_reservation/);
-  assert.equal((await outboxRow()).status, "delivered");
+
+  // A stolen lease is transient: the event must come back so the effect can be
+  // applied under a fresh reservation.
+  assert.equal((await outboxRow()).status, "pending");
 });
 
 test("the scratch write really does commit when the effect succeeds", { skip }, async () => {
