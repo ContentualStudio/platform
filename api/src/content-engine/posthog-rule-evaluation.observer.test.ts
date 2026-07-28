@@ -167,6 +167,24 @@ test("a throwing client is swallowed rather than propagated", async () => {
   );
 });
 
+test("flushes the client through Nest's shutdown lifecycle hook", async () => {
+  let flushed = false;
+  const client: PostHogCapture = {
+    capture() {},
+    async shutdown() {
+      flushed = true;
+    },
+  };
+
+  const observer = new PostHogRuleEvaluationObserver(noConfig, client);
+
+  // Named onApplicationShutdown because Nest only calls hooks it knows about;
+  // a plain shutdown() would never run and queued events would be dropped.
+  await observer.onApplicationShutdown();
+
+  assert.equal(flushed, true);
+});
+
 test("a throwing shutdown is swallowed", async () => {
   const client: PostHogCapture = {
     capture() {},
@@ -176,6 +194,6 @@ test("a throwing shutdown is swallowed", async () => {
   };
 
   await assert.doesNotReject(() =>
-    new PostHogRuleEvaluationObserver(noConfig, client).shutdown(),
+    new PostHogRuleEvaluationObserver(noConfig, client).onApplicationShutdown(),
   );
 });

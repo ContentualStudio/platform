@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, type OnApplicationShutdown } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PostHog } from "posthog-node";
 import type {
@@ -36,7 +36,9 @@ export interface PostHogCapture {
  * values, effect parameters and event payloads never leave the API.
  */
 @Injectable()
-export class PostHogRuleEvaluationObserver implements RuleEvaluationObserver {
+export class PostHogRuleEvaluationObserver
+  implements RuleEvaluationObserver, OnApplicationShutdown
+{
   private readonly logger = new Logger(PostHogRuleEvaluationObserver.name);
   private readonly client: PostHogCapture | null;
 
@@ -85,7 +87,15 @@ export class PostHogRuleEvaluationObserver implements RuleEvaluationObserver {
     });
   }
 
-  async shutdown(): Promise<void> {
+  // posthog-node batches captures and flushes them on a timer, so a process
+  // that exits without flushing drops whatever is still queued. Railway sends
+  // SIGTERM on every deploy, which is exactly when an evaluation run is most
+  // likely to be mid-batch.
+  //
+  // This must be a Nest lifecycle method, not a plain shutdown(): Nest only
+  // calls hooks it knows about. It also only calls them on a signal when
+  // main.ts has run app.enableShutdownHooks().
+  async onApplicationShutdown(): Promise<void> {
     try {
       await this.client?.shutdown();
     } catch (error) {

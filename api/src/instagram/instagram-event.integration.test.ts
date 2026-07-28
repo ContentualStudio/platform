@@ -59,9 +59,16 @@ function buildService(followerCount: number) {
   };
 }
 
+// `createdAt` defaults to now(), which in Postgres is the *transaction*
+// timestamp — so every event connect() emits shares one value to the
+// microsecond and cannot order them relative to each other. "id" is added only
+// to make the result reproducible run to run; it carries no emit-order meaning.
+// Callers must therefore treat same-transaction events as a set, not a
+// sequence.
 async function outboxEventNames() {
   const rows = (await dataSource.query(
-    `SELECT "eventName" FROM "content_engine_events" WHERE "userId" = $1 ORDER BY "createdAt"`,
+    `SELECT "eventName" FROM "content_engine_events" WHERE "userId" = $1
+     ORDER BY "createdAt", "id"`,
     [USER_ID],
   )) as { eventName: string }[];
   return rows.map((row) => row.eventName);
@@ -129,16 +136,22 @@ test(
     const connectResult = await service.connect(user, "handle:12000");
     assert.equal(connectResult.connected, true);
 
-    assert.deepEqual(await outboxEventNames(), [
+    // Compared as a set: all four are emitted in one transaction, so the outbox
+    // records no order between them and asserting a sequence would be asserting
+    // whichever order the planner happened to return.
+    assert.deepEqual([...(await outboxEventNames())].sort(), [
+      eventNameTokens.followerMilestone,
+      eventNameTokens.followerMilestone,
+      eventNameTokens.followerMilestone,
       eventNameTokens.platformConnected,
-      eventNameTokens.followerMilestone,
-      eventNameTokens.followerMilestone,
-      eventNameTokens.followerMilestone,
     ]);
 
+    // Ordered by the tier itself rather than createdAt, which ties for the same
+    // reason. The claim under test is that all three tiers were crossed.
     const milestoneRows = (await dataSource.query(
       `SELECT "payload" FROM "content_engine_events"
-       WHERE "userId" = $1 AND "eventName" = $2 ORDER BY "createdAt"`,
+       WHERE "userId" = $1 AND "eventName" = $2
+       ORDER BY ("payload" ->> 'tier')::bigint`,
       [USER_ID, eventNameTokens.followerMilestone],
     )) as { payload: Record<string, unknown> }[];
     assert.deepEqual(
