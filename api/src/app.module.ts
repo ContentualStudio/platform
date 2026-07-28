@@ -11,7 +11,11 @@ import { ChallengeSetupModule } from "./challenge-setup/challenge-setup.module";
 import { ContentEngineModule } from "./content-engine/content-engine.module";
 import { DatabaseModule } from "./database/database.module";
 import { EmailModule } from "./email/email.module";
+import { GamificationModule } from "./gamification/gamification.module";
+import { InstagramModule } from "./instagram/instagram.module";
 import { ProfileModule } from "./profile/profile.module";
+import { ProgrammeTasksModule } from "./programme-tasks/programme-tasks.module";
+import { ProgressionModule } from "./progression/progression.module";
 import { StorageModule } from "./storage/storage.module";
 
 @Module({
@@ -26,6 +30,10 @@ import { StorageModule } from "./storage/storage.module";
     ProfileModule,
     ChallengeSetupModule,
     ContentEngineModule,
+    GamificationModule,
+    InstagramModule,
+    ProgrammeTasksModule,
+    ProgressionModule,
     StorageModule,
     EmailModule,
   ],

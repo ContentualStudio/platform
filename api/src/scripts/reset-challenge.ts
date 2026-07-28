@@ -11,6 +11,21 @@ export interface SqlExecutor {
   query(statement: string, parameters?: unknown[]): Promise<QueryResult>;
 }
 
+// Every table the Content Engine event wiring keyed to a user, beyond
+// challenge_setup itself. None of these cascade from a challenge_setup
+// delete — they're keyed to "user", not to challenge_setup — so each needs
+// its own explicit clear.
+const CONTENT_ENGINE_TABLES = [
+  "programme_task_progress",
+  "programme_week_completion",
+  "user_streak",
+  "user_level",
+  "programme_completion",
+  "platform_connection",
+  "follower_snapshot",
+  "follower_milestone",
+] as const;
+
 export type ResetChallengeResult =
   | {
       status: "not_found";
@@ -22,12 +37,14 @@ export type ResetChallengeResult =
       email: string;
       deleted: {
         challengeSetup: number;
+        contentEngineRows: number;
       };
     };
 
-// Clears a user's Stage 2 (challenge setup) so the flow can be retested from
-// the dashboard "Get Started". Leaves the user, session, and Stage 1 profile
-// intact — only the challenge_setup row is removed.
+// Clears a user's Stage 2 (challenge setup) and every Content Engine table
+// keyed to them, so the flow — and its events — can be retested from the
+// dashboard "Get Started". Leaves the user, session, and Stage 1 profile
+// intact.
 export async function resetChallenge(
   database: SqlExecutor,
   inputEmail: string,
@@ -60,6 +77,20 @@ export async function resetChallenge(
     }
 
     const { id: userId, email: storedEmail } = selectedUser;
+
+    let contentEngineRows = 0;
+    for (const table of CONTENT_ENGINE_TABLES) {
+      const result = await database.query(
+        `DELETE FROM "${table}" WHERE "userId" = $1`,
+        [userId],
+      );
+      contentEngineRows += result.rowCount ?? 0;
+    }
+    await database.query(
+      `DELETE FROM "content_engine_events" WHERE "userId" = $1`,
+      [userId],
+    );
+
     const challengeSetup = await database.query(
       'DELETE FROM "challenge_setup" WHERE "userId" = $1 RETURNING "userId" AS id',
       [userId],
@@ -74,6 +105,7 @@ export async function resetChallenge(
       email: storedEmail,
       deleted: {
         challengeSetup: challengeSetup.rowCount ?? 0,
+        contentEngineRows,
       },
     };
   } catch (error) {
@@ -114,7 +146,9 @@ async function main() {
 
     console.info(`Reset challenge setup for ${result.email} (${result.userId}).`);
     console.info(
-      `Deleted ${result.deleted.challengeSetup} challenge_setup row(s). Stage 1 profile and session left intact.`,
+      `Deleted ${result.deleted.challengeSetup} challenge_setup row(s) and ` +
+        `${result.deleted.contentEngineRows} Content Engine row(s). ` +
+        "Stage 1 profile and session left intact.",
     );
   } finally {
     await pool.end();

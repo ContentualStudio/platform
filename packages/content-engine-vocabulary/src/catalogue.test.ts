@@ -12,6 +12,9 @@ import {
   eventNames,
   eventNameTokens,
   eventPayloadSchemas,
+  followerMilestoneTiers,
+  levelNames,
+  levelNameTokens,
   operators,
   operatorTokens,
   userAttributeNames,
@@ -78,6 +81,26 @@ test("names every token consumers are forbidden to write as a literal", () => {
   namesMatchTuple(effectTypeTokens, effectTypes);
   namesMatchTuple(dedupeScopeTokens, dedupeScopes);
   namesMatchTuple(conditionSourceTokens, conditionSources);
+  namesMatchTuple(levelNameTokens, levelNames);
+});
+
+test("follower.milestone accepts every declared tier and rejects a non-tier", () => {
+  const schema = eventPayloadSchemas["follower.milestone"];
+
+  for (const tier of followerMilestoneTiers) {
+    assert.equal(
+      schema.safeParse({ userId: "user-1", tier, followerCount: tier }).success,
+      true,
+      `tier ${tier} must parse`,
+    );
+  }
+
+  assert.equal(
+    schema.safeParse({ userId: "user-1", tier: 500, followerCount: 500 })
+      .success,
+    false,
+    "a non-tier value must be rejected",
+  );
 });
 
 test("marks only grant_call as author-time rejected", () => {

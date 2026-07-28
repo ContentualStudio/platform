@@ -8,8 +8,10 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
+import { ContentEventBatch, dispatchAfterCommit } from "../content-engine/event-batch";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
+import { contentEventIds } from "../content-engine/event-ids";
 import { UserProfileEntity } from "../profile/entities/user-profile.entity";
 import {
   stage2AnswersSchema,
@@ -25,6 +27,7 @@ export interface ChallengeSetupStatus {
   programmeAssignedAt: string | null;
   programmeStarted: boolean;
   day1ScheduledFor: string | null;
+  programmeCompleted: boolean;
   assignedProgramme: Programme | null;
   answers: {
     platforms: string[] | null;
@@ -36,14 +39,6 @@ export interface ChallengeSetupStatus {
     instagramConnected: boolean | null;
     milestone: string | null;
   };
-}
-
-// Whether the programme start actually transitioned, and the durable event ID
-// to deliver once the transaction has committed. `eventId` is null for every
-// no-op path: an already-started setup, or a lost race.
-interface BeginProgrammeTransactionResult {
-  setup: ChallengeSetupEntity | null;
-  eventId: string | null;
 }
 
 @Injectable()
@@ -170,26 +165,17 @@ export class ChallengeSetupService {
   // without its event. Delivery to the evaluator happens after that transaction
   // resolves — see below.
   async beginProgramme(user: AuthenticatedUser): Promise<ChallengeSetupStatus> {
-    const result = await this.dataSource.transaction((manager) =>
-      this.startProgramme(manager, user),
+    const batch = new ContentEventBatch();
+    const setup = await this.dataSource.transaction((manager) =>
+      this.startProgramme(manager, user, batch),
     );
 
-    if (result.eventId) {
-      try {
-        await this.eventDispatcher.dispatch(result.eventId);
-      } catch (error) {
-        // The programme genuinely started and the event is durably stored as
-        // pending, so failing the request here would misreport a committed
-        // fact. The outbox row stays retryable; the ID is logged so it can be
-        // found.
-        this.logger.error(
-          `Programme start event ${result.eventId} remains pending`,
-          error instanceof Error ? error.stack : String(error),
-        );
-      }
-    }
+    // The programme genuinely started (or already had) and its events are
+    // durably stored; a dispatch failure here is logged and swallowed rather
+    // than failing the request, which would misreport a committed fact.
+    await dispatchAfterCommit(this.eventDispatcher, this.logger, batch.eventIds);
 
-    return this.toStatus(result.setup);
+    return this.toStatus(setup);
   }
 
   // Runs entirely inside the caller's transaction. Every read and write uses
@@ -199,7 +185,8 @@ export class ChallengeSetupService {
   private async startProgramme(
     manager: EntityManager,
     user: AuthenticatedUser,
-  ): Promise<BeginProgrammeTransactionResult> {
+    batch: ContentEventBatch,
+  ): Promise<ChallengeSetupEntity | null> {
     const setup = await manager.findOneBy(ChallengeSetupEntity, {
       userId: user.id,
     });
@@ -212,7 +199,7 @@ export class ChallengeSetupService {
     }
 
     if (setup.programmeStartedAt) {
-      return { setup, eventId: null };
+      return setup;
     }
 
     const profile = await manager.findOneBy(UserProfileEntity, {
@@ -235,26 +222,27 @@ export class ChallengeSetupService {
     if (result.affected === 0) {
       // Lost the race — return whatever the winner committed. The winner emits
       // the event; emitting here too would double-count the same start.
-      const winner = await manager.findOneBy(ChallengeSetupEntity, {
-        userId: user.id,
-      });
-      return { setup: winner, eventId: null };
+      return manager.findOneBy(ChallengeSetupEntity, { userId: user.id });
     }
 
     // Derived from the fact, not generated: a retried request produces the same
     // ID and the outbox insert becomes a no-op instead of a second event.
     const event = await this.eventEmitter.emit(manager, {
-      eventId: `${eventNameTokens.programmeStarted}:${user.id}:${setup.assignedProgrammeId}`,
+      eventId: contentEventIds.programmeStarted({
+        userId: user.id,
+        programmeId: setup.assignedProgrammeId,
+      }),
       eventName: eventNameTokens.programmeStarted,
       payload: {
         userId: user.id,
         programmeId: setup.assignedProgrammeId,
       },
     });
+    batch.add(event.id);
 
     setup.programmeStartedAt = now;
     setup.day1ScheduledFor = day1;
-    return { setup, eventId: event.id };
+    return setup;
   }
 
   private toStatus(setup: ChallengeSetupEntity | null): ChallengeSetupStatus {
@@ -267,6 +255,7 @@ export class ChallengeSetupService {
       programmeAssignedAt: setup?.programmeAssignedAt?.toISOString() ?? null,
       programmeStarted: Boolean(setup?.programmeStartedAt),
       day1ScheduledFor: setup?.day1ScheduledFor?.toISOString() ?? null,
+      programmeCompleted: Boolean(setup?.programmeCompletedAt),
       assignedProgramme: programme,
       answers: {
         platforms: setup?.platforms ?? null,

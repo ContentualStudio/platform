@@ -8,6 +8,8 @@
 // Cadence (which weekdays the remaining tasks fall on) is derived from the
 // committed days-per-week and is owned downstream by [Programmes & Tasks];
 // here we only fix the Day 1 anchor.
+import { timezoneOffsetMs, zonedParts, type DateParts } from "../../common/timezone";
+
 export function scheduleDayOne(now: Date, timezone: string): Date {
   const zoned = zonedParts(now, timezone);
 
@@ -19,31 +21,6 @@ export function scheduleDayOne(now: Date, timezone: string): Date {
   );
 }
 
-interface DateParts {
-  year: number;
-  month: number; // 1-12
-  day: number;
-}
-
-function zonedParts(instant: Date, timezone: string): DateParts {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-
-  const parts = formatter.formatToParts(instant);
-  const lookup = (type: string) =>
-    Number(parts.find((part) => part.type === type)?.value);
-
-  return {
-    year: lookup("year"),
-    month: lookup("month"),
-    day: lookup("day"),
-  };
-}
-
 // Interpret the given Y/M/D as 00:00 local wall-clock in `timezone` and return
 // the corresponding UTC instant. Uses the timezone's offset at that date to
 // invert the conversion (correct outside the ~1h/yr DST transition windows,
@@ -53,33 +30,4 @@ function wallClockToUtc(parts: DateParts, timezone: string): Date {
   const guess = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
   const offsetMs = timezoneOffsetMs(guess, timezone);
   return new Date(guess.getTime() - offsetMs);
-}
-
-// How far ahead of UTC `timezone` is at `instant`, in milliseconds.
-function timezoneOffsetMs(instant: Date, timezone: string): number {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-
-  const parts = formatter.formatToParts(instant);
-  const lookup = (type: string) =>
-    Number(parts.find((part) => part.type === type)?.value);
-
-  const asUtc = Date.UTC(
-    lookup("year"),
-    lookup("month") - 1,
-    lookup("day"),
-    lookup("hour") % 24,
-    lookup("minute"),
-    lookup("second"),
-  );
-
-  return asUtc - instant.getTime();
 }

@@ -104,6 +104,7 @@ export const challengeSetupStatusSchema = z.object({
   programmeAssignedAt: z.string().nullable(),
   programmeStarted: z.boolean(),
   day1ScheduledFor: z.string().nullable(),
+  programmeCompleted: z.boolean(),
   assignedProgramme: programmeSchema.nullable(),
   answers: z.object({
     platforms: z.array(z.string()).nullable(),
@@ -126,6 +127,7 @@ export const emptyChallengeSetupStatus: ChallengeSetupStatus = {
   programmeAssignedAt: null,
   programmeStarted: false,
   day1ScheduledFor: null,
+  programmeCompleted: false,
   assignedProgramme: null,
   answers: {
     platforms: null,

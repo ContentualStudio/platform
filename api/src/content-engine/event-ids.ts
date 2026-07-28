@@ -1,0 +1,127 @@
+import { eventNameTokens } from "@contentual/content-engine-vocabulary";
+import { ContentEventValidationError } from "./content-event";
+
+// Stable event IDs, one builder per event. Every builder takes a named
+// parameter object rather than positional arguments — a positional builder
+// lets two same-typed segments (userId, programmeId) be silently transposed
+// by the caller.
+//
+// `id` must be derived from values produced by the *same conditional write*
+// that gates the emit (see docs/content-engine-events.md). Never build one
+// from Date.now(), new Date(), randomUUID() or a DB now() — anything that
+// could differ between a request and its retry defeats the whole point of a
+// stable ID.
+
+function segment(value: string | number): string {
+  const text = String(value).trim();
+
+  if (!text) {
+    throw new ContentEventValidationError(
+      "Event ID segment must not be empty.",
+    );
+  }
+
+  // ":" is the separator between segments. An unescaped separator inside a
+  // segment lets "p:1" + "2" alias "p" + "1:2" — two different facts claiming
+  // the same event ID.
+  if (text.includes(":")) {
+    throw new ContentEventValidationError(
+      `Event ID segment ${JSON.stringify(text)} must not contain ":".`,
+    );
+  }
+
+  return text;
+}
+
+function buildId(token: string, ...segments: readonly (string | number)[]): string {
+  return [token, ...segments.map(segment)].join(":");
+}
+
+export const contentEventIds = {
+  taskCompleted: (args: {
+    userId: string;
+    programmeId: string;
+    taskId: string;
+    localDate: string;
+  }) =>
+    buildId(
+      eventNameTokens.taskCompleted,
+      args.userId,
+      args.programmeId,
+      args.taskId,
+      args.localDate,
+    ),
+
+  taskSkipped: (args: {
+    userId: string;
+    programmeId: string;
+    taskId: string;
+    localDate: string;
+  }) =>
+    buildId(
+      eventNameTokens.taskSkipped,
+      args.userId,
+      args.programmeId,
+      args.taskId,
+      args.localDate,
+    ),
+
+  programmeStarted: (args: { userId: string; programmeId: string }) =>
+    buildId(eventNameTokens.programmeStarted, args.userId, args.programmeId),
+
+  programmeCompleted: (args: { userId: string; programmeId: string }) =>
+    buildId(eventNameTokens.programmeCompleted, args.userId, args.programmeId),
+
+  programmeCountReached: (args: { userId: string; count: number }) =>
+    buildId(eventNameTokens.programmeCountReached, args.userId, args.count),
+
+  streakReached: (args: {
+    userId: string;
+    runOrdinal: number;
+    streakLength: number;
+  }) =>
+    buildId(
+      eventNameTokens.streakReached,
+      args.userId,
+      args.runOrdinal,
+      args.streakLength,
+    ),
+
+  streakBroken: (args: { userId: string; runOrdinal: number }) =>
+    buildId(eventNameTokens.streakBroken, args.userId, args.runOrdinal),
+
+  // The new run's ordinal — a resumed streak is identified by the run it
+  // starts, not the run that broke.
+  streakResumed: (args: { userId: string; runOrdinal: number }) =>
+    buildId(eventNameTokens.streakResumed, args.userId, args.runOrdinal),
+
+  weekCompleted: (args: {
+    userId: string;
+    programmeId: string;
+    weekIndex: number;
+  }) =>
+    buildId(
+      eventNameTokens.weekCompleted,
+      args.userId,
+      args.programmeId,
+      args.weekIndex,
+    ),
+
+  levelChanged: (args: { userId: string; changeOrdinal: number }) =>
+    buildId(eventNameTokens.levelChanged, args.userId, args.changeOrdinal),
+
+  platformConnected: (args: {
+    userId: string;
+    platform: string;
+    connectionOrdinal: number;
+  }) =>
+    buildId(
+      eventNameTokens.platformConnected,
+      args.userId,
+      args.platform,
+      args.connectionOrdinal,
+    ),
+
+  followerMilestone: (args: { userId: string; tier: number }) =>
+    buildId(eventNameTokens.followerMilestone, args.userId, args.tier),
+} as const satisfies Record<keyof typeof eventNameTokens, (args: never) => string>;

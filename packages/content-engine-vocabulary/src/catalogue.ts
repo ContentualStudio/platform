@@ -25,6 +25,7 @@ export const effectTypes = [
   "in-app-message",
   "grant_call",
 ] as const;
+
 export const dedupeScopes = [
   "once_per_user",
   "once_per_user_per_programme",
@@ -56,6 +57,14 @@ export const dedupeScopeTokens = {
   oncePerUserPerProgramme: "once_per_user_per_programme",
   everyTime: "every_time",
 } as const satisfies Record<string, (typeof dedupeScopes)[number]>;
+
+export const levelNameTokens = {
+  bronze: "Bronze",
+  silver: "Silver",
+  gold: "Gold",
+  platinum: "Platinum",
+  champion: "Champion",
+} as const satisfies Record<string, (typeof levelNames)[number]>;
 
 export const eventNameTokens = {
   taskCompleted: "task.completed",
@@ -108,6 +117,7 @@ const everyTokenIsNamed: [
   Unnamed<typeof operators, typeof operatorTokens>,
   Unnamed<typeof effectTypes, typeof effectTypeTokens>,
   Unnamed<typeof conditionSources, typeof conditionSourceTokens>,
+  Unnamed<typeof levelNames, typeof levelNameTokens>,
 ] extends never[]
   ? true
   : never = true;
@@ -127,7 +137,11 @@ export type ConditionSource = z.infer<typeof conditionSourceSchema>;
 export type EffectType = z.infer<typeof effectTypeSchema>;
 export type DedupeScope = z.infer<typeof dedupeScopeSchema>;
 export type UserAttributeName = z.infer<typeof userAttributeNameSchema>;
+export type LevelName = z.infer<typeof levelNameSchema>;
 export type FieldType = "string" | "number" | "boolean";
+
+export const followerMilestoneTiers = [100, 1_000, 10_000] as const;
+export type FollowerMilestoneTier = (typeof followerMilestoneTiers)[number];
 
 export interface FieldDefinition {
   readonly type: FieldType;
@@ -136,6 +150,12 @@ export interface FieldDefinition {
 const requiredId = z.string().trim().min(1);
 const nonNegativeInteger = z.number().int().nonnegative();
 const positiveInteger = z.number().int().positive();
+
+// Built from `followerMilestoneTiers` rather than restating the three
+// literals, so consumers (and this schema) share one source for the tier set.
+const followerMilestoneTierSchema = z.union(
+  followerMilestoneTiers.map((tier) => z.literal(tier)),
+) as z.ZodType<FollowerMilestoneTier>;
 
 export const eventPayloadSchemas = {
   "task.completed": z
@@ -190,7 +210,7 @@ export const eventPayloadSchemas = {
   "follower.milestone": z
     .object({
       userId: requiredId,
-      tier: z.union([z.literal(100), z.literal(1_000), z.literal(10_000)]),
+      tier: followerMilestoneTierSchema,
       followerCount: nonNegativeInteger,
     })
     .strict(),

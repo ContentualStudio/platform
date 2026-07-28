@@ -65,17 +65,109 @@ the retry sweep; `IDX_content_engine_events_name_created` on
 
 ### Stable event IDs
 
-The ID is derived from the fact, never generated. Programme start uses:
+The ID is derived from the fact, never generated — specifically, from values
+produced by the *same conditional write* that gates the emit. Then a request
+that loses the gate produces no ID at all; a request that wins and rolls back
+re-derives the same ID on retry; a genuinely new occurrence wins the gate
+again and mints a new discriminator. One predicate to reason about per event,
+not two.
 
-```text
-programme.started:<userId>:<programmeId>
-```
-
-A retried request therefore produces the same ID, and the outbox insert
-(`ON CONFLICT ("id") DO NOTHING`) becomes a no-op rather than a second event.
 An ID reused for a *different* event name or payload raises
 `ContentEventCollisionError` rather than being silently kept or overwritten —
 two distinct facts sharing an identity would mean one of them is dropped.
+
+Every builder lives in `api/src/content-engine/event-ids.ts`, one per event,
+typed so a thirteenth event fails to compile there before it fails anywhere
+else:
+
+| Event | Stable event ID | Gate — emit iff it returns a row |
+| --- | --- | --- |
+| `programme.started` | `programme.started:{userId}:{programmeId}` | the `challenge_setup` UPDATE `WHERE "programmeStartedAt" IS NULL` |
+| `task.completed` | `task.completed:{userId}:{programmeId}:{taskId}:{localDate}` | `INSERT programme_task_progress ... ON CONFLICT ("userId","programmeId","taskId","outcome","localDate") DO NOTHING RETURNING "id"` |
+| `task.skipped` | `task.skipped:{userId}:{programmeId}:{taskId}:{localDate}` | the same insert, `outcome = 'skipped'` |
+| `week.completed` | `week.completed:{userId}:{programmeId}:{weekIndex}` | `INSERT programme_week_completion ... ON CONFLICT ("userId","programmeId","weekIndex") DO NOTHING RETURNING "id"` |
+| `streak.reached` | `streak.reached:{userId}:{runOrdinal}:{streakLength}` | the `user_streak` seed/extend/roll-over statement, `RETURNING "runOrdinal","currentLength"` |
+| `streak.broken` | `streak.broken:{userId}:{runOrdinal}` | `UPDATE user_streak SET "brokenAt" = now() WHERE "brokenAt" IS NULL AND "lastActiveDate" < $day - 1 RETURNING ...` |
+| `streak.resumed` | `streak.resumed:{userId}:{runOrdinal}` (the new run) | the roll-over `UPDATE` that incremented `runOrdinal` |
+| `level.changed` | `level.changed:{userId}:{changeOrdinal}` | `UPDATE user_level ... WHERE "level" <> $next RETURNING previous."level","changeOrdinal"` |
+| `programme.completed` | `programme.completed:{userId}:{programmeId}` | `INSERT programme_completion ... ON CONFLICT ("userId","programmeId") DO NOTHING RETURNING "completionOrdinal"` |
+| `programme.count_reached` | `programme.count_reached:{userId}:{count}` | the same insert's returned ordinal |
+| `platform.connected` | `platform.connected:{userId}:{platform}:{connectionOrdinal}` | `INSERT platform_connection ... ON CONFLICT ("userId","platform") WHERE "disconnectedAt" IS NULL DO NOTHING RETURNING "connectionOrdinal"` |
+| `follower.milestone` | `follower.milestone:{userId}:{tier}` | `INSERT follower_milestone ... ON CONFLICT ("userId","tier") DO NOTHING RETURNING "tier"` |
+
+The four subtle ones:
+
+- **`streak.reached`** — within one run, lengths increase strictly by 1, so a
+  length is reached once; a retry re-derives the same ID. After a break
+  `runOrdinal` increments, so day 7 of run 2 is a genuinely new event. Without
+  `runOrdinal` a re-reached 7 would be silently swallowed; without
+  `streakLength` every day of a run would collide.
+- **`task.completed`** — `localDate` makes a task completable once per
+  user-local day. A double-tap or retry the same day is a no-op; a redo
+  tomorrow is a new event. An undo-and-redo within the same day is swallowed
+  on purpose — a same-day correction is not a second achievement.
+- **`follower.milestone`** — a tier is crossed once per user, permanently. It
+  is keyed `(userId, tier)`, not `(userId, platform, tier)`: the vocabulary's
+  payload has no `platform` field, so a user crossing 100 followers on two
+  platforms must emit one event, not two. `platform` is an audit column on
+  `follower_milestone` only.
+- **`programme.count_reached`** — `count` is the ordinal minted by the gating
+  insert, exactly-once per value by construction. It fires on *every*
+  completion (1, 2, 3…), not only at "milestone" counts; thresholding is the
+  rule author's job via `operatorTokens.gte`.
+
+Banned in every builder: `Date.now()`, `new Date()`, `randomUUID()`, a
+database `now()`, or an auto-increment primary key read back after the fact —
+anything that could differ between a request and its retry.
+
+### Facts that repeat
+
+`runOrdinal`, `localDate`, and `completionOrdinal` all exist for the same
+reason: the same *kind* of fact (a streak length, a task, a programme
+completion) can legitimately happen more than once for one user, and the
+stable ID has to tell those occurrences apart without also mistaking a retry
+for a new one. Each is minted by the same gate that decides whether the
+occurrence is new at all — never computed separately from it — so the two can
+never disagree.
+
+### Dispatch order is the batch, not `createdAt`
+
+All writes inside one fact transaction share Postgres's transaction
+timestamp, so `SELECT ... ORDER BY "createdAt"` cannot reliably recover the
+order events were emitted in when several came from one commit. The order
+that matters — cause before effect, e.g. `task.completed` before
+`week.completed` before `streak.*` before `level.changed` — is the order
+events were added to the `ContentEventBatch` inside the transaction, and
+`dispatchAfterCommit` delivers them sequentially in that array order. Treat
+`createdAt` as a rough audit timestamp, not a sequence number.
+
+### `streak.broken` is observed, not scheduled
+
+A streak break has no write path of its own the way a completion does —
+nothing "happens" when a streak lapses. `GamificationService` reports it
+through two paths that share one predicate
+(`"lastActiveDate" < $day - 1`, `"brokenAt" IS NULL`):
+
+- **Eager**: `recordStreakBreaks()`, called by `POST /gamification/streak-sweep`,
+  the caller-triggered stand-in for a scheduled sweep that does not exist yet.
+- **Lazy**: the roll-over branch of `recordTaskCompletion()`, discovered the
+  next time the user completes a task after a gap.
+
+Whichever runs first sets `brokenAt` and emits; the other is a no-op by
+construction (`brokenAt IS NOT NULL`), and even if both somehow raced, the
+identical stable ID makes the second emit a replay, not a collision.
+
+### `programme.completed` is explicit, not derived
+
+Completion is its own write path (`ProgressionService.completeProgramme()`),
+not inferred from "every task done". The task set backing week/programme
+progress is `programme-task-content.ts`, an in-memory mock, and the
+`programme_tasks` mirror it stands in for is unpopulated — deriving
+completion from it would tie a durable fact to a value that can change under
+the mock. `completeProgrammeInTransaction(manager, batch, userId)` is public
+with that exact signature so a future auto-trigger (once the task set is a
+real mirror) becomes a second *caller* of this method — never a second emit
+site.
 
 ## Retry
 
@@ -107,38 +199,53 @@ this phase.
 
 ## What is wired today
 
-**Wired:**
+All twelve v1 events are wired, each from exactly one owning method:
 
-- `programme.started` — `ChallengeSetupService.beginProgramme()`.
+| Event | Owning method | HTTP route | Gate table |
+| --- | --- | --- | --- |
+| `programme.started` | `ChallengeSetupService.beginProgramme()` | `POST /challenge-setup/begin` | `challenge_setup` (`programmeStartedAt`) |
+| `task.completed` | `ProgrammeTaskService.completeTask()` | `POST /programme-tasks/:taskId/complete` | `programme_task_progress` |
+| `task.skipped` | `ProgrammeTaskService.skipTask()` | `POST /programme-tasks/:taskId/skip` | `programme_task_progress` |
+| `week.completed` | `ProgrammeTaskService.completeTask()` (via `maybeCompleteWeek`) | `POST /programme-tasks/:taskId/complete` | `programme_week_completion` |
+| `streak.reached` | `GamificationService.recordTaskCompletion()` | (called from the task-completion path) | `user_streak` |
+| `streak.broken` | `GamificationService.recordStreakBreaks()` / `recordTaskCompletion()` | `POST /gamification/streak-sweep` (eager) / task-completion path (lazy) | `user_streak` |
+| `streak.resumed` | `GamificationService.recordTaskCompletion()` | (called from the task-completion path) | `user_streak` |
+| `level.changed` | `GamificationService.recordTaskCompletion()` | (called from the task-completion path) | `user_level` |
+| `programme.completed` | `ProgressionService.completeProgramme()` | `POST /programmes/complete` | `programme_completion` |
+| `programme.count_reached` | `ProgressionService.completeProgramme()` | `POST /programmes/complete` | `programme_completion` |
+| `platform.connected` | `InstagramService.connect()` | `POST /instagram/connect` | `platform_connection` |
+| `follower.milestone` | `InstagramService.connect()` / `syncFollowers()` | `POST /instagram/connect` / `POST /instagram/follower-sync` | `follower_milestone` |
 
-**Not wired.** The repository has no authoritative write path for these yet, and
-none of them is simulated, inferred from an unrelated write, or emitted from a
-mock. Each belongs to its owning domain:
-
-| Domain | Events |
-| --- | --- |
-| Programmes & Tasks | `task.completed`, `task.skipped`, `week.completed` |
-| Progression | `programme.completed`, `programme.count_reached` |
-| Gamification | `streak.reached`, `streak.broken`, `streak.resumed`, `level.changed` |
-| Instagram | `platform.connected`, `follower.milestone` |
+The three deferred families — `post.viral`, `engagement.week_threshold`,
+`community.*` — stay unwired: their facts (post-level analytics, per-post
+engagement thresholds, community features) are not stored anywhere yet.
 
 ### `instagramConnected` is not an event source
 
 The Stage 2 questionnaire's `instagramConnected` answer is a **mock** — a
 self-reported checkbox, not a verified platform connection. It must never emit
-`platform.connected`. That event belongs to the real Instagram integration's
-write path, once one exists. A test in
-`challenge-setup.service.test.ts` pins this.
+`platform.connected`. That event belongs to `InstagramService.connect()`, the
+real (if still stub-backed) Instagram integration's write path. A test in
+`challenge-setup.service.test.ts` pins the ban, and
+`instagram.service.test.ts` / `instagram-event.integration.test.ts` pin that
+`platform.connected` is reachable only through the `platform_connection` gate.
 
 ## Adding a new event integration
 
-1. Emit inside the same transaction as the winning fact write, through the
-   transaction's `EntityManager`.
-2. Derive a stable event ID from the fact.
-3. Dispatch only after that transaction resolves, and treat a dispatch failure
-   as a logged warning — the fact committed.
-4. Emit nothing on validation failure, failed write, no-op, or lost race.
-5. Prove first-write, replay, concurrency, rollback and retry behaviour.
+1. Add a builder in `event-ids.ts` — the `satisfies` guard will demand it.
+2. Write the fact table with a unique key that *is* the emit gate (no
+   separate "has this happened" check).
+3. Emit inside the same transaction as the winning fact write, through the
+   transaction's `EntityManager`, using `ContentEventBatch` to collect the ID.
+4. Derive the stable event ID from values the gate itself returned.
+5. Dispatch only after that transaction resolves, via `dispatchAfterCommit` —
+   never inside the transaction, and never let a dispatch failure fail the
+   request.
+6. Emit nothing on validation failure, failed write, no-op, or lost race —
+   the gate returning no row *is* that case, not a special one.
+7. Prove first-write, replay, concurrency, rollback and retry behaviour: unit
+   tests via `content-event-fakes.ts` for orchestration, an integration test
+   for the gate itself (`ON CONFLICT` behaviour is SQL and cannot be faked).
 
 ## Local verification
 
@@ -166,3 +273,28 @@ second event on replay, a rolled-back start when the outbox write fails, a
 pending-and-retryable row when the evaluator fails, delivery of that same row by
 a later `dispatchPending()`, and a reversible migration that round-trips its
 `jsonb` and `uuid` columns.
+
+Every domain has its own integration suite alongside this one, each proving
+its gate against real Postgres rather than a fake repository:
+
+- `programme-tasks/programme-task-event.integration.test.ts` — including the
+  money test: one task completion that finishes a week, extends a streak and
+  promotes a level produces four `content_engine_events` rows from a single
+  commit, all pending, then all delivered by one `dispatchPending()`.
+- `gamification/streak-event.integration.test.ts` — real date arithmetic
+  across consecutive days, a gap-then-return roll-over, and eager-sweep /
+  lazy-return not double-emitting `streak.broken`.
+- `progression/programme-completion-event.integration.test.ts` — ordinal
+  minting across multiple completions.
+- `instagram/instagram-event.integration.test.ts` — connect, ascending
+  milestones, a no-op re-sync, and a reconnect's second `platform.connected`.
+
+Narrated demos, driving the real services against a real database:
+
+```bash
+DEMO_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual_test \
+  yarn workspace @contentual/api demo:task-event
+
+DEMO_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual_test \
+  yarn workspace @contentual/api demo:instagram-event
+```

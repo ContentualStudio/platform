@@ -2,6 +2,12 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
+import {
+  createTransactionHarness,
+  fakeDispatcher,
+  fakeEmitter,
+  unreachable,
+} from "../content-engine/testing/content-event-fakes";
 import { ChallengeSetupService } from "./challenge-setup.service";
 import type { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
 import { programmeContent } from "./programmes/programme-content";
@@ -15,9 +21,10 @@ const user: AuthenticatedUser = {
 };
 
 // beginProgramme() now owns a transaction, so the fakes have to model one. The
-// harness records when the callback starts and when the transaction resolves,
-// which is what lets the tests assert the ordering guarantee that matters: the
-// evaluator is never reached while the programme-start transaction is open.
+// shared harness records when the callback starts and when the transaction
+// resolves, which is what lets the tests assert the ordering guarantee that
+// matters: the evaluator is never reached while the programme-start
+// transaction is open.
 interface HarnessOptions {
   setup: ChallengeSetupEntity | null;
   profile?: Record<string, unknown> | null;
@@ -29,10 +36,6 @@ interface HarnessOptions {
 }
 
 function transactionHarness(options: HarnessOptions) {
-  const emitted: { eventId: string; eventName: string; payload: unknown }[] = [];
-  const dispatched: string[] = [];
-  let transactionOpen = false;
-  let dispatchSawOpenTransaction = false;
   let updateExecuted = false;
 
   const manager = {
@@ -60,53 +63,29 @@ function transactionHarness(options: HarnessOptions) {
     },
   };
 
-  const dataSource = {
-    transaction: async (work: (manager: unknown) => Promise<unknown>) => {
-      transactionOpen = true;
-      try {
-        return await work(manager);
-      } finally {
-        transactionOpen = false;
-      }
-    },
-  };
-
-  const emitter = {
-    emit: async (
-      _manager: unknown,
-      input: { eventId: string; eventName: string; payload: unknown },
-    ) => {
-      if (options.emitFails) {
-        throw new Error(options.emitFails);
-      }
-      emitted.push(input);
-      return { id: input.eventId };
-    },
-  };
-
-  const dispatcher = {
-    dispatch: async (eventId: string) => {
-      // The assertion this harness exists for: rule evaluation must never run
-      // while the fact transaction is still open.
-      if (transactionOpen) {
-        dispatchSawOpenTransaction = true;
-      }
-      dispatched.push(eventId);
-      if (options.dispatchFails) {
-        throw new Error(options.dispatchFails);
-      }
-      return { eventId, delivered: true };
-    },
-  };
+  const harness = createTransactionHarness(manager);
+  const emitter = fakeEmitter({ failWith: options.emitFails });
+  const dispatcher = fakeDispatcher({
+    isTransactionOpen: harness.isTransactionOpen,
+    failFor: options.dispatchFails ? () => true : undefined,
+  });
 
   return {
-    dataSource,
+    dataSource: harness.dataSource,
     emitter,
     dispatcher,
-    emitted,
-    dispatched,
+    get emitted() {
+      return emitter.emitted.map(({ eventId, eventName, payload }) => ({
+        eventId,
+        eventName,
+        payload,
+      }));
+    },
+    get dispatched() {
+      return dispatcher.dispatched;
+    },
     get dispatchSawOpenTransaction() {
-      return dispatchSawOpenTransaction;
+      return dispatcher.sawOpenTransaction;
     },
   };
 }
@@ -125,10 +104,6 @@ function beginProgrammeService(harness: ReturnType<typeof transactionHarness>) {
 // Stage 2 saving and matching emit no events, so these paths get dependencies
 // that fail loudly if they are ever reached.
 function unusedEventDependencies(): [never, never, never] {
-  const unreachable = (name: string) => () => {
-    throw new Error(`${name} must not be used on this path`);
-  };
-
   return [
     { transaction: unreachable("dataSource.transaction") },
     { emit: unreachable("eventEmitter.emit") },

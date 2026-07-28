@@ -72,6 +72,12 @@ export class ChallengeSetupEntity {
   @Column("timestamptz", { name: "day1ScheduledFor", nullable: true })
   day1ScheduledFor!: Date | null;
 
+  // Read-model convenience only, written unconditionally after
+  // ProgressionService's programme_completion gate — see that migration for
+  // why this column cannot be the gate itself.
+  @Column("timestamptz", { name: "programmeCompletedAt", nullable: true })
+  programmeCompletedAt!: Date | null;
+
   @CreateDateColumn({ name: "createdAt", type: "timestamptz" })
   createdAt!: Date;
 
