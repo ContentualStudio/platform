@@ -1009,6 +1009,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@contentual/cms@workspace:cms"
   dependencies:
+    "@contentual/content-engine-vocabulary": "workspace:*"
     "@eslint/js": "npm:^9.39.4"
     "@faceless-ui/modal": "npm:3.0.0"
     "@faceless-ui/scroll-info": "npm:^2.0.0"
