@@ -1,0 +1,61 @@
+import type { EventName } from "@contentual/content-engine-vocabulary";
+
+// The stages a single rule can fail at, in the order the evaluator reaches
+// them. Naming them keeps a failure report answerable: "rule 7 failed" is not
+// actionable, "rule 7 failed at reserve" is.
+export const ruleEvaluationStages = {
+  parse: "parse",
+  condition: "condition",
+  reserve: "reserve",
+  effect: "effect",
+} as const;
+
+export type RuleEvaluationStage =
+  (typeof ruleEvaluationStages)[keyof typeof ruleEvaluationStages];
+
+/**
+ * What one evaluation run did, as rule identifiers only.
+ *
+ * Identifiers and reasons, never condition values, effect parameters or event
+ * payloads. Rule bodies are authored content and payloads are user data; an
+ * analytics pipeline is the wrong place for either, and once captured they are
+ * out of this system's control.
+ */
+export interface RuleEvaluationObservation {
+  readonly eventId: string;
+  readonly eventName: EventName;
+  readonly userId: string;
+  readonly consideredRuleIds: readonly string[];
+  readonly qualifiedRuleIds: readonly string[];
+  readonly firedRuleIds: readonly string[];
+  readonly skipped: ReadonlyArray<{ ruleId: string; reason: string }>;
+  readonly failed: ReadonlyArray<{
+    ruleId: string;
+    stage: string;
+    error: string;
+  }>;
+}
+
+export interface RuleEvaluationRuleError {
+  readonly eventId: string;
+  readonly eventName: EventName;
+  readonly userId: string;
+  readonly ruleId: string;
+  readonly stage: RuleEvaluationStage;
+  readonly error: string;
+}
+
+/**
+ * Where an evaluation run is reported.
+ *
+ * Every implementation must be best-effort: an observer that throws would turn
+ * an analytics outage into an event-delivery outage, since the dispatcher would
+ * see the evaluation fail and leave the event pending forever.
+ */
+export interface RuleEvaluationObserver {
+  record(summary: RuleEvaluationObservation): Promise<void>;
+  recordRuleError(input: RuleEvaluationRuleError): Promise<void>;
+}
+
+// Nest cannot inject an interface, so the port is bound by symbol.
+export const RULE_EVALUATION_OBSERVER = Symbol("RULE_EVALUATION_OBSERVER");

@@ -1,0 +1,111 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { PostHog } from "posthog-node";
+import type {
+  RuleEvaluationObservation,
+  RuleEvaluationObserver,
+  RuleEvaluationRuleError,
+} from "./rule-evaluation-observer.port";
+
+export const ruleEvaluationEventNames = {
+  evaluation: "content_engine_evaluation",
+  ruleError: "content_engine_rule_error",
+} as const;
+
+// The subset of posthog-node this observer uses. Depending on the shape rather
+// than the class keeps the client fakeable in tests without a network stub.
+export interface PostHogCapture {
+  capture(input: {
+    distinctId: string;
+    event: string;
+    properties?: Record<string, unknown>;
+  }): void;
+  shutdown(): Promise<void>;
+}
+
+/**
+ * Reports evaluation runs to PostHog, and swallows its own failures.
+ *
+ * Best-effort is the whole contract. The dispatcher treats a thrown evaluation
+ * as "leave the event pending and retry", so an observer that propagated a
+ * PostHog timeout would stall event delivery behind an analytics outage — and
+ * a retry would re-run every effect that had already fired. Failures are logged
+ * and dropped instead.
+ *
+ * Captured properties are rule identifiers, counts and reasons only. Condition
+ * values, effect parameters and event payloads never leave the API.
+ */
+@Injectable()
+export class PostHogRuleEvaluationObserver implements RuleEvaluationObserver {
+  private readonly logger = new Logger(PostHogRuleEvaluationObserver.name);
+  private readonly client: PostHogCapture | null;
+
+  constructor(configService: ConfigService, client?: PostHogCapture) {
+    if (client) {
+      this.client = client;
+      return;
+    }
+
+    const apiKey = configService.get<string>(
+      "contentEngineObservability.posthog.apiKey",
+    );
+    const host = configService.get<string>(
+      "contentEngineObservability.posthog.host",
+    );
+
+    // No key means no client at all, rather than a client that fails on every
+    // send: local and CI runs must exercise the evaluator without a credential.
+    this.client = apiKey ? new PostHog(apiKey, { host }) : null;
+  }
+
+  async record(summary: RuleEvaluationObservation): Promise<void> {
+    this.capture(summary.userId, ruleEvaluationEventNames.evaluation, {
+      eventId: summary.eventId,
+      eventName: summary.eventName,
+      consideredRuleIds: summary.consideredRuleIds,
+      qualifiedRuleIds: summary.qualifiedRuleIds,
+      firedRuleIds: summary.firedRuleIds,
+      consideredCount: summary.consideredRuleIds.length,
+      qualifiedCount: summary.qualifiedRuleIds.length,
+      firedCount: summary.firedRuleIds.length,
+      skipped: summary.skipped,
+      failed: summary.failed,
+      skippedCount: summary.skipped.length,
+      failedCount: summary.failed.length,
+    });
+  }
+
+  async recordRuleError(input: RuleEvaluationRuleError): Promise<void> {
+    this.capture(input.userId, ruleEvaluationEventNames.ruleError, {
+      eventId: input.eventId,
+      eventName: input.eventName,
+      ruleId: input.ruleId,
+      stage: input.stage,
+      error: input.error,
+    });
+  }
+
+  async shutdown(): Promise<void> {
+    try {
+      await this.client?.shutdown();
+    } catch (error) {
+      this.logger.warn(`PostHog shutdown failed: ${String(error)}`);
+    }
+  }
+
+  private capture(
+    distinctId: string,
+    event: string,
+    properties: Record<string, unknown>,
+  ): void {
+    if (!this.client) {
+      return;
+    }
+
+    try {
+      this.client.capture({ distinctId, event, properties });
+    } catch (error) {
+      this.logger.warn(`PostHog capture failed for ${event}: ${String(error)}`);
+    }
+  }
+}

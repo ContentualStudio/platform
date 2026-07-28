@@ -992,6 +992,7 @@ __metadata:
     globals: "npm:^17.7.0"
     mime-types: "npm:^3.0.2"
     pg: "npm:^8.22.0"
+    posthog-node: "npm:^5.46.1"
     prettier: "npm:latest"
     reflect-metadata: "npm:latest"
     rxjs: "npm:latest"
@@ -3657,6 +3658,22 @@ __metadata:
   version: 0.11.0
   resolution: "@pkgjs/parseargs@npm:0.11.0"
   checksum: 10c0/5bd7576bb1b38a47a7fc7b51ac9f38748e772beebc56200450c4a817d712232b8f1d3ef70532c80840243c657d491cf6a6be1e3a214cff907645819fdc34aadd
+  languageName: node
+  linkType: hard
+
+"@posthog/core@npm:^1.45.1":
+  version: 1.45.1
+  resolution: "@posthog/core@npm:1.45.1"
+  dependencies:
+    "@posthog/types": "npm:^1.398.0"
+  checksum: 10c0/57fb318e05e18efb9493706ed344918110f0ee19421871a59ffeb8872e68c0b8d1eb300da0bb193369a4cf0045df44d79ebb59ce70ddba96e6885d775a54f915
+  languageName: node
+  linkType: hard
+
+"@posthog/types@npm:^1.398.0":
+  version: 1.398.0
+  resolution: "@posthog/types@npm:1.398.0"
+  checksum: 10c0/72f5aaa51373e1ccbfa99981dca9ac22465661c37b8d14099e2b6463706605f8dd5909bb6967bd92686713bd1e698bd931235e57f2901cc0ee4242d1d030f3d5
   languageName: node
   linkType: hard
 
@@ -11039,6 +11056,20 @@ __metadata:
   dependencies:
     xtend: "npm:^4.0.0"
   checksum: 10c0/c1734c3cb79e7f22579af0b268a463b1fa1d084e742a02a7a290c4f041e349456f3bee3b4ee0bb3f226828597f7b76deb615c1b857db9a742c45520100456272
+  languageName: node
+  linkType: hard
+
+"posthog-node@npm:^5.46.1":
+  version: 5.46.1
+  resolution: "posthog-node@npm:5.46.1"
+  dependencies:
+    "@posthog/core": "npm:^1.45.1"
+  peerDependencies:
+    rxjs: ^7.0.0
+  peerDependenciesMeta:
+    rxjs:
+      optional: true
+  checksum: 10c0/723cd8341b5e70c5c0b5da38fe0bf87168483829dc67e51576e0e3529f21a3384cc97d8dda31177e4228d69049c68b60c6eb91ceb71b406e8a48e51ffcda0ef1
   languageName: node
   linkType: hard
 
