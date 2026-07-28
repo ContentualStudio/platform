@@ -179,23 +179,105 @@ A failed delivery is never discarded. The row stays `pending` with its
 `lastError`, its claim released, and `availableAt` pushed out by
 `min(30s * 2^(attemptCount - 1), 15m)`.
 
-There is no scheduled worker calling `dispatchPending()` yet. Until the
-evaluator ticket lands, pending rows accumulate by design — see below.
+There is no scheduled worker calling `dispatchPending()` yet. Pending rows
+accumulate by design — see below.
 
-## The evaluator is not implemented yet
+## The evaluator is built but not yet bound
 
-`CONTENT_EVENT_EVALUATOR` is bound to `UnavailableContentEventEvaluator`, which
-throws:
+`RuleEvaluatorService` implements the whole evaluation path described in this
+section. It is **not** bound to `CONTENT_EVENT_EVALUATOR` yet:
+`UnavailableContentEventEvaluator` still holds that token and throws:
 
 ```text
 Content Engine evaluator is not registered; event remains pending.
 ```
 
-This is deliberate. A no-op evaluator would mark every event `delivered` and
-drain the outbox into nothing; the first sign of it would be a rule that never
+The gate is the effect handlers. Nothing implements
+`ContentEngineEffectDispatcher` yet, so binding the evaluator now would mean
+binding a no-op dispatcher behind it — every event would be marked `delivered`
+having caused no effect, and the first sign of it would be a rule that never
 fired in production. Throwing keeps every event durable, pending and visible.
-Rule selection, condition evaluation and effect handling are not implemented in
-this phase.
+
+Once a real dispatcher exists, activation is: bind
+`CONTENT_ENGINE_EFFECT_DISPATCHER` to it, repoint `CONTENT_EVENT_EVALUATOR` at
+`RuleEvaluatorService`, and delete `UnavailableContentEventEvaluator`. Events
+that accumulated as `pending` in the meantime are then replayed with
+`dispatchPending()` — nothing is lost by the delay, which is the reason the
+outbox is durable.
+
+### How a rule is evaluated
+
+For one delivered event, in `sourceDocumentId` order so a replay behaves like
+the original run:
+
+1. **Selection.** `EngineRuleRepository` reads `engine_rules` from app Postgres
+   with a single parameterised `SELECT`, filtered to `active = true` and the
+   emitted `triggerEvent`. Payload/the CMS is absent from this path entirely —
+   no Payload import, no HTTP call, no mirror write. Rows are re-validated
+   against the vocabulary rather than trusted, because a mirror row can predate
+   a vocabulary change; an unparseable row is reported and skipped.
+2. **Conditions.** Conditions are ANDed and short-circuit at the first failure.
+   A rule with zero conditions qualifies — it listens for the event itself.
+   `event`-source fields resolve from the validated payload only; the envelope
+   and the user row are unreachable. `user`-source fields resolve through the
+   allowlisted attributes below. A null or missing actual value never matches.
+3. **Reservation.** A qualifying rule reserves through `FiringLedgerService`.
+   Only `fresh: true` permits an effect. `once_per_user_per_programme` takes its
+   `programmeId` from the event payload alone — never from effect parameters,
+   which are authored text and could name any programme.
+4. **Effect.** Fresh reservations are handed to the effect dispatcher. The
+   evaluator never marks a reservation `fired`: completion belongs to the
+   handler, which alone knows whether its write can share a transaction with the
+   fired-mark, needs `ledgerId` as an idempotency key, or goes through an
+   outbox. A handler that throws leaves the reservation untouched, so the
+   ledger's lease expiry arbitrates the retry.
+
+### User attributes
+
+Six attributes are readable from conditions, all from app Postgres in one query
+per user per evaluation run:
+
+| Attribute | Source |
+| --- | --- |
+| `user_type` | `user_profile."userType"` |
+| `experience_level` | `user_profile."experienceLevel"` |
+| `lifetime_task_completions` | count of `programme_task_progress` rows with `outcome = 'completed'` |
+| `programmes_completed` | count of `programme_completion` rows |
+| `subscription_status` | always `null` — nothing owns it yet |
+| `is_founding_creator` | always `null` — nothing owns it yet |
+
+The last two resolve to `null` rather than being inferred. A guess (from account
+age, from a payments table that does not exist) would make authored rules
+confidently wrong; `null` never matches, which is the safe default until product
+decides where they live.
+
+### Error isolation
+
+Rules are authored separately by people who cannot see each other's work, so one
+bad rule must never silence the rest. A parse failure, an unusable condition, a
+reservation somebody else holds, a throwing handler, or a failing observer
+affects exactly one rule; evaluation continues with the next.
+
+The one exception is selecting the rules. If that fails, no rule has been
+considered and the event has not been evaluated, so `evaluate()` rejects — the
+dispatcher then leaves the row `pending` and retryable.
+
+### Observability
+
+`PostHogRuleEvaluationObserver` captures two events, keyed on the acting user:
+
+| PostHog event | When |
+| --- | --- |
+| `content_engine_evaluation` | once per run, with considered/qualified/fired rule ids, their counts, and skipped/failed rules with reasons |
+| `content_engine_rule_error` | once per per-rule failure, with `ruleId` and the failing stage (`parse`, `condition`, `reserve`, `effect`) |
+
+Properties are rule identifiers, counts and reasons only — never condition
+values, effect parameters or event payloads.
+
+Capture is best-effort and disabled entirely when `POSTHOG_API_KEY` is unset.
+An observer that threw would turn an analytics outage into an event-delivery
+outage: the dispatcher would read the evaluation as failed, leave the event
+pending, and re-run every effect that had already fired on the next attempt.
 
 ## What is wired today
 
