@@ -1,5 +1,8 @@
 import type { EntityManager } from "typeorm";
-import type { EffectDispatchInput } from "../effect-dispatcher.port";
+import {
+  PermanentEffectError,
+  type EffectDispatchInput,
+} from "../effect-dispatcher.port";
 import { returnedRows } from "../returned-rows";
 
 /**
@@ -20,6 +23,23 @@ export class EffectTargetUnavailableError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "EffectTargetUnavailableError";
+  }
+}
+
+/**
+ * The effect's target is mirrored, and switched off.
+ *
+ * Permanent, unlike an absent target. `active = false` is an authoritative
+ * editorial decision that arrived through the mirror intact — the row is there,
+ * it simply says no. Waiting for that to change would leave the event pending
+ * until somebody happens to re-activate the badge, which may be never.
+ *
+ * The effect is not applied and the event is allowed to finish.
+ */
+export class EffectTargetInactiveError extends PermanentEffectError {
+  constructor(message: string) {
+    super(message);
+    this.name = "EffectTargetInactiveError";
   }
 }
 
@@ -49,20 +69,34 @@ export async function assertTargetExists(
     requireActive: boolean;
   },
 ): Promise<void> {
-  const activeClause = options.requireActive ? ` AND "active" = true` : "";
+  // The active flag is selected rather than filtered on, because "no such row"
+  // and "row says inactive" need different answers: the first is a mirror that
+  // has not caught up, the second is an editorial decision. Filtering would
+  // collapse them into one indistinguishable empty result.
+  //
+  // The programme mirror carries no active column, so existence is all there is
+  // to check and the flag is selected as a constant.
+  const activeColumn = options.requireActive ? `"active"` : `TRUE`;
 
-  const rows = returnedRows<{ exists: number }>(
+  const rows = returnedRows<{ targetActive: boolean | null }>(
     await manager.query(
-      `SELECT 1 AS "exists" FROM "${options.table}"
-        WHERE "sourceDocumentId" = $1${activeClause}`,
+      `SELECT ${activeColumn} AS "targetActive" FROM "${options.table}"
+        WHERE "sourceDocumentId" = $1`,
       [options.sourceDocumentId],
     ),
   );
 
   if (rows.length === 0) {
     throw new EffectTargetUnavailableError(
-      `${options.effectType} target ${options.sourceDocumentId} is not ` +
-        `${options.requireActive ? "an active" : "a known"} ${options.table} entry`,
+      `${options.effectType} target ${options.sourceDocumentId} is not yet a known ` +
+        `${options.table} entry`,
+    );
+  }
+
+  if (rows[0].targetActive !== true) {
+    throw new EffectTargetInactiveError(
+      `${options.effectType} target ${options.sourceDocumentId} is an inactive ` +
+        `${options.table} entry`,
     );
   }
 }

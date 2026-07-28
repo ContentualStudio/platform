@@ -336,25 +336,43 @@ test("an invalid parameter is reported without affecting other rules", { skip },
   assert.equal(await outboxStatus(), "delivered");
 });
 
-test("an inactive badge is not awarded, and the event stays retryable", { skip }, async () => {
+test("an inactive badge is not awarded, and the event is acknowledged", { skip }, async () => {
+  // The badge's row is mirrored and says active = false. That is an editorial
+  // decision, not a synchronisation lag, so waiting for it to change would
+  // leave the event pending until somebody happens to re-enable the badge.
   await dataSource.query(`UPDATE "engine_badges" SET "active" = false`);
   await seedRule("rule-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
   await seedEvent();
 
-  await buildHarness().dispatcher.dispatchPending();
+  const harness = buildHarness();
+  await harness.dispatcher.dispatchPending();
 
   assert.equal((await rows("user_achievement")).length, 0);
   assert.equal((await rows("badge_cooldown_queue")).length, 0);
+  assert.equal(await outboxStatus(), "delivered");
 
-  // A badge may be inactive because its mirror row has not caught up, so this
-  // is a timing question and the event must come back.
-  assert.equal(await outboxStatus(), "pending");
+  assert.equal(harness.ruleErrors[0].stage, "effect");
+  assert.match(harness.ruleErrors[0].error, /inactive/);
+});
+
+test("an inactive call type is not prompted, and the event is acknowledged", { skip }, async () => {
+  await dataSource.query(`UPDATE "engine_call_types" SET "active" = false`);
+  await seedRule("rule-call", effectTypeTokens.promptCall, {
+    callTypeSourceId: CALL_TYPE_ID,
+  });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("engine_call_prompt")).length, 0);
+  assert.equal(await outboxStatus(), "delivered");
 });
 
 test("a rule mirrored before its target still fires once the target lands", { skip }, async () => {
   // The mirrors synchronise independently on a roughly one-minute job, so a
-  // rule legitimately reaches app Postgres before the badge it names. Treating
-  // that ordinary race as permanent would lose the badge for good.
+  // rule legitimately reaches app Postgres before the badge it names. The row
+  // is absent — not present-and-inactive — which is what makes this a race
+  // rather than a decision.
   await dataSource.query(`TRUNCATE TABLE "engine_badges" CASCADE`);
   await seedRule("rule-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
   await seedEvent();

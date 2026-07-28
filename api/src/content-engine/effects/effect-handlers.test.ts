@@ -10,6 +10,7 @@ import {
 import type { ContentEvent } from "../content-event";
 import type { EffectDispatchInput } from "../effect-dispatcher.port";
 import {
+  EffectTargetInactiveError,
   EffectTargetUnavailableError,
   type ContentEngineEffectHandler,
 } from "./effect-handler";
@@ -27,17 +28,27 @@ interface Recorded {
   parameters: unknown[];
 }
 
-// Answers the target-existence probe, then the writes. `targetExists: false`
-// models a mirror that has not synchronised the target yet.
-function fakeManager(options: { targetExists?: boolean; awardInserted?: boolean } = {}) {
+// Answers the target probe, then the writes. `targetExists: false` models a
+// mirror that has not synchronised the target yet; `targetActive: false` models
+// a target that is mirrored and switched off. They are deliberately separate.
+function fakeManager(
+  options: {
+    targetExists?: boolean;
+    targetActive?: boolean;
+    awardInserted?: boolean;
+  } = {},
+) {
   const queries: Recorded[] = [];
 
   const manager = {
     query: async (sql: string, parameters: unknown[] = []) => {
       queries.push({ sql, parameters });
 
-      if (sql.includes('AS "exists"')) {
-        return options.targetExists === false ? [] : [{ exists: 1 }];
+      if (sql.includes('AS "targetActive"')) {
+        if (options.targetExists === false) {
+          return [];
+        }
+        return [{ targetActive: options.targetActive !== false }];
       }
 
       if (sql.includes("user_achievement")) {
@@ -276,20 +287,23 @@ for (const [name, build, effectType, params] of targetCases) {
   });
 }
 
-test("badge and call-type targets must be active, programmes need only exist", async () => {
+test("the target probe selects the active flag rather than filtering on it", async () => {
+  // Filtering would make an absent row and an inactive row the same empty
+  // result, and they need opposite retry answers.
   const badge = fakeManager();
   await new AwardBadgeHandler().write(
     badge.manager,
     input(effectTypeTokens.awardBadge, { badgeSourceId: "badge-7" }),
   );
-  assert.match(badge.queries[0].sql, /"active" = true/);
+  assert.match(badge.queries[0].sql, /SELECT "active" AS "targetActive"/);
+  assert.ok(!badge.queries[0].sql.includes('"active" = true'));
 
   const call = fakeManager();
   await new PromptCallHandler().write(
     call.manager,
     input(effectTypeTokens.promptCall, { callTypeSourceId: "call-3" }),
   );
-  assert.match(call.queries[0].sql, /"active" = true/);
+  assert.match(call.queries[0].sql, /SELECT "active" AS "targetActive"/);
 
   // The programme mirror carries no `active` column; existence is the check.
   const programme = fakeManager();
@@ -297,8 +311,39 @@ test("badge and call-type targets must be active, programmes need only exist", a
     programme.manager,
     input(effectTypeTokens.suggestProgramme, { programmeSourceId: "programme-9" }),
   );
-  assert.ok(!programme.queries[0].sql.includes('"active"'));
+  assert.match(programme.queries[0].sql, /SELECT TRUE AS "targetActive"/);
 });
+
+const activeFlagCases: ReadonlyArray<
+  [string, () => ContentEngineEffectHandler, EffectType, Record<string, unknown>]
+> = [
+  [
+    "award_badge",
+    () => new AwardBadgeHandler(),
+    effectTypeTokens.awardBadge,
+    { badgeSourceId: "badge-7" },
+  ],
+  [
+    "prompt_call",
+    () => new PromptCallHandler(),
+    effectTypeTokens.promptCall,
+    { callTypeSourceId: "call-3" },
+  ],
+];
+
+for (const [name, build, effectType, params] of activeFlagCases) {
+  test(`${name} treats a mirrored but inactive target as permanent`, async () => {
+    const { manager, queries } = fakeManager({ targetActive: false });
+
+    await assert.rejects(
+      () => build().write(manager, input(effectType, params)),
+      // The row arrived and says no. Retrying would wait for an editorial
+      // change that may never come.
+      EffectTargetInactiveError,
+    );
+    assert.deepEqual(writes(queries), []);
+  });
+}
 
 test("no handler writes the rules mirror", async () => {
   const handlers: ReadonlyArray<[ContentEngineEffectHandler, EffectType, Record<string, unknown>]> = [

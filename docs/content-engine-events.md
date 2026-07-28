@@ -273,17 +273,25 @@ Two kinds of failure are distinguished, because retrying only helps one of them:
 | Outcome | Retried? |
 | --- | --- |
 | Transient effect failure, condition read failure, reserve failure | yes |
-| `EffectTargetUnavailableError` — target missing or inactive in the mirror | yes |
+| `EffectTargetUnavailableError` — target row absent from the mirror | yes |
 | `reservation_held` — a previous attempt still owns the key | yes |
+| `EffectTargetInactiveError` — target row present, `active = false` | no |
 | `PermanentEffectError` — missing/blank parameter, `grant_call` | no |
 | Unparseable mirror row | no |
 
-A missing target is deliberately **not** permanent. The rule mirror and the
+An **absent** target is deliberately not permanent. The rule mirror and the
 programme/badge/call-type mirrors synchronise from the CMS independently, on a
 job that drains about once a minute, so a rule routinely reaches app Postgres
 before the target it names. Acknowledging that ordinary race would lose the
 effect for good; retrying costs one backed-off redelivery and resolves itself
 when the target's mirror job lands.
+
+An **inactive** target is the opposite case and is permanent. The row arrived
+intact and says `active = false` — an editorial decision, not a lag. Retrying
+would hold the event pending until somebody happened to re-enable the badge,
+which may be never. The handler therefore reads the flag rather than filtering
+on it: `WHERE "sourceDocumentId" = $1` returning no row means "not yet", while a
+row with `active = false` means "no".
 
 Without this, a handler failure would return normally, the event would be
 marked `delivered`, and nothing would look at it again — an `every_time` rule
@@ -331,9 +339,9 @@ and never executed rather than being given a quiet no-op.
 
 Effect failures are reported to PostHog as an effect-stage failure for that rule
 alone. Other rules still run, and the user's originating write is untouched
-because it committed before evaluation began. A malformed parameter is permanent
-and the event completes; a target that has not mirrored yet is retried until it
-arrives.
+because it committed before evaluation began. A malformed parameter or a deactivated target is
+permanent and the event completes; a target that has not mirrored yet is retried
+until it arrives.
 
 ### Observability
 
