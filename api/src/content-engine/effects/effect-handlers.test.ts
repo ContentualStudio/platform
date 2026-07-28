@@ -9,7 +9,10 @@ import {
 } from "@contentual/content-engine-vocabulary";
 import type { ContentEvent } from "../content-event";
 import type { EffectDispatchInput } from "../effect-dispatcher.port";
-import type { ContentEngineEffectHandler } from "./effect-handler";
+import {
+  EffectTargetUnavailableError,
+  type ContentEngineEffectHandler,
+} from "./effect-handler";
 import { EffectParameterError } from "./effect-parameters";
 import {
   AwardBadgeHandler,
@@ -260,12 +263,14 @@ const targetCases: ReadonlyArray<
 ];
 
 for (const [name, build, effectType, params] of targetCases) {
-  test(`${name} rejects a target that is not in the mirror`, async () => {
+  test(`${name} reports an unmirrored target as retryable, not permanent`, async () => {
     const { manager, queries } = fakeManager({ targetExists: false });
 
     await assert.rejects(
       () => build().write(manager, input(effectType, params)),
-      EffectParameterError,
+      // The target mirror may simply not have synchronised yet, so this must
+      // not be a PermanentEffectError — that would lose the effect.
+      EffectTargetUnavailableError,
     );
     assert.deepEqual(writes(queries), []);
   });

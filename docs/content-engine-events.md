@@ -273,9 +273,17 @@ Two kinds of failure are distinguished, because retrying only helps one of them:
 | Outcome | Retried? |
 | --- | --- |
 | Transient effect failure, condition read failure, reserve failure | yes |
+| `EffectTargetUnavailableError` — target missing or inactive in the mirror | yes |
 | `reservation_held` — a previous attempt still owns the key | yes |
-| `PermanentEffectError` — bad parameters, unknown target, `grant_call` | no |
+| `PermanentEffectError` — missing/blank parameter, `grant_call` | no |
 | Unparseable mirror row | no |
+
+A missing target is deliberately **not** permanent. The rule mirror and the
+programme/badge/call-type mirrors synchronise from the CMS independently, on a
+job that drains about once a minute, so a rule routinely reaches app Postgres
+before the target it names. Acknowledging that ordinary race would lose the
+effect for good; retrying costs one backed-off redelivery and resolves itself
+when the target's mirror job lands.
 
 Without this, a handler failure would return normally, the event would be
 marked `delivered`, and nothing would look at it again — an `every_time` rule
@@ -321,10 +329,11 @@ queues a second celebration. Awarding never fires a celebration directly — the
 it should not exist; if one reaches dispatch it is reported as an effect failure
 and never executed rather than being given a quiet no-op.
 
-Invalid effect parameters — a missing target, a target absent from the mirror,
-an inactive badge or call type, a blank message — are reported to PostHog as an
-effect-stage failure for that rule alone. Other rules still run, and the user's
-originating write is untouched because it committed before evaluation began.
+Effect failures are reported to PostHog as an effect-stage failure for that rule
+alone. Other rules still run, and the user's originating write is untouched
+because it committed before evaluation began. A malformed parameter is permanent
+and the event completes; a target that has not mirrored yet is retried until it
+arrives.
 
 ### Observability
 

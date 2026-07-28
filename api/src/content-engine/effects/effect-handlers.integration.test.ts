@@ -318,7 +318,9 @@ test("grant_call is reported invalid and never executed", { skip }, async () => 
 });
 
 test("an invalid parameter is reported without affecting other rules", { skip }, async () => {
-  await seedRule("rule-bad", effectTypeTokens.awardBadge, { badgeSourceId: "no-such-badge" });
+  // A genuinely malformed rule: no badge named at all, which no amount of
+  // mirror synchronisation will fix.
+  await seedRule("rule-bad", effectTypeTokens.awardBadge, {});
   await seedRule("rule-good", effectTypeTokens.inAppMessage, { message: "fine" });
   await seedEvent();
 
@@ -334,7 +336,7 @@ test("an invalid parameter is reported without affecting other rules", { skip },
   assert.equal(await outboxStatus(), "delivered");
 });
 
-test("an inactive badge is not a valid target", { skip }, async () => {
+test("an inactive badge is not awarded, and the event stays retryable", { skip }, async () => {
   await dataSource.query(`UPDATE "engine_badges" SET "active" = false`);
   await seedRule("rule-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
   await seedEvent();
@@ -343,6 +345,82 @@ test("an inactive badge is not a valid target", { skip }, async () => {
 
   assert.equal((await rows("user_achievement")).length, 0);
   assert.equal((await rows("badge_cooldown_queue")).length, 0);
+
+  // A badge may be inactive because its mirror row has not caught up, so this
+  // is a timing question and the event must come back.
+  assert.equal(await outboxStatus(), "pending");
+});
+
+test("a rule mirrored before its target still fires once the target lands", { skip }, async () => {
+  // The mirrors synchronise independently on a roughly one-minute job, so a
+  // rule legitimately reaches app Postgres before the badge it names. Treating
+  // that ordinary race as permanent would lose the badge for good.
+  await dataSource.query(`TRUNCATE TABLE "engine_badges" CASCADE`);
+  await seedRule("rule-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
+  await seedEvent();
+
+  // 1. The rule is here; its target is not.
+  await buildHarness().dispatcher.dispatchPending();
+
+  // 2. Nothing awarded, and the event is still pending rather than delivered.
+  assert.equal((await rows("user_achievement")).length, 0);
+  assert.equal(await outboxStatus(), "pending");
+
+  const [heldReservation] = (await dataSource.query(
+    `SELECT "status" FROM "engine_firing_ledger" WHERE "ruleId" = $1`,
+    ["rule-badge"],
+  )) as { status: string }[];
+  assert.equal(heldReservation.status, "reserved");
+
+  // 3. The badge's mirror job lands.
+  await dataSource.query(
+    `INSERT INTO "engine_badges"
+       ("sourceDocumentId", "sourceUpdatedAt", "publishedAt", "key", "name", "active")
+     VALUES ($1, now(), now(), $1, 'Target Badge', true)`,
+    [BADGE_ID],
+  );
+
+  // The retry becomes due and the previous attempt's lease has expired.
+  await dataSource.query(`UPDATE "content_engine_events" SET "availableAt" = now()`);
+  await dataSource.query(
+    `UPDATE "engine_firing_ledger" SET "reservedAt" = now() - interval '1 hour'`,
+  );
+
+  // 4. The replay fires the effect and the event completes.
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("user_achievement")).length, 1);
+  assert.equal((await rows("badge_cooldown_queue")).length, 1);
+  assert.equal(await outboxStatus(), "delivered");
+});
+
+test("a programme suggested before its programme mirrors still fires later", { skip }, async () => {
+  await dataSource.query(`TRUNCATE TABLE "programme" CASCADE`);
+  await seedRule("rule-suggest", effectTypeTokens.suggestProgramme, {
+    programmeSourceId: PROGRAMME_ID,
+  });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("engine_programme_suggestion")).length, 0);
+  assert.equal(await outboxStatus(), "pending");
+
+  await dataSource.query(
+    `INSERT INTO "programme"
+       ("sourceDocumentId", "sourceUpdatedAt", "publishedAt", "slug", "title")
+     VALUES ($1, now(), now(), $1, 'Target Programme')`,
+    [PROGRAMME_ID],
+  );
+  await dataSource.query(`UPDATE "content_engine_events" SET "availableAt" = now()`);
+  await dataSource.query(
+    `UPDATE "engine_firing_ledger" SET "reservedAt" = now() - interval '1 hour'`,
+  );
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("engine_programme_suggestion")).length, 1);
+  assert.equal(await outboxStatus(), "delivered");
 });
 
 test("a successful effect marks its reservation fired", { skip }, async () => {
@@ -413,8 +491,8 @@ test("a transient effect failure leaves the event pending, not delivered", { ski
 });
 
 test("a permanent effect failure still delivers the event", { skip }, async () => {
-  // Retrying a rule whose badge does not exist would fail identically forever.
-  await seedRule("rule-bad", effectTypeTokens.awardBadge, { badgeSourceId: "no-such-badge" });
+  // A rule naming no badge at all fails identically forever.
+  await seedRule("rule-bad", effectTypeTokens.awardBadge, {});
   await seedEvent();
 
   await buildHarness().dispatcher.dispatchPending();
