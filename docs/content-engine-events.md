@@ -182,28 +182,14 @@ A failed delivery is never discarded. The row stays `pending` with its
 There is no scheduled worker calling `dispatchPending()` yet. Pending rows
 accumulate by design — see below.
 
-## The evaluator is built but not yet bound
+## The evaluator is active
 
-`RuleEvaluatorService` implements the whole evaluation path described in this
-section. It is **not** bound to `CONTENT_EVENT_EVALUATOR` yet:
-`UnavailableContentEventEvaluator` still holds that token and throws:
-
-```text
-Content Engine evaluator is not registered; event remains pending.
-```
-
-The gate is the effect handlers. Nothing implements
-`ContentEngineEffectDispatcher` yet, so binding the evaluator now would mean
-binding a no-op dispatcher behind it — every event would be marked `delivered`
-having caused no effect, and the first sign of it would be a rule that never
-fired in production. Throwing keeps every event durable, pending and visible.
-
-Once a real dispatcher exists, activation is: bind
-`CONTENT_ENGINE_EFFECT_DISPATCHER` to it, repoint `CONTENT_EVENT_EVALUATOR` at
-`RuleEvaluatorService`, and delete `UnavailableContentEventEvaluator`. Events
-that accumulated as `pending` in the meantime are then replayed with
-`dispatchPending()` — nothing is lost by the delay, which is the reason the
-outbox is durable.
+`CONTENT_EVENT_EVALUATOR` is bound to `RuleEvaluatorService`, and
+`CONTENT_ENGINE_EFFECT_DISPATCHER` to `ContentEngineEffectRouter`. Both were
+previously bound to a provider that threw, so that events accumulated as
+`pending` rather than draining into a no-op. Any backlog from that period is
+replayed by `dispatchPending()` — nothing was lost by the delay, which is what
+the durable outbox is for.
 
 ### How a rule is evaluated
 
@@ -261,6 +247,47 @@ affects exactly one rule; evaluation continues with the next.
 The one exception is selecting the rules. If that fails, no rule has been
 considered and the event has not been evaluated, so `evaluate()` rejects — the
 dispatcher then leaves the row `pending` and retryable.
+
+### The five v1 effects
+
+A fresh reservation is routed by `effectType` to one handler, whose write and
+the ledger's fired-mark share one transaction. If the completion is refused —
+a lease taken over mid-flight — the effect rolls back with it, so a handler can
+never leave an effect behind that the ledger does not record.
+
+| Effect | Records | Target validated against |
+| --- | --- | --- |
+| `suggest_programme` | `engine_programme_suggestion` | `programme` mirror row exists |
+| `unlock_programme` | `engine_programme_unlock` | `programme` mirror row exists |
+| `prompt_call` | `engine_call_prompt` | active `engine_call_types` row |
+| `award_badge` | `user_achievement` + `badge_cooldown_queue` | active `engine_badges` row |
+| `in-app-message` | `engine_in_app_message` | non-empty message |
+
+Each handler writes only per-user rows scoped to the acting user, never the
+rules mirror and never Payload. Surfacing lives elsewhere: Progression reads the
+suggestions and unlocks and resolves which suggestion wins, Gamification drains
+the cooldown queue and renders the celebration, Coaching Calls shows the prompt,
+Notifications delivers the message.
+
+Targets are checked at execution time rather than by foreign key, because the
+mirrors synchronise from the CMS independently of firings — an FK would fail a
+legitimate firing merely because a mirror row had not landed yet.
+
+`award_badge` is the only handler with dedupe of its own. The firing ledger keys
+on the rule, so it cannot see two *different* rules awarding the same badge; a
+unique index on `(userId, badgeId)` catches that. The cooldown queue is only
+enqueued when the achievement insert actually inserted, so a re-award never
+queues a second celebration. Awarding never fires a celebration directly — the
+24-hour cooldown queue governs it.
+
+`grant_call` has no handler. It is rejected at author time, so a rule carrying
+it should not exist; if one reaches dispatch it is reported as an effect failure
+and never executed rather than being given a quiet no-op.
+
+Invalid effect parameters — a missing target, a target absent from the mirror,
+an inactive badge or call type, a blank message — are reported to PostHog as an
+effect-stage failure for that rule alone. Other rules still run, and the user's
+originating write is untouched because it committed before evaluation began.
 
 ### Observability
 

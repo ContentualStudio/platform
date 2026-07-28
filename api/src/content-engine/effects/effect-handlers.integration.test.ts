@@ -1,0 +1,388 @@
+import "reflect-metadata";
+import * as assert from "node:assert/strict";
+import { after, before, beforeEach, test } from "node:test";
+import { DataSource } from "typeorm";
+import {
+  dedupeScopeTokens,
+  effectTypeTokens,
+  eventNameTokens,
+  type EffectType,
+} from "@contentual/content-engine-vocabulary";
+import databaseConfig from "../../config/database.config";
+// Imported for its module side effect: it populates process.env from .env.local
+// / .env so the guard compares against the developer's real DATABASE_URL.
+import appDataSource from "../../database/data-source";
+import { assertDisposableTestDatabase } from "../../database/test-database-guard";
+import { ContentEngineEventEntity } from "../entities/content-engine-event.entity";
+import { EngineRuleRepository } from "../engine-rule.repository";
+import { ContentEventDispatcher } from "../event-dispatcher";
+import { FiringLedgerService } from "../firing-ledger.service";
+import type {
+  RuleEvaluationObservation,
+  RuleEvaluationObserver,
+  RuleEvaluationRuleError,
+} from "../rule-evaluation-observer.port";
+import { RuleEvaluatorService } from "../rule-evaluator.service";
+import { UserAttributeReaderFactory } from "../user-attribute.reader";
+import { ContentEngineEffectRouter } from "./content-engine-effect.dispatcher";
+import {
+  AwardBadgeHandler,
+  InAppMessageHandler,
+  PromptCallHandler,
+  SuggestProgrammeHandler,
+  UnlockProgrammeHandler,
+} from "./effect-handlers";
+
+// The real handlers, the real router, the real ledger and the real evaluator
+// against real tables. Nothing here is faked except the observer, which only
+// records what would have gone to PostHog.
+//
+//   TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual_api_test \
+//   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual \
+//     yarn workspace @contentual/api test:integration
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
+
+const USER_ID = "effect-handlers-integration-user";
+const PROGRAMME_ID = "programme-target";
+const BADGE_ID = "badge-target";
+const CALL_TYPE_ID = "call-type-target";
+const EVENT_ID = "effect-handlers-integration-event";
+
+let dataSource: DataSource;
+
+interface Harness {
+  dispatcher: ContentEventDispatcher;
+  summaries: RuleEvaluationObservation[];
+  ruleErrors: RuleEvaluationRuleError[];
+}
+
+function buildHarness(): Harness {
+  const summaries: RuleEvaluationObservation[] = [];
+  const ruleErrors: RuleEvaluationRuleError[] = [];
+  const ledger = new FiringLedgerService(dataSource.manager);
+
+  const observer: RuleEvaluationObserver = {
+    async record(summary) {
+      summaries.push(summary);
+    },
+    async recordRuleError(input) {
+      ruleErrors.push(input);
+    },
+  };
+
+  const router = new ContentEngineEffectRouter(
+    dataSource,
+    ledger,
+    new SuggestProgrammeHandler(),
+    new UnlockProgrammeHandler(),
+    new PromptCallHandler(),
+    new AwardBadgeHandler(),
+    new InAppMessageHandler(),
+  );
+
+  const evaluator = new RuleEvaluatorService(
+    new EngineRuleRepository(dataSource.manager),
+    new UserAttributeReaderFactory(dataSource.manager),
+    ledger,
+    router,
+    observer,
+  );
+
+  return {
+    dispatcher: new ContentEventDispatcher(
+      dataSource.getRepository(ContentEngineEventEntity),
+      evaluator,
+    ),
+    summaries,
+    ruleErrors,
+  };
+}
+
+async function seedRule(
+  id: string,
+  effectType: EffectType,
+  effectParams: Record<string, unknown>,
+) {
+  await dataSource.query(
+    `INSERT INTO "engine_rules"
+       ("sourceDocumentId", "sourceUpdatedAt", "publishedAt", "key", "name",
+        "triggerEvent", "conditions", "effectType", "effectParams",
+        "dedupeScope", "active")
+     VALUES ($1, now(), now(), $1, $1, $2, '[]'::jsonb, $3, $4::jsonb, $5, true)`,
+    [
+      id,
+      eventNameTokens.taskCompleted,
+      effectType,
+      JSON.stringify(effectParams),
+      dedupeScopeTokens.oncePerUser,
+    ],
+  );
+}
+
+async function seedEvent(id = EVENT_ID) {
+  await dataSource.query(
+    `INSERT INTO "content_engine_events" ("id", "eventName", "userId", "payload")
+     VALUES ($1, $2, $3, $4::jsonb)`,
+    [
+      id,
+      eventNameTokens.taskCompleted,
+      USER_ID,
+      JSON.stringify({
+        userId: USER_ID,
+        programmeId: PROGRAMME_ID,
+        taskId: "task-1",
+        contentType: "video",
+      }),
+    ],
+  );
+}
+
+async function rows(table: string) {
+  return (await dataSource.query(
+    `SELECT * FROM "${table}" WHERE "userId" = $1`,
+    [USER_ID],
+  )) as Record<string, unknown>[];
+}
+
+async function outboxStatus(id = EVENT_ID) {
+  const [row] = (await dataSource.query(
+    `SELECT "status" FROM "content_engine_events" WHERE "id" = $1`,
+    [id],
+  )) as { status: string }[];
+  return row?.status;
+}
+
+before(async () => {
+  if (skip) {
+    return;
+  }
+
+  assertDisposableTestDatabase(testDatabaseUrl, databaseConfig().database.url);
+
+  dataSource = new DataSource({
+    ...appDataSource.options,
+    url: testDatabaseUrl,
+  } as typeof appDataSource.options);
+
+  await dataSource.initialize();
+  await dataSource.runMigrations();
+  await dataSource.query(
+    `INSERT INTO "user" ("id", "name", "email") VALUES ($1, $2, $3)
+     ON CONFLICT ("id") DO NOTHING`,
+    [USER_ID, USER_ID, `${USER_ID}@example.test`],
+  );
+});
+
+beforeEach(async () => {
+  if (skip) {
+    return;
+  }
+
+  for (const table of [
+    "engine_rules",
+    "engine_firing_ledger",
+    "engine_programme_suggestion",
+    "engine_programme_unlock",
+    "engine_call_prompt",
+    "engine_in_app_message",
+    "user_achievement",
+    "badge_cooldown_queue",
+    "programme",
+    "engine_badges",
+    "engine_call_types",
+  ]) {
+    await dataSource.query(`TRUNCATE TABLE "${table}" CASCADE`);
+  }
+  await dataSource.query(
+    `DELETE FROM "content_engine_events" WHERE "userId" = $1`,
+    [USER_ID],
+  );
+
+  // The CMS-owned targets the handlers validate against.
+  await dataSource.query(
+    `INSERT INTO "programme"
+       ("sourceDocumentId", "sourceUpdatedAt", "publishedAt", "slug", "title")
+     VALUES ($1, now(), now(), $1, 'Target Programme')`,
+    [PROGRAMME_ID],
+  );
+  await dataSource.query(
+    `INSERT INTO "engine_badges"
+       ("sourceDocumentId", "sourceUpdatedAt", "publishedAt", "key", "name", "active")
+     VALUES ($1, now(), now(), $1, 'Target Badge', true)`,
+    [BADGE_ID],
+  );
+  await dataSource.query(
+    `INSERT INTO "engine_call_types"
+       ("sourceDocumentId", "sourceUpdatedAt", "publishedAt", "key", "name", "active")
+     VALUES ($1, now(), now(), $1, 'Target Call', true)`,
+    [CALL_TYPE_ID],
+  );
+});
+
+after(async () => {
+  if (skip || !dataSource?.isInitialized) {
+    return;
+  }
+
+  await dataSource.query(
+    `DELETE FROM "content_engine_events" WHERE "userId" = $1`,
+    [USER_ID],
+  );
+  await dataSource.query(`DELETE FROM "user" WHERE "id" = $1`, [USER_ID]);
+  await dataSource.destroy();
+});
+
+test("all five v1 effects write their per-user record", { skip }, async () => {
+  await seedRule("rule-1-suggest", effectTypeTokens.suggestProgramme, {
+    programmeSourceId: PROGRAMME_ID,
+  });
+  await seedRule("rule-2-unlock", effectTypeTokens.unlockProgramme, {
+    programmeSourceId: PROGRAMME_ID,
+  });
+  await seedRule("rule-3-call", effectTypeTokens.promptCall, {
+    callTypeSourceId: CALL_TYPE_ID,
+  });
+  await seedRule("rule-4-badge", effectTypeTokens.awardBadge, {
+    badgeSourceId: BADGE_ID,
+  });
+  await seedRule("rule-5-message", effectTypeTokens.inAppMessage, {
+    message: "Great work this week",
+  });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("engine_programme_suggestion")).length, 1);
+  assert.equal((await rows("engine_programme_unlock")).length, 1);
+  assert.equal((await rows("engine_call_prompt")).length, 1);
+  assert.equal((await rows("engine_in_app_message")).length, 1);
+  assert.equal((await rows("user_achievement")).length, 1);
+  assert.equal(await outboxStatus(), "delivered");
+});
+
+test("award_badge is idempotent for (user, badge) across rules", { skip }, async () => {
+  // Two different rules awarding the same badge: the ledger keys on the rule,
+  // so only the achievement's unique index can stop the duplicate.
+  await seedRule("rule-a", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
+  await seedRule("rule-b", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("user_achievement")).length, 1);
+  assert.equal(
+    (await rows("badge_cooldown_queue")).length,
+    1,
+    "a duplicate award must not queue a second celebration",
+  );
+});
+
+test("award_badge enqueues the celebration as queued, never released", { skip }, async () => {
+  await seedRule("rule-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  const [queued] = await rows("badge_cooldown_queue");
+  assert.equal(queued.status, "queued");
+  assert.equal(queued.releasedAt, null);
+  assert.equal(queued.badgeId, BADGE_ID);
+});
+
+test("grant_call is reported invalid and never executed", { skip }, async () => {
+  await seedRule("rule-grant", effectTypeTokens.grantCall, {});
+  await seedRule("rule-ok", effectTypeTokens.inAppMessage, { message: "still runs" });
+  await seedEvent();
+
+  const harness = buildHarness();
+  await harness.dispatcher.dispatchPending();
+
+  const failed = harness.summaries[0].failed;
+  assert.deepEqual(
+    failed.map((entry) => entry.ruleId),
+    ["rule-grant"],
+  );
+  assert.match(failed[0].error, /grant_call/);
+
+  // The reservation stays unmarked, so nothing is recorded as having fired.
+  const [ledgerRow] = (await dataSource.query(
+    `SELECT "status" FROM "engine_firing_ledger" WHERE "ruleId" = $1`,
+    ["rule-grant"],
+  )) as { status: string }[];
+  assert.equal(ledgerRow.status, "reserved");
+
+  // And the other rule is unaffected.
+  assert.equal((await rows("engine_in_app_message")).length, 1);
+  assert.equal(await outboxStatus(), "delivered");
+});
+
+test("an invalid parameter is reported without affecting other rules", { skip }, async () => {
+  await seedRule("rule-bad", effectTypeTokens.awardBadge, { badgeSourceId: "no-such-badge" });
+  await seedRule("rule-good", effectTypeTokens.inAppMessage, { message: "fine" });
+  await seedEvent();
+
+  const harness = buildHarness();
+  await harness.dispatcher.dispatchPending();
+
+  assert.equal(harness.ruleErrors[0].ruleId, "rule-bad");
+  assert.equal(harness.ruleErrors[0].stage, "effect");
+  assert.equal((await rows("user_achievement")).length, 0);
+  assert.equal((await rows("engine_in_app_message")).length, 1);
+
+  // The originating write path is untouched: the event still delivers.
+  assert.equal(await outboxStatus(), "delivered");
+});
+
+test("an inactive badge is not a valid target", { skip }, async () => {
+  await dataSource.query(`UPDATE "engine_badges" SET "active" = false`);
+  await seedRule("rule-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("user_achievement")).length, 0);
+  assert.equal((await rows("badge_cooldown_queue")).length, 0);
+});
+
+test("a successful effect marks its reservation fired", { skip }, async () => {
+  await seedRule("rule-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  const [ledgerRow] = (await dataSource.query(
+    `SELECT "status" FROM "engine_firing_ledger" WHERE "ruleId" = $1`,
+    ["rule-badge"],
+  )) as { status: string }[];
+  assert.equal(ledgerRow.status, "fired");
+});
+
+test("a replayed event does not award the badge twice", { skip }, async () => {
+  await seedRule("rule-badge", effectTypeTokens.awardBadge, { badgeSourceId: BADGE_ID });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+  await dataSource.query(
+    `UPDATE "content_engine_events"
+        SET "status" = 'pending', "deliveredAt" = NULL, "claimToken" = NULL,
+            "claimedUntil" = NULL, "availableAt" = now()
+      WHERE "id" = $1`,
+    [EVENT_ID],
+  );
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("user_achievement")).length, 1);
+  assert.equal((await rows("badge_cooldown_queue")).length, 1);
+});
+
+test("an invalid parameter writes nothing at all for that rule", { skip }, async () => {
+  // award_badge writes two rows; a failure after the first must roll it back.
+  await seedRule("rule-bad", effectTypeTokens.awardBadge, {});
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("user_achievement")).length, 0);
+  assert.equal((await rows("badge_cooldown_queue")).length, 0);
+});

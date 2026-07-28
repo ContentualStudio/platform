@@ -10,7 +10,6 @@ import {
   retryDelayMs,
 } from "./event-dispatcher";
 import type { ContentEventEvaluator } from "./event-evaluator.port";
-import { UnavailableContentEventEvaluator } from "./unavailable-event-evaluator";
 
 interface RecordedQuery {
   sql: string;
@@ -264,19 +263,4 @@ test("dispatchPending reports a failing event without abandoning the rest", asyn
     { eventId: "event-b", delivered: true },
   ]);
   assert.equal(calls, 2);
-});
-
-test("the unavailable evaluator refuses clearly rather than dropping the event", async () => {
-  const evaluator = new UnavailableContentEventEvaluator();
-
-  await assert.rejects(
-    () =>
-      evaluator.evaluate({
-        id: EVENT_ID,
-        eventName: eventNameTokens.programmeStarted,
-        userId: "user-1",
-        payload: { userId: "user-1", programmeId: "programme-1" },
-      }),
-    /evaluator is not registered; event remains pending/,
-  );
 });
