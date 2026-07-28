@@ -157,7 +157,7 @@ interface Harness {
 }
 
 function buildHarness(
-  options: { failFor?: string } = {},
+  options: { failFor?: string; staleLeaseFor?: string } = {},
 ): Harness {
   const dispatchedRuleIds: string[] = [];
   const summaries: RuleEvaluationObservation[] = [];
@@ -173,18 +173,26 @@ function buildHarness(
       dispatchedRuleIds.push(rule.id);
 
       await dataSource.transaction(async (manager) => {
-        if (options.failFor === rule.id) {
-          throw new Error(`effect failed for ${rule.id}`);
-        }
-
+        // The write happens first so a failure below has something to roll
+        // back. Failing before it would only prove that unreached code does not
+        // run, which is not what these tests are for.
         await manager.query(
           `INSERT INTO "${SCRATCH_TABLE}" ("ruleId", "userId") VALUES ($1, $2)`,
           [rule.id, event.userId],
         );
+
+        if (options.failFor === rule.id) {
+          throw new Error(`effect failed for ${rule.id}`);
+        }
+
+        // A superseded lease token makes the real ledger refuse the completion
+        // and throw — the production failure this contract exists to survive.
         await ledger.markFiredOrThrow(
           event.userId,
           reservation.ledgerId,
-          reservation.leaseToken,
+          options.staleLeaseFor === rule.id
+            ? "00000000-0000-0000-0000-000000000000"
+            : reservation.leaseToken,
           manager,
         );
       });
@@ -384,9 +392,53 @@ test("a failed effect rolls back its own write", { skip }, async () => {
   await seedRule({ id: "rule-a-fails", triggerEvent: eventNameTokens.taskCompleted, active: true });
   await seedPendingEvent();
 
-  await buildHarness({ failFor: "rule-a-fails" }).dispatcher.dispatchPending();
+  const harness = buildHarness({ failFor: "rule-a-fails" });
+
+  // Guard against this test going vacuous again: the handler must genuinely
+  // have run and written before the failure, or an empty scratch table proves
+  // nothing about rollback.
+  await harness.dispatcher.dispatchPending();
+  assert.deepEqual(harness.dispatchedRuleIds, ["rule-a-fails"]);
 
   assert.deepEqual(await scratchRows(), []);
+  assert.deepEqual(await ledgerRows(), [
+    { ruleId: "rule-a-fails", status: "reserved" },
+  ]);
+});
+
+test("a refused ledger completion rolls back the effect write", { skip }, async () => {
+  await seedRule({ id: "rule-stale", triggerEvent: eventNameTokens.taskCompleted, active: true });
+  await seedPendingEvent();
+
+  const harness = buildHarness({ staleLeaseFor: "rule-stale" });
+  await harness.dispatcher.dispatchPending();
+
+  assert.deepEqual(harness.dispatchedRuleIds, ["rule-stale"]);
+
+  // The effect and its ledger completion share one transaction, so a refused
+  // completion must take the effect with it. Otherwise a handler whose lease
+  // was stolen would apply its effect twice.
+  assert.deepEqual(await scratchRows(), []);
+  assert.deepEqual(await ledgerRows(), [
+    { ruleId: "rule-stale", status: "reserved" },
+  ]);
+  assert.equal(harness.ruleErrors[0].stage, "effect");
+  assert.match(harness.ruleErrors[0].error, /stale_reservation/);
+  assert.equal((await outboxRow()).status, "delivered");
+});
+
+test("the scratch write really does commit when the effect succeeds", { skip }, async () => {
+  // The negative rollback assertions above are only meaningful if this write is
+  // observable in the first place.
+  await seedRule({ id: "rule-commits", triggerEvent: eventNameTokens.taskCompleted, active: true });
+  await seedPendingEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.deepEqual(
+    (await scratchRows()).map((row) => row.ruleId),
+    ["rule-commits"],
+  );
 });
 
 test("an unparseable mirror row is reported and later rules still fire", { skip }, async () => {
