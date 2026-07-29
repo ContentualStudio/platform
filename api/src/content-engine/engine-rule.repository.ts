@@ -29,6 +29,22 @@ const ACTIVE_BY_TRIGGER_SQL = `
   ORDER BY "sourceDocumentId" ASC
 `;
 
+// The active flag is selected rather than filtered on, so "no such rule" and
+// "that rule is switched off" stay distinguishable — an operator who names a
+// rule deserves to be told which of the two happened, not handed one empty
+// result for both.
+const BY_ID_SQL = `
+  SELECT "sourceDocumentId", "key", "triggerEvent", "conditions",
+         "effectType", "effectParams", "dedupeScope", "active"
+  FROM "engine_rules"
+  WHERE "sourceDocumentId" = $1
+`;
+
+export type RuleLookup =
+  | { readonly found: false }
+  | { readonly found: true; readonly active: false }
+  | { readonly found: true; readonly active: true; readonly parsed: RuntimeRuleParseResult };
+
 /**
  * Reads the active rules listening for one event.
  *
@@ -65,5 +81,22 @@ export class EngineRuleRepository {
     }
 
     return { valid, invalid };
+  }
+
+  // Used by the on-demand backfill, which is told a rule rather than an event.
+  async findById(sourceDocumentId: string): Promise<RuleLookup> {
+    const [row] = returnedRows<Record<string, unknown>>(
+      await this.entityManager.query(BY_ID_SQL, [sourceDocumentId]),
+    );
+
+    if (!row) {
+      return { found: false };
+    }
+
+    if (row.active !== true) {
+      return { found: true, active: false };
+    }
+
+    return { found: true, active: true, parsed: parseRuntimeEngineRule(row) };
   }
 }

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { RuleBackfillService } from "./backfill/rule-backfill.service";
 import { CONTENT_ENGINE_EFFECT_DISPATCHER } from "./effect-dispatcher.port";
 import { ContentEngineEffectRouter } from "./effects/content-engine-effect.dispatcher";
 import {
@@ -19,6 +20,7 @@ import { FiringLedgerService } from "./firing-ledger.service";
 import { PostHogRuleEvaluationObserver } from "./posthog-rule-evaluation.observer";
 import { RULE_EVALUATION_OBSERVER } from "./rule-evaluation-observer.port";
 import { RuleEvaluatorService } from "./rule-evaluator.service";
+import { RuleFiringService } from "./rule-firing.service";
 import { UserAttributeReaderFactory } from "./user-attribute.reader";
 
 // The Content Engine's runtime side: the event outbox every write path emits
@@ -43,7 +45,9 @@ import { UserAttributeReaderFactory } from "./user-attribute.reader";
     FiringLedgerService,
     EngineRuleRepository,
     UserAttributeReaderFactory,
+    RuleFiringService,
     RuleEvaluatorService,
+    RuleBackfillService,
     PostHogRuleEvaluationObserver,
     SuggestProgrammeHandler,
     UnlockProgrammeHandler,
@@ -64,6 +68,13 @@ import { UserAttributeReaderFactory } from "./user-attribute.reader";
       useExisting: RuleEvaluatorService,
     },
   ],
-  exports: [ContentEventEmitter, ContentEventDispatcher, FiringLedgerService],
+  // RuleBackfillService is exported for the admin engine view to invoke; until
+  // that view exists it is reached through the backfill:rule script.
+  exports: [
+    ContentEventEmitter,
+    ContentEventDispatcher,
+    FiringLedgerService,
+    RuleBackfillService,
+  ],
 })
 export class ContentEngineModule {}

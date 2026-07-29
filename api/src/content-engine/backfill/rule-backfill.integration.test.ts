@@ -1,0 +1,466 @@
+import "reflect-metadata";
+import * as assert from "node:assert/strict";
+import { after, before, beforeEach, test } from "node:test";
+import { DataSource } from "typeorm";
+import {
+  conditionSourceTokens,
+  dedupeScopeTokens,
+  effectTypeTokens,
+  eventNameTokens,
+  operatorTokens,
+} from "@contentual/content-engine-vocabulary";
+import databaseConfig from "../../config/database.config";
+// Imported for its module side effect: it populates process.env from .env.local
+// / .env so the guard compares against the developer's real DATABASE_URL.
+import appDataSource from "../../database/data-source";
+import { assertDisposableTestDatabase } from "../../database/test-database-guard";
+import { ContentEngineEventEntity } from "../entities/content-engine-event.entity";
+import { EngineRuleRepository } from "../engine-rule.repository";
+import { ContentEventDispatcher } from "../event-dispatcher";
+import { FiringLedgerService } from "../firing-ledger.service";
+import type {
+  RuleBackfillObservation,
+  RuleEvaluationObserver,
+} from "../rule-evaluation-observer.port";
+import { RuleEvaluatorService } from "../rule-evaluator.service";
+import { RuleFiringService } from "../rule-firing.service";
+import { UserAttributeReaderFactory } from "../user-attribute.reader";
+import { ContentEngineEffectRouter } from "../effects/content-engine-effect.dispatcher";
+import {
+  AwardBadgeHandler,
+  InAppMessageHandler,
+  PromptCallHandler,
+  SuggestProgrammeHandler,
+  UnlockProgrammeHandler,
+} from "../effects/effect-handlers";
+import { RuleBackfillService } from "./rule-backfill.service";
+
+/**
+ * The real ledger, the real scanners, the real effect handlers and real rows.
+ *
+ * The claims that only a database can settle: that a backfill and a live firing
+ * of the same rule collide on the unique index rather than both running, that
+ * re-running one does nothing, and that a scanner's liveness predicate really
+ * does leave a lapsed streak out.
+ *
+ *   TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual_api_test \
+ *   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual \
+ *     yarn workspace @contentual/api test:integration
+ */
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
+
+const RULE_ID = "backfill-integration-rule";
+const BADGE_ID = "backfill-integration-badge";
+const USERS = ["backfill-user-a", "backfill-user-b", "backfill-user-c"];
+
+let dataSource: DataSource;
+let backfills: RuleBackfillObservation[] = [];
+
+function observer(): RuleEvaluationObserver {
+  return {
+    async record() {},
+    async recordRuleError() {},
+    async recordBackfill(summary) {
+      backfills.push(summary);
+    },
+  };
+}
+
+function router(): ContentEngineEffectRouter {
+  return new ContentEngineEffectRouter(
+    dataSource,
+    new FiringLedgerService(dataSource.manager),
+    new SuggestProgrammeHandler(),
+    new UnlockProgrammeHandler(),
+    new PromptCallHandler(),
+    new AwardBadgeHandler(),
+    new InAppMessageHandler(),
+  );
+}
+
+function backfillService(): RuleBackfillService {
+  return new RuleBackfillService(
+    dataSource.manager,
+    new EngineRuleRepository(dataSource.manager),
+    new UserAttributeReaderFactory(dataSource.manager),
+    new RuleFiringService(
+      new FiringLedgerService(dataSource.manager),
+      router(),
+    ),
+    observer(),
+  );
+}
+
+// The live path, so a backfilled firing can be shown to collide with a real one
+// rather than with a stand-in for one.
+function liveDispatcher(): ContentEventDispatcher {
+  return new ContentEventDispatcher(
+    dataSource.getRepository(ContentEngineEventEntity),
+    new RuleEvaluatorService(
+      new EngineRuleRepository(dataSource.manager),
+      new UserAttributeReaderFactory(dataSource.manager),
+      new RuleFiringService(
+        new FiringLedgerService(dataSource.manager),
+        router(),
+      ),
+      observer(),
+    ),
+  );
+}
+
+async function seedRule(
+  options: {
+    triggerEvent?: string;
+    conditions?: unknown[];
+    active?: boolean;
+    dedupeScope?: string;
+  } = {},
+) {
+  await dataSource.query(
+    `INSERT INTO "engine_rules"
+       ("sourceDocumentId", "sourceUpdatedAt", "publishedAt", "key", "name",
+        "triggerEvent", "conditions", "effectType", "effectParams",
+        "dedupeScope", "active")
+     VALUES ($1, now(), now(), $1, $1, $2, $3::jsonb, $4, $5::jsonb, $6, $7)`,
+    [
+      RULE_ID,
+      options.triggerEvent ?? eventNameTokens.streakReached,
+      JSON.stringify(options.conditions ?? []),
+      effectTypeTokens.awardBadge,
+      JSON.stringify({ badgeSourceId: BADGE_ID }),
+      options.dedupeScope ?? dedupeScopeTokens.oncePerUser,
+      options.active ?? true,
+    ],
+  );
+}
+
+async function seedStreak(
+  userId: string,
+  options: { length: number; broken?: boolean; runOrdinal?: number },
+) {
+  await dataSource.query(
+    `INSERT INTO "user_streak"
+       ("userId", "lastActiveDate", "runStartedDate", "currentLength",
+        "longestLength", "runOrdinal", "brokenAt")
+     VALUES ($1, '2026-07-01', '2026-06-01', $2, $2, $3, $4)`,
+    [
+      userId,
+      options.length,
+      options.runOrdinal ?? 1,
+      options.broken ? new Date() : null,
+    ],
+  );
+}
+
+async function awardedUsers(): Promise<string[]> {
+  const rows = (await dataSource.query(
+    `SELECT "userId" FROM "user_achievement" WHERE "badgeId" = $1 ORDER BY "userId"`,
+    [BADGE_ID],
+  )) as { userId: string }[];
+
+  return rows.map((row) => row.userId);
+}
+
+async function ledgerStatuses(): Promise<{ userId: string; status: string }[]> {
+  return (await dataSource.query(
+    `SELECT "userId", "status" FROM "engine_firing_ledger"
+      WHERE "ruleId" = $1 ORDER BY "userId"`,
+    [RULE_ID],
+  )) as { userId: string; status: string }[];
+}
+
+before(async () => {
+  if (skip) {
+    return;
+  }
+
+  assertDisposableTestDatabase(testDatabaseUrl, databaseConfig().database.url);
+
+  dataSource = new DataSource({
+    ...appDataSource.options,
+    url: testDatabaseUrl,
+  } as typeof appDataSource.options);
+
+  await dataSource.initialize();
+  await dataSource.runMigrations();
+
+  for (const userId of USERS) {
+    await dataSource.query(
+      `INSERT INTO "user" ("id", "name", "email") VALUES ($1, $2, $3)
+       ON CONFLICT ("id") DO NOTHING`,
+      [userId, userId, `${userId}@example.test`],
+    );
+  }
+});
+
+beforeEach(async () => {
+  if (skip) {
+    return;
+  }
+
+  backfills = [];
+
+  for (const table of [
+    "engine_rules",
+    "engine_firing_ledger",
+    "user_achievement",
+    "badge_cooldown_queue",
+    "user_streak",
+    "programme_completion",
+    "engine_badges",
+  ]) {
+    await dataSource.query(`TRUNCATE TABLE "${table}" CASCADE`);
+  }
+
+  await dataSource.query(
+    `DELETE FROM "content_engine_events" WHERE "userId" = ANY($1)`,
+    [USERS],
+  );
+
+  await dataSource.query(
+    `INSERT INTO "engine_badges"
+       ("sourceDocumentId", "sourceUpdatedAt", "publishedAt", "key", "name", "active")
+     VALUES ($1, now(), now(), $1, 'Backfill Badge', true)`,
+    [BADGE_ID],
+  );
+});
+
+after(async () => {
+  if (skip || !dataSource?.isInitialized) {
+    return;
+  }
+
+  await dataSource.query(
+    `DELETE FROM "content_engine_events" WHERE "userId" = ANY($1)`,
+    [USERS],
+  );
+  await dataSource.query(`DELETE FROM "user" WHERE "id" = ANY($1)`, [USERS]);
+  await dataSource.destroy();
+});
+
+test("a backfill fires the rule for every user whose current state qualifies", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 10 });
+  await seedStreak(USERS[1], { length: 12 });
+
+  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  assert.equal(result.started, true);
+  assert.equal(result.summary.fired, 2);
+  assert.deepEqual(await awardedUsers(), [USERS[0], USERS[1]]);
+});
+
+// The acceptance criterion about facts that are no longer true, against a real
+// row rather than against the SQL string.
+test("a streak that has since broken is not a candidate", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 30, broken: true });
+  await seedStreak(USERS[1], { length: 3 });
+
+  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  assert.equal(result.started, true);
+  assert.equal(result.summary.scanned, 1);
+  assert.deepEqual(await awardedUsers(), [USERS[1]]);
+});
+
+test("conditions are evaluated exactly as the live evaluator would", { skip }, async () => {
+  await seedRule({
+    conditions: [
+      {
+        source: conditionSourceTokens.event,
+        field: "streakLength",
+        operator: operatorTokens.gte,
+        value: 7,
+      },
+    ],
+  });
+  await seedStreak(USERS[0], { length: 10 });
+  await seedStreak(USERS[1], { length: 3 });
+
+  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  assert.equal(result.started, true);
+  assert.equal(result.summary.fired, 1);
+  assert.equal(result.summary.skipped, 1);
+  assert.deepEqual(await awardedUsers(), [USERS[0]]);
+});
+
+test("a user condition is read from app Postgres, same as live", { skip }, async () => {
+  await seedRule({
+    conditions: [
+      {
+        source: conditionSourceTokens.user,
+        field: "programmes_completed",
+        operator: operatorTokens.gte,
+        value: 1,
+      },
+    ],
+  });
+  await seedStreak(USERS[0], { length: 10 });
+  await seedStreak(USERS[1], { length: 10 });
+  await dataSource.query(
+    `INSERT INTO "programme_completion" ("userId", "programmeId", "completionOrdinal")
+     VALUES ($1, 'programme-1', 1)`,
+    [USERS[0]],
+  );
+
+  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  assert.equal(result.started, true);
+  assert.deepEqual(await awardedUsers(), [USERS[0]]);
+});
+
+// The idempotency claim the whole design rests on.
+test("re-running a backfill fires nothing a second time", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 10 });
+  await seedStreak(USERS[1], { length: 12 });
+
+  await backfillService().run(RULE_ID, { pauseMs: 0 });
+  const second = await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  assert.equal(second.started, true);
+  assert.equal(second.summary.fired, 0);
+  assert.equal(second.summary.scanned, 2);
+  assert.deepEqual(second.summary.skippedReasons, { already_fired: 2 });
+  // The unique index is what enforces this; the counts above only report it.
+  assert.deepEqual(await awardedUsers(), [USERS[0], USERS[1]]);
+});
+
+test("a user who already fired the rule live is skipped by the backfill", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 10 });
+  await seedStreak(USERS[1], { length: 10 });
+
+  // A real live delivery for one of the two users, through the outbox.
+  await dataSource.query(
+    `INSERT INTO "content_engine_events" ("id", "eventName", "userId", "payload")
+     VALUES ($1, $2, $3, $4::jsonb)`,
+    [
+      "live-streak-event",
+      eventNameTokens.streakReached,
+      USERS[0],
+      JSON.stringify({ userId: USERS[0], streakLength: 10 }),
+    ],
+  );
+  await liveDispatcher().dispatchPending();
+
+  assert.deepEqual(await awardedUsers(), [USERS[0]]);
+
+  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  assert.equal(result.started, true);
+  assert.equal(result.summary.fired, 1);
+  assert.deepEqual(result.summary.skippedReasons, { already_fired: 1 });
+  assert.deepEqual(await awardedUsers(), [USERS[0], USERS[1]]);
+});
+
+// The reverse order, which is the one the shared event ID exists for: under
+// `every_time` the dedupe key is the event ID, so a backfilled key must be the
+// same key the later live firing derives.
+test("a live firing after a backfill does not repeat the effect", { skip }, async () => {
+  await seedRule({ dedupeScope: dedupeScopeTokens.everyTime });
+  await seedStreak(USERS[0], { length: 10, runOrdinal: 1 });
+
+  await backfillService().run(RULE_ID, { pauseMs: 0 });
+  assert.deepEqual(await awardedUsers(), [USERS[0]]);
+
+  // The same fact arriving live: the emitter's stable ID for a length-10 streak
+  // on run 1, which is exactly what the scanner built.
+  await dataSource.query(
+    `INSERT INTO "content_engine_events" ("id", "eventName", "userId", "payload")
+     VALUES ($1, $2, $3, $4::jsonb)`,
+    [
+      "streak.reached:" + USERS[0] + ":1:10",
+      eventNameTokens.streakReached,
+      USERS[0],
+      JSON.stringify({ userId: USERS[0], streakLength: 10 }),
+    ],
+  );
+  await liveDispatcher().dispatchPending();
+
+  assert.deepEqual(await awardedUsers(), [USERS[0]]);
+  assert.deepEqual(await ledgerStatuses(), [
+    { userId: USERS[0], status: "fired" },
+  ]);
+});
+
+test("a backfill writes no outbox row: it is not a replay of history", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 10 });
+
+  await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  const [{ count }] = (await dataSource.query(
+    `SELECT COUNT(*)::int AS "count" FROM "content_engine_events"
+      WHERE "userId" = ANY($1)`,
+    [USERS],
+  )) as { count: number }[];
+
+  assert.equal(count, 0);
+});
+
+test("an inactive rule is refused and fires nothing", { skip }, async () => {
+  await seedRule({ active: false });
+  await seedStreak(USERS[0], { length: 10 });
+
+  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  assert.equal(result.started, false);
+  assert.deepEqual(result.refusal, { reason: "rule_inactive" });
+  assert.deepEqual(await awardedUsers(), []);
+  assert.deepEqual(await ledgerStatuses(), []);
+});
+
+test("a dry run reserves nothing, so the real run afterwards still fires", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 10 });
+
+  const dry = await backfillService().run(RULE_ID, {
+    pauseMs: 0,
+    dryRun: true,
+  });
+
+  assert.equal(dry.started, true);
+  assert.equal(dry.summary.scanned, 1);
+  assert.deepEqual(await ledgerStatuses(), []);
+
+  const real = await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  assert.equal(real.started, true);
+  assert.equal(real.summary.fired, 1);
+  assert.deepEqual(await awardedUsers(), [USERS[0]]);
+});
+
+test("paging walks every user without repeating or skipping one", { skip }, async () => {
+  await seedRule();
+  for (const userId of USERS) {
+    await seedStreak(userId, { length: 10 });
+  }
+
+  const result = await backfillService().run(RULE_ID, {
+    pauseMs: 0,
+    pageSize: 1,
+  });
+
+  assert.equal(result.started, true);
+  assert.equal(result.summary.scanned, 3);
+  assert.equal(result.summary.fired, 3);
+  assert.deepEqual(await awardedUsers(), [...USERS].sort());
+});
+
+test("the run is reported to observability with its real counts", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 10 });
+  await seedStreak(USERS[1], { length: 10 });
+
+  await backfillService().run(RULE_ID, { pauseMs: 0 });
+
+  assert.equal(backfills.length, 1);
+  assert.equal(backfills[0].ruleId, RULE_ID);
+  assert.equal(backfills[0].eventName, eventNameTokens.streakReached);
+  assert.equal(backfills[0].fired, 2);
+  assert.equal(backfills[0].stoppedBecause, "exhausted");
+});

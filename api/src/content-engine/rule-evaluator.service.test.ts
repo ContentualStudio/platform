@@ -30,6 +30,7 @@ import {
   RuleEvaluationIncompleteError,
   RuleEvaluatorService,
 } from "./rule-evaluator.service";
+import { RuleFiringService } from "./rule-firing.service";
 import type { UserAttributeReaderFactory } from "./user-attribute.reader";
 
 function rule(overrides: Partial<RuntimeEngineRule> = {}): RuntimeEngineRule {
@@ -149,6 +150,9 @@ function harness(options: {
       if (options.observerThrows) throw new Error("posthog down");
       ruleErrors.push(input);
     },
+    async recordBackfill() {
+      throw new Error("the evaluator never reports a backfill");
+    },
   };
 
   const userAttributes = {
@@ -170,8 +174,7 @@ function harness(options: {
     service: new RuleEvaluatorService(
       rules,
       userAttributes,
-      ledger,
-      effects,
+      new RuleFiringService(ledger, effects),
       observer,
     ),
     calls,

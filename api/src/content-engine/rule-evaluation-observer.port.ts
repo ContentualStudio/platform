@@ -36,6 +36,25 @@ export interface RuleEvaluationObservation {
   }>;
 }
 
+/**
+ * What one on-demand backfill run did, as counts and one rule identifier.
+ *
+ * Deliberately not per-user: a backfill can touch every user in the product,
+ * and a per-user analytics event for each would be a second, unasked-for copy
+ * of the user table in PostHog. Per-rule failures during the run are still
+ * reported individually through `recordRuleError`.
+ */
+export interface RuleBackfillObservation {
+  readonly ruleId: string;
+  readonly eventName: EventName;
+  readonly scanned: number;
+  readonly fired: number;
+  readonly skipped: number;
+  readonly failed: number;
+  readonly skippedReasons: Readonly<Record<string, number>>;
+  readonly stoppedBecause: string;
+}
+
 export interface RuleEvaluationRuleError {
   readonly eventId: string;
   readonly eventName: EventName;
@@ -55,6 +74,7 @@ export interface RuleEvaluationRuleError {
 export interface RuleEvaluationObserver {
   record(summary: RuleEvaluationObservation): Promise<void>;
   recordRuleError(input: RuleEvaluationRuleError): Promise<void>;
+  recordBackfill(summary: RuleBackfillObservation): Promise<void>;
 }
 
 // Nest cannot inject an interface, so the port is bound by symbol.

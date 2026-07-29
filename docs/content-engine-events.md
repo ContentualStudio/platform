@@ -235,6 +235,11 @@ the original run:
    outbox. A handler that throws leaves the reservation untouched, so the
    ledger's lease expiry arbitrates the retry.
 
+Steps 2–4 live in `RuleFiringService`, not in the evaluator. The on-demand
+backfill below calls that same service, so "same conditions, same dedupe key,
+same gate" is a property of the code rather than a promise two implementations
+have to keep in step.
+
 ### User attributes
 
 Six attributes are readable from conditions, all from app Postgres in one query
@@ -345,12 +350,17 @@ until it arrives.
 
 ### Observability
 
-`PostHogRuleEvaluationObserver` captures two events, keyed on the acting user:
+`PostHogRuleEvaluationObserver` captures three events:
 
-| PostHog event | When |
-| --- | --- |
-| `content_engine_evaluation` | once per run, with considered/qualified/fired rule ids, their counts, and skipped/failed rules with reasons |
-| `content_engine_rule_error` | once per per-rule failure, with `ruleId` and the failing stage (`parse`, `condition`, `reserve`, `effect`) |
+| PostHog event | Keyed on | When |
+| --- | --- | --- |
+| `content_engine_evaluation` | the acting user | once per run, with considered/qualified/fired rule ids, their counts, and skipped/failed rules with reasons |
+| `content_engine_rule_error` | the acting user | once per per-rule failure, with `ruleId` and the failing stage (`parse`, `condition`, `reserve`, `effect`) |
+| `content_engine_backfill` | `content-engine-backfill` | once per on-demand backfill run, with scanned/fired/skipped/failed counts and why it stopped |
+
+A backfill is an operator's decision, not a user's, so it is captured against a
+fixed operational identity rather than landing in the analytics timeline of
+whichever user happened to be scanned.
 
 Properties are rule identifiers, counts and reasons only — never condition
 values, effect parameters or event payloads.
@@ -359,6 +369,92 @@ Capture is best-effort and disabled entirely when `POSTHOG_API_KEY` is unset.
 An observer that threw would turn an analytics outage into an event-delivery
 outage: the dispatcher would read the evaluation as failed, leave the event
 pending, and re-run every effect that had already fired on the next attempt.
+
+## Rolling a new rule out to existing users
+
+Firing is **forward-only**. Adding or activating a rule in the CMS fires it on
+events emitted afterwards and replays nothing — no past event is re-delivered,
+and the outbox is not rewound.
+
+To catch up users whose *current* state already satisfies a new rule, run the
+on-demand backfill, one rule at a time:
+
+```bash
+yarn workspace @contentual/api backfill:rule --rule <sourceDocumentId> --dry-run
+yarn workspace @contentual/api backfill:rule --rule <sourceDocumentId>
+yarn workspace @contentual/api backfill:rule --rule <id> --page 100 --pause 500 --max 5000
+```
+
+Start with `--dry-run`: it walks the same scanners and reports the same reach
+without reserving or firing anything. `RuleBackfillService` is exported from
+`ContentEngineModule` for the admin engine view to invoke directly once that
+view exists; the script is how it is reached until then.
+
+### What a backfill is, and is not
+
+It is **not** a replay of history. Nothing is written to `content_engine_events`
+and no past event is reconstructed. A scanner reads the stored state for one
+event family, builds an in-memory envelope per candidate, and asks the rule
+about it.
+
+It reports **current** state only, so a fact that has stopped being true is not
+a candidate — that is a predicate in the scan, not a filter applied afterwards:
+
+| Family | Scanned state | Liveness predicate |
+| --- | --- | --- |
+| `programme.completed` | `programme_completion` rows | — (a completion is permanent) |
+| `programme.count_reached` | count of `programme_completion` per user, at the current total | — |
+| `programme.started` | `challenge_setup` assignment | `programmeStartedAt IS NOT NULL` |
+| `week.completed` | `programme_week_completion` rows | — |
+| `task.completed` / `task.skipped` | `programme_task_progress` rows by outcome | — |
+| `streak.reached` | `user_streak` at its current length | `brokenAt IS NULL` |
+| `streak.broken` | `user_streak` currently lapsed | `brokenAt IS NOT NULL` |
+| `streak.resumed` | `user_streak` on a comeback run | `brokenAt IS NULL AND runOrdinal > 1` |
+| `level.changed` | `user_level` at its current level | `changeOrdinal > 0` |
+| `platform.connected` | `platform_connection` rows | `disconnectedAt IS NULL` |
+| `follower.milestone` | latest `follower_snapshot` per user, expanded to every tier it clears | — |
+
+Per-user state yields one candidate per user at the value they hold *now* — a
+12-day streak produces one candidate, not twelve; a user on their fifth
+programme produces one candidate for 5, not five for 1..5. The crossings in
+between are history.
+
+### Why re-running is safe
+
+Every candidate goes through `RuleFiringService` — the same conditions, the same
+dedupe-scope key and the same `FiringLedgerService.reserve()` gate as a live
+firing. A user who already fired the rule, live or in a previous run, collides
+on the ledger's unique index and is skipped. Stopping a backfill halfway costs
+only the work not yet done.
+
+Candidate event IDs are built with `contentEventIds`, identical to the ones the
+live emitter would produce. That matters under `every_time`, where the dedupe
+key *is* the event ID: a backfilled firing and a later live firing of the same
+fact resolve to one key, so the effect runs once.
+
+### What a backfill refuses
+
+| Refusal | Meaning |
+| --- | --- |
+| `rule_not_found` | no rule with that `sourceDocumentId` is mirrored |
+| `rule_inactive` | the rule is switched off — activate it first. Backfilling it would fire effects for a rule that fires for nobody live, and the ledger would then report `already_fired` when it was eventually switched on |
+| `rule_invalid` | the mirrored row does not parse against the vocabulary |
+| `unreconstructible_condition` | the rule conditions on a payload field current state cannot recover |
+
+The last one covers `level.changed`'s `previousLevel` and `task.skipped`'s
+`consecutiveSkipCount`: both were running values at the moment of the live
+event and neither is stored. The payload carries a schema-valid placeholder so
+the envelope is well-formed, and any rule that would *read* one is refused
+rather than answered against a fabrication.
+
+### Load
+
+The scan is keyset-paged (never `OFFSET`, which skips and repeats rows as
+concurrent writes shift the window) with a pause between pages — 200 rows and
+200 ms by default, and a 100,000-candidate ceiling. A backfill has no deadline
+and shares Postgres with live traffic, so there is nothing to win by finishing
+fast. Hitting the ceiling reports `candidate_limit`; re-running continues, since
+everyone already fired is skipped.
 
 ## What is wired today
 

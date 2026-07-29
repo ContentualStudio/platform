@@ -7,6 +7,7 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { PostHog } from "posthog-node";
 import type {
+  RuleBackfillObservation,
   RuleEvaluationObservation,
   RuleEvaluationObserver,
   RuleEvaluationRuleError,
@@ -15,7 +16,14 @@ import type {
 export const ruleEvaluationEventNames = {
   evaluation: "content_engine_evaluation",
   ruleError: "content_engine_rule_error",
+  backfill: "content_engine_backfill",
 } as const;
+
+// A backfill is an operator action, not a user's, so it is captured against a
+// fixed operational identity rather than against whichever user happened to be
+// scanned. Attributing it to a real user would put an admin's decision in that
+// person's analytics timeline.
+const BACKFILL_DISTINCT_ID = "content-engine-backfill";
 
 // The subset of posthog-node this observer uses. Depending on the shape rather
 // than the class keeps the client fakeable in tests without a network stub.
@@ -95,6 +103,19 @@ export class PostHogRuleEvaluationObserver
       ruleId: input.ruleId,
       stage: input.stage,
       error: input.error,
+    });
+  }
+
+  async recordBackfill(summary: RuleBackfillObservation): Promise<void> {
+    this.capture(BACKFILL_DISTINCT_ID, ruleEvaluationEventNames.backfill, {
+      ruleId: summary.ruleId,
+      eventName: summary.eventName,
+      scanned: summary.scanned,
+      fired: summary.fired,
+      skipped: summary.skipped,
+      failed: summary.failed,
+      skippedReasons: summary.skippedReasons,
+      stoppedBecause: summary.stoppedBecause,
     });
   }
 

@@ -1,21 +1,14 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { ContentEvent } from "./content-event";
 import { EngineRuleRepository } from "./engine-rule.repository";
-import type { RuntimeEngineRule } from "./engine-rule";
-import {
-  CONTENT_ENGINE_EFFECT_DISPATCHER,
-  PermanentEffectError,
-  type ContentEngineEffectDispatcher,
-} from "./effect-dispatcher.port";
 import type { ContentEventEvaluator } from "./event-evaluator.port";
-import { FiringLedgerService } from "./firing-ledger.service";
-import { qualifiesRule } from "./rule-condition-evaluator";
 import {
   RULE_EVALUATION_OBSERVER,
   ruleEvaluationStages,
   type RuleEvaluationObserver,
   type RuleEvaluationStage,
 } from "./rule-evaluation-observer.port";
+import { RuleFiringService } from "./rule-firing.service";
 import { UserAttributeReaderFactory } from "./user-attribute.reader";
 
 function errorMessage(error: unknown): string {
@@ -51,30 +44,6 @@ export class RuleEvaluationIncompleteError extends Error {
   }
 }
 
-// Only the validated payload may supply the programme a firing is scoped to.
-// Effect parameters are authored text and could name any programme, so letting
-// them decide the dedupe key would let an author widen or narrow another rule's
-// dedupe scope by accident.
-function programmeIdFrom(payload: unknown): string | null {
-  if (typeof payload !== "object" || payload === null) {
-    return null;
-  }
-
-  if (!Object.prototype.hasOwnProperty.call(payload, "programmeId")) {
-    return null;
-  }
-
-  const value = (payload as Record<string, unknown>).programmeId;
-
-  if (typeof value !== "string") {
-    return null;
-  }
-
-  const trimmed = value.trim();
-
-  return trimmed ? trimmed : null;
-}
-
 /**
  * Evaluates every active rule listening for one delivered event.
  *
@@ -88,9 +57,9 @@ function programmeIdFrom(payload: unknown): string | null {
  * The dispatcher reads a rejection as "leave this event pending and retry", so
  * anything swallowed here is a decision that retrying would not help.
  *
- * This never marks a reservation fired. Completion belongs to the effect
- * handler, which alone knows whether its write can share a transaction with the
- * fired-mark — see FiringLedgerService.
+ * Selecting and reporting is all this owns. Conditions, the dedupe key, the
+ * reservation and the effect belong to RuleFiringService, which the on-demand
+ * backfill drives too — so a backfilled firing and a live one cannot diverge.
  */
 @Injectable()
 export class RuleEvaluatorService implements ContentEventEvaluator {
@@ -99,9 +68,7 @@ export class RuleEvaluatorService implements ContentEventEvaluator {
   constructor(
     private readonly rules: EngineRuleRepository,
     private readonly userAttributes: UserAttributeReaderFactory,
-    private readonly ledger: FiringLedgerService,
-    @Inject(CONTENT_ENGINE_EFFECT_DISPATCHER)
-    private readonly effects: ContentEngineEffectDispatcher,
+    private readonly firing: RuleFiringService,
     @Inject(RULE_EVALUATION_OBSERVER)
     private readonly observer: RuleEvaluationObserver,
   ) {}
@@ -155,78 +122,33 @@ export class RuleEvaluatorService implements ContentEventEvaluator {
     for (const rule of selected.valid) {
       consideredRuleIds.push(rule.id);
 
-      const qualification = await this.qualify(rule, event, reader);
+      const result = await this.firing.fire(rule, event, reader);
 
-      if (qualification.outcome === "error") {
-        // A condition threw rather than not matching: an attribute read failed,
-        // which is infrastructure and worth retrying.
-        await fail(
-          rule.id,
-          ruleEvaluationStages.condition,
-          qualification.error,
-          true,
-        );
+      if (result.qualified) {
+        qualifiedRuleIds.push(rule.id);
+      }
+
+      if (result.outcome === "failed") {
+        await fail(rule.id, result.stage, result.error, result.retryable);
         continue;
       }
 
-      if (!qualification.qualified) {
-        skipped.push({ ruleId: rule.id, reason: qualification.reason });
-        continue;
-      }
-
-      qualifiedRuleIds.push(rule.id);
-
-      let reservation;
-      try {
-        reservation = await this.ledger.reserve({
-          ruleId: rule.id,
-          userId: event.userId,
-          dedupeScope: rule.dedupeScope,
-          programmeId: programmeIdFrom(event.payload),
-          eventId: event.id,
-        });
-      } catch (error) {
-        await fail(
-          rule.id,
-          ruleEvaluationStages.reserve,
-          errorMessage(error),
-          true,
-        );
-        continue;
-      }
-
-      // The gate. A replayed event, a concurrent worker, or a firing that
-      // already happened all land here, and none of them may run the effect.
-      if (!reservation.fresh) {
-        skipped.push({ ruleId: rule.id, reason: reservation.reason });
+      if (result.outcome === "skipped") {
+        skipped.push({ ruleId: rule.id, reason: result.reason });
 
         // `reservation_held` means somebody still owns this key — most often a
         // previous attempt that died before completing. Its effect has not run
         // and nothing else will come back for it, so this event has to. Once
         // the lease expires the retry reclaims it; if the holder was a live
         // worker that succeeded, the retry sees `already_fired` and skips.
-        if (reservation.reason === "reservation_held") {
+        if (result.reason === "reservation_held") {
           retryableRuleIds.push(rule.id);
         }
 
         continue;
       }
 
-      try {
-        await this.effects.dispatch({ rule, event, reservation });
-        firedRuleIds.push(rule.id);
-      } catch (error) {
-        // The reservation is left exactly as the handler found it. Marking it
-        // fired here would claim an effect that did not happen; releasing it
-        // would race the handler's own retry. The ledger's lease expiry is the
-        // only correct arbiter.
-        await fail(
-          rule.id,
-          ruleEvaluationStages.effect,
-          errorMessage(error),
-          !(error instanceof PermanentEffectError),
-        );
-      }
+      firedRuleIds.push(rule.id);
     }
 
     await this.report(() =>
@@ -247,34 +169,6 @@ export class RuleEvaluatorService implements ContentEventEvaluator {
     // the event back.
     if (retryableRuleIds.length > 0) {
       throw new RuleEvaluationIncompleteError(event.id, retryableRuleIds);
-    }
-  }
-
-  private async qualify(
-    rule: RuntimeEngineRule,
-    event: ContentEvent,
-    reader: ReturnType<UserAttributeReaderFactory["forEvaluation"]>,
-  ): Promise<
-    | { outcome: "ok"; qualified: true }
-    | { outcome: "ok"; qualified: false; reason: string }
-    | { outcome: "error"; error: string }
-  > {
-    try {
-      const qualification = await qualifiesRule(rule, event, reader);
-
-      if (qualification.qualifies) {
-        return { outcome: "ok", qualified: true };
-      }
-
-      return {
-        outcome: "ok",
-        qualified: false,
-        reason: qualification.detail
-          ? `${qualification.reason}: ${qualification.detail}`
-          : qualification.reason,
-      };
-    } catch (error) {
-      return { outcome: "error", error: errorMessage(error) };
     }
   }
 

@@ -27,6 +27,7 @@ import type {
   RuleEvaluationRuleError,
 } from "./rule-evaluation-observer.port";
 import { RuleEvaluatorService } from "./rule-evaluator.service";
+import { RuleFiringService } from "./rule-firing.service";
 import { UserAttributeReaderFactory } from "./user-attribute.reader";
 
 // These prove the composition a fake repository cannot: real rule selection
@@ -205,13 +206,15 @@ function buildHarness(
     async recordRuleError(input) {
       ruleErrors.push(input);
     },
+    async recordBackfill() {
+      throw new Error("the evaluator never reports a backfill");
+    },
   };
 
   const evaluator = new RuleEvaluatorService(
     new EngineRuleRepository(recordingManager(dataSource.manager)),
     new UserAttributeReaderFactory(dataSource.manager),
-    ledger,
-    effects,
+    new RuleFiringService(ledger, effects),
     observer,
   );
 

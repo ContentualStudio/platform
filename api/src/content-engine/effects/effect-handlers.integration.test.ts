@@ -23,6 +23,7 @@ import type {
   RuleEvaluationRuleError,
 } from "../rule-evaluation-observer.port";
 import { RuleEvaluatorService } from "../rule-evaluator.service";
+import { RuleFiringService } from "../rule-firing.service";
 import { UserAttributeReaderFactory } from "../user-attribute.reader";
 import { ContentEngineEffectRouter } from "./content-engine-effect.dispatcher";
 import {
@@ -69,6 +70,9 @@ function buildHarness(): Harness {
     async recordRuleError(input) {
       ruleErrors.push(input);
     },
+    async recordBackfill() {
+      throw new Error("the evaluator never reports a backfill");
+    },
   };
 
   const router = new ContentEngineEffectRouter(
@@ -84,8 +88,7 @@ function buildHarness(): Harness {
   const evaluator = new RuleEvaluatorService(
     new EngineRuleRepository(dataSource.manager),
     new UserAttributeReaderFactory(dataSource.manager),
-    ledger,
-    router,
+    new RuleFiringService(ledger, router),
     observer,
   );
 
