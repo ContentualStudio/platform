@@ -45,12 +45,19 @@ export interface RuleEvaluationObservation {
  * reported individually through `recordRuleError`.
  */
 export interface RuleBackfillObservation {
+  readonly runId: string;
   readonly ruleId: string;
   readonly eventName: EventName;
-  readonly scanned: number;
-  readonly fired: number;
-  readonly skipped: number;
-  readonly failed: number;
+  // Users, which is what the rollout is judged on.
+  readonly usersInScope: number;
+  readonly usersFired: number;
+  // Candidates, which is what the scan is expressed in. A user can produce
+  // several, so these are reported alongside the user counts rather than
+  // standing in for them.
+  readonly candidatesScanned: number;
+  readonly candidatesFired: number;
+  readonly candidatesSkipped: number;
+  readonly candidatesFailed: number;
   readonly skippedReasons: Readonly<Record<string, number>>;
   readonly stoppedBecause: string;
 }

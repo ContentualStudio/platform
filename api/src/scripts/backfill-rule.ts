@@ -1,30 +1,37 @@
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "../app.module";
-import { RuleBackfillService } from "../content-engine/backfill/rule-backfill.service";
-import type {
-  BackfillRefusal,
-  RuleBackfillSummary,
+import {
+  BackfillRefusedError,
+  RuleBackfillService,
+  type RuleBackfillSummary,
 } from "../content-engine/backfill/rule-backfill.service";
 
 /**
- * Rolls one already-authored rule out to the users who already qualify for it.
+ * Enqueues and/or works off on-demand rule backfills.
  *
  * Firing is forward-only: activating a rule in the CMS fires it on subsequent
- * events and replays nothing. This is the deliberate catch-up, run by an
- * operator, for one rule at a time. The admin engine view will eventually
- * invoke RuleBackfillService directly; this is how it is reached until then.
+ * events and replays nothing. This is the deliberate catch-up.
  *
- * Safe to re-run and safe to stop. Every candidate goes through the same
- * conditions, dedupe key and ledger reservation as a live firing, so a user who
- * already fired the rule is skipped rather than fired twice, and a run
- * interrupted halfway simply leaves work for the next one.
+ * The work itself lives in `engine_rule_backfill_run`, not in this process. The
+ * script is one of two front doors onto that queue — the other is
+ * `POST /admin/content-engine/backfills`, which the admin engine view drives.
+ * Either way a run survives this process dying: a worker resumes it from the
+ * keyset cursor it last wrote.
  *
- *   yarn workspace @contentual/api backfill:rule -- --rule <sourceDocumentId> --dry-run
- *   yarn workspace @contentual/api backfill:rule -- --rule <sourceDocumentId>
- *   yarn workspace @contentual/api backfill:rule -- --rule <id> --page 100 --pause 500 --max 5000
+ *   # queue a rollout and work it off here
+ *   yarn workspace @contentual/api backfill:rule -- --rule <id> --dry-run
+ *   yarn workspace @contentual/api backfill:rule -- --rule <id>
  *
- * Start with --dry-run. It walks the same scanners and reports the same reach
- * without reserving or firing anything.
+ *   # queue only; a worker elsewhere picks it up
+ *   yarn workspace @contentual/api backfill:rule -- --rule <id> --queue-only
+ *
+ *   # work off whatever the admin view queued
+ *   yarn workspace @contentual/api backfill:worker
+ *
+ * A run stopped by its work limit reports `hasMore`. Re-running continues from
+ * where it stopped — the limit counts only candidates that were not already
+ * fired, so a rerun always makes forward progress rather than spending its
+ * budget re-skipping the users the last run handled.
  */
 
 interface Options {
@@ -33,6 +40,9 @@ interface Options {
   pauseMs?: number;
   maxCandidates?: number;
   dryRun: boolean;
+  queueOnly: boolean;
+  workerOnly: boolean;
+  maxRuns: number;
 }
 
 function parseOptions(argv: readonly string[]): Options {
@@ -52,47 +62,44 @@ function parseOptions(argv: readonly string[]): Options {
     pauseMs: number(value("--pause")),
     maxCandidates: number(value("--max")),
     dryRun: argv.includes("--dry-run"),
+    queueOnly: argv.includes("--queue-only"),
+    workerOnly: argv.includes("--worker"),
+    maxRuns: number(value("--max-runs")) ?? 10,
   };
 }
 
-function explain(refusal: BackfillRefusal): string {
-  switch (refusal.reason) {
-    case "rule_not_found":
-      return "no rule with that sourceDocumentId is mirrored in app Postgres";
-    case "rule_inactive":
-      return "that rule is switched off; activate it in the CMS first";
-    case "rule_invalid":
-      return `that rule's mirrored row does not parse: ${refusal.detail}`;
-    case "unreconstructible_condition":
-      return refusal.detail;
-  }
-}
-
 function report(summary: RuleBackfillSummary): void {
+  console.log(
+    `[backfill] run=${summary.runId} rule=${summary.ruleId} event=${summary.eventName}`,
+  );
+  console.log(
+    `[backfill]   users:      inScope=${summary.usersInScope} fired=${summary.usersFired}`,
+  );
+  console.log(
+    `[backfill]   candidates: scanned=${summary.candidatesScanned} ` +
+      `fired=${summary.candidatesFired} skipped=${summary.candidatesSkipped} ` +
+      `failed=${summary.candidatesFailed}`,
+  );
+
   const reasons = Object.entries(summary.skippedReasons)
     .map(([reason, count]) => `${reason}=${count}`)
     .join(" ");
 
-  console.log(
-    `[backfill] rule=${summary.ruleId} event=${summary.eventName} ` +
-      `scanned=${summary.scanned} fired=${summary.fired} ` +
-      `skipped=${summary.skipped} failed=${summary.failed} ` +
-      `stopped=${summary.stoppedBecause}`,
-  );
-
   if (reasons) {
-    console.log(`[backfill] skipped: ${reasons}`);
+    console.log(`[backfill]   skipped:    ${reasons}`);
   }
 
   for (const failure of summary.failures) {
     console.log(
-      `[backfill] failed user=${failure.userId} stage=${failure.stage}: ${failure.error}`,
+      `[backfill]   failed user=${failure.userId} stage=${failure.stage}: ${failure.error}`,
     );
   }
 
-  if (summary.stoppedBecause === "candidate_limit") {
+  console.log(`[backfill]   stopped:    ${summary.stoppedBecause}`);
+
+  if (summary.resumeCursor !== null) {
     console.log(
-      "[backfill] stopped at the candidate limit; re-run to continue where this left off",
+      "[backfill]   more remains; re-run to continue from where this stopped",
     );
   }
 }
@@ -100,8 +107,10 @@ function report(summary: RuleBackfillSummary): void {
 async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
 
-  if (!options.ruleId) {
-    console.error("[backfill] --rule <sourceDocumentId> is required");
+  if (!options.ruleId && !options.workerOnly) {
+    console.error(
+      "[backfill] --rule <sourceDocumentId> is required (or --worker to drain the queue)",
+    );
     process.exitCode = 1;
     return;
   }
@@ -114,28 +123,49 @@ async function main(): Promise<void> {
   });
 
   try {
-    const result = await app.get(RuleBackfillService).run(options.ruleId, {
-      pageSize: options.pageSize,
-      pauseMs: options.pauseMs,
-      maxCandidates: options.maxCandidates,
-      dryRun: options.dryRun,
-    });
+    const backfills = app.get(RuleBackfillService);
 
-    if (!result.started) {
-      console.error(`[backfill] refused: ${explain(result.refusal)}`);
-      process.exitCode = 1;
+    if (options.ruleId) {
+      try {
+        const run = await backfills.enqueue(options.ruleId, {
+          pageSize: options.pageSize,
+          pauseMs: options.pauseMs,
+          maxCandidates: options.maxCandidates,
+          dryRun: options.dryRun,
+          requestedBy: "backfill:rule script",
+        });
+
+        console.log(`[backfill] queued run ${run.id} for rule ${run.ruleId}`);
+      } catch (error) {
+        if (error instanceof BackfillRefusedError) {
+          console.error(`[backfill] refused: ${error.message}`);
+          process.exitCode = 1;
+          return;
+        }
+
+        throw error;
+      }
+
+      if (options.queueOnly) {
+        console.log("[backfill] queued only; a worker will pick it up");
+        return;
+      }
+    }
+
+    const summaries = await backfills.processQueued(options.maxRuns);
+
+    if (summaries.length === 0) {
+      console.log("[backfill] no runs were available to work off");
       return;
     }
 
-    if (options.dryRun) {
-      console.log("[backfill] dry run: nothing was reserved or fired");
+    for (const summary of summaries) {
+      report(summary);
     }
 
-    report(result.summary);
-
-    // A report, not a crash. The rule fired for everyone it could; the failures
-    // are named above and re-running is safe.
-    if (result.summary.failed > 0) {
+    // A report, not a crash. The rule fired for everyone it could; the run row
+    // holds the detail and re-running skips everyone who already fired.
+    if (summaries.some((summary) => summary.candidatesFailed > 0)) {
       console.log(
         "[backfill] some candidates failed; re-running skips everyone who already fired",
       );

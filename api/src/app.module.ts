@@ -4,6 +4,7 @@ import { AppService } from "./app.service";
 import { ConfigModule } from "@nestjs/config";
 import awsConfig from "./config/aws.config";
 import authConfig from "./config/auth.config";
+import contentEngineAdminConfig from "./config/content-engine-admin.config";
 import contentEngineObservabilityConfig from "./config/content-engine-observability.config";
 import databaseConfig from "./config/database.config";
 import emailConfig from "./config/email.config";
@@ -26,6 +27,7 @@ import { StorageModule } from "./storage/storage.module";
       load: [
         awsConfig,
         authConfig,
+        contentEngineAdminConfig,
         contentEngineObservabilityConfig,
         databaseConfig,
         emailConfig,

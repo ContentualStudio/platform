@@ -33,7 +33,11 @@ import {
   SuggestProgrammeHandler,
   UnlockProgrammeHandler,
 } from "../effects/effect-handlers";
-import { RuleBackfillService } from "./rule-backfill.service";
+import { RuleBackfillRunRepository } from "./rule-backfill-run.repository";
+import {
+  BackfillRefusedError,
+  RuleBackfillService,
+} from "./rule-backfill.service";
 
 /**
  * The real ledger, the real scanners, the real effect handlers and real rows.
@@ -83,6 +87,7 @@ function backfillService(): RuleBackfillService {
   return new RuleBackfillService(
     dataSource.manager,
     new EngineRuleRepository(dataSource.manager),
+    new RuleBackfillRunRepository(dataSource.manager),
     new UserAttributeReaderFactory(dataSource.manager),
     new RuleFiringService(
       new FiringLedgerService(dataSource.manager),
@@ -90,6 +95,18 @@ function backfillService(): RuleBackfillService {
     ),
     observer(),
   );
+}
+
+// The whole operator path: queue the request durably, then work it off. Both
+// the CLI and the admin endpoint go through exactly these two calls.
+async function backfill(options: Record<string, unknown> = {}) {
+  const service = backfillService();
+
+  await service.enqueue(RULE_ID, { pauseMs: 0, ...options });
+
+  const summaries = await service.processQueued();
+
+  return summaries[summaries.length - 1];
 }
 
 // The live path, so a backfilled firing can be shown to collide with a real one
@@ -170,6 +187,20 @@ async function ledgerStatuses(): Promise<{ userId: string; status: string }[]> {
   )) as { userId: string; status: string }[];
 }
 
+async function queuedRuns() {
+  return (await dataSource.query(
+    `SELECT "id", "status", "cursor", "candidatesScanned", "usersInScope", "usersFired"
+       FROM "engine_rule_backfill_run" ORDER BY "createdAt"`,
+  )) as {
+    id: string;
+    status: string;
+    cursor: string | null;
+    candidatesScanned: number;
+    usersInScope: number | null;
+    usersFired: number | null;
+  }[];
+}
+
 before(async () => {
   if (skip) {
     return;
@@ -204,6 +235,7 @@ beforeEach(async () => {
   for (const table of [
     "engine_rules",
     "engine_firing_ledger",
+    "engine_rule_backfill_run",
     "user_achievement",
     "badge_cooldown_queue",
     "user_streak",
@@ -244,10 +276,9 @@ test("a backfill fires the rule for every user whose current state qualifies", {
   await seedStreak(USERS[0], { length: 10 });
   await seedStreak(USERS[1], { length: 12 });
 
-  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+  const result = await backfill();
 
-  assert.equal(result.started, true);
-  assert.equal(result.summary.fired, 2);
+  assert.equal(result.candidatesFired, 2);
   assert.deepEqual(await awardedUsers(), [USERS[0], USERS[1]]);
 });
 
@@ -258,10 +289,9 @@ test("a streak that has since broken is not a candidate", { skip }, async () => 
   await seedStreak(USERS[0], { length: 30, broken: true });
   await seedStreak(USERS[1], { length: 3 });
 
-  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+  const result = await backfill();
 
-  assert.equal(result.started, true);
-  assert.equal(result.summary.scanned, 1);
+  assert.equal(result.candidatesScanned, 1);
   assert.deepEqual(await awardedUsers(), [USERS[1]]);
 });
 
@@ -279,11 +309,10 @@ test("conditions are evaluated exactly as the live evaluator would", { skip }, a
   await seedStreak(USERS[0], { length: 10 });
   await seedStreak(USERS[1], { length: 3 });
 
-  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+  const result = await backfill();
 
-  assert.equal(result.started, true);
-  assert.equal(result.summary.fired, 1);
-  assert.equal(result.summary.skipped, 1);
+  assert.equal(result.candidatesFired, 1);
+  assert.equal(result.candidatesSkipped, 1);
   assert.deepEqual(await awardedUsers(), [USERS[0]]);
 });
 
@@ -306,9 +335,8 @@ test("a user condition is read from app Postgres, same as live", { skip }, async
     [USERS[0]],
   );
 
-  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+  await backfill();
 
-  assert.equal(result.started, true);
   assert.deepEqual(await awardedUsers(), [USERS[0]]);
 });
 
@@ -318,13 +346,12 @@ test("re-running a backfill fires nothing a second time", { skip }, async () => 
   await seedStreak(USERS[0], { length: 10 });
   await seedStreak(USERS[1], { length: 12 });
 
-  await backfillService().run(RULE_ID, { pauseMs: 0 });
-  const second = await backfillService().run(RULE_ID, { pauseMs: 0 });
+  await backfill();
+  const second = await backfill();
 
-  assert.equal(second.started, true);
-  assert.equal(second.summary.fired, 0);
-  assert.equal(second.summary.scanned, 2);
-  assert.deepEqual(second.summary.skippedReasons, { already_fired: 2 });
+  assert.equal(second.candidatesFired, 0);
+  assert.equal(second.candidatesScanned, 2);
+  assert.deepEqual(second.skippedReasons, { already_fired: 2 });
   // The unique index is what enforces this; the counts above only report it.
   assert.deepEqual(await awardedUsers(), [USERS[0], USERS[1]]);
 });
@@ -349,11 +376,10 @@ test("a user who already fired the rule live is skipped by the backfill", { skip
 
   assert.deepEqual(await awardedUsers(), [USERS[0]]);
 
-  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+  const result = await backfill();
 
-  assert.equal(result.started, true);
-  assert.equal(result.summary.fired, 1);
-  assert.deepEqual(result.summary.skippedReasons, { already_fired: 1 });
+  assert.equal(result.candidatesFired, 1);
+  assert.deepEqual(result.skippedReasons, { already_fired: 1 });
   assert.deepEqual(await awardedUsers(), [USERS[0], USERS[1]]);
 });
 
@@ -364,7 +390,7 @@ test("a live firing after a backfill does not repeat the effect", { skip }, asyn
   await seedRule({ dedupeScope: dedupeScopeTokens.everyTime });
   await seedStreak(USERS[0], { length: 10, runOrdinal: 1 });
 
-  await backfillService().run(RULE_ID, { pauseMs: 0 });
+  await backfill();
   assert.deepEqual(await awardedUsers(), [USERS[0]]);
 
   // The same fact arriving live: the emitter's stable ID for a length-10 streak
@@ -391,7 +417,7 @@ test("a backfill writes no outbox row: it is not a replay of history", { skip },
   await seedRule();
   await seedStreak(USERS[0], { length: 10 });
 
-  await backfillService().run(RULE_ID, { pauseMs: 0 });
+  await backfill();
 
   const [{ count }] = (await dataSource.query(
     `SELECT COUNT(*)::int AS "count" FROM "content_engine_events"
@@ -402,35 +428,75 @@ test("a backfill writes no outbox row: it is not a replay of history", { skip },
   assert.equal(count, 0);
 });
 
-test("an inactive rule is refused and fires nothing", { skip }, async () => {
+test("an inactive rule is refused at enqueue and fires nothing", { skip }, async () => {
   await seedRule({ active: false });
   await seedStreak(USERS[0], { length: 10 });
 
-  const result = await backfillService().run(RULE_ID, { pauseMs: 0 });
+  await assert.rejects(
+    () => backfillService().enqueue(RULE_ID, { pauseMs: 0 }),
+    (error: unknown) =>
+      error instanceof BackfillRefusedError &&
+      error.refusal.reason === "rule_inactive",
+  );
 
-  assert.equal(result.started, false);
-  assert.deepEqual(result.refusal, { reason: "rule_inactive" });
   assert.deepEqual(await awardedUsers(), []);
   assert.deepEqual(await ledgerStatuses(), []);
+  assert.deepEqual(await queuedRuns(), []);
+});
+
+// The window the enqueue-time check cannot cover: a rule switched off between
+// the request and a worker picking it up. That refusal is persisted, because by
+// then the request had been legitimately accepted.
+test("a rule deactivated after enqueue is refused by the worker, durably", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 10 });
+
+  const run = await backfillService().enqueue(RULE_ID, { pauseMs: 0 });
+
+  await dataSource.query(
+    `UPDATE "engine_rules" SET "active" = false WHERE "sourceDocumentId" = $1`,
+    [RULE_ID],
+  );
+
+  const summaries = await backfillService().processQueued();
+
+  assert.deepEqual(summaries, []);
+  assert.deepEqual(await awardedUsers(), []);
+
+  const stored = await new RuleBackfillRunRepository(
+    dataSource.manager,
+  ).findById(run.id);
+
+  assert.equal(stored?.status, "refused");
+  assert.equal(stored?.refusal, "rule_inactive");
+});
+
+// The operator asked twice, or clicked twice. Told, rather than handed a second
+// run id that would never do anything.
+test("a second live run for the same rule is refused", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 10 });
+
+  await backfillService().enqueue(RULE_ID, { pauseMs: 0 });
+
+  await assert.rejects(
+    () => backfillService().enqueue(RULE_ID, { pauseMs: 0 }),
+    /already queued or running/,
+  );
 });
 
 test("a dry run reserves nothing, so the real run afterwards still fires", { skip }, async () => {
   await seedRule();
   await seedStreak(USERS[0], { length: 10 });
 
-  const dry = await backfillService().run(RULE_ID, {
-    pauseMs: 0,
-    dryRun: true,
-  });
+  const dry = await backfill({ dryRun: true });
 
-  assert.equal(dry.started, true);
-  assert.equal(dry.summary.scanned, 1);
+  assert.equal(dry.candidatesScanned, 1);
   assert.deepEqual(await ledgerStatuses(), []);
 
-  const real = await backfillService().run(RULE_ID, { pauseMs: 0 });
+  const real = await backfill();
 
-  assert.equal(real.started, true);
-  assert.equal(real.summary.fired, 1);
+  assert.equal(real.candidatesFired, 1);
   assert.deepEqual(await awardedUsers(), [USERS[0]]);
 });
 
@@ -440,14 +506,10 @@ test("paging walks every user without repeating or skipping one", { skip }, asyn
     await seedStreak(userId, { length: 10 });
   }
 
-  const result = await backfillService().run(RULE_ID, {
-    pauseMs: 0,
-    pageSize: 1,
-  });
+  const result = await backfill({ pageSize: 1 });
 
-  assert.equal(result.started, true);
-  assert.equal(result.summary.scanned, 3);
-  assert.equal(result.summary.fired, 3);
+  assert.equal(result.candidatesScanned, 3);
+  assert.equal(result.candidatesFired, 3);
   assert.deepEqual(await awardedUsers(), [...USERS].sort());
 });
 
@@ -456,11 +518,149 @@ test("the run is reported to observability with its real counts", { skip }, asyn
   await seedStreak(USERS[0], { length: 10 });
   await seedStreak(USERS[1], { length: 10 });
 
-  await backfillService().run(RULE_ID, { pauseMs: 0 });
+  await backfill();
 
   assert.equal(backfills.length, 1);
   assert.equal(backfills[0].ruleId, RULE_ID);
   assert.equal(backfills[0].eventName, eventNameTokens.streakReached);
-  assert.equal(backfills[0].fired, 2);
+  assert.equal(backfills[0].candidatesFired, 2);
   assert.equal(backfills[0].stoppedBecause, "exhausted");
+});
+
+// P1: a capped run that could never advance. With the budget counting every
+// candidate, the second pass would spend all of it re-skipping the users the
+// first pass fired for and would never reach the third — reporting success
+// while the rollout stayed stuck at one user.
+test("a capped run makes forward progress on every pass", { skip }, async () => {
+  await seedRule();
+  for (const userId of USERS) {
+    await seedStreak(userId, { length: 10 });
+  }
+
+  const capped = async () => {
+    await dataSource.query(`TRUNCATE TABLE "engine_rule_backfill_run"`);
+    await backfillService().enqueue(RULE_ID, {
+      pauseMs: 0,
+      pageSize: 10,
+      maxCandidates: 1,
+    });
+
+    // One claim, so the budget is observable; a full worker pass would work the
+    // yielded run straight off and finish the rollout.
+    const [summary] = await backfillService().processQueued(1);
+    return summary;
+  };
+
+  const first = await capped();
+  assert.equal(first.candidatesFired, 1);
+  assert.equal(first.stoppedBecause, "work_limit");
+
+  const second = await capped();
+  assert.equal(second.candidatesFired, 1);
+
+  const third = await capped();
+  assert.equal(third.candidatesFired, 1);
+
+  assert.deepEqual(await awardedUsers(), [...USERS].sort());
+});
+
+// A budget is a yield point, not the end of the rollout: the worker finishes
+// what it started without an operator noticing and asking again.
+test("a worker pass finishes a capped rollout by itself", { skip }, async () => {
+  await seedRule();
+  for (const userId of USERS) {
+    await seedStreak(userId, { length: 10 });
+  }
+
+  await backfillService().enqueue(RULE_ID, {
+    pauseMs: 0,
+    pageSize: 1,
+    maxCandidates: 1,
+  });
+
+  const summaries = await backfillService().processQueued();
+
+  assert.ok(summaries.length > 1, "the run should have yielded and resumed");
+  assert.equal(summaries[summaries.length - 1].stoppedBecause, "exhausted");
+  assert.deepEqual(await awardedUsers(), [...USERS].sort());
+
+  const [run] = await queuedRuns();
+  assert.equal(run.status, "succeeded");
+});
+
+// The durability the ticket asks for: progress outlives the process that made
+// it, so a disconnect or a deploy costs at most one page.
+test("progress is written to the run row after every page", { skip }, async () => {
+  await seedRule();
+  for (const userId of USERS) {
+    await seedStreak(userId, { length: 10 });
+  }
+
+  await backfillService().enqueue(RULE_ID, {
+    pauseMs: 0,
+    pageSize: 1,
+    maxCandidates: 1,
+  });
+
+  // Exactly one claim, then walk away as a killed worker would.
+  await backfillService().processQueued(1);
+
+  const [run] = await queuedRuns();
+
+  assert.equal(run.status, "queued");
+  assert.equal(run.candidatesScanned, 1);
+  assert.notEqual(run.cursor, null);
+
+  // A different service instance — a different process, in production — picks
+  // it up and finishes it.
+  await backfillService().processQueued();
+
+  assert.deepEqual(await awardedUsers(), [...USERS].sort());
+});
+
+// The acceptance criteria are stated in users; the scan is expressed in
+// candidates. `follower.milestone` is where they diverge most: one user with
+// 10k followers clears three tiers, so three candidates.
+test("user counts are reported separately from candidate counts", { skip }, async () => {
+  await seedRule({ triggerEvent: eventNameTokens.followerMilestone });
+  await dataSource.query(
+    `INSERT INTO "follower_snapshot" ("userId", "platform", "localDate", "followerCount")
+     VALUES ($1, 'instagram', '2026-07-01', 10000)`,
+    [USERS[0]],
+  );
+
+  const result = await backfill();
+
+  assert.equal(result.usersInScope, 1);
+  assert.equal(result.usersFired, 1);
+  // One user, three tiers cleared, one dedupe key (once_per_user) — so three
+  // candidates and a single firing.
+  assert.equal(result.candidatesScanned, 3);
+  assert.equal(result.candidatesFired, 1);
+  assert.equal(result.candidatesSkipped, 2);
+
+  const [run] = await queuedRuns();
+  assert.equal(run.usersInScope, 1);
+  assert.equal(run.usersFired, 1);
+});
+
+// Counted from the ledger rather than tallied in the worker, so an interrupted
+// rollout reports the same number a single pass would.
+test("users fired survives a run being split across claims", { skip }, async () => {
+  await seedRule();
+  for (const userId of USERS) {
+    await seedStreak(userId, { length: 10 });
+  }
+
+  await backfillService().enqueue(RULE_ID, {
+    pauseMs: 0,
+    pageSize: 1,
+    maxCandidates: 1,
+  });
+
+  const summaries = await backfillService().processQueued();
+  const final = summaries[summaries.length - 1];
+
+  assert.equal(final.usersInScope, 3);
+  assert.equal(final.usersFired, 3);
 });

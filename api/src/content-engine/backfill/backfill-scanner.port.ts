@@ -61,4 +61,20 @@ export interface RuleBackfillScanner {
     cursor: string | null,
     limit: number,
   ): Promise<BackfillPage>;
+
+  /**
+   * How many distinct users this family's scan covers.
+   *
+   * The acceptance criteria ask for users, but a scan is expressed in
+   * candidates: a per-record family produces one per stored fact, and
+   * `follower.milestone` one per tier cleared, so a user can be scanned several
+   * times. Counting them with a `Set` accumulated during the run would hold the
+   * user table in memory and — worse — would reset every time a resumed run
+   * picked up from its cursor, reporting different numbers for the same
+   * rollout depending on how many times it was interrupted.
+   *
+   * One `COUNT(DISTINCT "userId")` over the same predicate as `scanPage` is
+   * exact, bounded, and gives the same answer however the run was split up.
+   */
+  countUsers(manager: EntityManager): Promise<number>;
 }

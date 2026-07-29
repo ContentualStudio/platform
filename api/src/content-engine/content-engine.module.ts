@@ -1,6 +1,9 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { RuleBackfillRunRepository } from "./backfill/rule-backfill-run.repository";
 import { RuleBackfillService } from "./backfill/rule-backfill.service";
+import { ContentEngineAdminController } from "./admin/content-engine-admin.controller";
+import { ContentEngineAdminGuard } from "./admin/content-engine-admin.guard";
 import { CONTENT_ENGINE_EFFECT_DISPATCHER } from "./effect-dispatcher.port";
 import { ContentEngineEffectRouter } from "./effects/content-engine-effect.dispatcher";
 import {
@@ -39,6 +42,7 @@ import { UserAttributeReaderFactory } from "./user-attribute.reader";
       EngineFiringLedgerEntity,
     ]),
   ],
+  controllers: [ContentEngineAdminController],
   providers: [
     ContentEventEmitter,
     ContentEventDispatcher,
@@ -47,7 +51,9 @@ import { UserAttributeReaderFactory } from "./user-attribute.reader";
     UserAttributeReaderFactory,
     RuleFiringService,
     RuleEvaluatorService,
+    RuleBackfillRunRepository,
     RuleBackfillService,
+    ContentEngineAdminGuard,
     PostHogRuleEvaluationObserver,
     SuggestProgrammeHandler,
     UnlockProgrammeHandler,
@@ -68,12 +74,14 @@ import { UserAttributeReaderFactory } from "./user-attribute.reader";
       useExisting: RuleEvaluatorService,
     },
   ],
-  // RuleBackfillService is exported for the admin engine view to invoke; until
-  // that view exists it is reached through the backfill:rule script.
+  // The backfill surface is exported so the admin engine view can drive it
+  // directly once it exists; the backfill:rule script and the admin controller
+  // above are the two front doors onto the same queue in the meantime.
   exports: [
     ContentEventEmitter,
     ContentEventDispatcher,
     FiringLedgerService,
+    RuleBackfillRunRepository,
     RuleBackfillService,
   ],
 })

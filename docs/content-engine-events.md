@@ -376,19 +376,72 @@ Firing is **forward-only**. Adding or activating a rule in the CMS fires it on
 events emitted afterwards and replays nothing — no past event is re-delivered,
 and the outbox is not rewound.
 
-To catch up users whose *current* state already satisfies a new rule, run the
-on-demand backfill, one rule at a time:
+To catch up users whose *current* state already satisfies a new rule, an
+operator triggers a backfill for one rule at a time.
+
+### It is a queued job, not a request
+
+A rollout is recorded in `engine_rule_backfill_run` and worked off by a worker.
+It is deliberately not executed inline: a backfill can outlive any sensible HTTP
+timeout, and tying its survival to the connection that asked for it would lose
+the operator's request, the progress made, and the record that it happened.
+
+The run row carries the keyset cursor, so a worker resumes where the last claim
+stopped. **A crash, a deploy or a disconnect costs at most one page.** Claims are
+leased and fenced exactly as `FiringLedgerService` fences a reservation, and use
+`FOR UPDATE SKIP LOCKED`, so more than one worker can run safely.
+
+A partial unique index allows one live run per rule, so an operator who clicks
+twice is told the rollout is already under way rather than handed a second run
+that does nothing.
+
+**From the admin engine view** (`CONTENT_ENGINE_ADMIN_TOKEN` required — the guard
+fails closed, so an unset token rejects everything):
+
+```
+POST /admin/content-engine/backfills   { "ruleId": "...", "dryRun": true }   -> 202 { id, ... }
+GET  /admin/content-engine/backfills/:id                                      -> status + counts
+GET  /admin/content-engine/backfills?ruleId=...                               -> recent runs
+```
+
+A refusal comes back as 422 with its reason, so the view can say "activate the
+rule first" rather than "something went wrong".
+
+**From the command line:**
 
 ```bash
+# queue a rollout and work it off here
 yarn workspace @contentual/api backfill:rule --rule <sourceDocumentId> --dry-run
 yarn workspace @contentual/api backfill:rule --rule <sourceDocumentId>
-yarn workspace @contentual/api backfill:rule --rule <id> --page 100 --pause 500 --max 5000
+
+# queue only; a worker elsewhere picks it up
+yarn workspace @contentual/api backfill:rule --rule <id> --queue-only
+
+# work off whatever the admin view queued
+yarn workspace @contentual/api backfill:worker
 ```
 
 Start with `--dry-run`: it walks the same scanners and reports the same reach
-without reserving or firing anything. `RuleBackfillService` is exported from
-`ContentEngineModule` for the admin engine view to invoke directly once that
-view exists; the script is how it is reached until then.
+without reserving or firing anything.
+
+### What it reports
+
+Both, because they are different questions:
+
+| | Meaning |
+| --- | --- |
+| `users.inScope` | `COUNT(DISTINCT "userId")` over the scan's own predicate |
+| `users.fired` | `COUNT(DISTINCT "userId")` over the firing ledger |
+| `candidates.*` | scanned / fired / skipped / failed, in candidates |
+
+The acceptance criteria are stated in users; a scan is expressed in candidates,
+and a user can produce several — one per completed programme, one per follower
+tier cleared. Conflating them would let one user count three times.
+
+Both user counts are **queries, not tallies accumulated by the worker**. A `Set`
+would hold the user table in memory and, worse, would reset every time a resumed
+run picked up from its cursor — reporting different numbers for the same rollout
+depending on how often it was interrupted.
 
 ### What a backfill is, and is not
 
@@ -447,14 +500,27 @@ event and neither is stored. The payload carries a schema-valid placeholder so
 the envelope is well-formed, and any rule that would *read* one is refused
 rather than answered against a fabrication.
 
-### Load
+### Load, and why a capped run still finishes
 
 The scan is keyset-paged (never `OFFSET`, which skips and repeats rows as
 concurrent writes shift the window) with a pause between pages — 200 rows and
-200 ms by default, and a 100,000-candidate ceiling. A backfill has no deadline
-and shares Postgres with live traffic, so there is nothing to win by finishing
-fast. Hitting the ceiling reports `candidate_limit`; re-running continues, since
-everyone already fired is skipped.
+200 ms by default, and a 100,000-candidate budget.
+
+The budget is a **yield point, not the end of the rollout**. A run that spends it
+goes straight back on the queue with its cursor, so other queued runs get a turn
+and the worker finishes this one on its next claim without an operator noticing
+and asking again.
+
+Two rules make that progress guaranteed rather than hopeful:
+
+- **`already_fired` candidates do not count against the budget.** If they did, a
+  capped rerun would spend the whole of it re-skipping the users the previous run
+  fired for and would never reach the rest — every rerun reporting success while
+  the rollout stayed stuck short of completion.
+- **Stopping mid-page rewinds the cursor to the start of that page.** Advancing
+  past a page whose tail was never processed would skip those candidates
+  permanently. Re-reading one page is the price; the candidates already handled
+  are free, being `already_fired`.
 
 ## What is wired today
 

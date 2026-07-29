@@ -108,12 +108,15 @@ export class PostHogRuleEvaluationObserver
 
   async recordBackfill(summary: RuleBackfillObservation): Promise<void> {
     this.capture(BACKFILL_DISTINCT_ID, ruleEvaluationEventNames.backfill, {
+      runId: summary.runId,
       ruleId: summary.ruleId,
       eventName: summary.eventName,
-      scanned: summary.scanned,
-      fired: summary.fired,
-      skipped: summary.skipped,
-      failed: summary.failed,
+      usersInScope: summary.usersInScope,
+      usersFired: summary.usersFired,
+      candidatesScanned: summary.candidatesScanned,
+      candidatesFired: summary.candidatesFired,
+      candidatesSkipped: summary.candidatesSkipped,
+      candidatesFailed: summary.candidatesFailed,
       skippedReasons: summary.skippedReasons,
       stoppedBecause: summary.stoppedBecause,
     });
