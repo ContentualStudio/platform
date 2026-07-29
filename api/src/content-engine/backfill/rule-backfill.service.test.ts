@@ -56,13 +56,16 @@ interface Harness {
   ruleErrors: RuleEvaluationRuleError[];
   rows: BackfillRunRow[];
   readers: number;
-  usersFiredInLedger: number;
+  userOutcomes: Map<string, string>;
 }
 
 // An in-memory stand-in for the run table, faithful to the parts the service
 // depends on: a claim transitions queued to running, progress is fenced on the
 // lease token, and the row survives between claims.
-function fakeRuns(rows: BackfillRunRow[], state: { usersFired: number }) {
+function fakeRuns(
+  rows: BackfillRunRow[],
+  state: { userOutcomes: Map<string, string> },
+) {
   let leases = 0;
 
   return {
@@ -159,6 +162,33 @@ function fakeRuns(rows: BackfillRunRow[], state: { usersFired: number }) {
       return row ?? null;
     },
 
+    async recordUserOutcomes(
+      runId: string,
+      list: readonly { userId: string; outcome: string }[],
+    ) {
+      const ranks: Record<string, number> = { fired: 3, failed: 2, skipped: 1 };
+
+      for (const entry of list) {
+        const held = state.userOutcomes.get(entry.userId);
+
+        if (!held || ranks[entry.outcome] > ranks[held]) {
+          state.userOutcomes.set(entry.userId, entry.outcome);
+        }
+      }
+
+      void runId;
+    },
+
+    async countUsersByOutcome() {
+      const counts = { fired: 0, failed: 0, skipped: 0 };
+
+      for (const outcome of state.userOutcomes.values()) {
+        counts[outcome as keyof typeof counts] += 1;
+      }
+
+      return counts;
+    },
+
     async requeue(id: string) {
       const row = rows.find((it) => it.id === id);
 
@@ -172,9 +202,6 @@ function fakeRuns(rows: BackfillRunRow[], state: { usersFired: number }) {
       return true;
     },
 
-    async countUsersFired() {
-      return state.usersFired;
-    },
   } as unknown as RuleBackfillRunRepository;
 }
 
@@ -186,14 +213,15 @@ function harness(options: {
   streakUsers?: number;
   outcome?: (userId: string) => RuleFiringOutcome;
   observerThrows?: boolean;
-  usersFired?: number;
 }): Harness {
   const fired: string[] = [];
   const queries: string[] = [];
   const backfills: RuleBackfillObservation[] = [];
   const ruleErrors: RuleEvaluationRuleError[] = [];
   const rows: BackfillRunRow[] = [];
-  const state = { readers: 0, usersFired: options.usersFired ?? 0 };
+  // Keyed by user, exactly as the run's per-user rows are, so a user seen on
+  // several candidates counts once.
+  const state = { readers: 0, userOutcomes: new Map<string, string>() };
 
   const users = Array.from({ length: options.streakUsers ?? 0 }, (_, index) => ({
     // Zero-padded so lexical order and numeric order agree — the keyset cursor
@@ -277,8 +305,8 @@ function harness(options: {
     get readers() {
       return state.readers;
     },
-    get usersFiredInLedger() {
-      return state.usersFired;
+    get userOutcomes() {
+      return state.userOutcomes;
     },
   };
 }
@@ -453,25 +481,63 @@ test("scanned accounts for every candidate: fired plus skipped plus failed", asy
 // several candidates per user — so the two must be reported separately rather
 // than one standing in for the other.
 test("users are reported from queries, not from the candidate tallies", async () => {
-  const h = harness({ streakUsers: 5, usersFired: 4 });
+  const h = harness({
+    streakUsers: 5,
+    outcome: (userId) =>
+      userId === "user-004"
+        ? { outcome: "skipped", reason: "already_fired", qualified: true }
+        : { outcome: "fired", qualified: true },
+  });
 
   const summary = await runOnce(h);
 
   assert.equal(summary.usersInScope, 5);
   assert.equal(summary.usersFired, 4);
+  assert.equal(summary.usersSkipped, 1);
   assert.equal(summary.candidatesScanned, 5);
 });
 
 test("a dry run reports users in scope but never claims users fired", async () => {
-  const h = harness({ streakUsers: 5, usersFired: 99 });
+  const h = harness({ streakUsers: 5 });
 
   const summary = await runOnce(h, { dryRun: true });
 
   assert.equal(summary.usersInScope, 5);
-  // The ledger's count belongs to whatever fired for real; a dry run must not
-  // borrow it and appear to have done something.
+  // Nothing was attempted, so the run has no per-user outcomes to count. A
+  // count read from the firing ledger would have borrowed whatever fired for
+  // real and made a dry run look like it had done something.
   assert.equal(summary.usersFired, 0);
+  assert.equal(summary.usersSkipped, 0);
   assert.deepEqual(h.fired, []);
+});
+
+/**
+ * A user can be several candidates — a completed programme each, a follower
+ * tier each. Only one of those outcomes can be *the* outcome for that user, and
+ * it must be the strongest: firing once is what matters, not being skipped
+ * afterwards on a duplicate candidate.
+ */
+test("a user seen on several candidates counts once, at their best outcome", async () => {
+  const h = harness({ streakUsers: 1 });
+
+  await h.service.enqueue("rule-1", noPause);
+  await h.service.processQueued();
+
+  // Simulates the second candidate for a user who already fired on the first.
+  await (
+    h.service as unknown as {
+      runs: {
+        recordUserOutcomes: (
+          runId: string,
+          outcomes: { userId: string; outcome: string }[],
+        ) => Promise<void>;
+      };
+    }
+  ).runs.recordUserOutcomes(h.rows[0].id, [
+    { userId: "user-000", outcome: "skipped" },
+  ]);
+
+  assert.equal(h.userOutcomes.get("user-000"), "fired");
 });
 
 // This is the idempotency claim, stated in the summary an operator reads.
@@ -522,17 +588,20 @@ test("the work limit yields rather than finishing, and records where to resume",
 
   await h.service.enqueue("rule-1", {
     ...noPause,
-    pageSize: 4,
-    maxCandidates: 5,
+    pageSize: 2,
+    maxCandidates: 3,
   });
 
   // One claim only, so the budget's effect is observable; processQueued() would
   // immediately re-claim the yielded run and finish the rollout.
   const [summary] = await h.service.processQueued(1);
 
-  assert.equal(summary.candidatesScanned, 5);
+  // Two pages of two: the budget is reached during the second and checked at
+  // its end, so a claim overshoots by less than one page and never stops with
+  // a page half-processed.
+  assert.equal(summary.candidatesScanned, 4);
   assert.equal(summary.stoppedBecause, "work_limit");
-  assert.equal(h.fired.length, 5);
+  assert.equal(h.fired.length, 4);
   // Without this the next claim would rescan from the beginning.
   assert.notEqual(summary.resumeCursor, null);
   assert.equal(h.rows[0].cursor, summary.resumeCursor);
@@ -570,8 +639,8 @@ test("a capped rerun reaches users the first run never got to", async () => {
     h.rows.length = 0;
     await h.service.enqueue("rule-1", {
       ...noPause,
-      pageSize: 10,
-      maxCandidates: 4,
+      pageSize: 2,
+      maxCandidates: 2,
     });
 
     // One claim, so the budget's effect is observable rather than being worked
@@ -581,16 +650,52 @@ test("a capped rerun reaches users the first run never got to", async () => {
   };
 
   const first = await capped();
-  assert.equal(first.candidatesFired, 4);
+  assert.equal(first.candidatesFired, 2);
 
   const second = await capped();
-  assert.equal(second.candidatesFired, 4);
-  assert.deepEqual(second.skippedReasons, { already_fired: 4 });
+  assert.equal(second.candidatesFired, 2);
+  assert.deepEqual(second.skippedReasons, { already_fired: 2 });
 
   const third = await capped();
   assert.equal(third.candidatesFired, 2);
-  assert.equal(third.stoppedBecause, "exhausted");
-  assert.equal(alreadyFired.size, 10);
+  assert.equal(alreadyFired.size, 6);
+});
+
+/**
+ * The starvation a mid-page stop causes, and why the budget is checked between
+ * pages instead.
+ *
+ * Rewinding to the start of a page re-processes its prefix on the next claim,
+ * and every candidate in that prefix except `already_fired` ones charges the
+ * budget again. Here the first four candidates skip on a condition — they cost
+ * budget every single time — so with a budget of four the fifth candidate would
+ * never be reached, on this claim or on any future one.
+ */
+test("a prefix of condition-skipped candidates cannot starve the ones behind it", async () => {
+  const h = harness({
+    streakUsers: 6,
+    outcome: (userId) =>
+      userId < "user-004"
+        ? {
+            outcome: "skipped",
+            reason: "condition_not_met",
+            qualified: false,
+          }
+        : { outcome: "fired", qualified: true },
+  });
+
+  await h.service.enqueue("rule-1", {
+    ...noPause,
+    pageSize: 6,
+    maxCandidates: 4,
+  });
+
+  const [summary] = await h.service.processQueued(1);
+
+  // The page is finished rather than abandoned, so the two users behind the
+  // skipped prefix are reached on this very claim.
+  assert.deepEqual(h.fired, ["user-004", "user-005"]);
+  assert.equal(summary.candidatesScanned, 6);
 });
 
 test("a yielded run resumes from its stored cursor rather than rescanning", async () => {
@@ -629,7 +734,7 @@ test("each candidate gets its own attribute reader", async () => {
 });
 
 test("the run is reported to observability once, with both count families", async () => {
-  const h = harness({ streakUsers: 3, usersFired: 3 });
+  const h = harness({ streakUsers: 3 });
 
   const summary = await runOnce(h);
 
@@ -640,6 +745,8 @@ test("the run is reported to observability once, with both count families", asyn
     eventName: eventNameTokens.streakReached,
     usersInScope: 3,
     usersFired: 3,
+    usersSkipped: 0,
+    usersFailed: 0,
     candidatesScanned: 3,
     candidatesFired: 3,
     candidatesSkipped: 0,

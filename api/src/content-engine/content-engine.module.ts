@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { RuleBackfillRunRepository } from "./backfill/rule-backfill-run.repository";
 import { RuleBackfillService } from "./backfill/rule-backfill.service";
+import { RuleBackfillWorker } from "./backfill/rule-backfill.worker";
 import { ContentEngineAdminController } from "./admin/content-engine-admin.controller";
 import { ContentEngineAdminGuard } from "./admin/content-engine-admin.guard";
 import { CONTENT_ENGINE_EFFECT_DISPATCHER } from "./effect-dispatcher.port";
@@ -53,6 +54,7 @@ import { UserAttributeReaderFactory } from "./user-attribute.reader";
     RuleEvaluatorService,
     RuleBackfillRunRepository,
     RuleBackfillService,
+    RuleBackfillWorker,
     ContentEngineAdminGuard,
     PostHogRuleEvaluationObserver,
     SuggestProgrammeHandler,

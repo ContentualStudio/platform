@@ -235,6 +235,7 @@ beforeEach(async () => {
   for (const table of [
     "engine_rules",
     "engine_firing_ledger",
+    "engine_rule_backfill_run_user",
     "engine_rule_backfill_run",
     "user_achievement",
     "badge_cooldown_queue",
@@ -538,10 +539,12 @@ test("a capped run makes forward progress on every pass", { skip }, async () => 
   }
 
   const capped = async () => {
-    await dataSource.query(`TRUNCATE TABLE "engine_rule_backfill_run"`);
+    await dataSource.query(
+      `TRUNCATE TABLE "engine_rule_backfill_run" CASCADE`,
+    );
     await backfillService().enqueue(RULE_ID, {
       pauseMs: 0,
-      pageSize: 10,
+      pageSize: 1,
       maxCandidates: 1,
     });
 
@@ -632,9 +635,10 @@ test("user counts are reported separately from candidate counts", { skip }, asyn
   const result = await backfill();
 
   assert.equal(result.usersInScope, 1);
-  assert.equal(result.usersFired, 1);
   // One user, three tiers cleared, one dedupe key (once_per_user) — so three
-  // candidates and a single firing.
+  // candidates, a single firing, and *one* user fired rather than three.
+  assert.equal(result.usersFired, 1);
+  assert.equal(result.usersSkipped, 0);
   assert.equal(result.candidatesScanned, 3);
   assert.equal(result.candidatesFired, 1);
   assert.equal(result.candidatesSkipped, 2);
@@ -663,4 +667,96 @@ test("users fired survives a run being split across claims", { skip }, async () 
 
   assert.equal(final.usersInScope, 3);
   assert.equal(final.usersFired, 3);
+});
+
+/**
+ * P2: the summary must describe *this* rollout.
+ *
+ * Counting fired rows in the firing ledger cannot do that — the ledger records
+ * that a rule fired for a user, never which rollout caused it. Here one user
+ * fires live before any backfill exists, so a ledger-derived count would report
+ * two users fired for a run that fired for one.
+ */
+test("users fired counts this run, not everyone who ever fired the rule", { skip }, async () => {
+  await seedRule();
+  await seedStreak(USERS[0], { length: 10 });
+  await seedStreak(USERS[1], { length: 10 });
+
+  await dataSource.query(
+    `INSERT INTO "content_engine_events" ("id", "eventName", "userId", "payload")
+     VALUES ($1, $2, $3, $4::jsonb)`,
+    [
+      "live-before-backfill",
+      eventNameTokens.streakReached,
+      USERS[0],
+      JSON.stringify({ userId: USERS[0], streakLength: 10 }),
+    ],
+  );
+  await liveDispatcher().dispatchPending();
+  assert.deepEqual(await awardedUsers(), [USERS[0]]);
+
+  const result = await backfill();
+
+  // Two users in scope, one of whom this run actually fired for.
+  assert.equal(result.usersInScope, 2);
+  assert.equal(result.usersFired, 1);
+  assert.equal(result.usersSkipped, 1);
+  // The ledger holds two fired rows for this rule; the summary must not.
+  const ledger = await ledgerStatuses();
+  assert.equal(ledger.filter((row) => row.status === "fired").length, 2);
+});
+
+// A second run over an already-complete rollout fired for nobody, and must say
+// so rather than inheriting the first run's numbers.
+test("a re-run reports zero users fired, not the previous run's total", { skip }, async () => {
+  await seedRule();
+  for (const userId of USERS) {
+    await seedStreak(userId, { length: 10 });
+  }
+
+  const first = await backfill();
+  assert.equal(first.usersFired, 3);
+
+  const second = await backfill();
+  assert.equal(second.usersFired, 0);
+  assert.equal(second.usersSkipped, 3);
+  assert.equal(second.usersInScope, 3);
+});
+
+/**
+ * P1: a prefix that keeps charging the budget must not starve what follows.
+ *
+ * These users all fail their condition, so none of them is `already_fired` and
+ * every one of them costs budget on every pass. Under a mid-page rewind the
+ * qualifying users behind them would be unreachable forever.
+ */
+test("a condition-skipped prefix cannot starve later candidates", { skip }, async () => {
+  await seedRule({
+    conditions: [
+      {
+        source: conditionSourceTokens.event,
+        field: "streakLength",
+        operator: operatorTokens.gte,
+        value: 20,
+      },
+    ],
+  });
+
+  // Sorted by userId, so the two short streaks are scanned before the long one.
+  await seedStreak(USERS[0], { length: 1 });
+  await seedStreak(USERS[1], { length: 2 });
+  await seedStreak(USERS[2], { length: 30 });
+
+  await backfillService().enqueue(RULE_ID, {
+    pauseMs: 0,
+    pageSize: 3,
+    maxCandidates: 2,
+  });
+
+  const [summary] = await backfillService().processQueued(1);
+
+  // The page is finished rather than abandoned mid-way, so the qualifying user
+  // behind the skipped prefix is reached on this claim.
+  assert.deepEqual(await awardedUsers(), [USERS[2]]);
+  assert.equal(summary.candidatesScanned, 3);
 });

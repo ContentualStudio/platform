@@ -113,6 +113,8 @@ export class PostHogRuleEvaluationObserver
       eventName: summary.eventName,
       usersInScope: summary.usersInScope,
       usersFired: summary.usersFired,
+      usersSkipped: summary.usersSkipped,
+      usersFailed: summary.usersFailed,
       candidatesScanned: summary.candidatesScanned,
       candidatesFired: summary.candidatesFired,
       candidatesSkipped: summary.candidatesSkipped,

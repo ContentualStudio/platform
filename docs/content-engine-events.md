@@ -381,7 +381,16 @@ operator triggers a backfill for one rule at a time.
 
 ### It is a queued job, not a request
 
-A rollout is recorded in `engine_rule_backfill_run` and worked off by a worker.
+A rollout is recorded in `engine_rule_backfill_run` and worked off by
+`RuleBackfillWorker`, which polls the queue inside the API process (every 30 s
+by default, `CONTENT_ENGINE_BACKFILL_POLL_MS`). **No script has to be run** — an
+admin-triggered rollout starts on its own; a queue whose consumer has to be
+remembered is a to-do item, not a background job. Set
+`CONTENT_ENGINE_BACKFILL_WORKER=false` to disable it; the operator scripts set
+that for themselves so they do not race the work they were started to do.
+
+Running on several replicas is safe: claiming uses `FOR UPDATE SKIP LOCKED` and
+a fenced lease, so a second instance takes a different run.
 It is deliberately not executed inline: a backfill can outlive any sensible HTTP
 timeout, and tying its survival to the connection that asked for it would lose
 the operator's request, the progress made, and the record that it happened.
@@ -431,14 +440,21 @@ Both, because they are different questions:
 | | Meaning |
 | --- | --- |
 | `users.inScope` | `COUNT(DISTINCT "userId")` over the scan's own predicate |
-| `users.fired` | `COUNT(DISTINCT "userId")` over the firing ledger |
+| `users.fired` / `skipped` / `failed` | distinct users **this run** reached, by outcome |
 | `candidates.*` | scanned / fired / skipped / failed, in candidates |
 
 The acceptance criteria are stated in users; a scan is expressed in candidates,
 and a user can produce several — one per completed programme, one per follower
 tier cleared. Conflating them would let one user count three times.
 
-Both user counts are **queries, not tallies accumulated by the worker**. A `Set`
+The per-outcome user counts come from `engine_rule_backfill_run_user`, one row
+per user per run. The firing ledger cannot answer this: it records that a rule
+fired for a user, never *which* rollout caused it, so counting it would fold in
+everyone who fired live beforehand and everyone an earlier run reached — and
+could report more users fired than the run had candidates. A user seen on
+several candidates keeps the strongest outcome (fired > failed > skipped).
+
+All four counts are **queries, not tallies accumulated by the worker**. A `Set`
 would hold the user table in memory and, worse, would reset every time a resumed
 run picked up from its cursor — reporting different numbers for the same rollout
 depending on how often it was interrupted.
@@ -517,10 +533,15 @@ Two rules make that progress guaranteed rather than hopeful:
   capped rerun would spend the whole of it re-skipping the users the previous run
   fired for and would never reach the rest — every rerun reporting success while
   the rollout stayed stuck short of completion.
-- **Stopping mid-page rewinds the cursor to the start of that page.** Advancing
-  past a page whose tail was never processed would skip those candidates
-  permanently. Re-reading one page is the price; the candidates already handled
-  are free, being `already_fired`.
+- **The budget is checked between pages, never mid-page.** Stopping mid-page
+  forces a choice between losing the page's unprocessed tail (advance the cursor)
+  and re-processing its prefix (rewind it). The rewind is the subtler trap: every
+  repeated candidate except `already_fired` ones charges the budget again, so a
+  prefix of condition-skipped users larger than the budget makes everything
+  behind them permanently unreachable. Finishing the page removes the choice —
+  the cursor only advances past candidates actually processed. The cost is that
+  a claim overshoots its budget by less than one page, which is why the page size
+  is the smaller of the two knobs.
 
 ## What is wired today
 

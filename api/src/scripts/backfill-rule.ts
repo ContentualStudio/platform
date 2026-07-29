@@ -107,6 +107,13 @@ function report(summary: RuleBackfillSummary): void {
 async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
 
+  // This process *is* the worker for the duration of the run. Leaving the
+  // in-application worker enabled would have two consumers in one process
+  // racing for the same claim — harmless, since claiming is leased and
+  // skip-locked, but it would make the script's own output miss runs it
+  // reported nothing about.
+  process.env.CONTENT_ENGINE_BACKFILL_WORKER = "false";
+
   if (!options.ruleId && !options.workerOnly) {
     console.error(
       "[backfill] --rule <sourceDocumentId> is required (or --worker to drain the queue)",

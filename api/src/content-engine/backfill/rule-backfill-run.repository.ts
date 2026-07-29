@@ -51,6 +51,29 @@ export interface ClaimedRun {
   readonly leaseToken: string;
 }
 
+export type BackfillUserOutcomeName = "fired" | "failed" | "skipped";
+
+// A user seen several times in one run settles on the strongest thing that
+// happened to them: having fired outranks having failed, which outranks having
+// been skipped. Without an order the outcome would be whichever candidate the
+// scan happened to reach last.
+export const outcomeRanks: Record<BackfillUserOutcomeName, number> = {
+  fired: 3,
+  failed: 2,
+  skipped: 1,
+};
+
+export interface BackfillUserOutcome {
+  readonly userId: string;
+  readonly outcome: BackfillUserOutcomeName;
+}
+
+export interface BackfillUserCounts {
+  readonly fired: number;
+  readonly failed: number;
+  readonly skipped: number;
+}
+
 export interface BackfillProgress {
   readonly cursor: string | null;
   readonly candidatesScanned: number;
@@ -320,25 +343,89 @@ export class RuleBackfillRunRepository {
   }
 
   /**
-   * Distinct users this rule has actually fired for, from the firing ledger.
+   * Records what happened to a page's worth of users.
    *
-   * Read from the ledger rather than accumulated in the worker, because the
-   * ledger is the only place that survives a resumed run. A `Set` in the
-   * process would report a different number for the same rollout depending on
-   * how many times it was interrupted — and would hold the user table in memory
-   * while doing it.
+   * One statement per page, not per candidate. A user can appear more than once
+   * in a run — several completed programmes, several follower tiers — so the
+   * upsert keeps the strongest outcome rather than the last one written:
+   * a user who fired on one candidate and was skipped on the next fired.
    */
-  async countUsersFired(ruleId: string): Promise<number> {
-    const rows = returnedRows<{ count: string }>(
+  async recordUserOutcomes(
+    runId: string,
+    outcomes: readonly BackfillUserOutcome[],
+  ): Promise<void> {
+    if (outcomes.length === 0) {
+      return;
+    }
+
+    // Deduplicated in memory first so one statement cannot hit the same
+    // (runId, userId) twice — Postgres refuses to update a row a second time
+    // within a single ON CONFLICT statement.
+    const strongest = new Map<string, BackfillUserOutcome>();
+
+    for (const outcome of outcomes) {
+      const held = strongest.get(outcome.userId);
+
+      if (!held || outcomeRanks[outcome.outcome] > outcomeRanks[held.outcome]) {
+        strongest.set(outcome.userId, outcome);
+      }
+    }
+
+    const rows = [...strongest.values()];
+    const values = rows
+      .map(
+        (_, index) =>
+          `($1, $${index * 3 + 2}, $${index * 3 + 3}, $${index * 3 + 4})`,
+      )
+      .join(", ");
+
+    await this.entityManager.query(
+      `INSERT INTO "engine_rule_backfill_run_user"
+         ("runId", "userId", "outcome", "outcomeRank")
+       VALUES ${values}
+       ON CONFLICT ("runId", "userId") DO UPDATE
+         SET "outcome" = EXCLUDED."outcome",
+             "outcomeRank" = EXCLUDED."outcomeRank",
+             "updatedAt" = now()
+       WHERE EXCLUDED."outcomeRank" > "engine_rule_backfill_run_user"."outcomeRank"`,
+      [
+        runId,
+        ...rows.flatMap((row) => [
+          row.userId,
+          row.outcome,
+          outcomeRanks[row.outcome],
+        ]),
+      ],
+    );
+  }
+
+  /**
+   * Distinct users this run reached, by outcome.
+   *
+   * Scoped to the run, which the firing ledger cannot do: the ledger records
+   * that a rule fired for a user, never which rollout caused it, so counting it
+   * would fold in everyone who fired live beforehand and everyone an earlier
+   * run reached. Read as rows rather than tallied in the worker, so an
+   * interrupted run reports the same numbers a single pass would.
+   */
+  async countUsersByOutcome(runId: string): Promise<BackfillUserCounts> {
+    const rows = returnedRows<{ outcome: string; count: string }>(
       await this.entityManager.query(
-        `SELECT COUNT(DISTINCT "userId") AS "count"
-           FROM "engine_firing_ledger"
-          WHERE "ruleId" = $1 AND "status" = 'fired'`,
-        [ruleId],
+        `SELECT "outcome", COUNT(*) AS "count"
+           FROM "engine_rule_backfill_run_user"
+          WHERE "runId" = $1
+          GROUP BY "outcome"`,
+        [runId],
       ),
     );
 
-    return Number(rows[0]?.count ?? 0);
+    const counts = new Map(rows.map((row) => [row.outcome, Number(row.count)]));
+
+    return {
+      fired: counts.get("fired") ?? 0,
+      failed: counts.get("failed") ?? 0,
+      skipped: counts.get("skipped") ?? 0,
+    };
   }
 }
 

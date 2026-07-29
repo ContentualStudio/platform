@@ -18,6 +18,7 @@ import {
   backfillRunStatus,
   RuleBackfillRunRepository,
   type BackfillRunRow,
+  type BackfillUserOutcome,
 } from "./rule-backfill-run.repository";
 
 // Deliberately modest. A backfill competes with live traffic on the same
@@ -76,16 +77,24 @@ export interface RuleBackfillSummary {
   readonly eventName: EventName;
 
   /**
-   * Users, which is what the acceptance criteria ask for.
+   * Users, which is what the acceptance criteria ask for, and scoped to *this*
+   * rollout.
    *
    * `usersInScope` is a `COUNT(DISTINCT "userId")` over the scan's own
-   * predicate; `usersFired` is a `COUNT(DISTINCT "userId")` over the firing
-   * ledger. Both are queries rather than tallies accumulated in the worker, so
-   * a run resumed after a crash reports the same numbers a single pass would —
-   * and neither grows with the size of the user base.
+   * predicate. The other three come from the run's own per-user rows, not from
+   * the firing ledger: the ledger records that a rule fired for a user, never
+   * which rollout caused it, so reading it would fold in everyone who fired
+   * live beforehand and everyone an earlier run reached — and could report more
+   * users fired than this run had candidates.
+   *
+   * All four are queries rather than tallies accumulated in the worker, so a
+   * run resumed after a crash reports the same numbers a single pass would, and
+   * none of them grows with the size of the user base.
    */
   readonly usersInScope: number;
   readonly usersFired: number;
+  readonly usersSkipped: number;
+  readonly usersFailed: number;
 
   /**
    * Candidates, which is what the scan is actually expressed in. A per-record
@@ -361,14 +370,6 @@ export class RuleBackfillService {
 
       firstPage = false;
 
-      // Kept so a mid-page stop can rewind to it. Advancing past a page whose
-      // tail was never processed would skip those candidates permanently: the
-      // next claim resumes after them, and nothing ever comes back. Re-reading
-      // one page is the cost of not losing its remainder — and the candidates
-      // already handled cost nothing on the second pass, since `already_fired`
-      // is both cheap and outside the budget.
-      const pageStart = cursor;
-
       const page = await scanner.scanPage(
         this.entityManager,
         cursor,
@@ -376,13 +377,9 @@ export class RuleBackfillService {
       );
       cursor = page.cursor;
 
-      for (const candidate of page.candidates) {
-        if (unfinished >= run.maxCandidates) {
-          stoppedBecause = "work_limit";
-          cursor = pageStart;
-          break;
-        }
+      const pageOutcomes: BackfillUserOutcome[] = [];
 
+      for (const candidate of page.candidates) {
         scanned += 1;
 
         // Counted, then dropped. A dry run still walks the scanners so the
@@ -403,6 +400,7 @@ export class RuleBackfillService {
         if (result.outcome === "fired") {
           fired += 1;
           unfinished += 1;
+          pageOutcomes.push({ userId: candidate.userId, outcome: "fired" });
           continue;
         }
 
@@ -415,11 +413,13 @@ export class RuleBackfillService {
             unfinished += 1;
           }
 
+          pageOutcomes.push({ userId: candidate.userId, outcome: "skipped" });
           continue;
         }
 
         failed += 1;
         unfinished += 1;
+        pageOutcomes.push({ userId: candidate.userId, outcome: "failed" });
 
         if (failures.length < MAX_REPORTED_FAILURES) {
           failures.push({
@@ -441,6 +441,13 @@ export class RuleBackfillService {
         );
       }
 
+      // One statement per page rather than per candidate. These rows are what
+      // let the summary describe *this* rollout in users rather than in
+      // candidates, and they survive a resumed run because they are rows.
+      if (pageOutcomes.length > 0) {
+        await this.runs.recordUserOutcomes(run.id, pageOutcomes);
+      }
+
       // Written after every page, so a crash costs one page rather than the
       // whole rollout. A false result means another worker took the lease over
       // while this page ran; continuing would scan on its behalf.
@@ -459,25 +466,41 @@ export class RuleBackfillService {
         break;
       }
 
-      if (stoppedBecause === "work_limit") {
+      /**
+       * The budget is checked here, between pages, and never mid-page.
+       *
+       * Stopping mid-page forces a choice between two broken options: advance
+       * the cursor and lose the page's unprocessed tail forever, or rewind and
+       * re-process its prefix on the next claim. The rewind is the subtler
+       * trap — every candidate in that prefix except `already_fired` ones
+       * charges the budget a second time, so a budget smaller than the repeated
+       * prefix makes the rest of the scan permanently unreachable.
+       *
+       * Finishing the page removes the choice. The cursor only ever advances
+       * past candidates that were actually processed, so nothing is repeated
+       * and nothing is skipped. The cost is that a claim can overshoot its
+       * budget — by less than one page, which is why the page size is the
+       * smaller of the two knobs.
+       */
+      if (unfinished >= run.maxCandidates && cursor !== null) {
+        stoppedBecause = "work_limit";
         break;
       }
     }
 
-    // Both counts are queries, not tallies: they describe the whole rollout
-    // rather than this claim of it, so a resumed run reports the same numbers a
-    // single pass would.
+    // Queries, not tallies: they describe the whole run rather than this claim
+    // of it, so a resumed run reports the same numbers a single pass would.
     const usersInScope = await scanner.countUsers(this.entityManager);
-    const usersFired = run.dryRun
-      ? 0
-      : await this.runs.countUsersFired(rule.id);
+    const userCounts = await this.runs.countUsersByOutcome(run.id);
 
     const summary: RuleBackfillSummary = {
       runId: run.id,
       ruleId: rule.id,
       eventName: rule.triggerEvent,
       usersInScope,
-      usersFired,
+      usersFired: userCounts.fired,
+      usersSkipped: userCounts.skipped,
+      usersFailed: userCounts.failed,
       candidatesScanned: scanned,
       candidatesFired: fired,
       candidatesSkipped: skipped,
@@ -494,13 +517,16 @@ export class RuleBackfillService {
       // Not finished — yielded. The budget bounds one claim so a long rollout
       // cannot monopolise the worker while other runs wait, and the run goes
       // straight back on the queue with its cursor so the next claim continues.
-      await this.runs.requeue(run.id, leaseToken, { usersInScope, usersFired });
+      await this.runs.requeue(run.id, leaseToken, {
+        usersInScope,
+        usersFired: userCounts.fired,
+      });
     } else if (stoppedBecause !== "lease_lost") {
       await this.runs.finish(run.id, leaseToken, {
         status: backfillRunStatus.succeeded,
         stoppedBecause,
         usersInScope,
-        usersFired,
+        usersFired: userCounts.fired,
       });
     }
 
@@ -511,6 +537,8 @@ export class RuleBackfillService {
         eventName: summary.eventName,
         usersInScope: summary.usersInScope,
         usersFired: summary.usersFired,
+        usersSkipped: summary.usersSkipped,
+        usersFailed: summary.usersFailed,
         candidatesScanned: summary.candidatesScanned,
         candidatesFired: summary.candidatesFired,
         candidatesSkipped: summary.candidatesSkipped,

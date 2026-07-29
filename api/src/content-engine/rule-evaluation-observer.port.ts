@@ -51,6 +51,8 @@ export interface RuleBackfillObservation {
   // Users, which is what the rollout is judged on.
   readonly usersInScope: number;
   readonly usersFired: number;
+  readonly usersSkipped: number;
+  readonly usersFailed: number;
   // Candidates, which is what the scan is expressed in. A user can produce
   // several, so these are reported alongside the user counts rather than
   // standing in for them.
