@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { apiBaseUrl } from "@/lib/api-client";
+import { serverApiBaseUrl } from "@/lib/api-client";
 import {
   challengeSetupStatusSchema,
   type ChallengeSetupStatus,
@@ -16,7 +16,7 @@ export async function completeStage2Action(): Promise<CompleteStage2ActionResult
   const cookieHeader = cookieStore.toString();
 
   try {
-    const response = await fetch(`${apiBaseUrl}/challenge-setup/complete`, {
+    const response = await fetch(`${serverApiBaseUrl}/challenge-setup/complete`, {
       method: "POST",
       headers: cookieHeader ? { Cookie: cookieHeader } : undefined,
       cache: "no-store",

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { apiBaseUrl } from "@/lib/api-client";
+import { serverApiBaseUrl } from "@/lib/api-client";
 import {
   profileResponseSchema,
   type ProfileResponse,
@@ -14,7 +14,7 @@ export const getProfileServer = cache(
     const cookieStore = await cookies();
     const cookieHeader = cookieStore.toString();
 
-    const response = await fetch(`${apiBaseUrl}/profile/me`, {
+    const response = await fetch(`${serverApiBaseUrl}/profile/me`, {
       headers: cookieHeader ? { Cookie: cookieHeader } : undefined,
       cache: "no-store",
     });

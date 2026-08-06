@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { apiBaseUrl } from "@/lib/api-client";
+import { serverApiBaseUrl } from "@/lib/api-client";
 import {
   challengeSetupStatusSchema,
   type ChallengeSetupStatus,
@@ -13,7 +13,7 @@ export const getChallengeSetupServer = cache(
     const cookieStore = await cookies();
     const cookieHeader = cookieStore.toString();
 
-    const response = await fetch(`${apiBaseUrl}/challenge-setup/me`, {
+    const response = await fetch(`${serverApiBaseUrl}/challenge-setup/me`, {
       headers: cookieHeader ? { Cookie: cookieHeader } : undefined,
       cache: "no-store",
     });
