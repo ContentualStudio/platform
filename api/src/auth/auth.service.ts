@@ -515,13 +515,14 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     return new URL(path, origin).toString();
   }
 
-  // BETTER_AUTH_URL can carry a path when the api is served under a prefix on
+  // The api's public url can carry a path when it is served under a prefix on
   // the web origin (`https://web.example/api-proxy`), so append rather than
   // resolve — `new URL("/auth/complete", base)` would drop that prefix and
-  // send the OAuth callback to a route the web app doesn't serve.
+  // point the OAuth callback at a route nothing serves.
   private authUrl(path: string) {
     const base = (
-      this.configService.get<string>("auth.baseUrl") ?? "http://localhost:3001"
+      this.configService.get<string>("auth.publicUrl") ??
+      "http://localhost:3001"
     ).replace(/\/$/, "");
 
     return `${base}${path.startsWith("/") ? path : `/${path}`}`;
