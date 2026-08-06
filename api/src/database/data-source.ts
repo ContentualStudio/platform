@@ -36,12 +36,17 @@ loadEnvFile(".env");
 
 const { database } = databaseConfig();
 
+// Deploys run migrations from the compiled build, where dev dependencies such
+// as ts-node are not installed. Resolve globs relative to this file so the same
+// data source works both from src via ts-node and from dist via plain node.
+const extension = __filename.endsWith(".js") ? "js" : "ts";
+
 const dataSource = new DataSource({
   type: "postgres",
   url: database.url,
   ssl: database.ssl ? { rejectUnauthorized: false } : false,
-  entities: ["src/**/*.entity.ts"],
-  migrations: ["src/database/migrations/*.ts"],
+  entities: [resolve(__dirname, `../**/*.entity.${extension}`)],
+  migrations: [resolve(__dirname, `migrations/*.${extension}`)],
   logging: database.logging,
 });
 

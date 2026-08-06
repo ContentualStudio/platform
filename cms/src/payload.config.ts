@@ -5,12 +5,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildConfig } from "payload";
 
+import { EngineBadges } from "./collections/EngineBadges";
+import { EngineCallTypes } from "./collections/EngineCallTypes";
 import { EngineRules } from "./collections/EngineRules";
 import { Lessons } from "./collections/Lessons";
 import { Media } from "./collections/Media";
 import { Programmes } from "./collections/Programmes";
 import { Tasks } from "./collections/Tasks";
 import { Users } from "./collections/Users";
+import { contentMirrorTasks } from "./content-sync/tasks";
+import { contentMirrorBackfillEndpoint } from "./content-sync/backfill.endpoint";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -75,7 +79,18 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Lessons, Programmes, Tasks, EngineRules],
+  // Engine Rules relates to the two catalogues, so they are registered first and
+  // their slugs are known when the rule collection's relationships build.
+  collections: [
+    Users,
+    Media,
+    Lessons,
+    Programmes,
+    Tasks,
+    EngineBadges,
+    EngineCallTypes,
+    EngineRules,
+  ],
   db: postgresAdapter({
     pool: {
       connectionString: requiredEnv("DATABASE_URL"),
@@ -83,6 +98,20 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, "migrations"),
   }),
   editor: lexicalEditor(),
+  endpoints: [contentMirrorBackfillEndpoint],
+  jobs: {
+    // Retain successful jobs so content operators can inspect every publish
+    // result alongside failures in the Payload admin UI.
+    autoRun: [
+      {
+        cron: "* * * * *",
+        limit: 10,
+        queue: "content-mirror",
+      },
+    ],
+    deleteJobOnComplete: false,
+    tasks: contentMirrorTasks,
+  },
   plugins: [
     s3Storage({
       enabled: hasS3Config,

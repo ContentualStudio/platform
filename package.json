@@ -6,7 +6,8 @@
   "workspaces": [
     "web",
     "api",
-    "cms"
+    "cms",
+    "packages/content-engine-vocabulary"
   ],
   "engines": {
     "node": ">=20.19.0",
@@ -17,14 +18,15 @@
     "dev:web": "yarn workspace @contentual/web dev",
     "dev:api": "yarn workspace @contentual/api start:dev",
     "dev:cms": "yarn workspace @contentual/cms dev",
-    "build": "yarn build:web && yarn build:api && yarn build:cms",
+    "build": "yarn build:content-engine-vocabulary && yarn build:web && yarn build:api && yarn build:cms",
+    "build:content-engine-vocabulary": "yarn workspace @contentual/content-engine-vocabulary build",
     "build:web": "yarn workspace @contentual/web build",
     "build:api": "yarn workspace @contentual/api build",
     "build:cms": "yarn workspace @contentual/cms build",
     "start:web": "yarn workspace @contentual/web start",
     "start:api": "yarn workspace @contentual/api start:prod",
     "start:cms": "yarn workspace @contentual/cms start",
-    "lint": "yarn workspace @contentual/web lint && yarn workspace @contentual/api lint && yarn workspace @contentual/cms lint"
+    "lint": "yarn workspace @contentual/content-engine-vocabulary lint && yarn workspace @contentual/web lint && yarn workspace @contentual/api lint && yarn workspace @contentual/cms lint"
   },
   "packageManager": "yarn@4.17.0",
   "devDependencies": {

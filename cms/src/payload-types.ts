@@ -72,8 +72,11 @@ export interface Config {
     lessons: Lesson;
     programmes: Programme;
     tasks: Task;
+    'engine-badges': EngineBadge;
+    'engine-call-types': EngineCallType;
     'engine-rules': EngineRule;
     'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -85,8 +88,11 @@ export interface Config {
     lessons: LessonsSelect<false> | LessonsSelect<true>;
     programmes: ProgrammesSelect<false> | ProgrammesSelect<true>;
     tasks: TasksSelect<false> | TasksSelect<true>;
+    'engine-badges': EngineBadgesSelect<false> | EngineBadgesSelect<true>;
+    'engine-call-types': EngineCallTypesSelect<false> | EngineCallTypesSelect<true>;
     'engine-rules': EngineRulesSelect<false> | EngineRulesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -103,7 +109,15 @@ export interface Config {
   };
   user: User;
   jobs: {
-    tasks: unknown;
+    tasks: {
+      'mirror-document': TaskMirrorDocument;
+      'remove-mirror-document': TaskRemoveMirrorDocument;
+      'backfill-content-mirror': TaskBackfillContentMirror;
+      inline: {
+        input: unknown;
+        output: unknown;
+      };
+    };
     workflows: unknown;
   };
 }
@@ -244,6 +258,34 @@ export interface Task {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "engine-badges".
+ */
+export interface EngineBadge {
+  id: number;
+  name: string;
+  key: string;
+  description?: string | null;
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "engine-call-types".
+ */
+export interface EngineCallType {
+  id: number;
+  name: string;
+  key: string;
+  description?: string | null;
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "engine-rules".
  */
 export interface EngineRule {
@@ -251,7 +293,26 @@ export interface EngineRule {
   name: string;
   key: string;
   description?: string | null;
-  rules:
+  /**
+   * The event that makes this rule eligible to fire. It also decides which fields the conditions can read.
+   */
+  triggerEvent:
+    | 'task.completed'
+    | 'task.skipped'
+    | 'programme.started'
+    | 'programme.completed'
+    | 'programme.count_reached'
+    | 'streak.reached'
+    | 'streak.broken'
+    | 'streak.resumed'
+    | 'week.completed'
+    | 'level.changed'
+    | 'platform.connected'
+    | 'follower.milestone';
+  /**
+   * All conditions must hold for the rule to fire.
+   */
+  conditions?:
     | {
         [k: string]: unknown;
       }
@@ -260,6 +321,16 @@ export interface EngineRule {
     | number
     | boolean
     | null;
+  effectType: 'suggest_programme' | 'unlock_programme' | 'prompt_call' | 'award_badge' | 'in-app-message';
+  programme?: (number | null) | Programme;
+  badge?: (number | null) | EngineBadge;
+  callType?: (number | null) | EngineCallType;
+  message?: string | null;
+  /**
+   * How often this rule may fire for the same user.
+   */
+  dedupeScope: 'once_per_user' | 'once_per_user_per_programme' | 'every_time';
+  active: boolean;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -280,6 +351,98 @@ export interface PayloadKv {
     | number
     | boolean
     | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs".
+ */
+export interface PayloadJob {
+  id: number;
+  /**
+   * Input data provided to the job
+   */
+  input?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  taskStatus?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  completedAt?: string | null;
+  totalTried?: number | null;
+  /**
+   * If hasError is true this job will not be retried
+   */
+  hasError?: boolean | null;
+  /**
+   * If hasError is true, this is the error that caused it
+   */
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Task execution log
+   */
+  log?:
+    | {
+        executedAt: string;
+        completedAt: string;
+        taskSlug: 'inline' | 'mirror-document' | 'remove-mirror-document' | 'backfill-content-mirror';
+        taskID: string;
+        input?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        output?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        state: 'failed' | 'succeeded';
+        error?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  taskSlug?: ('inline' | 'mirror-document' | 'remove-mirror-document' | 'backfill-content-mirror') | null;
+  queue?: string | null;
+  waitUntil?: string | null;
+  processing?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -307,6 +470,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'tasks';
         value: number | Task;
+      } | null)
+    | ({
+        relationTo: 'engine-badges';
+        value: number | EngineBadge;
+      } | null)
+    | ({
+        relationTo: 'engine-call-types';
+        value: number | EngineCallType;
       } | null)
     | ({
         relationTo: 'engine-rules';
@@ -438,13 +609,47 @@ export interface TasksSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "engine-badges_select".
+ */
+export interface EngineBadgesSelect<T extends boolean = true> {
+  name?: T;
+  key?: T;
+  description?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "engine-call-types_select".
+ */
+export interface EngineCallTypesSelect<T extends boolean = true> {
+  name?: T;
+  key?: T;
+  description?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "engine-rules_select".
  */
 export interface EngineRulesSelect<T extends boolean = true> {
   name?: T;
   key?: T;
   description?: T;
-  rules?: T;
+  triggerEvent?: T;
+  conditions?: T;
+  effectType?: T;
+  programme?: T;
+  badge?: T;
+  callType?: T;
+  message?: T;
+  dedupeScope?: T;
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -456,6 +661,37 @@ export interface EngineRulesSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs_select".
+ */
+export interface PayloadJobsSelect<T extends boolean = true> {
+  input?: T;
+  taskStatus?: T;
+  completedAt?: T;
+  totalTried?: T;
+  hasError?: T;
+  error?: T;
+  log?:
+    | T
+    | {
+        executedAt?: T;
+        completedAt?: T;
+        taskSlug?: T;
+        taskID?: T;
+        input?: T;
+        output?: T;
+        state?: T;
+        error?: T;
+        id?: T;
+      };
+  taskSlug?: T;
+  queue?: T;
+  waitUntil?: T;
+  processing?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -498,6 +734,38 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskMirror-document".
+ */
+export interface TaskMirrorDocument {
+  input: {
+    collection: string;
+    sourceDocumentId: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskRemove-mirror-document".
+ */
+export interface TaskRemoveMirrorDocument {
+  input: {
+    collection: string;
+    sourceDocumentId: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskBackfill-content-mirror".
+ */
+export interface TaskBackfillContentMirror {
+  input: {
+    collection: string;
+  };
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

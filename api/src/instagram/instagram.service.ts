@@ -1,0 +1,281 @@
+import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
+import { DataSource, EntityManager } from "typeorm";
+import {
+  eventNameTokens,
+  followerMilestoneTiers,
+  type FollowerMilestoneTier,
+} from "@contentual/content-engine-vocabulary";
+import type { AuthenticatedUser } from "../auth/guards/session.guard";
+import { localDateFor } from "../common/timezone";
+import { ContentEventBatch, dispatchAfterCommit } from "../content-engine/event-batch";
+import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
+import { ContentEventEmitter } from "../content-engine/event-emitter";
+import { contentEventIds } from "../content-engine/event-ids";
+import { returnedRows } from "../content-engine/returned-rows";
+import { UserProfileEntity } from "../profile/entities/user-profile.entity";
+import {
+  INSTAGRAM_GRAPH,
+  type InstagramGraphPort,
+} from "./instagram-graph.port";
+
+// Only one platform is wired today; this is an internal constant, not a
+// vocabulary token — the payload field it fills is a plain string, not an
+// enum.
+const PLATFORM = "instagram";
+
+// At most one live connection per user/platform (the partial unique index
+// this targets), so this doubles as the platform.connected emit gate and the
+// mint of connectionOrdinal, the discriminator that makes a reconnect a new
+// event rather than a replay of the connection it superseded.
+const INSERT_CONNECTION_SQL = `
+  INSERT INTO "platform_connection"
+    ("userId", "platform", "externalAccountId", "username", "connectionOrdinal")
+  SELECT $1, $2, $3, $4, COALESCE(MAX("connectionOrdinal"), 0) + 1
+  FROM "platform_connection"
+  WHERE "userId" = $1 AND "platform" = $2
+  ON CONFLICT ("userId", "platform") WHERE "disconnectedAt" IS NULL DO NOTHING
+  RETURNING "connectionOrdinal"
+`;
+
+const DISCONNECT_SQL = `
+  UPDATE "platform_connection"
+     SET "disconnectedAt" = now()
+   WHERE "userId" = $1 AND "platform" = $2 AND "disconnectedAt" IS NULL
+  RETURNING "id"
+`;
+
+const HAS_LIVE_CONNECTION_SQL = `
+  SELECT 1
+  FROM "platform_connection"
+  WHERE "userId" = $1 AND "platform" = $2 AND "disconnectedAt" IS NULL
+  LIMIT 1
+`;
+
+// One authoritative reading per user/platform/day — a re-sync the same day
+// overwrites it rather than accumulating history.
+const UPSERT_SNAPSHOT_SQL = `
+  INSERT INTO "follower_snapshot" ("userId", "platform", "localDate", "followerCount")
+  VALUES ($1, $2, $3::date, $4)
+  ON CONFLICT ("userId", "platform", "localDate")
+  DO UPDATE SET "followerCount" = EXCLUDED."followerCount", "recordedAt" = now()
+`;
+
+// One statement for every tier this sync crosses. A tier already reached
+// (from a prior sync, on any platform) is excluded by the emit gate itself —
+// no separate check needed.
+const INSERT_MILESTONES_SQL = `
+  INSERT INTO "follower_milestone" ("userId", "platform", "tier", "followerCount")
+  SELECT $1, $2, "tier", $4
+  FROM unnest($3::int[]) AS "tier"
+  ON CONFLICT ("userId", "tier") DO NOTHING
+  RETURNING "tier"
+`;
+
+export interface ConnectInstagramResult {
+  readonly connected: boolean;
+}
+
+export interface DisconnectInstagramResult {
+  readonly disconnected: boolean;
+}
+
+export interface SyncFollowersResult {
+  readonly reachedTiers: readonly number[];
+}
+
+@Injectable()
+export class InstagramService {
+  private readonly logger = new Logger(InstagramService.name);
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly eventEmitter: ContentEventEmitter,
+    private readonly eventDispatcher: ContentEventDispatcher,
+    @Inject(INSTAGRAM_GRAPH) private readonly graph: InstagramGraphPort,
+  ) {}
+
+  async connect(
+    user: AuthenticatedUser,
+    credential: string,
+  ): Promise<ConnectInstagramResult> {
+    // A network call in the real adapter — must not hold the fact
+    // transaction open while it runs, the same reasoning the evaluator's
+    // post-commit dispatch follows.
+    const account = await this.graph.fetchAccount({
+      userId: user.id,
+      credential,
+    });
+
+    const batch = new ContentEventBatch();
+
+    const connected = await this.dataSource.transaction(async (manager) => {
+      const [inserted] = returnedRows<{ connectionOrdinal: number }>(
+        await manager.query(INSERT_CONNECTION_SQL, [
+          user.id,
+          PLATFORM,
+          account.externalAccountId,
+          account.username,
+        ]),
+      );
+
+      if (inserted) {
+        const connectedEvent = await this.eventEmitter.emit(manager, {
+          eventId: contentEventIds.platformConnected({
+            userId: user.id,
+            platform: PLATFORM,
+            connectionOrdinal: inserted.connectionOrdinal,
+          }),
+          eventName: eventNameTokens.platformConnected,
+          payload: { userId: user.id, platform: PLATFORM },
+        });
+        batch.add(connectedEvent.id);
+      }
+
+      // Always runs, whether this connect started a new connection or
+      // refreshed an already-live one — the caller just fetched a real
+      // follower count either way, and a redundant connect() call is the
+      // only path that would otherwise let it go unsynced.
+      await this.recordFollowerSync(
+        manager,
+        batch,
+        user.id,
+        await this.localDateForUser(manager, user.id),
+        account.followerCount,
+      );
+
+      return Boolean(inserted);
+    });
+
+    await dispatchAfterCommit(this.eventDispatcher, this.logger, batch.eventIds);
+
+    return { connected };
+  }
+
+  // No event: the vocabulary has no platform.disconnected. This exists so
+  // connectionOrdinal stays meaningful and a reconnect legitimately re-emits
+  // platform.connected.
+  async disconnect(user: AuthenticatedUser): Promise<DisconnectInstagramResult> {
+    const disconnected = returnedRows<{ id: string }>(
+      await this.dataSource.query(DISCONNECT_SQL, [user.id, PLATFORM]),
+    );
+
+    return { disconnected: disconnected.length > 0 };
+  }
+
+  async syncFollowers(
+    user: AuthenticatedUser,
+    credential: string,
+  ): Promise<SyncFollowersResult> {
+    // An early, best-effort check so a plainly-disconnected caller fails
+    // before paying for the network call below; the check that actually
+    // gates the write happens again inside the transaction, since a
+    // disconnect landing between this check and the write would otherwise
+    // let a snapshot be written for a dead connection.
+    const [live] = (await this.dataSource.query(HAS_LIVE_CONNECTION_SQL, [
+      user.id,
+      PLATFORM,
+    ])) as unknown[];
+
+    if (!live) {
+      throw new BadRequestException({
+        code: "PLATFORM_NOT_CONNECTED",
+        message: "Connect Instagram before syncing followers.",
+      });
+    }
+
+    const account = await this.graph.fetchAccount({
+      userId: user.id,
+      credential,
+    });
+
+    const batch = new ContentEventBatch();
+    let reachedTiers: readonly number[] = [];
+
+    await this.dataSource.transaction(async (manager) => {
+      const [stillLive] = (await manager.query(HAS_LIVE_CONNECTION_SQL, [
+        user.id,
+        PLATFORM,
+      ])) as unknown[];
+
+      if (!stillLive) {
+        throw new BadRequestException({
+          code: "PLATFORM_NOT_CONNECTED",
+          message: "Connect Instagram before syncing followers.",
+        });
+      }
+
+      reachedTiers = await this.recordFollowerSync(
+        manager,
+        batch,
+        user.id,
+        await this.localDateForUser(manager, user.id),
+        account.followerCount,
+      );
+    });
+
+    await dispatchAfterCommit(this.eventDispatcher, this.logger, batch.eventIds);
+
+    return { reachedTiers };
+  }
+
+  private async localDateForUser(
+    manager: EntityManager,
+    userId: string,
+  ): Promise<string> {
+    const profile = await manager.findOneBy(UserProfileEntity, { userId });
+    return localDateFor(new Date(), profile?.timezone ?? "UTC");
+  }
+
+  // Upserts the day's snapshot (not a gate — always overwritten) then reports
+  // every tier this follower count newly crosses, ascending. Called from both
+  // connect() (so a connect carrying a count emits its milestones too) and
+  // syncFollowers().
+  private async recordFollowerSync(
+    manager: EntityManager,
+    batch: ContentEventBatch,
+    userId: string,
+    localDate: string,
+    followerCount: number,
+  ): Promise<readonly number[]> {
+    await manager.query(UPSERT_SNAPSHOT_SQL, [
+      userId,
+      PLATFORM,
+      localDate,
+      followerCount,
+    ]);
+
+    const crossedTiers = followerMilestoneTiers.filter(
+      (tier) => tier <= followerCount,
+    );
+
+    if (crossedTiers.length === 0) {
+      return [];
+    }
+
+    const rows = returnedRows<{ tier: number }>(
+      await manager.query(INSERT_MILESTONES_SQL, [
+        userId,
+        PLATFORM,
+        crossedTiers,
+        followerCount,
+      ]),
+    );
+
+    const reachedTiers = rows.map((row) => row.tier).sort((a, b) => a - b);
+
+    for (const tier of reachedTiers) {
+      const event = await this.eventEmitter.emit(manager, {
+        eventId: contentEventIds.followerMilestone({ userId, tier }),
+        eventName: eventNameTokens.followerMilestone,
+        payload: {
+          userId,
+          tier: tier as FollowerMilestoneTier,
+          followerCount,
+        },
+      });
+      batch.add(event.id);
+    }
+
+    return reachedTiers;
+  }
+}

@@ -1,6 +1,13 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
+import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
+import {
+  createTransactionHarness,
+  fakeDispatcher,
+  fakeEmitter,
+  unreachable,
+} from "../content-engine/testing/content-event-fakes";
 import { ChallengeSetupService } from "./challenge-setup.service";
 import type { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
 import { programmeContent } from "./programmes/programme-content";
@@ -12,6 +19,97 @@ const user: AuthenticatedUser = {
   name: "Creator",
   onboardingCompleted: true,
 };
+
+// beginProgramme() now owns a transaction, so the fakes have to model one. The
+// shared harness records when the callback starts and when the transaction
+// resolves, which is what lets the tests assert the ordering guarantee that
+// matters: the evaluator is never reached while the programme-start
+// transaction is open.
+interface HarnessOptions {
+  setup: ChallengeSetupEntity | null;
+  profile?: Record<string, unknown> | null;
+  // 0 models losing the idempotency race: another request already started.
+  affected?: number;
+  winner?: ChallengeSetupEntity | null;
+  emitFails?: string;
+  dispatchFails?: string;
+}
+
+function transactionHarness(options: HarnessOptions) {
+  let updateExecuted = false;
+
+  const manager = {
+    findOneBy: async (entity: { name?: string }) => {
+      // The service reads the setup, then the profile, then — only after a lost
+      // race — reloads the winner. They are told apart by the entity asked for
+      // and by whether the conditional update has already run.
+      if ((entity?.name ?? "").includes("Profile")) {
+        return options.profile ?? null;
+      }
+      return updateExecuted ? (options.winner ?? null) : options.setup;
+    },
+    createQueryBuilder: () => {
+      const builder = {
+        update: () => builder,
+        set: () => builder,
+        where: () => builder,
+        andWhere: () => builder,
+        execute: async () => {
+          updateExecuted = true;
+          return { affected: options.affected ?? 1 };
+        },
+      };
+      return builder;
+    },
+  };
+
+  const harness = createTransactionHarness(manager);
+  const emitter = fakeEmitter({ failWith: options.emitFails });
+  const dispatcher = fakeDispatcher({
+    isTransactionOpen: harness.isTransactionOpen,
+    failFor: options.dispatchFails ? () => true : undefined,
+  });
+
+  return {
+    dataSource: harness.dataSource,
+    emitter,
+    dispatcher,
+    get emitted() {
+      return emitter.emitted.map(({ eventId, eventName, payload }) => ({
+        eventId,
+        eventName,
+        payload,
+      }));
+    },
+    get dispatched() {
+      return dispatcher.dispatched;
+    },
+    get dispatchSawOpenTransaction() {
+      return dispatcher.sawOpenTransaction;
+    },
+  };
+}
+
+function beginProgrammeService(harness: ReturnType<typeof transactionHarness>) {
+  return new ChallengeSetupService(
+    {} as never,
+    {} as never,
+    { match: () => programmeContent[0] } as never,
+    harness.dataSource as never,
+    harness.emitter as never,
+    harness.dispatcher as never,
+  );
+}
+
+// Stage 2 saving and matching emit no events, so these paths get dependencies
+// that fail loudly if they are ever reached.
+function unusedEventDependencies(): [never, never, never] {
+  return [
+    { transaction: unreachable("dataSource.transaction") },
+    { emit: unreachable("eventEmitter.emit") },
+    { dispatch: unreachable("eventDispatcher.dispatch") },
+  ] as unknown as [never, never, never];
+}
 
 function completeAnswers(): ChallengeSetupEntity {
   return {
@@ -48,6 +146,7 @@ test("saving an individual Stage 2 answer never completes or assigns", async () 
     setupRepository as never,
     {} as never,
     { match: () => programmeContent[0] } as never,
+    ...unusedEventDependencies(),
   );
 
   const status = await service.saveStage2Answers(user, {
@@ -92,6 +191,7 @@ test("final submission matches with combined Stage 1 and Stage 2 answers", async
     setupRepository as never,
     profileRepository as never,
     matcher as never,
+    ...unusedEventDependencies(),
   );
 
   const status = await service.completeStage2(user);
@@ -153,6 +253,7 @@ test("failed matching preserves answers without recording completion", async () 
         throw new Error("matcher unavailable");
       },
     } as never,
+    ...unusedEventDependencies(),
   );
 
   await assert.rejects(
@@ -162,4 +263,151 @@ test("failed matching preserves answers without recording completion", async () 
   assert.equal(completionWrites, 0);
   assert.equal(setup.setupCompletedAt, null);
   assert.equal(setup.assignedProgrammeId, null);
+});
+
+function startedSetup(overrides: Partial<ChallengeSetupEntity> = {}) {
+  return {
+    ...completeAnswers(),
+    setupCompletedAt: new Date("2026-07-01T00:00:00.000Z"),
+    assignedProgrammeId: "30-day-foundation",
+    programmeAssignedAt: new Date("2026-07-01T00:00:00.000Z"),
+    ...overrides,
+  } as ChallengeSetupEntity;
+}
+
+test("the first begin emits programme.started once and dispatches after commit", async () => {
+  const harness = transactionHarness({
+    setup: startedSetup(),
+    profile: { timezone: "Africa/Lagos" },
+  });
+
+  const status = await beginProgrammeService(harness).beginProgramme(user);
+
+  assert.deepEqual(harness.emitted, [
+    {
+      eventId: "programme.started:user-1:30-day-foundation",
+      eventName: eventNameTokens.programmeStarted,
+      payload: {
+        userId: "user-1",
+        programmeId: "30-day-foundation",
+      },
+    },
+  ]);
+  assert.deepEqual(harness.dispatched, [
+    "programme.started:user-1:30-day-foundation",
+  ]);
+  assert.equal(
+    harness.dispatchSawOpenTransaction,
+    false,
+    "the evaluator must never be reached inside the fact transaction",
+  );
+
+  // The HTTP contract is unchanged by the event work.
+  assert.equal(status.programmeStarted, true);
+  assert.equal(status.setupCompleted, true);
+  assert.equal(status.assignedProgramme?.id, "30-day-foundation");
+  assert.ok(status.day1ScheduledFor);
+  assert.equal(status.answers.instagramConnected, false);
+});
+
+test("an already-started programme emits and dispatches nothing", async () => {
+  const harness = transactionHarness({
+    setup: startedSetup({
+      programmeStartedAt: new Date("2026-07-02T00:00:00.000Z"),
+      day1ScheduledFor: new Date("2026-07-03T00:00:00.000Z"),
+    }),
+    profile: { timezone: "Africa/Lagos" },
+  });
+
+  const status = await beginProgrammeService(harness).beginProgramme(user);
+
+  assert.deepEqual(harness.emitted, []);
+  assert.deepEqual(harness.dispatched, []);
+  assert.equal(status.programmeStarted, true);
+  assert.equal(
+    status.day1ScheduledFor,
+    "2026-07-03T00:00:00.000Z",
+    "a repeat begin must not reschedule Day 1",
+  );
+});
+
+test("losing the start race emits nothing and returns the winner's state", async () => {
+  const winner = startedSetup({
+    programmeStartedAt: new Date("2026-07-02T00:00:00.000Z"),
+    day1ScheduledFor: new Date("2026-07-03T00:00:00.000Z"),
+  });
+  const harness = transactionHarness({
+    setup: startedSetup(),
+    profile: { timezone: "Africa/Lagos" },
+    affected: 0,
+    winner,
+  });
+
+  const status = await beginProgrammeService(harness).beginProgramme(user);
+
+  assert.deepEqual(harness.emitted, []);
+  assert.deepEqual(harness.dispatched, []);
+  assert.equal(status.programmeStarted, true);
+  assert.equal(status.day1ScheduledFor, "2026-07-03T00:00:00.000Z");
+});
+
+test("a failed emit rejects the begin so the start update rolls back", async () => {
+  const harness = transactionHarness({
+    setup: startedSetup(),
+    profile: { timezone: "Africa/Lagos" },
+    emitFails: "outbox unavailable",
+  });
+
+  await assert.rejects(
+    () => beginProgrammeService(harness).beginProgramme(user),
+    /outbox unavailable/,
+  );
+  // The rejection propagates out of the transaction callback, which is what
+  // makes the conditional update roll back with the event.
+  assert.deepEqual(harness.dispatched, []);
+});
+
+test("a failed dispatch leaves the committed start reported as successful", async () => {
+  const harness = transactionHarness({
+    setup: startedSetup(),
+    profile: { timezone: "Africa/Lagos" },
+    dispatchFails: "evaluator is not registered",
+  });
+
+  const status = await beginProgrammeService(harness).beginProgramme(user);
+
+  // The event is durable and pending; the programme really did start, so
+  // reporting a failure to the caller would be a lie.
+  assert.equal(harness.emitted.length, 1);
+  assert.deepEqual(harness.dispatched, [
+    "programme.started:user-1:30-day-foundation",
+  ]);
+  assert.equal(status.programmeStarted, true);
+  assert.equal(status.assignedProgramme?.id, "30-day-foundation");
+});
+
+test("saving the Stage 2 Instagram mock never emits a Content Engine event", async () => {
+  const setup = completeAnswers();
+  const harness = transactionHarness({ setup });
+  const service = new ChallengeSetupService(
+    {
+      upsert: async () => undefined,
+      findOneBy: async () => ({ ...setup, instagramConnected: true }),
+    } as never,
+    {} as never,
+    { match: () => programmeContent[0] } as never,
+    harness.dataSource as never,
+    harness.emitter as never,
+    harness.dispatcher as never,
+  );
+
+  const status = await service.saveStage2Answers(user, {
+    instagramConnected: true,
+  });
+
+  // instagramConnected is a questionnaire answer, not a platform connection.
+  // platform.connected belongs to the Instagram integration's own write path.
+  assert.equal(status.answers.instagramConnected, true);
+  assert.deepEqual(harness.emitted, []);
+  assert.deepEqual(harness.dispatched, []);
 });
