@@ -6,40 +6,61 @@ import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
 import { COMPLETION_LOADING_DURATION_MS } from "./flow-navigation";
 import { ChallengeSetupFlow } from "./challenge-setup-flow";
 import { LoadingScreen } from "./loading-screen";
+import { RecommendationScreen } from "./recommendation-screen";
 
 interface ChallengeSetupExperienceProps {
   initialStatus: ChallengeSetupStatus;
   name: string;
 }
 
+type Step =
+  | { kind: "flow" }
+  | { kind: "loading"; status: ChallengeSetupStatus }
+  | { kind: "recommendation"; status: ChallengeSetupStatus };
+
 export function ChallengeSetupExperience({
   initialStatus,
   name,
 }: ChallengeSetupExperienceProps) {
   const router = useRouter();
-  const [showCompletionLoading, setShowCompletionLoading] =
-    React.useState(false);
+  const [step, setStep] = React.useState<Step>({ kind: "flow" });
 
   React.useEffect(() => {
-    if (!showCompletionLoading) {
+    if (step.kind !== "loading") {
       return;
     }
 
+    // No assigned programme would mean the matcher failed to return one,
+    // which it's built never to do — fall back to the welcome route directly
+    // rather than get stuck showing a recommendation with nothing to show.
     const timer = window.setTimeout(() => {
-      router.replace("/challenge-setup/welcome");
+      if (step.status.assignedProgramme) {
+        setStep({ kind: "recommendation", status: step.status });
+      } else {
+        router.replace("/challenge-setup/welcome");
+      }
     }, COMPLETION_LOADING_DURATION_MS);
 
     return () => window.clearTimeout(timer);
-  }, [router, showCompletionLoading]);
+  }, [step, router]);
 
-  if (showCompletionLoading) {
+  if (step.kind === "loading") {
     return <LoadingScreen name={name} />;
+  }
+
+  if (step.kind === "recommendation" && step.status.assignedProgramme) {
+    return (
+      <RecommendationScreen
+        onContinue={() => router.replace("/challenge-setup/welcome")}
+        programme={step.status.assignedProgramme}
+      />
+    );
   }
 
   return (
     <ChallengeSetupFlow
       initialStatus={initialStatus}
-      onComplete={() => setShowCompletionLoading(true)}
+      onComplete={(status) => setStep({ kind: "loading", status })}
     />
   );
 }

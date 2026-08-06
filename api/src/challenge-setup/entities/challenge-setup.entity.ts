@@ -33,6 +33,14 @@ export class ChallengeSetupEntity {
   @Column("integer", { name: "weeklyCommitment", nullable: true })
   weeklyCommitment!: number | null;
 
+  @Column("text", { array: true, name: "availableDays", nullable: true })
+  availableDays!: string[] | null;
+
+  // Interstitial "tailored content" testimonial screen — persisted like any
+  // other step so an abandoned session doesn't re-show it on resume.
+  @Column("boolean", { name: "sawTestimonial", nullable: true })
+  sawTestimonial!: boolean | null;
+
   @Column("text", { name: "nicheDefined", nullable: true })
   nicheDefined!: string | null;
 

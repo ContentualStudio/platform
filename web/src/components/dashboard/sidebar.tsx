@@ -1,28 +1,19 @@
 "use client";
 
 import * as React from "react";
-import {
-  Globe,
-  Home,
-  Moon,
-  Search,
-  Sparkles,
-  Sun,
-  Trophy,
-  Users,
-  Video,
-} from "lucide-react";
+import { FileText, Flag, Home, LineChart, Moon, Sun, Video } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "@/components/theme/theme-provider";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
-  { href: "/challenge", icon: Trophy, label: "Challenge" },
-  { href: "/community", icon: Users, label: "Community" },
-  { href: "/analytics", icon: Globe, label: "Analytics" },
-  { href: "/research", icon: Search, label: "Research" },
+  { href: "/challenge", icon: Flag, label: "Programs" },
+  { href: "/analytics", icon: LineChart, label: "Analytics" },
+  { href: "/planning", icon: FileText, label: "Planning" },
   { href: "/studio", icon: Video, label: "Studio" },
 ];
 
@@ -43,10 +34,10 @@ export function DashboardSidebar() {
     <aside className="hidden w-[300px] shrink-0 flex-col bg-surface px-6 py-9 md:flex">
       <Link
         aria-label="Contentual dashboard"
-        className="mb-12 flex size-12 items-center justify-center rounded-full bg-foreground text-xl font-bold text-background transition-opacity hover:opacity-90"
+        className="mb-12 block transition-opacity hover:opacity-90"
         href="/dashboard"
       >
-        C
+        <BrandLogo />
       </Link>
 
       <nav className="flex flex-1 flex-col gap-5">
@@ -91,7 +82,7 @@ export function DashboardSidebar() {
         )}
         href="/dashboard/cee-ai"
       >
-        <Sparkles className="size-5" />
+        <Image alt="" aria-hidden="true" height={20} src="/brand/onboarding-character.png" width={20} />
         Cee AI
       </Link>
     </aside>

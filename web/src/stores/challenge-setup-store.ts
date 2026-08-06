@@ -7,6 +7,8 @@ export const stage2Steps: Stage2FieldName[] = [
   "platforms",
   "postingGoal",
   "weeklyCommitment",
+  "availableDays",
+  "sawTestimonial",
   "nicheDefined",
   "contentType",
   "followerRange",
@@ -33,7 +35,7 @@ interface ChallengeSetupStore {
 
 export const useChallengeSetupStore = create<ChallengeSetupStore>((set) => ({
   stepIndex: 0,
-  answers: { milestone: "" },
+  answers: { milestone: "", sawTestimonial: true },
   submitError: "",
 
   goToStep: (index) =>

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { OnboardingHeading } from "./onboarding-heading";
 
 interface TimezoneStepProps {
   value?: string;
@@ -55,11 +56,13 @@ export function TimezoneStep({ value, onChange }: TimezoneStepProps) {
 
   return (
     <div className="flex w-full flex-col items-start">
-      <h2 className="mb-2 text-4xl font-semibold tracking-tight text-foreground">
-        Confirm your timezone
-      </h2>
+      <OnboardingHeading
+        accent="timezone"
+        className="mb-2 text-4xl font-semibold tracking-tight text-foreground"
+        text="Confirm your timezone"
+      />
       <p className="mb-6 text-sm text-muted">
-        We&apos;ll use this to deliver your daily challenge around 7:00 AM local
+        We&apos;ll use this to deliver your daily tasks around 7:00 AM local
         time.
       </p>
       <div className="relative mb-12 w-full">

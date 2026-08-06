@@ -23,6 +23,12 @@ export class ContentEngineBackfillRunUsers1784760000000
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
+      ALTER TABLE "engine_rule_backfill_run"
+      ADD COLUMN "usersSkipped" integer NOT NULL DEFAULT 0,
+      ADD COLUMN "usersFailed" integer NOT NULL DEFAULT 0
+    `);
+
+    await queryRunner.query(`
       CREATE TABLE "engine_rule_backfill_run_user" (
         "runId" uuid NOT NULL,
         "userId" text NOT NULL,
@@ -57,5 +63,10 @@ export class ContentEngineBackfillRunUsers1784760000000
     await queryRunner.query(
       `DROP TABLE IF EXISTS "engine_rule_backfill_run_user"`,
     );
+    await queryRunner.query(`
+      ALTER TABLE "engine_rule_backfill_run"
+      DROP COLUMN IF EXISTS "usersFailed",
+      DROP COLUMN IF EXISTS "usersSkipped"
+    `);
   }
 }

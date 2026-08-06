@@ -6,6 +6,8 @@ const validAnswers = {
   platforms: ["Instagram"],
   postingGoal: "Daily",
   weeklyCommitment: 5,
+  availableDays: ["Monday", "Wednesday", "Friday"],
+  sawTestimonial: true,
   nicheDefined: "Yes",
   contentType: "Educational",
   followerRange: "1,001–5,000",

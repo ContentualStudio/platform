@@ -19,6 +19,16 @@ export const postingGoalOptions = [
   "Just getting started",
 ] as const;
 
+export const weekdayOptions = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+
 export const nicheOptions = ["Yes", "Partially", "Not yet"] as const;
 
 export const contentTypeOptions = [
@@ -46,6 +56,8 @@ export const stage2AnswersSchema = z.object({
   platforms: z.array(z.enum(platformOptions)).min(1).max(2),
   postingGoal: z.enum(postingGoalOptions),
   weeklyCommitment: z.number().int().min(1).max(7),
+  availableDays: z.array(z.enum(weekdayOptions)).min(1),
+  sawTestimonial: z.boolean(),
   nicheDefined: z.enum(nicheOptions),
   contentType: z.enum(contentTypeOptions),
   followerRange: z.enum(followerRangeOptions),

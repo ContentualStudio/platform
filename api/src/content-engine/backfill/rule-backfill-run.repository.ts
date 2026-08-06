@@ -36,6 +36,8 @@ export interface BackfillRunRow {
   candidatesFailed: number;
   usersInScope: number | null;
   usersFired: number | null;
+  usersSkipped: number;
+  usersFailed: number;
   skippedReasons: Record<string, number>;
   failures: { userId: string; stage: string; error: string }[];
   stoppedBecause: string | null;
@@ -92,7 +94,8 @@ const COLUMNS = `
   "id", "ruleId", "status", "requestedBy", "pageSize", "pauseMs",
   "maxCandidates", "dryRun", "cursor", "candidatesScanned", "candidatesFired",
   "candidatesSkipped", "candidatesFailed", "usersInScope", "usersFired",
-  "skippedReasons", "failures", "stoppedBecause", "refusal", "lastError",
+  "usersSkipped", "usersFailed", "skippedReasons", "failures",
+  "stoppedBecause", "refusal", "lastError",
   "createdAt", "startedAt", "finishedAt"
 `;
 
@@ -148,6 +151,8 @@ const FINISH_SQL = `
          "lastError" = $6,
          "usersInScope" = $7,
          "usersFired" = $8,
+         "usersSkipped" = $9,
+         "usersFailed" = $10,
          "finishedAt" = now(),
          "updatedAt" = now(),
          "leaseToken" = NULL
@@ -267,6 +272,8 @@ export class RuleBackfillRunRepository {
       lastError?: string | null;
       usersInScope?: number | null;
       usersFired?: number | null;
+      usersSkipped?: number;
+      usersFailed?: number;
     },
   ): Promise<BackfillRunRow | null> {
     const rows = returnedRows<BackfillRunRow>(
@@ -279,6 +286,8 @@ export class RuleBackfillRunRepository {
         outcome.lastError ?? null,
         outcome.usersInScope ?? null,
         outcome.usersFired ?? null,
+        outcome.usersSkipped ?? 0,
+        outcome.usersFailed ?? 0,
       ]),
     );
 
@@ -296,7 +305,12 @@ export class RuleBackfillRunRepository {
   async requeue(
     id: string,
     leaseToken: string,
-    counts: { usersInScope: number; usersFired: number },
+    counts: {
+      usersInScope: number;
+      usersFired: number;
+      usersSkipped: number;
+      usersFailed: number;
+    },
   ): Promise<boolean> {
     const rows = returnedRows<{ id: string }>(
       await this.entityManager.query(
@@ -305,12 +319,21 @@ export class RuleBackfillRunRepository {
                 "stoppedBecause" = 'work_limit',
                 "usersInScope" = $3,
                 "usersFired" = $4,
+                "usersSkipped" = $5,
+                "usersFailed" = $6,
                 "leaseToken" = NULL,
                 "claimedAt" = NULL,
                 "updatedAt" = now()
           WHERE "id" = $1 AND "leaseToken" = $2
          RETURNING "id"`,
-        [id, leaseToken, counts.usersInScope, counts.usersFired],
+        [
+          id,
+          leaseToken,
+          counts.usersInScope,
+          counts.usersFired,
+          counts.usersSkipped,
+          counts.usersFailed,
+        ],
       ),
     );
 

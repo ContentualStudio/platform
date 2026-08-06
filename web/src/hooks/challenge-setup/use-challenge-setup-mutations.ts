@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { completeStage2Action } from "@/app/(protected)/challenge-setup/actions";
+import { completeStage2Action } from "@/actions/challenge-setup";
 import {
   beginProgramme,
   ChallengeSetupServiceError,

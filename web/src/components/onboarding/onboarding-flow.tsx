@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, ChevronLeft } from "lucide-react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useOnboardingFlow } from "@/hooks/onboarding/use-onboarding-flow";
@@ -28,20 +29,34 @@ export function OnboardingFlow({ initialStage1 }: OnboardingFlowProps) {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[840px] flex-col justify-center px-6 py-16">
-      <div className="mb-10 flex w-full gap-1.5">
-        {Array.from({ length: flow.totalSteps }).map((_, index) => (
-          <div
-            className={cn(
-              "h-1 flex-1 rounded-full transition-colors",
-              index < flow.stepIndex
-                ? "bg-accent"
-                : index === flow.stepIndex
-                  ? "bg-accent/50"
-                  : "bg-border",
-            )}
-            key={index}
-          />
-        ))}
+      <div className="relative mb-10 flex flex-col items-center gap-3 pt-24">
+        <Image
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
+          height={80}
+          priority
+          src="/brand/onboarding-character.png"
+          width={80}
+        />
+        <span className="text-[13px] font-medium text-muted">
+          Step {flow.stepIndex + 1} of {flow.totalSteps}
+        </span>
+        <div className="flex w-full gap-1.5">
+          {Array.from({ length: flow.totalSteps }).map((_, index) => (
+            <div
+              className={cn(
+                "h-1 flex-1 rounded-full transition-colors",
+                index < flow.stepIndex
+                  ? "bg-accent"
+                  : index === flow.stepIndex
+                    ? "bg-accent/50"
+                    : "bg-border",
+              )}
+              key={index}
+            />
+          ))}
+        </div>
       </div>
 
       <div className="auth-screen-enter" key={flow.stepIndex}>
@@ -63,9 +78,6 @@ export function OnboardingFlow({ initialStage1 }: OnboardingFlowProps) {
               <ChevronLeft className="size-5" />
             </button>
           ) : null}
-          <span className="text-sm font-medium text-muted">
-            {flow.stepIndex + 1} / {flow.totalSteps}
-          </span>
         </div>
 
         <Button
@@ -93,6 +105,7 @@ function renderStep(flow: ReturnType<typeof useOnboardingFlow>) {
     case "userType":
       return (
         <SingleSelectStep
+          accent="describes"
           heading="Which best describes you?"
           onChange={(value) => flow.setAnswer("userType", value)}
           options={userTypeOptions}
@@ -123,6 +136,7 @@ function renderStep(flow: ReturnType<typeof useOnboardingFlow>) {
     case "experienceLevel":
       return (
         <SingleSelectStep
+          accent="content creation"
           heading="How experienced are you with content creation?"
           onChange={(value) => flow.setAnswer("experienceLevel", value)}
           options={experienceLevelOptions}
@@ -132,6 +146,7 @@ function renderStep(flow: ReturnType<typeof useOnboardingFlow>) {
     case "postingFrequency":
       return (
         <SingleSelectStep
+          accent="often"
           heading="How often do you currently post?"
           onChange={(value) => flow.setAnswer("postingFrequency", value)}
           options={postingFrequencyOptions}
@@ -141,6 +156,7 @@ function renderStep(flow: ReturnType<typeof useOnboardingFlow>) {
     case "mainGoal":
       return (
         <SingleSelectStep
+          accent="goal"
           heading="What's your biggest goal right now?"
           onChange={(value) => flow.setAnswer("mainGoal", value)}
           options={mainGoalOptions}
@@ -150,6 +166,7 @@ function renderStep(flow: ReturnType<typeof useOnboardingFlow>) {
     case "biggestChallenge":
       return (
         <SingleSelectStep
+          accent="challenge"
           heading="What's your biggest challenge?"
           onChange={(value) => flow.setAnswer("biggestChallenge", value)}
           options={biggestChallengeOptions}

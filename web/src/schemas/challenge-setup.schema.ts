@@ -21,6 +21,18 @@ export const postingGoalOptions = [
   "Just getting started",
 ] as const;
 
+export const weekdayOptions = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+
+export type Weekday = (typeof weekdayOptions)[number];
+
 export const nicheOptions = ["Yes", "Partially", "Not yet"] as const;
 
 export const contentTypeOptions = [
@@ -51,6 +63,10 @@ export const stage2AnswersSchema = z.object({
     .max(2, "Choose no more than two platforms."),
   postingGoal: z.enum(postingGoalOptions, { message: "Please choose one." }),
   weeklyCommitment: z.number().int().min(1).max(7),
+  availableDays: z
+    .array(z.enum(weekdayOptions))
+    .min(1, "Choose at least one day."),
+  sawTestimonial: z.boolean(),
   nicheDefined: z.enum(nicheOptions, { message: "Please choose one." }),
   contentType: z.enum(contentTypeOptions, { message: "Please choose one." }),
   followerRange: z.enum(followerRangeOptions, {
@@ -110,6 +126,8 @@ export const challengeSetupStatusSchema = z.object({
     platforms: z.array(z.string()).nullable(),
     postingGoal: z.string().nullable(),
     weeklyCommitment: z.number().nullable(),
+    availableDays: z.array(z.string()).nullable(),
+    sawTestimonial: z.boolean().nullable(),
     nicheDefined: z.string().nullable(),
     contentType: z.string().nullable(),
     followerRange: z.string().nullable(),
@@ -133,6 +151,8 @@ export const emptyChallengeSetupStatus: ChallengeSetupStatus = {
     platforms: null,
     postingGoal: null,
     weeklyCommitment: null,
+    availableDays: null,
+    sawTestimonial: null,
     nicheDefined: null,
     contentType: null,
     followerRange: null,

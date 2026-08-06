@@ -1,9 +1,11 @@
 "use client";
 
+import { OnboardingHeading } from "@/components/onboarding/onboarding-heading";
 import { cn } from "@/lib/utils";
 
 interface NumberStepperStepProps {
   heading: string;
+  accent?: string;
   value?: number;
   min?: number;
   max?: number;
@@ -12,6 +14,7 @@ interface NumberStepperStepProps {
 
 export function NumberStepperStep({
   heading,
+  accent,
   value,
   min = 1,
   max = 7,
@@ -24,9 +27,11 @@ export function NumberStepperStep({
 
   return (
     <div className="flex w-full flex-col items-start">
-      <h2 className="mb-8 text-2xl font-semibold tracking-tight text-foreground md:text-4xl">
-        {heading}
-      </h2>
+      <OnboardingHeading
+        accent={accent}
+        className="mb-8 text-2xl font-semibold tracking-tight text-foreground md:text-4xl"
+        text={heading}
+      />
       <div className="mb-12 grid w-full grid-cols-4 gap-2 sm:grid-cols-7">
         {options.map((option) => (
           <button

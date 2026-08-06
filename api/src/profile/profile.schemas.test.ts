@@ -21,7 +21,7 @@ const validAnswers = {
   region: "United States",
   timezone: "America/New_York",
   platforms: ["Instagram", "TikTok"],
-  experienceLevel: "Just getting started (0 to 3 months)",
+  experienceLevel: "Just getting started (0–3 months)",
   postingFrequency: "Daily",
   mainGoal: "Grow my audience",
   biggestChallenge: "Staying consistent",

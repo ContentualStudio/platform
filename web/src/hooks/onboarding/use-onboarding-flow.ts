@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   stage1AnswersSchema,
-  stage1SummarySchema,
+  type stage1SummarySchema,
 } from "@/schemas/onboarding.schema";
 import { OnboardingServiceError } from "@/services/onboarding.service";
 import {

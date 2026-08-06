@@ -7,13 +7,20 @@ import {
   type PlatformOption,
 } from "@/schemas/onboarding.schema";
 import { cn } from "@/lib/utils";
+import { OnboardingHeading } from "./onboarding-heading";
 
 interface PlatformsStepProps {
   value?: PlatformOption[];
   onChange: (value: PlatformOption[]) => void;
 }
 
-export function PlatformsStep({ value = [], onChange }: PlatformsStepProps) {
+// Stable empty selection: a fresh `[]` default would change identity per render.
+const NO_PLATFORMS: PlatformOption[] = [];
+
+export function PlatformsStep({
+  value = NO_PLATFORMS,
+  onChange,
+}: PlatformsStepProps) {
   function toggle(option: PlatformOption) {
     if (value.includes(option)) {
       onChange(value.filter((item) => item !== option));
@@ -24,9 +31,11 @@ export function PlatformsStep({ value = [], onChange }: PlatformsStepProps) {
 
   return (
     <div className="flex w-full flex-col items-start">
-      <h2 className="mb-6 text-2xl md:text-4xl font-semibold tracking-tight text-foreground">
-        Where do you create content?
-      </h2>
+      <OnboardingHeading
+        accent="content"
+        className="mb-6 text-2xl md:text-4xl font-semibold tracking-tight text-foreground"
+        text="Where do you create content?"
+      />
       <div className="mb-12 flex w-full flex-col gap-2">
         {platformOptions.map((option) => {
           const selected = value.includes(option);

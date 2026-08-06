@@ -93,6 +93,8 @@ function fakeRuns(
         candidatesFailed: 0,
         usersInScope: null,
         usersFired: null,
+        usersSkipped: 0,
+        usersFailed: 0,
         skippedReasons: {},
         failures: [],
         stoppedBecause: null,

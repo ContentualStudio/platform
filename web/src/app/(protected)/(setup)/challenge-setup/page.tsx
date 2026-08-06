@@ -1,9 +1,22 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ChallengeSetupExperience } from "@/components/challenge-setup/challenge-setup-experience";
+import { SetupSkeleton } from "@/components/challenge-setup/setup-skeleton";
+import { RetryBoundary } from "@/components/error/retry-boundary";
 import { emptyChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
 import { loadStageContext } from "@/lib/stage-gate";
 
-export default async function ChallengeSetupPage() {
+export default function ChallengeSetupPage() {
+  return (
+    <RetryBoundary description="We couldn't load your saved answers. Please try again.">
+      <Suspense fallback={<SetupSkeleton />}>
+        <ChallengeSetupContent />
+      </Suspense>
+    </RetryBoundary>
+  );
+}
+
+async function ChallengeSetupContent() {
   const { profile, setup } = await loadStageContext();
 
   // Already begun -> the gate is closed; go straight to the dashboard.

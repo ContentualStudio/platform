@@ -56,7 +56,7 @@ export function CodeAuthScreen({
     <div className="auth-screen-enter flex w-full flex-col items-center">
       <CardHeader className="mb-8 p-0">
         <AuthLogo />
-        <CardTitle>Check your email</CardTitle>
+        <CardTitle className="text-2xl font-bold">Check your email</CardTitle>
         <CardDescription className="mt-2">
           We sent a 6-digit code to{" "}
           <strong className="font-semibold text-foreground">

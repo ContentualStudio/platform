@@ -17,6 +17,15 @@ const chartConfig = {
   value: { label: "Followers", color: "var(--ds-accent)" },
 } satisfies ChartConfig;
 
+// Hoisted so it isn't redefined as a nested component on every render.
+function formatFollowersTooltip(value: unknown) {
+  return (
+    <span className="font-mono font-medium tabular-nums text-foreground">
+      {formatCount(Number(value))} followers
+    </span>
+  );
+}
+
 /**
  * Full-width follower line chart with dots. Recharts' accessibilityLayer gives
  * keyboard navigation of points; the tooltip exposes date + follower count for
@@ -48,11 +57,7 @@ export function GrowthChart({ data }: { data: GrowthPoint[] }) {
         <ChartTooltip
           content={
             <ChartTooltipContent
-              formatter={(value) => (
-                <span className="font-mono font-medium tabular-nums text-foreground">
-                  {formatCount(Number(value))} followers
-                </span>
-              )}
+              formatter={formatFollowersTooltip}
             />
           }
         />

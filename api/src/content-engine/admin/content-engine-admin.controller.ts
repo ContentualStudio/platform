@@ -68,7 +68,12 @@ function present(run: BackfillRunRow) {
     status: run.status,
     requestedBy: run.requestedBy,
     dryRun: run.dryRun,
-    users: { inScope: run.usersInScope, fired: run.usersFired },
+    users: {
+      inScope: run.usersInScope,
+      fired: run.usersFired,
+      skipped: run.usersSkipped,
+      failed: run.usersFailed,
+    },
     candidates: {
       scanned: run.candidatesScanned,
       fired: run.candidatesFired,

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, CheckSquare, Clock3, RotateCw } from "lucide-react";
@@ -50,24 +51,32 @@ export function WelcomePage({ name }: WelcomePageProps) {
 
   return (
     <main className="flex min-h-dvh w-full flex-col items-center overflow-hidden bg-background text-foreground">
-      <section className="relative w-full max-w-[900px] px-6 pb-[60px] pt-20 text-center max-md:pb-12 max-md:pt-16">
+      <section className="relative flex min-h-[85vh] w-full items-center justify-center overflow-hidden bg-[#1a1a1a]">
+        <Image
+          alt=""
+          aria-hidden="true"
+          className="object-cover"
+          fill
+          priority
+          src="/brand/challenge-hero-bg.jpg"
+        />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[-100px] size-[600px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,rgba(255,90,31,0.12)_0%,rgba(255,180,100,0.06)_40%,transparent_70%)] max-md:size-[460px]"
+          className="absolute inset-0 bg-linear-to-b from-black/50 via-black/20 to-black/70"
         />
-        <div className="relative z-[1]">
-          <p className="mb-1 text-[15px] text-[var(--ds-muted-strong)]">
+        <div className="relative z-2 mx-6 w-[90%] max-w-160 rounded-[28px] border border-white/10 bg-white/[0.08] px-8 py-12 text-center shadow-[0_24px_80px_rgba(0,0,0,0.3)] backdrop-blur-xl md:px-13">
+          <p className="mb-1 text-[15px] font-medium uppercase tracking-[0.04em] text-white/70">
             Welcome to your first challenge,
           </p>
-          <p className="mb-8 font-georgia text-[28px] text-[var(--ds-accent-hot)]">
+          <p className="mb-3 font-georgia text-[42px] italic leading-tight text-[var(--ds-accent-hot)]">
             {name}!
           </p>
-          <h1 className="mx-auto mb-5 max-w-[760px] text-[clamp(2.5rem,6vw,4rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-[var(--ds-fg-soft)] text-balance">
+          <h1 className="mx-auto mb-4 max-w-[520px] text-[clamp(2.625rem,6vw,4.25rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white text-balance">
             {content.data.title}
           </h1>
-          <p className="mx-auto mb-8 max-w-[550px] text-[17px] leading-6 text-[var(--ds-muted-strong)]">
+          <p className="mx-auto mb-7 max-w-[480px] text-[17px] leading-[1.6] text-white/70">
             This challenge is broken down into daily tasks designed to help you
-            see results.
+            see results!
           </p>
           <BeginButton isPending={begin.isPending} onClick={handleBegin}>
             Get Started
@@ -95,7 +104,7 @@ function WelcomeContent({
   programme: Programme;
 }) {
   return (
-    <>
+    <div className="mt-20">
       <section className="mx-6 mb-12 w-[calc(100%-3rem)] max-w-[1000px] rounded-[40px] bg-surface-raised px-12 py-12 shadow-raised max-md:px-7 max-md:py-9">
         <div className="grid grid-cols-[1fr_1px_1fr_1px_1fr] items-stretch gap-8 max-md:grid-cols-1 max-md:gap-7">
           <OverviewItem
@@ -154,6 +163,10 @@ function WelcomeContent({
             <iframe
               allow="fullscreen; picture-in-picture"
               allowFullScreen
+              // The Vimeo player needs both flags to run; the pair is only a
+              // sandbox escape when the frame shares our origin, and it doesn't.
+              // oxlint-disable-next-line iframe-missing-sandbox
+              sandbox="allow-scripts allow-same-origin allow-presentation"
               className="h-full min-h-[300px] w-full"
               src={`https://player.vimeo.com/video/${programme.founderVideo.vimeoId}`}
               title={programme.founderVideo.title ?? "Founder video"}
@@ -187,7 +200,7 @@ function WelcomeContent({
           </BeginButton>
         </div>
       </section>
-    </>
+    </div>
   );
 }
 
@@ -248,6 +261,7 @@ function BeginButton({
       className="min-h-0 px-12 py-4 text-[17px]"
       disabled={isPending}
       onClick={onClick}
+      variant="accent"
     >
       {isPending ? <Spinner data-icon="inline-start" /> : null}
       {children}
@@ -265,13 +279,21 @@ function BeginError() {
 
 function WelcomeSkeleton({ name }: { name: string }) {
   return (
-    <main className="flex min-h-dvh w-full animate-pulse flex-col items-center px-6 py-20">
-      <p className="text-[15px] text-muted">Welcome to your first challenge,</p>
-      <p className="mb-8 font-pacifico text-[28px] text-accent">{name}!</p>
-      <div className="mb-5 h-16 w-full max-w-[520px] rounded-2xl bg-surface" />
-      <div className="mb-8 h-6 w-full max-w-[420px] rounded-lg bg-surface" />
-      <div className="mb-12 h-14 w-40 rounded-full bg-surface" />
-      <div className="grid w-full max-w-[1000px] grid-cols-3 gap-8 rounded-[40px] bg-surface p-12 max-md:grid-cols-1">
+    <main className="flex min-h-dvh w-full animate-pulse flex-col items-center overflow-hidden bg-background">
+      <section className="flex min-h-[85vh] w-full items-center justify-center bg-[#1a1a1a] px-6">
+        <div className="mx-6 w-[90%] max-w-[640px] rounded-[28px] border border-white/10 bg-white/[0.05] px-8 py-12 text-center">
+          <p className="text-[15px] text-white/50">
+            Welcome to your first challenge,
+          </p>
+          <p className="mb-3 font-georgia text-[42px] italic text-accent">
+            {name}!
+          </p>
+          <div className="mx-auto mb-4 h-16 w-full max-w-[420px] rounded-2xl bg-white/10" />
+          <div className="mx-auto mb-7 h-6 w-full max-w-[360px] rounded-lg bg-white/10" />
+          <div className="mx-auto h-14 w-40 rounded-full bg-white/10" />
+        </div>
+      </section>
+      <div className="my-12 grid w-full max-w-[1000px] grid-cols-3 gap-8 rounded-[40px] bg-surface p-12 max-md:grid-cols-1">
         {Array.from({ length: 3 }).map((_, index) => (
           <div className="h-28 rounded-2xl bg-background" key={index} />
         ))}

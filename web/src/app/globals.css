@@ -29,10 +29,10 @@
   --color-control: var(--ds-control);
   --color-control-hover: var(--ds-control-hover);
 
-  --font-sans: var(--font-inter);
-  --font-inter: var(--font-inter);
-  --font-pacifico: var(--font-pacifico);
-  --font-georgia: var(--font-georgia);
+  --font-sans: var(--font-metropolis);
+  --font-metropolis: var(--font-metropolis);
+  --font-georgia: var(--font-ivypresto);
+  --font-ivypresto: var(--font-ivypresto);
 
   --radius-sm: 6px;
   --radius-md: var(--ds-radius-md);
@@ -54,11 +54,10 @@
 :root {
   color-scheme: light;
 
-  --font-inter:
-    "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui,
-    sans-serif;
-  --font-pacifico: "Pacifico", var(--font-georgia);
-  --font-georgia: Georgia, "Times New Roman", serif;
+  --font-metropolis:
+    "Metropolis", -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+    system-ui, sans-serif;
+  --font-ivypresto: "IvyPresto Display", Georgia, "Times New Roman", serif;
 
   --ds-bg: #ffffff;
   --ds-surface: #f5f5f5;
@@ -132,7 +131,7 @@ body {
   margin: 0;
   background: var(--ds-bg);
   color: var(--ds-fg);
-  font-family: var(--font-inter);
+  font-family: var(--font-metropolis);
   line-height: 1.5;
   overflow-x: hidden;
 }
@@ -164,6 +163,39 @@ code {
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  @keyframes planning-fade-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes planning-slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.98);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes planning-pulse {
+    0%,
+    100% {
+      opacity: 0.4;
+    }
+
+    50% {
+      opacity: 1;
     }
   }
 
@@ -247,5 +279,47 @@ code {
     border-color: var(--ds-accent);
     box-shadow: 0 0 0 3px rgb(249 86 22 / 0.12);
     outline: none;
+  }
+
+  /* Rich-text surface for the Planning notes editor. A contenteditable can't
+     use ::placeholder, and its markup comes from execCommand, so the block
+     elements it inserts are styled here rather than with utility classes. */
+  .planning-editor:empty::before {
+    content: attr(data-placeholder);
+    color: var(--ds-muted);
+    opacity: 0.6;
+  }
+
+  .planning-editor:not(:focus):empty {
+    border-style: dashed;
+  }
+
+  .planning-editor h2 {
+    margin: 0 0 var(--ds-space-2);
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .planning-editor p {
+    margin: 0 0 var(--ds-space-2);
+  }
+
+  .planning-editor ul,
+  .planning-editor ol {
+    margin: var(--ds-space-2) 0;
+    padding-left: var(--ds-space-6);
+  }
+
+  .planning-editor ul {
+    list-style: disc;
+  }
+
+  .planning-editor ol {
+    list-style: decimal;
+  }
+
+  .planning-editor a {
+    color: var(--ds-fg);
+    text-decoration: underline;
   }
 }

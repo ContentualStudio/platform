@@ -1,6 +1,7 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
+import { OnboardingHeading } from "./onboarding-heading";
 
 interface NameStepProps {
   value: string;
@@ -10,9 +11,11 @@ interface NameStepProps {
 export function NameStep({ value, onChange }: NameStepProps) {
   return (
     <div className="flex w-full flex-col items-start">
-      <h2 className="mb-6 text-2xl md:text-4xl font-semibold tracking-tight text-foreground">
-        What&apos;s your name?
-      </h2>
+      <OnboardingHeading
+        accent="name"
+        className="mb-6 text-2xl md:text-4xl font-semibold tracking-tight text-foreground"
+        text="What's your name?"
+      />
       <Input
         autoFocus
         className="mb-12 h-14 text-lg"

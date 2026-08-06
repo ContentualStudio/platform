@@ -1,21 +1,22 @@
-import { redirect } from "next/navigation";
-import { ProtectedShell } from "@/components/dashboard/protected-shell";
-import { getProfileServer } from "@/lib/server-profile";
+import { Suspense } from "react";
+import { ProfileGate } from "@/components/dashboard/profile-gate";
 
-export default async function ProtectedLayout({
+// Under Cache Components this layout must not await anything: what it renders
+// synchronously becomes the prerendered shell that every protected route
+// prefetches. The session check is request-time work, so it sits in a
+// Suspense-wrapped server component that renders no UI of its own — it only
+// redirects unauthenticated visitors and syncs the stored theme preference.
+export default function ProtectedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // The shell renders a persistent header (name, avatar, notifications) on
-  // every protected page, so we always need the profile here. getProfileServer
-  // is wrapped in React's cache(), so pages that also read it within the same
-  // request share this fetch rather than hitting the api twice.
-  const profile = await getProfileServer();
-
-  if (!profile) {
-    redirect("/auth/sign");
-  }
-
-  return <ProtectedShell profile={profile}>{children}</ProtectedShell>;
+  return (
+    <>
+      <Suspense fallback={null}>
+        <ProfileGate />
+      </Suspense>
+      {children}
+    </>
+  );
 }

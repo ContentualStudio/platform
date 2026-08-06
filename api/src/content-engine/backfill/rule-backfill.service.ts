@@ -520,6 +520,8 @@ export class RuleBackfillService {
       await this.runs.requeue(run.id, leaseToken, {
         usersInScope,
         usersFired: userCounts.fired,
+        usersSkipped: userCounts.skipped,
+        usersFailed: userCounts.failed,
       });
     } else if (stoppedBecause !== "lease_lost") {
       await this.runs.finish(run.id, leaseToken, {
@@ -527,6 +529,8 @@ export class RuleBackfillService {
         stoppedBecause,
         usersInScope,
         usersFired: userCounts.fired,
+        usersSkipped: userCounts.skipped,
+        usersFailed: userCounts.failed,
       });
     }
 

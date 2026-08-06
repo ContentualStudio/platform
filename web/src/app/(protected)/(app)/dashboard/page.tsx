@@ -1,10 +1,29 @@
+import { Suspense } from "react";
+import { AlignJustify, Clock } from "lucide-react";
 import Link from "next/link";
 import { ActiveChallenge } from "@/components/dashboard/active-challenge";
+import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
+import { RetryBoundary } from "@/components/error/retry-boundary";
 import { Button } from "@/components/ui/button";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { loadStageContext } from "@/lib/stage-gate";
 
-export default async function DashboardPage() {
+// The page itself renders synchronously so it prerenders into the shell; the
+// profile/setup read happens one level down, behind Suspense.
+export default function DashboardPage() {
+  return (
+    <RetryBoundary
+      description="We couldn't load your challenge. Please try again."
+      title="Something went wrong"
+    >
+      <Suspense fallback={<PageSkeleton />}>
+        <DashboardContent />
+      </Suspense>
+    </RetryBoundary>
+  );
+}
+
+async function DashboardContent() {
   const { profile, setup } = await loadStageContext();
 
   const programme = setup?.assignedProgramme ?? null;
@@ -72,10 +91,10 @@ function formatStartDate(
 function FirstChallengePrompt() {
   return (
     <main className="w-full">
-      <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-[1.2fr_0.8fr]">
-        <div className="flex min-h-[280px] flex-col justify-between rounded-xl bg-accent p-6 text-accent-foreground">
+      <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-[1.2fr_0.8fr]">
+        <div className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-[32px] bg-accent p-6 text-accent-foreground min-[560px]:flex-row min-[560px]:items-center md:p-[60px]">
           <div>
-            <h2 className="text-4xl font-extrabold leading-[1.1] tracking-tight">
+            <h2 className="text-[clamp(2rem,4vw,2.75rem)] font-black leading-[1.1] tracking-tight">
               Start Your
               <br />
               First Challenge.
@@ -86,15 +105,15 @@ function FirstChallengePrompt() {
           </div>
           <Button
             asChild
-            className="mt-4 self-start bg-background text-foreground hover:opacity-90"
+            className="shrink-0 bg-background text-foreground hover:opacity-90"
           >
             <Link href="/challenge-setup">Get Started</Link>
           </Button>
         </div>
 
-        <div className="flex min-h-[280px] flex-col justify-between rounded-[32px] bg-surface p-6">
+        <div className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-[32px] bg-surface p-6 min-[560px]:flex-row min-[560px]:items-center md:p-[60px]">
           <div>
-            <h2 className="text-3xl font-extrabold leading-[1.1] tracking-tight text-foreground">
+            <h2 className="text-[clamp(1.75rem,3.5vw,2.25rem)] font-black leading-[1.1] tracking-tight text-foreground">
               View Your
               <br />
               <span className="text-accent">Insights.</span>
@@ -103,39 +122,49 @@ function FirstChallengePrompt() {
               Set up your social accounts to activate analytics.
             </p>
           </div>
-          <Button className="mt-4 self-start" variant="default">
-            Connect
+          <Button className="shrink-0" variant="default">
+            Connect Accounts
           </Button>
         </div>
       </div>
 
-      <h2 className="mb-3 text-2xl font-extrabold tracking-tight text-foreground">
+      <h2 className="mb-3 text-[28px] font-extrabold tracking-tight text-foreground">
         Browse Popular Challenges
       </h2>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
         {[
-          { title: "The Jump Start", meta: "15 Day · Beginner" },
-          { title: "The Foundation", meta: "30 Day · Intermediate" },
-          { title: "The Growth", meta: "30 Day · Advanced" },
+          { title: "The Jump Start", days: "15 Day", level: "Beginner" },
+          { title: "The Foundation", days: "30 Day", level: "Intermediate" },
+          { title: "The Growth", days: "30 Day", level: "Advanced" },
         ].map((challenge) => (
           <div
-            className="flex min-h-[220px] flex-col justify-between rounded-[32px] bg-surface p-6"
+            className="flex min-h-[260px] flex-col rounded-[32px] bg-surface p-6 text-center"
             key={challenge.title}
           >
-            <div>
-              <p className="mb-3 text-[13px] font-semibold text-muted-foreground">
-                {challenge.meta}
-              </p>
-              <p className="text-2xl font-extrabold leading-tight tracking-tight text-foreground">
+            <div className="flex w-full items-center justify-between text-[13px] font-semibold text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Clock aria-hidden className="size-4 opacity-60" />
+                {challenge.days}
+              </span>
+              <span className="flex items-center gap-1">
+                <AlignJustify aria-hidden className="size-4 opacity-60" />
+                {challenge.level}
+              </span>
+            </div>
+            <div className="flex flex-1 flex-col items-center justify-center">
+              <p className="text-[36px] font-semibold leading-[1.05] tracking-tight text-foreground">
                 {challenge.title}
               </p>
-              <p className="font-serif text-lg italic text-muted-foreground">
+              <p className="mb-4 font-georgia text-[28px] italic leading-none text-muted-foreground">
                 Challenge
               </p>
+              <Button
+                className="bg-[#e0e0e0] text-black hover:opacity-80"
+                size="sm"
+              >
+                View Plan
+              </Button>
             </div>
-            <Button className="mt-4 self-start" size="sm" variant="outline">
-              View Plan
-            </Button>
           </div>
         ))}
       </div>

@@ -16,10 +16,10 @@ export const platformOptions = [
 ] as const;
 
 export const experienceLevelOptions = [
-  "Just getting started (0 to 3 months)",
-  "Consistent Beginner (3 to 6 months)",
-  "Intermediate (6 to 18 months)",
-  "Experienced 2+ years",
+  "Just getting started (0–3 months)",
+  "Consistent beginner (3–6 months)",
+  "Intermediate (6–18 months)",
+  "Experienced (2+ years)",
   "On-and-off",
 ] as const;
 

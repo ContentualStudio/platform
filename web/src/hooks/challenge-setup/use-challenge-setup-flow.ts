@@ -82,6 +82,9 @@ export function useChallengeSetupFlow({
         "weeklyCommitment",
         source.weeklyCommitment,
       ),
+      availableDays: parseIfValid("availableDays", source.availableDays),
+      sawTestimonial:
+        parseIfValid("sawTestimonial", source.sawTestimonial) ?? true,
       nicheDefined: parseIfValid("nicheDefined", source.nicheDefined),
       contentType: parseIfValid("contentType", source.contentType),
       followerRange: parseIfValid("followerRange", source.followerRange),

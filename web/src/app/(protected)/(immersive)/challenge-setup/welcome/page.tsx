@@ -1,8 +1,21 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { SetupSkeleton } from "@/components/challenge-setup/setup-skeleton";
+import { RetryBoundary } from "@/components/error/retry-boundary";
 import { WelcomePage } from "@/components/programme/welcome-page";
 import { loadStageContext } from "@/lib/stage-gate";
 
-export default async function ProgrammeWelcomePage() {
+export default function ProgrammeWelcomePage() {
+  return (
+    <RetryBoundary description="We couldn't load your programme. Please try again.">
+      <Suspense fallback={<SetupSkeleton />}>
+        <ProgrammeWelcomeContent />
+      </Suspense>
+    </RetryBoundary>
+  );
+}
+
+async function ProgrammeWelcomeContent() {
   const { profile, setup } = await loadStageContext();
 
   // No assignment yet -> send them through the questionnaire first.

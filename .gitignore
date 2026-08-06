@@ -24,3 +24,6 @@ coverage/
 
 # Railway
 .railway/
+output/
+tmp/
+docs/

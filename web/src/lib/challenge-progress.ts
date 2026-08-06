@@ -158,8 +158,9 @@ function resolveTimezone(timezone: string | null): string {
   }
 
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
-    return timezone;
+    // Throws for an unknown zone — that rejection is the whole point of the call.
+    const probe = new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+    return probe.resolvedOptions().timeZone ? timezone : "UTC";
   } catch {
     return "UTC";
   }

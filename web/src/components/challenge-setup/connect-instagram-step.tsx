@@ -1,6 +1,5 @@
 "use client";
 
-import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface ConnectInstagramStepProps {
@@ -20,7 +19,7 @@ export function ConnectInstagramStep({
   return (
     <div className="flex w-full flex-col items-start">
       <h2 className="mb-4 text-2xl font-semibold tracking-tight text-foreground md:text-4xl">
-        Connect Your Instagram
+        <span className="text-accent">Connect</span> Your Instagram
       </h2>
       <p className="mb-10 max-w-[520px] text-base text-muted-foreground">
         Connect your Instagram account to personalize your experience and unlock
@@ -41,13 +40,12 @@ export function ConnectInstagramStep({
           </p>
         </div>
       ) : null}
-      <div className="flex w-full flex-col gap-3 mb-4">
-        <Button onClick={onConnect} variant="accent">
-          <Camera className="size-5" />
-          Connect Instagram
-        </Button>
+      <div className="flex w-full items-center justify-between">
         <Button onClick={onSkip} variant="outline">
           Skip for now
+        </Button>
+        <Button className="min-w-[240px]" onClick={onConnect} variant="accent">
+          Connect Instagram
         </Button>
       </div>
     </div>

@@ -33,6 +33,8 @@ export interface ChallengeSetupStatus {
     platforms: string[] | null;
     postingGoal: string | null;
     weeklyCommitment: number | null;
+    availableDays: string[] | null;
+    sawTestimonial: boolean | null;
     nicheDefined: string | null;
     contentType: string | null;
     followerRange: string | null;
@@ -79,6 +81,8 @@ export class ChallengeSetupService {
       platforms: setup.platforms,
       postingGoal: setup.postingGoal,
       weeklyCommitment: setup.weeklyCommitment,
+      availableDays: setup.availableDays,
+      sawTestimonial: setup.sawTestimonial ?? false,
       nicheDefined: setup.nicheDefined,
       contentType: setup.contentType,
       followerRange: setup.followerRange,
@@ -261,6 +265,8 @@ export class ChallengeSetupService {
         platforms: setup?.platforms ?? null,
         postingGoal: setup?.postingGoal ?? null,
         weeklyCommitment: setup?.weeklyCommitment ?? null,
+        availableDays: setup?.availableDays ?? null,
+        sawTestimonial: setup?.sawTestimonial ?? null,
         nicheDefined: setup?.nicheDefined ?? null,
         contentType: setup?.contentType ?? null,
         followerRange: setup?.followerRange ?? null,

@@ -1,48 +1,34 @@
-"use client";
-
-import * as React from "react";
-import { usePathname } from "next/navigation";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { Suspense } from "react";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
-import { useTheme } from "@/components/theme/theme-provider";
-import type { ThemePreference } from "@/lib/theme";
-import type { ProfileResponse } from "@/schemas/onboarding.schema";
+import { SidebarSkeleton } from "@/components/dashboard/shell-skeletons";
+import { cn } from "@/lib/utils";
 
-function PersistedThemeSync({ theme }: { theme: ThemePreference }) {
-  const { setPreference } = useTheme();
-
-  React.useEffect(() => {
-    setPreference(theme);
-  }, [setPreference, theme]);
-
-  return null;
-}
-
+/**
+ * Static chrome for every protected route. Nothing here reads request data, so
+ * the whole frame prerenders into the route's shell and shows up instantly on
+ * navigation. The sidebar is Suspense-wrapped because it reads `usePathname`,
+ * which suspends while prerendering routes with unknown dynamic params
+ * (`/settings/[section]`).
+ */
 export function ProtectedShell({
   children,
-  profile,
+  header,
+  noPadding = false,
 }: {
   children: React.ReactNode;
-  profile: ProfileResponse;
+  header?: React.ReactNode;
+  /** Drops the shell's default p-10 for routes with their own full-bleed layout. */
+  noPadding?: boolean;
 }) {
-  const pathname = usePathname();
-  const isOnboarding = pathname.startsWith("/onboarding");
-  // Gated setup/welcome flow renders its own full-screen chrome — keep the
-  // sidebar but suppress the persistent header there.
-  const showHeader =
-    !pathname.startsWith("/challenge-setup") &&
-    !pathname.startsWith("/settings");
-
-  if (isOnboarding) {
-    return children;
-  }
-
   return (
     <div className="flex h-screen w-full overflow-hidden">
-      <PersistedThemeSync theme={profile.preferences.theme} />
-      <DashboardSidebar />
-      <div className="flex-1 overflow-y-auto p-10">
-        {showHeader ? <DashboardHeader profile={profile} /> : null}
+      <Suspense fallback={<SidebarSkeleton />}>
+        <DashboardSidebar />
+      </Suspense>
+      <div
+        className={cn("flex-1 overflow-y-auto", !noPadding && "p-10")}
+      >
+        {header}
         {children}
       </div>
     </div>

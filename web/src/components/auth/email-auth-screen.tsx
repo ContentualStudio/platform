@@ -44,7 +44,7 @@ export function EmailAuthScreen({
     <div className="auth-screen-enter flex w-full flex-col items-center">
       <CardHeader className="mb-8 p-0">
         <AuthLogo />
-        <CardTitle>Sign in to Cee</CardTitle>
+        <CardTitle className="text-2xl font-bold">Sign in to Cee</CardTitle>
         <CardDescription className="mt-2">
           Enter your email to continue
         </CardDescription>
@@ -93,10 +93,14 @@ export function EmailAuthScreen({
 
       <CardFooter className="mt-8 p-0">
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[13px] text-muted">
+          {/* Terms and privacy live on the marketing site, not in this app, so
+              plain anchors are correct here. */}
+          {/* oxlint-disable-next-line no-html-link-for-pages */}
           <a className="underline-offset-2 hover:text-foreground" href="/terms">
             Terms of Service
           </a>
           <span>·</span>
+          {/* oxlint-disable-next-line no-html-link-for-pages */}
           <a
             className="underline-offset-2 hover:text-foreground"
             href="/privacy"

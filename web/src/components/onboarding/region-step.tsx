@@ -3,6 +3,7 @@
 import * as React from "react";
 import { countries } from "@/lib/countries";
 import { cn } from "@/lib/utils";
+import { OnboardingHeading } from "./onboarding-heading";
 
 interface RegionStepProps {
   value?: string;
@@ -33,9 +34,11 @@ export function RegionStep({ value, onChange }: RegionStepProps) {
 
   return (
     <div className="flex w-full flex-col items-start">
-      <h2 className="mb-6 text-2xl md:text-4xl font-semibold tracking-tight text-foreground">
-        Where are you based?
-      </h2>
+      <OnboardingHeading
+        accent="based"
+        className="mb-6 text-2xl md:text-4xl font-semibold tracking-tight text-foreground"
+        text="Where are you based?"
+      />
       <div className="relative mb-12 w-full">
         <input
           className="contentual-input text-[17px]"

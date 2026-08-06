@@ -1,14 +1,27 @@
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
+import { RetryBoundary } from "@/components/error/retry-boundary";
 import { SettingsShell } from "@/components/settings/settings-shell";
 import { getChallengeSetupServer } from "@/lib/server-challenge-setup";
 import { getProfileServer } from "@/lib/server-profile";
 import { parseSettingsSection } from "@/lib/settings";
 
-export default async function SettingsSectionPage({
+// `params` is awaited below the boundary, not at the top, so the route still
+// prerenders a shell for sections that were never built ahead of time.
+export default function SettingsSectionPage({ params }: PageProps<"/settings/[section]">) {
+  return (
+    <RetryBoundary description="We couldn't load your settings. Please try again.">
+      <Suspense fallback={<PageSkeleton />}>
+        <SettingsSectionContent params={params} />
+      </Suspense>
+    </RetryBoundary>
+  );
+}
+
+async function SettingsSectionContent({
   params,
-}: {
-  params: Promise<{ section: string }>;
-}) {
+}: Pick<PageProps<"/settings/[section]">, "params">) {
   const { section: rawSection } = await params;
   const section = parseSettingsSection(rawSection);
 

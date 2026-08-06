@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Check } from "lucide-react";
+import { OnboardingHeading } from "@/components/onboarding/onboarding-heading";
 import { cn } from "@/lib/utils";
 import {
   MAX_FOCUS_PLATFORMS,
@@ -10,15 +11,20 @@ import {
 
 interface MultiSelectStepProps<T extends string> {
   heading: string;
+  accent?: string;
   options: readonly T[];
   value?: T[];
   onChange: (value: T[]) => void;
 }
 
+// Stable empty selection: a fresh `[]` default would change identity per render.
+const NO_SELECTION: string[] = [];
+
 export function MultiSelectStep<T extends string>({
   heading,
+  accent,
   options,
-  value = [],
+  value = NO_SELECTION as T[],
   onChange,
 }: MultiSelectStepProps<T>) {
   const [limitReached, setLimitReached] = React.useState(false);
@@ -31,9 +37,11 @@ export function MultiSelectStep<T extends string>({
 
   return (
     <div className="flex w-full flex-col items-start">
-      <h2 className="mb-6 text-2xl font-semibold tracking-tight text-foreground md:text-4xl">
-        {heading}
-      </h2>
+      <OnboardingHeading
+        accent={accent}
+        className="mb-6 text-2xl font-semibold tracking-tight text-foreground md:text-4xl"
+        text={heading}
+      />
       <div className="mb-12 flex w-full flex-col gap-2">
         {options.map((option) => {
           const selected = value.includes(option);
