@@ -56,7 +56,7 @@ export class ProgrammeTaskProgressEntity {
   @Column("text", { name: "outcome" })
   outcome!: TaskProgressOutcome;
 
-  // Denormalised at write time from programme-task-content.ts.
+  // Denormalised at write time from the published programme_tasks mirror.
   @Column("integer", { name: "weekIndex" })
   weekIndex!: number;
 

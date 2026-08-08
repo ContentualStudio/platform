@@ -6,6 +6,7 @@ import { ChallengeSetupService } from "../challenge-setup/challenge-setup.servic
 import { ContentEngineEventEntity } from "../content-engine/entities/content-engine-event.entity";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
+import { ProgrammeContentRepository } from "../challenge-setup/programmes/programme-content.repository";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import appDataSource from "../database/data-source";
 
@@ -72,6 +73,7 @@ function buildService(emitter: ContentEventEmitter = new ContentEventEmitter()) 
     dataSource.getRepository(ContentEngineEventEntity),
     evaluator,
   );
+  const contentReader = new ProgrammeContentRepository(dataSource);
 
   return {
     dispatcher,
@@ -82,6 +84,7 @@ function buildService(emitter: ContentEventEmitter = new ContentEventEmitter()) 
       dataSource,
       emitter,
       dispatcher,
+      contentReader,
     ),
   };
 }

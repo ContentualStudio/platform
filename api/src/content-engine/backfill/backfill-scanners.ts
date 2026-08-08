@@ -576,18 +576,18 @@ const followerMilestoneScanner = defineScanner<
  * team cannot roll a rule out to.
  */
 export const ruleBackfillScanners = {
-  "task.completed": taskCompletedScanner,
-  "task.skipped": taskSkippedScanner,
-  "programme.started": programmeStartedScanner,
-  "programme.completed": programmeCompletedScanner,
-  "programme.count_reached": programmeCountReachedScanner,
-  "streak.reached": streakReachedScanner,
-  "streak.broken": streakBrokenScanner,
-  "streak.resumed": streakResumedScanner,
-  "week.completed": weekCompletedScanner,
-  "level.changed": levelChangedScanner,
-  "platform.connected": platformConnectedScanner,
-  "follower.milestone": followerMilestoneScanner,
+  [eventNameTokens.taskCompleted]: taskCompletedScanner,
+  [eventNameTokens.taskSkipped]: taskSkippedScanner,
+  [eventNameTokens.programmeStarted]: programmeStartedScanner,
+  [eventNameTokens.programmeCompleted]: programmeCompletedScanner,
+  [eventNameTokens.programmeCountReached]: programmeCountReachedScanner,
+  [eventNameTokens.streakReached]: streakReachedScanner,
+  [eventNameTokens.streakBroken]: streakBrokenScanner,
+  [eventNameTokens.streakResumed]: streakResumedScanner,
+  [eventNameTokens.weekCompleted]: weekCompletedScanner,
+  [eventNameTokens.levelChanged]: levelChangedScanner,
+  [eventNameTokens.platformConnected]: platformConnectedScanner,
+  [eventNameTokens.followerMilestone]: followerMilestoneScanner,
 } as const satisfies Record<EventName, RuleBackfillScanner>;
 
 export function backfillScannerFor(eventName: EventName): RuleBackfillScanner {

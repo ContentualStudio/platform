@@ -1,7 +1,7 @@
-// In-memory mock of the read-only Payload -> app-Postgres `programme_tasks`
-// mirror. That mirror does not exist yet and is unpopulated even where it
-// does (see docs/content-engine-events.md); this file stands in for it so the
-// task write path (Programmes & Tasks) has something real to read.
+// Deterministic task fixture retained for unit/event tests. Runtime reads use
+// ProgrammeContentRepository against the published Payload -> app-Postgres
+// `programme_tasks` mirror; this catalogue is not registered in a production
+// module.
 //
 // It is a sibling of programme-content.ts rather than a field on `Programme`:
 // `getWelcomeContent()` returns the whole `Programme` object and
@@ -11,9 +11,9 @@
 // eventual `programme_tasks` mirror table instead — one row per task, keyed
 // by programme id.
 //
-// When the real mirror lands, `programmeTaskContent` is replaced by a query
-// against it; `findProgrammeTask` / `tasksForWeek` / `tasksForProgramme` are
-// the shape downstream callers should keep depending on.
+// `findProgrammeTask` / `tasksForWeek` / `tasksForProgramme` are the shape
+// downstream callers depend on; the production reader implements the same
+// interface against the published mirror.
 
 export interface ProgrammeTask {
   id: string;
@@ -22,6 +22,16 @@ export interface ProgrammeTask {
   weekIndex: number; // 1-based, contiguous per programme — a gap week can
   // never satisfy a week.completed gate.
   dayIndex: number; // 1-based position within the week, for display order.
+  moduleId?: string | null;
+  lessonId?: string | null;
+  dayNumber?: number;
+  orderWithinDay?: number;
+  dayType?: "push" | "protect" | "recharge" | null;
+  timeEstimateMinutes?: number | null;
+  publishSlot?: boolean;
+  postNumber?: number | null;
+  pausePrompt?: unknown;
+  outputDescription?: unknown;
 }
 
 const contentTypeCycle = ["video", "photo", "caption", "story"] as const;

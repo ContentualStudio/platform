@@ -49,14 +49,43 @@ The initial CMS exposes:
 
 - `users`: Payload admin users.
 - `media`: upload collection stored in S3 under `payload/media`.
-- `lessons`: draftable lesson content with optional PDF template media.
-- `programmes`: draftable programme content linked to lessons.
-- `tasks`: draftable task content linked to lessons.
+- `lessons`: draftable lesson content with an ordered list of media attachments.
+- `programmes`: draftable First Take programme content with duration, level,
+  difficulty, track, welcome copy, milestones, and insight moments. Modules are
+  derived from the Module collection; the legacy lesson relationship remains
+  readable during rollout.
+- `modules`: versioned, draftable programme modules with authored order and
+  ordered lesson relationships.
+- `tasks`: draftable scheduled task content linked to a programme and module,
+  with content type, day/order, day type, time estimate, publish-slot metadata,
+  and pause/output copy. The legacy lesson relationship remains readable during
+  rollout.
 - `engine-rules`: draftable content engine rules, authored from the closed vocabulary.
 - `engine-badges`: the catalogue of badges an `award_badge` rule may target.
 - `engine-call-types`: the catalogue of call types a `prompt_call` rule may target.
 
-`lessons`, `programmes`, `tasks`, `engine-rules`, `engine-badges`, and `engine-call-types` all use Payload drafts. Only published documents are eligible for the mirror.
+`lessons`, `programmes`, `modules`, `tasks`, `engine-rules`, `engine-badges`, and
+`engine-call-types` all use Payload drafts. Only published documents are eligible
+for the mirror.
+
+### First Take authoring rules
+
+Programme tracks are `starter`, `grinder`, `pro`, `recovery`, `smb`, and
+`keep_creating`. Experience levels are `beginner`, `intermediate`, and
+`advanced`; difficulties are `easy`, `medium`, and `hard`. Task day types are
+`push`, `protect`, and `recharge`.
+
+Programme duration and milestone trigger days are positive integers.
+Published tasks require a positive day number within the programme duration,
+positive order within the day, a positive time estimate, and a module belonging
+to the same published programme. Published tasks also require one of the
+authored content types `video`, `photo`, `caption`, or `story`; a task without a
+content type is unavailable at runtime rather than being coerced to a generic
+value. The programme/day/order combination is unique. A publish slot must have
+a positive post number; a non-publish task must leave post number empty. Module
+order is unique within its programme. Insight Moment triggers are `day`,
+`task_completed`, `week_completed`, or `three_consecutive_skipped_days`. Drafts
+remain editable while these publication checks are incomplete.
 
 ### Authoring an engine rule
 
@@ -78,15 +107,55 @@ Both catalogues hold `name`, an immutable unique `key`, `description`, and `acti
 
 The catalogues intentionally ship empty: their contents are a product decision, not a schema one.
 
+### First Take v1.1 seed
+
+The approved First Take v1.1 source is normalized in
+`cms/src/seed/first-take-v1.1.ts`. The seed upserts one `first-take`
+Programme, six Modules, 13 Lessons, 22 ordered Tasks across 21 days, nine
+milestones, and four Insight Moments. Day 21 is intentionally represented as
+two Tasks so Posts 9 and 10 retain separate `orderWithinDay` and `postNumber`
+values. The source schedule contains ten publish slots.
+
+Run it against the CMS database after applying migrations:
+
+```bash
+yarn workspace @contentual/cms seed:first-take
+```
+
+The seven approved workbook resources are represented as stable resource
+specifications and are attached to Lessons only when their existing Payload
+Media ids are supplied. Pass them as a JSON object keyed by resource slug:
+
+```bash
+FIRST_TAKE_RESOURCE_MEDIA_IDS='{"hook-formula-cheatsheet":123}' \
+  yarn workspace @contentual/cms seed:first-take
+```
+
+The alternative operational path is to upload the seven files manually in
+Payload, attach them to the authored Lessons in the required order, publish
+those Lessons, and then run the mirror backfill. The seed reports missing
+resource ids rather than creating fake PDFs; the JSON option is only for
+automating those Payload relationships. Content and product sign-off remains
+blocked until all seven files are attached. After publishing, reconcile the
+application mirror in dependency order:
+
+```bash
+yarn workspace @contentual/cms backfill:first-take
+```
+
+That command requires `APP_MIRROR_DATABASE_URL` and backfills `programmes`,
+`lessons`, `modules`, and `tasks` from published Payload records.
+
 ## App Content Mirror
 
 Payload projects published content into read-only tables in the app database. Each synced collection maps to one mirror table with typed columns:
 
 | Payload collection | Mirror table | Content columns |
 | --- | --- | --- |
-| `lessons` | `studio_lessons` | `slug`, `title`, `summary`, `body`, `pdfTemplateId` |
-| `programmes` | `programme` | `slug`, `title`, `description`, `lessonIds` |
-| `tasks` | `programme_tasks` | `slug`, `title`, `instructions`, `lessonId` |
+| `lessons` | `studio_lessons` | `slug`, `title`, `summary`, `body`, ordered `attachmentsIds` |
+| `programmes` | `programme` | `slug`, `title`, `description`, duration/enums, welcome copy, `milestones`, `insightMoments`, legacy `lessonIds` |
+| `modules` | `programme_modules` | `slug`, `title`, `moduleOrder`, `programmeId`, ordered `lessonIds` |
+| `tasks` | `programme_tasks` | `slug`, `title`, `instructions`, content type, programme/module ids, day/order/type/time, publish metadata, pause/output copy, legacy `lessonId` |
 | `engine-rules` | `engine_rules` | `key`, `name`, `description`, `triggerEvent`, `conditions`, `effectType`, `effectParams`, `dedupeScope`, `active` |
 | `engine-badges` | `engine_badges` | `key`, `name`, `description`, `active` |
 | `engine-call-types` | `engine_call_types` | `key`, `name`, `description`, `active` |
@@ -117,9 +186,9 @@ GRANT content_mirror_reader TO api_app_user;
 
 One caveat: a table's owner bypasses grants. If migrations run as the same role the API connects with, that role owns the mirror tables and can still write to them regardless of the revoke. In deployed environments run migrations as a separate owner role so the restriction is actually enforced. Locally both are `postgres`, so the grants are documentation rather than enforcement.
 
-To reconcile drift, `POST /api/content-mirror/backfill/:collection` as a logged-in Payload admin, where `collection` is one of `lessons`, `programmes`, `tasks`, `engine-rules`, `engine-badges`, or `engine-call-types`.
+To reconcile drift, `POST /api/content-mirror/backfill/:collection` as a logged-in Payload admin, where `collection` is one of `lessons`, `programmes`, `modules`, `tasks`, `engine-rules`, `engine-badges`, or `engine-call-types`.
 
-For a full engine resync, run the backfills in dependency order so a rule never lands before the target it names: `programmes`, then `engine-badges`, then `engine-call-types`, then `engine-rules`.
+For a full First Take resync, backfill `programmes`, then `lessons`, then `modules`, then `tasks`. For a full engine resync, run the backfills in dependency order so a rule never lands before the target it names: `programmes`, then `engine-badges`, then `engine-call-types`, then `engine-rules`.
 
 ```bash
 for collection in programmes engine-badges engine-call-types engine-rules; do
@@ -135,11 +204,12 @@ A projection that fails — say a published rule that no longer validates — is
 Unit tests over the projections and hooks run with `yarn workspace @contentual/cms test`. The integration tests in `app-mirror.integration.test.ts` exercise the generated SQL and are skipped unless pointed at a database with the mirror migration applied:
 
 ```bash
-APP_MIRROR_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual \
+APP_MIRROR_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual_app_test \
   yarn workspace @contentual/cms test
 ```
 
-They truncate the mirror tables, so point them at a development database only.
+They truncate the mirror tables, so use a dedicated disposable database whose
+name contains `test`; never point them at development, staging, or production.
 
 ## Migrations
 
@@ -150,19 +220,25 @@ yarn workspace @contentual/cms migrate:create <name>
 yarn workspace @contentual/cms migrate
 ```
 
-Deploys apply migrations automatically. `cms/railway.toml` sets `preDeployCommand = ["npm run migrate"]`, which Railway runs once between build and deploy, with the service's environment variables available. If a migration fails the command exits non-zero and the deploy is halted, so a bad migration never reaches a running container.
+Deploys apply migrations automatically. `cms/railway.toml` sets `preDeployCommand = ["yarn workspace @contentual/cms migrate"]`, which Railway runs once between build and deploy, with the service's environment variables available. If a migration fails the command exits non-zero and the deploy is halted, so a bad migration never reaches a running container.
 
 This belongs in the pre-deploy step rather than the start command: the start command runs on every container start, including restarts and replica scale-ups, which would let concurrent migrations race each other.
 
 To run a migration by hand against a Railway database:
 
 ```bash
-railway run --service cms npm run migrate
+railway run --service cms yarn workspace @contentual/cms migrate
 ```
 
 One known gap: if `DATABASE_URL` points at a reachable Postgres server but a database that does not exist, `payload migrate` exits 0 without doing anything. An unreachable host and a failing migration both correctly exit non-zero. Railway provisions the database with the service, so this mainly matters if someone points `DATABASE_URL` at the wrong database by hand.
 
 Do not add Payload tables to `api/src/database/migrations`, and do not point the API at the Payload `DATABASE_URL`.
+
+Write migrations with `migrate:create`, not by hand. Payload derives relationship column names from the *target* collection, not the field name: a `relationship` field named `attachments` pointing at `media` becomes `lessons_rels.media_id` with `path = 'attachments'`. A hand-written migration that guesses `attachments_id` produces a schema Payload will never query. Hand-edit the generated file only to add data backfills, and keep the `.json` snapshot the command emits alongside it — `migrate:create` diffs against the newest snapshot, so a missing one makes the next migration re-emit changes that are already applied.
+
+Payload treats *every* `.ts`/`.js` file in `cms/src/migrations` except `index.ts` as a migration. Tests live in `cms/src/migrations/__tests__/`; the subdirectory is skipped because the filter only matches file extensions.
+
+Dev mode pushes schema changes straight to the database and records a sentinel `dev` row in `payload_migrations` with `batch = -1`. On a database in that state `payload migrate` will not reconcile anything — it skips the sentinel and replays every migration from the first one against the already-pushed schema, which fails on the first `CREATE TABLE`. Use `payload migrate:fresh` to drop the local database and replay cleanly. Production never enters this state: Payload disables push when `NODE_ENV=production`.
 
 `cms/tsconfig.json` excludes `src/migrations` from type-checking. This is deliberate. `drizzle-orm` declares 28 peer dependencies, so package managers install a separate copy for `@payloadcms/db-postgres` and for `@payloadcms/drizzle`. Their `SQL` class has a `private` field, which makes TypeScript treat the two copies as incompatible types — so the generated migration's `db.execute(sql\`...\`)`fails to type-check even though it runs correctly. Migrations are generated code, are executed by Payload's own loader rather than`tsc`, and are excluded from ESLint for the same reason.
 

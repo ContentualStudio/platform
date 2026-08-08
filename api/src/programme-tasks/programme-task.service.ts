@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -9,10 +10,10 @@ import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import { ChallengeSetupEntity } from "../challenge-setup/entities/challenge-setup.entity";
 import {
-  findProgrammeTask,
-  tasksForWeek,
-  type ProgrammeTask,
-} from "../challenge-setup/programmes/programme-task-content";
+  PROGRAMME_CONTENT_READER,
+  type ProgrammeContentReader,
+} from "../challenge-setup/programmes/programme-content.repository";
+import type { ProgrammeTask } from "../challenge-setup/programmes/programme-task-content";
 import { localDateFor } from "../common/timezone";
 import { ContentEventBatch, dispatchAfterCommit } from "../content-engine/event-batch";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
@@ -82,7 +83,15 @@ export class ProgrammeTaskService {
     private readonly eventEmitter: ContentEventEmitter,
     private readonly eventDispatcher: ContentEventDispatcher,
     private readonly gamification: GamificationService,
+    @Inject(PROGRAMME_CONTENT_READER)
+    private readonly contentReader: ProgrammeContentReader,
   ) {}
+
+  async listTasks(user: AuthenticatedUser): Promise<ProgrammeTask[]> {
+    return this.dataSource.transaction((manager) =>
+      this.listAssignedTasks(manager, user),
+    );
+  }
 
   async completeTask(
     user: AuthenticatedUser,
@@ -117,6 +126,48 @@ export class ProgrammeTaskService {
     user: AuthenticatedUser,
     taskId: string,
   ): Promise<{ programmeId: string; task: ProgrammeTask; localDate: string }> {
+    const programmeId = await this.assignedProgrammeId(manager, user);
+
+    const task = await this.contentReader.findProgrammeTask(
+      programmeId,
+      taskId,
+      manager,
+    );
+
+    if (!task) {
+      throw new NotFoundException({
+        code: "UNKNOWN_TASK",
+        message: "That task does not belong to the assigned programme.",
+      });
+    }
+
+    if (!task.contentType?.trim()) {
+      throw new NotFoundException({
+        code: "PROGRAMME_CONTENT_INVALID",
+        message: "The task has no authored content type.",
+      });
+    }
+
+    const profile = await manager.findOneBy(UserProfileEntity, {
+      userId: user.id,
+    });
+    const localDate = localDateFor(new Date(), profile?.timezone ?? "UTC");
+
+    return { programmeId, task, localDate };
+  }
+
+  private async listAssignedTasks(
+    manager: EntityManager,
+    user: AuthenticatedUser,
+  ): Promise<ProgrammeTask[]> {
+    const programmeId = await this.assignedProgrammeId(manager, user);
+    return this.contentReader.tasksForProgramme(programmeId, manager);
+  }
+
+  private async assignedProgrammeId(
+    manager: EntityManager,
+    user: AuthenticatedUser,
+  ): Promise<string> {
     const setup = await manager.findOneBy(ChallengeSetupEntity, {
       userId: user.id,
     });
@@ -135,21 +186,14 @@ export class ProgrammeTaskService {
       });
     }
 
-    const task = findProgrammeTask(setup.assignedProgrammeId, taskId);
-
-    if (!task) {
+    if (!(await this.contentReader.findProgramme(setup.assignedProgrammeId, manager))) {
       throw new NotFoundException({
-        code: "UNKNOWN_TASK",
-        message: "That task does not belong to the assigned programme.",
+        code: "PROGRAMME_CONTENT_UNAVAILABLE",
+        message: "The assigned programme is not currently published.",
       });
     }
 
-    const profile = await manager.findOneBy(UserProfileEntity, {
-      userId: user.id,
-    });
-    const localDate = localDateFor(new Date(), profile?.timezone ?? "UTC");
-
-    return { programmeId: setup.assignedProgrammeId, task, localDate };
+    return setup.assignedProgrammeId;
   }
 
   // The idempotency gate shared by completion and skip — identical insert,
@@ -233,7 +277,11 @@ export class ProgrammeTaskService {
     programmeId: string,
     weekIndex: number,
   ): Promise<void> {
-    const weekTasks = tasksForWeek(programmeId, weekIndex);
+    const weekTasks = await this.contentReader.tasksForWeek(
+      programmeId,
+      weekIndex,
+      manager,
+    );
 
     if (weekTasks.length === 0) {
       return;

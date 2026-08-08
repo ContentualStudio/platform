@@ -1,0 +1,309 @@
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  ProgrammeContentRepository,
+  type ProgrammeLessonMirrorRow,
+  type ProgrammeModuleMirrorRow,
+  type ProgrammeMirrorRow,
+  type ProgrammeTaskMirrorRow,
+} from "./programme-content.repository";
+
+function dataSource(options: {
+  programmeRows?: ProgrammeMirrorRow[];
+  moduleRows?: ProgrammeModuleMirrorRow[];
+  lessonRows?: ProgrammeLessonMirrorRow[];
+  taskRows?: ProgrammeTaskMirrorRow[];
+}) {
+  const calls: Array<{ sql: string; parameters?: unknown[] }> = [];
+
+  return {
+    calls,
+    query: async (sql: string, parameters?: unknown[]) => {
+      calls.push({ sql, parameters });
+      if (sql.includes('FROM "programme_tasks"')) {
+        return options.taskRows ?? [];
+      }
+
+      if (sql.includes('FROM "programme_modules"')) {
+        return options.moduleRows ?? [];
+      }
+
+      if (sql.includes('FROM "studio_lessons"')) {
+        return options.lessonRows ?? [];
+      }
+
+      return options.programmeRows ?? [];
+    },
+  };
+}
+
+test("reads published programme metadata from the typed mirror", async () => {
+  const db = dataSource({
+    programmeRows: [
+      {
+        ctaText: "Begin the first take",
+        description: "A three-week publishing sprint.",
+        difficulty: "medium",
+        durationDays: 21,
+        expectations: { root: { children: [{ text: "Show up" }] } },
+        experienceLevel: "beginner",
+        founderVideoUrl: "https://vimeo.com/76979871",
+        insightMoments: [{ triggerType: "day", copy: { root: {} } }],
+        milestones: [{ name: "First post", triggerDay: 3, copy: { root: {} } }],
+        slug: "first-take",
+        sourceDocumentId: "programme-1",
+        title: "First Take",
+        track: "starter",
+      },
+    ],
+  });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  const programme = await reader.findProgramme("first-take");
+
+  assert.equal(programme?.id, "first-take");
+  assert.equal(programme?.durationDays, 21);
+  assert.equal(programme?.difficulty, 3);
+  assert.equal(programme?.level, "Beginner");
+  assert.deepEqual(programme?.founderVideo, {
+    title: "A word from our founder",
+    vimeoId: "76979871",
+  });
+  assert.deepEqual(programme?.expectations, {
+    body: "Show up",
+    title: "What to honestly expect",
+  });
+  assert.match(db.calls[0]?.sql ?? "", /WHERE \("slug" = \$1 OR "sourceDocumentId" = \$1\)/);
+  assert.deepEqual(db.calls[0]?.parameters, ["first-take"]);
+});
+
+test("returns ordered same-day tasks and retains schedule metadata", async () => {
+  const db = dataSource({
+    taskRows: [
+      {
+        contentType: "video",
+        dayNumber: 2,
+        dayType: "protect",
+        instructions: { root: { children: [{ text: "Review" }] } },
+        lessonId: "lesson-2",
+        moduleId: "module-1",
+        orderWithinDay: 2,
+        outputDescription: { root: { children: [{ text: "Review" }] } },
+        pausePrompt: null,
+        postNumber: null,
+        programmeId: "programme-1",
+        publishSlot: false,
+        slug: "day-2-review",
+        sourceDocumentId: "task-2",
+        timeEstimateMinutes: 30,
+        title: "Review",
+      },
+      {
+        contentType: "photo",
+        dayNumber: 2,
+        dayType: "push",
+        instructions: null,
+        lessonId: "lesson-1",
+        moduleId: "module-1",
+        orderWithinDay: 1,
+        outputDescription: null,
+        pausePrompt: { root: { children: [{ text: "Pause" }] } },
+        postNumber: 4,
+        programmeId: "programme-1",
+        publishSlot: true,
+        slug: "day-2-post",
+        sourceDocumentId: "task-1",
+        timeEstimateMinutes: 45,
+        title: "Post",
+      },
+    ],
+  });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  const tasks = await reader.tasksForProgramme("programme-1");
+
+  assert.deepEqual(
+    tasks.map((task) => [task.id, task.dayIndex, task.orderWithinDay]),
+    [
+      ["day-2-post", 2, 1],
+      ["day-2-review", 2, 2],
+    ],
+  );
+  assert.equal(tasks[0]?.weekIndex, 1);
+  assert.equal(tasks[0]?.dayType, "push");
+  assert.equal(tasks[0]?.publishSlot, true);
+  assert.equal(tasks[0]?.postNumber, 4);
+  assert.equal(tasks[0]?.contentType, "photo");
+  assert.equal(tasks[1]?.contentType, "video");
+  assert.match(db.calls[0]?.sql ?? "", /programme_modules/);
+  assert.match(db.calls[0]?.sql ?? "", /ORDER BY/);
+});
+
+test("returns ordered modules, lessons, and attachment ids from the mirrors", async () => {
+  const db = dataSource({
+    moduleRows: [
+      {
+        lessonIds: ["lesson-2", "lesson-1"],
+        moduleOrder: 2,
+        programmeId: "programme-1",
+        slug: "module-2",
+        sourceDocumentId: "module-2-source",
+        title: "Publish",
+      },
+      {
+        lessonIds: ["lesson-3"],
+        moduleOrder: 1,
+        programmeId: "programme-1",
+        slug: "module-1",
+        sourceDocumentId: "module-1-source",
+        title: "Find your voice",
+      },
+    ],
+    lessonRows: [
+      {
+        attachmentsIds: ["media-2", "media-1"],
+        body: { root: { children: [{ text: "Second" }] } },
+        slug: "lesson-2",
+        sourceDocumentId: "lesson-2",
+        summary: "Second summary",
+        title: "Second lesson",
+      },
+      {
+        attachmentsIds: ["media-3"],
+        body: { root: { children: [{ text: "First" }] } },
+        slug: "lesson-1",
+        sourceDocumentId: "lesson-1",
+        summary: "First summary",
+        title: "First lesson",
+      },
+      {
+        attachmentsIds: ["media-4"],
+        body: null,
+        slug: "lesson-3",
+        sourceDocumentId: "lesson-3",
+        summary: null,
+        title: "Voice lesson",
+      },
+    ],
+  });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  const modules = await reader.modulesForProgramme("programme-1");
+
+  assert.deepEqual(
+    modules.map((module) => [
+      module.id,
+      module.order,
+      module.lessons.map((lesson) => [lesson.id, lesson.attachmentsIds]),
+    ]),
+    [
+      ["module-1", 1, [["lesson-3", ["media-4"]]]],
+      [
+        "module-2",
+        2,
+        [
+          ["lesson-2", ["media-2", "media-1"]],
+          ["lesson-1", ["media-3"]],
+        ],
+      ],
+    ],
+  );
+  assert.match(db.calls[0]?.sql ?? "", /ORDER BY/);
+});
+
+test("does not expose a module whose published mirror is missing a lesson", async () => {
+  const db = dataSource({
+    moduleRows: [
+      {
+        lessonIds: ["lesson-present", "lesson-missing"],
+        moduleOrder: 1,
+        programmeId: "programme-1",
+        slug: "module-1",
+        sourceDocumentId: "module-1-source",
+        title: "Incomplete",
+      },
+    ],
+    lessonRows: [
+      {
+        attachmentsIds: [],
+        body: null,
+        slug: "lesson-present",
+        sourceDocumentId: "lesson-present",
+        summary: null,
+        title: "Present",
+      },
+    ],
+  });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  assert.deepEqual(await reader.modulesForProgramme("programme-1"), []);
+});
+
+test("keeps two finale tasks distinct by authored order and post number", async () => {
+  const db = dataSource({
+    taskRows: [
+      {
+        contentType: "photo",
+        dayNumber: 21,
+        dayType: "push",
+        instructions: null,
+        lessonId: "lesson-21",
+        moduleId: "module-6",
+        orderWithinDay: 2,
+        outputDescription: null,
+        pausePrompt: null,
+        postNumber: 10,
+        programmeId: "programme-1",
+        publishSlot: true,
+        slug: "first-take-day-21-post-10",
+        sourceDocumentId: "task-10",
+        timeEstimateMinutes: 60,
+        title: "Post 10",
+      },
+      {
+        contentType: "video",
+        dayNumber: 21,
+        dayType: "push",
+        instructions: null,
+        lessonId: "lesson-21",
+        moduleId: "module-6",
+        orderWithinDay: 1,
+        outputDescription: null,
+        pausePrompt: null,
+        postNumber: 9,
+        programmeId: "programme-1",
+        publishSlot: true,
+        slug: "first-take-day-21-post-9",
+        sourceDocumentId: "task-9",
+        timeEstimateMinutes: 60,
+        title: "Post 9",
+      },
+    ],
+  });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  const tasks = await reader.tasksForProgramme("programme-1");
+
+  assert.deepEqual(
+    tasks.map((task) => [task.orderWithinDay, task.postNumber, task.contentType]),
+    [
+      [1, 9, "video"],
+      [2, 10, "photo"],
+    ],
+  );
+});
+
+test("does not return a task outside the assigned programme or module", async () => {
+  const db = dataSource({ taskRows: [] });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  assert.equal(
+    await reader.findProgrammeTask("programme-1", "task-from-another-programme"),
+    undefined,
+  );
+  assert.match(db.calls[0]?.sql ?? "", /module.*programme|programme.*module/is);
+  assert.deepEqual(db.calls[0]?.parameters, [
+    "programme-1",
+    "task-from-another-programme",
+  ]);
+});

@@ -76,6 +76,8 @@ function castFor(kind: MirrorColumnKind, index: number): string {
   switch (kind) {
     case "jsonb":
       return `$${index}::jsonb`;
+    case "integer":
+      return `$${index}::integer`;
     case "text[]":
       return `$${index}::text[]`;
     default:

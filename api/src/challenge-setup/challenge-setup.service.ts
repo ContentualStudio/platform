@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -18,7 +19,11 @@ import {
   Stage2PartialAnswersInput,
 } from "./challenge-setup.schemas";
 import { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
-import { findProgramme, type Programme } from "./programmes/programme-content";
+import type { Programme } from "./programmes/programme-content";
+import {
+  PROGRAMME_CONTENT_READER,
+  type ProgrammeContentReader,
+} from "./programmes/programme-content.repository";
 import { scheduleDayOne } from "./programmes/schedule";
 import { ProgrammeMatcher } from "./programmes/programme-matcher";
 
@@ -56,6 +61,8 @@ export class ChallengeSetupService {
     private readonly dataSource: DataSource,
     private readonly eventEmitter: ContentEventEmitter,
     private readonly eventDispatcher: ContentEventDispatcher,
+    @Inject(PROGRAMME_CONTENT_READER)
+    private readonly contentReader: ProgrammeContentReader,
   ) {}
 
   async getStatus(user: AuthenticatedUser): Promise<ChallengeSetupStatus> {
@@ -107,6 +114,12 @@ export class ChallengeSetupService {
       },
       stage2: parsed.data,
     });
+    if (!(await this.contentReader.findProgramme(programme.id))) {
+      throw new NotFoundException({
+        code: "PROGRAMME_CONTENT_UNAVAILABLE",
+        message: "The matched programme is not currently published.",
+      });
+    }
     const completedAt = new Date();
     const completion = {
       setupCompletedAt: completedAt,
@@ -145,7 +158,7 @@ export class ChallengeSetupService {
   async getWelcomeContent(user: AuthenticatedUser): Promise<Programme> {
     const setup = await this.setupRepository.findOneBy({ userId: user.id });
     const programme = setup?.assignedProgrammeId
-      ? findProgramme(setup.assignedProgrammeId)
+      ? await this.contentReader.findProgramme(setup.assignedProgrammeId)
       : undefined;
 
     if (!programme) {
@@ -202,6 +215,18 @@ export class ChallengeSetupService {
       });
     }
 
+    if (
+      !(await this.contentReader.findProgramme(
+        setup.assignedProgrammeId,
+        manager,
+      ))
+    ) {
+      throw new NotFoundException({
+        code: "PROGRAMME_CONTENT_UNAVAILABLE",
+        message: "The assigned programme is not currently published.",
+      });
+    }
+
     if (setup.programmeStartedAt) {
       return setup;
     }
@@ -249,9 +274,12 @@ export class ChallengeSetupService {
     return setup;
   }
 
-  private toStatus(setup: ChallengeSetupEntity | null): ChallengeSetupStatus {
+  private async toStatus(
+    setup: ChallengeSetupEntity | null,
+  ): Promise<ChallengeSetupStatus> {
     const programme = setup?.assignedProgrammeId
-      ? (findProgramme(setup.assignedProgrammeId) ?? null)
+      ? ((await this.contentReader.findProgramme(setup.assignedProgrammeId)) ??
+        null)
       : null;
 
     return {

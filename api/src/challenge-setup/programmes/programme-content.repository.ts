@@ -1,0 +1,490 @@
+import { Injectable } from "@nestjs/common";
+import { InjectDataSource } from "@nestjs/typeorm";
+import { DataSource } from "typeorm";
+import type { Programme, ExpectationsCard, FounderVideo } from "./programme-content";
+import type { ProgrammeTask } from "./programme-task-content";
+
+export const PROGRAMME_CONTENT_READER = Symbol("PROGRAMME_CONTENT_READER");
+
+export interface ProgrammeContentReader {
+  findProgramme(
+    key: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<Programme | undefined>;
+  tasksForProgramme(
+    key: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeTask[]>;
+  findProgrammeTask(
+    programmeKey: string,
+    taskKey: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeTask | undefined>;
+  tasksForWeek(
+    programmeKey: string,
+    weekIndex: number,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeTask[]>;
+  modulesForProgramme(
+    key: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeModule[]>;
+  lessonsForModule(
+    programmeKey: string,
+    moduleKey: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeLesson[]>;
+  contentForProgramme(
+    key: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeContent | undefined>;
+}
+
+export interface ProgrammeContentQueryable {
+  query(sql: string, parameters?: unknown[]): Promise<unknown[]>;
+}
+
+export interface ProgrammeMirrorRow {
+  ctaText: string | null;
+  description: string | null;
+  difficulty: string | number | null;
+  durationDays: number | null;
+  expectations: unknown;
+  experienceLevel: string | null;
+  founderVideoUrl: string | null;
+  insightMoments: unknown;
+  milestones: unknown;
+  slug: string;
+  sourceDocumentId: string;
+  title: string;
+  track: string | null;
+}
+
+export interface ProgrammeTaskMirrorRow {
+  contentType?: string | null;
+  dayNumber: number | null;
+  dayType: string | null;
+  instructions: unknown;
+  lessonId: string | null;
+  moduleId: string | null;
+  orderWithinDay: number | null;
+  outputDescription: unknown;
+  pausePrompt: unknown;
+  postNumber: number | null;
+  programmeId: string | null;
+  publishSlot: boolean;
+  slug: string;
+  sourceDocumentId: string;
+  timeEstimateMinutes: number | null;
+  title: string;
+}
+
+export interface ProgrammeModuleMirrorRow {
+  lessonIds: string[] | null;
+  moduleOrder: number | null;
+  programmeId: string | null;
+  slug: string;
+  sourceDocumentId: string;
+  title: string;
+}
+
+export interface ProgrammeLessonMirrorRow {
+  attachmentsIds: string[] | null;
+  body: unknown;
+  slug: string;
+  sourceDocumentId: string;
+  summary: string | null;
+  title: string;
+}
+
+export interface ProgrammeLesson {
+  id: string;
+  title: string;
+  summary: string | null;
+  body: unknown;
+  attachmentsIds: string[];
+}
+
+export interface ProgrammeModule {
+  id: string;
+  title: string;
+  order: number;
+  programmeId: string;
+  lessons: ProgrammeLesson[];
+}
+
+export interface ProgrammeContent {
+  programme: Programme;
+  modules: ProgrammeModule[];
+  tasks: ProgrammeTask[];
+}
+
+const PROGRAMME_SQL = `
+  SELECT
+    "ctaText", "description", "difficulty", "durationDays",
+    "expectations", "experienceLevel", "founderVideoUrl",
+    "insightMoments", "milestones", "slug",
+    "sourceDocumentId", "title", "track"
+  FROM "programme"
+  WHERE ("slug" = $1 OR "sourceDocumentId" = $1)
+  LIMIT 1
+`;
+
+const TASK_SELECT_SQL = `
+  SELECT
+    task."contentType", task."dayNumber", task."dayType", task."instructions",
+    task."lessonId", task."moduleId", task."orderWithinDay",
+    task."outputDescription", task."pausePrompt", task."postNumber",
+    task."programmeId", task."publishSlot", task."slug",
+    task."sourceDocumentId", task."timeEstimateMinutes", task."title"
+  FROM "programme_tasks" AS task
+  JOIN "programme" AS programme
+    ON programme."sourceDocumentId" = task."programmeId"
+    OR (
+      task."programmeId" IS NULL
+      AND task."lessonId" = ANY(programme."lessonIds")
+    )
+  LEFT JOIN "programme_modules" AS module_row
+    ON module_row."sourceDocumentId" = task."moduleId"
+  WHERE (programme."slug" = $1 OR programme."sourceDocumentId" = $1)
+    AND task."dayNumber" IS NOT NULL
+    AND task."orderWithinDay" IS NOT NULL
+    AND NULLIF(BTRIM(task."contentType"), '') IS NOT NULL
+    AND (
+      task."moduleId" IS NULL
+      OR module_row."programmeId" = programme."sourceDocumentId"
+    )
+`;
+
+const MODULE_SELECT_SQL = `
+  SELECT
+    module_row."lessonIds", module_row."moduleOrder",
+    module_row."programmeId", module_row."slug",
+    module_row."sourceDocumentId", module_row."title"
+  FROM "programme_modules" AS module_row
+  JOIN "programme" AS programme
+    ON programme."sourceDocumentId" = module_row."programmeId"
+  WHERE (programme."slug" = $1 OR programme."sourceDocumentId" = $1)
+  ORDER BY module_row."moduleOrder", module_row."sourceDocumentId"
+`;
+
+const LESSON_SELECT_SQL = `
+  SELECT
+    lesson."attachmentsIds", lesson."body", lesson."slug",
+    lesson."sourceDocumentId", lesson."summary", lesson."title"
+  FROM "studio_lessons" AS lesson
+  WHERE lesson."sourceDocumentId" = ANY($1::text[])
+     OR lesson."slug" = ANY($1::text[])
+`;
+
+const TASK_ORDER_SQL = `
+  ORDER BY task."dayNumber", task."orderWithinDay", task."sourceDocumentId"
+`;
+
+function plainText(value: unknown): string {
+  if (typeof value === "string") {
+    return value.trim();
+  }
+
+  if (!value || typeof value !== "object") {
+    return "";
+  }
+
+  const record = value as Record<string, unknown>;
+  const ownText = typeof record.text === "string" ? record.text : "";
+  const children = Array.isArray(record.children)
+    ? record.children.map(plainText).filter(Boolean).join(" ")
+    : "";
+  const root = record.root ? plainText(record.root) : "";
+
+  return [ownText, children, root].filter(Boolean).join(" ").trim();
+}
+
+function founderVideo(value: string | null): FounderVideo | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  const match = value.match(/(?:vimeo\.com\/(?:video\/)?)?(\d{4,})/);
+
+  if (!match) {
+    return undefined;
+  }
+
+  return { title: "A word from our founder", vimeoId: match[1] };
+}
+
+function difficultyNumber(value: string | number | null): number {
+  if (typeof value === "number") {
+    return value;
+  }
+
+  return value === "easy" ? 1 : value === "hard" ? 5 : 3;
+}
+
+function levelName(
+  value: string | null,
+): "Beginner" | "Intermediate" | "Advanced" {
+  return value === "advanced"
+    ? "Advanced"
+    : value === "intermediate"
+      ? "Intermediate"
+      : "Beginner";
+}
+
+function expectations(value: unknown): ExpectationsCard | undefined {
+  const body = plainText(value);
+  return body
+    ? { title: "What to honestly expect", body }
+    : undefined;
+}
+
+function arrayValue(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function taskDayType(
+  value: string | null,
+): "push" | "protect" | "recharge" | null {
+  return value === "push" || value === "protect" || value === "recharge"
+    ? value
+    : null;
+}
+
+function mapTask(row: ProgrammeTaskMirrorRow): ProgrammeTask | undefined {
+  if (
+    typeof row.dayNumber !== "number" ||
+    typeof row.orderWithinDay !== "number" ||
+    typeof row.contentType !== "string" ||
+    row.contentType.trim().length === 0
+  ) {
+    return undefined;
+  }
+
+  return {
+    id: row.slug || row.sourceDocumentId,
+    title: row.title,
+    contentType: row.contentType,
+    weekIndex: Math.ceil(row.dayNumber / 7),
+    dayIndex: ((row.dayNumber - 1) % 7) + 1,
+    moduleId: row.moduleId,
+    lessonId: row.lessonId,
+    dayNumber: row.dayNumber,
+    orderWithinDay: row.orderWithinDay,
+    dayType: taskDayType(row.dayType),
+    timeEstimateMinutes: row.timeEstimateMinutes,
+    publishSlot: row.publishSlot,
+    postNumber: row.postNumber,
+    pausePrompt: row.pausePrompt,
+    outputDescription: row.outputDescription,
+  };
+}
+
+function mapLesson(row: ProgrammeLessonMirrorRow): ProgrammeLesson {
+  return {
+    id: row.slug || row.sourceDocumentId,
+    title: row.title,
+    summary: row.summary,
+    body: row.body,
+    attachmentsIds: row.attachmentsIds ?? [],
+  };
+}
+
+function mapModule(
+  row: ProgrammeModuleMirrorRow,
+  lessons: ProgrammeLesson[],
+): ProgrammeModule | undefined {
+  if (
+    typeof row.moduleOrder !== "number" ||
+    typeof row.programmeId !== "string"
+  ) {
+    return undefined;
+  }
+
+  return {
+    id: row.slug || row.sourceDocumentId,
+    title: row.title,
+    order: row.moduleOrder,
+    programmeId: row.programmeId,
+    lessons,
+  };
+}
+
+@Injectable()
+export class ProgrammeContentRepository implements ProgrammeContentReader {
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  async findProgramme(
+    key: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<Programme | undefined> {
+    const rows = (await queryable.query(PROGRAMME_SQL, [key])) as ProgrammeMirrorRow[];
+    const row = rows[0];
+
+    if (!row) {
+      return undefined;
+    }
+
+    const durationDays = Number(row.durationDays ?? 0);
+    const durationLabel = durationDays
+      ? `${durationDays} ${durationDays === 1 ? "day" : "days"}`
+      : "";
+
+    return {
+      id: row.slug || row.sourceDocumentId,
+      title: row.title,
+      description: row.description ?? "",
+      features: durationDays
+        ? [{ icon: "clock", label: `${durationLabel} programme` }]
+        : [],
+      difficulty: difficultyNumber(row.difficulty),
+      level: levelName(row.experienceLevel),
+      durationLabel,
+      durationDays,
+      founderVideo: founderVideo(row.founderVideoUrl),
+      expectations: expectations(row.expectations),
+      ctaText: row.ctaText ?? undefined,
+      track: row.track ?? undefined,
+      milestones: arrayValue(row.milestones),
+      insightMoments: arrayValue(row.insightMoments),
+      suitedFor: {
+        maxWeeklyCommitment: 7,
+        followerRanges: [],
+        nicheDefined: [],
+      },
+    };
+  }
+
+  async tasksForProgramme(
+    key: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeTask[]> {
+    const rows = (await queryable.query(
+      `${TASK_SELECT_SQL}${TASK_ORDER_SQL}`,
+      [key],
+    )) as ProgrammeTaskMirrorRow[];
+
+    return rows
+      .map(mapTask)
+      .filter((task): task is ProgrammeTask => task !== undefined)
+      .sort(
+        (left, right) =>
+          (left.dayNumber ?? Number.MAX_SAFE_INTEGER) -
+            (right.dayNumber ?? Number.MAX_SAFE_INTEGER) ||
+          (left.orderWithinDay ?? Number.MAX_SAFE_INTEGER) -
+            (right.orderWithinDay ?? Number.MAX_SAFE_INTEGER) ||
+          left.id.localeCompare(right.id),
+      );
+  }
+
+  async findProgrammeTask(
+    programmeKey: string,
+    taskKey: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeTask | undefined> {
+    const rows = (await queryable.query(
+      `${TASK_SELECT_SQL}
+        AND (task."slug" = $2 OR task."sourceDocumentId" = $2)
+        LIMIT 1`,
+      [programmeKey, taskKey],
+    )) as ProgrammeTaskMirrorRow[];
+
+    return rows.map(mapTask).find((task): task is ProgrammeTask => task !== undefined);
+  }
+
+  async tasksForWeek(
+    programmeKey: string,
+    weekIndex: number,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeTask[]> {
+    return (await this.tasksForProgramme(programmeKey, queryable)).filter(
+      (task) => task.weekIndex === weekIndex,
+    );
+  }
+
+  async modulesForProgramme(
+    key: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeModule[]> {
+    const rows = (await queryable.query(MODULE_SELECT_SQL, [key])) as ProgrammeModuleMirrorRow[];
+    const modules: ProgrammeModule[] = [];
+
+    for (const row of rows) {
+      const lessonIds = row.lessonIds ?? [];
+      const lessons = await this.lessonsForIds(lessonIds, queryable);
+
+      // A published module with a missing published lesson is not valid beta
+      // content. Omit the whole module so clients never receive a partial tree.
+      if (lessons.length !== lessonIds.length) {
+        continue;
+      }
+
+      const module = mapModule(row, lessons);
+      if (module) {
+        modules.push(module);
+      }
+    }
+
+    return modules.sort(
+      (left, right) =>
+        left.order - right.order || left.id.localeCompare(right.id),
+    );
+  }
+
+  async lessonsForModule(
+    programmeKey: string,
+    moduleKey: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeLesson[]> {
+    const rows = (await queryable.query(MODULE_SELECT_SQL, [programmeKey])) as ProgrammeModuleMirrorRow[];
+    const module = rows.find(
+      (row) => row.slug === moduleKey || row.sourceDocumentId === moduleKey,
+    );
+
+    if (!module) {
+      return [];
+    }
+
+    const lessonIds = module.lessonIds ?? [];
+    const lessons = await this.lessonsForIds(lessonIds, queryable);
+    return lessons.length === lessonIds.length ? lessons : [];
+  }
+
+  async contentForProgramme(
+    key: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeContent | undefined> {
+    const programme = await this.findProgramme(key, queryable);
+    if (!programme) {
+      return undefined;
+    }
+
+    const [modules, tasks] = await Promise.all([
+      this.modulesForProgramme(key, queryable),
+      this.tasksForProgramme(key, queryable),
+    ]);
+
+    return { programme, modules, tasks };
+  }
+
+  private async lessonsForIds(
+    lessonIds: string[],
+    queryable: ProgrammeContentQueryable,
+  ): Promise<ProgrammeLesson[]> {
+    if (lessonIds.length === 0) {
+      return [];
+    }
+
+    const rows = (await queryable.query(LESSON_SELECT_SQL, [lessonIds])) as ProgrammeLessonMirrorRow[];
+    const byId = new Map<string, ProgrammeLessonMirrorRow>();
+    for (const row of rows) {
+      byId.set(row.sourceDocumentId, row);
+      byId.set(row.slug, row);
+    }
+
+    return lessonIds
+      .map((id) => byId.get(id))
+      .filter((row): row is ProgrammeLessonMirrorRow => Boolean(row))
+      .map(mapLesson);
+  }
+}

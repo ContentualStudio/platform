@@ -29,7 +29,7 @@ after(async () => {
 
 beforeEach(async () => {
   await pool?.query(
-    `TRUNCATE programme, engine_rules, engine_badges, engine_call_types,
+    `TRUNCATE programme, programme_modules, engine_rules, engine_badges, engine_call_types,
               content_mirror_sync_events`,
   );
 });

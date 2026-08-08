@@ -10,6 +10,7 @@ import { EngineCallTypes } from "./collections/EngineCallTypes";
 import { EngineRules } from "./collections/EngineRules";
 import { Lessons } from "./collections/Lessons";
 import { Media } from "./collections/Media";
+import { Modules } from "./collections/Modules";
 import { Programmes } from "./collections/Programmes";
 import { Tasks } from "./collections/Tasks";
 import { Users } from "./collections/Users";
@@ -86,6 +87,7 @@ export default buildConfig({
     Media,
     Lessons,
     Programmes,
+    Modules,
     Tasks,
     EngineBadges,
     EngineCallTypes,

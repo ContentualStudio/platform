@@ -62,8 +62,8 @@ export class ChallengeSetupEntity {
   @Column("timestamptz", { name: "setupCompletedAt", nullable: true })
   setupCompletedAt!: Date | null;
 
-  // Points at an authored programme in the in-memory content mirror today;
-  // will point at a real programme row once Content Engine's sync lands.
+  // Stores the matched programme slug. Runtime content resolves it against the
+  // published `programme` mirror row; the matcher remains server-side.
   @Column("text", { name: "assignedProgrammeId", nullable: true })
   assignedProgrammeId!: string | null;
 

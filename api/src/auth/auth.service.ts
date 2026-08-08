@@ -490,9 +490,11 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
   }
 
   private webRequestFromExpress(request: Request) {
-    const url = `${request.protocol}://${request.get("host")}${
-      request.originalUrl
-    }`;
+    const baseUrl = (
+      this.configService.get<string>("auth.baseUrl") ??
+      `${request.protocol}://${request.get("host")}/api/auth`
+    ).replace(/\/$/, "");
+    const url = `${baseUrl}${request.url.startsWith("/") ? request.url : `/${request.url}`}`;
     const method = request.method.toUpperCase();
     const headers = this.headersFromRequest(request);
     const body =

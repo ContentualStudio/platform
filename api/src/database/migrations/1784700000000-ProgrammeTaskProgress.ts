@@ -7,8 +7,8 @@ import { MigrationInterface, QueryRunner } from "typeorm";
 // task.skipped emit gate in one: a task is completable (or skippable) once
 // per user-local day, and a redone tap the same day is a replay rather than a
 // second event. `weekIndex` and `contentType` are denormalised at write time
-// from the programme-task-content.ts mock so a row's payload never depends on
-// that mock still holding the same values later.
+// from the published programme_tasks mirror so a row's payload never depends
+// on a later catalogue edit.
 //
 // `programme_week_completion`'s unique index on (userId, programmeId,
 // weekIndex) is the week.completed gate — it stops two concurrent

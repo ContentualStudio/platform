@@ -6,6 +6,7 @@ import {
 export const syncedCollections = [
   "lessons",
   "programmes",
+  "modules",
   "tasks",
   "engine-rules",
   "engine-badges",
@@ -16,7 +17,12 @@ export type SyncedCollection = (typeof syncedCollections)[number];
 
 // How a projected value is bound into the mirror INSERT. The kind drives both
 // the SQL cast and the encoding of the JavaScript value into a pg parameter.
-export type MirrorColumnKind = "boolean" | "jsonb" | "text" | "text[]";
+export type MirrorColumnKind =
+  | "boolean"
+  | "integer"
+  | "jsonb"
+  | "text"
+  | "text[]";
 
 export interface SourceDocument {
   id: number | string;
@@ -106,14 +112,14 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       title: "text",
       summary: "text",
       body: "jsonb",
-      pdfTemplateId: "text",
+      attachmentsIds: "text[]",
     },
     project: (document) => ({
       slug: text(document.slug),
       title: text(document.title),
       summary: text(document.summary),
       body: document.body ?? null,
-      pdfTemplateId: relationId(document.pdfTemplate),
+      attachmentsIds: relationIds(document.attachments),
     }),
   },
   programmes: {
@@ -122,12 +128,53 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       slug: "text",
       title: "text",
       description: "text",
+      durationDays: "integer",
+      experienceLevel: "text",
+      difficulty: "text",
+      track: "text",
+      founderVideoUrl: "text",
+      expectations: "jsonb",
+      ctaText: "text",
+      milestones: "jsonb",
+      insightMoments: "jsonb",
       lessonIds: "text[]",
     },
     project: (document) => ({
       slug: text(document.slug),
       title: text(document.title),
       description: text(document.description),
+      durationDays:
+        typeof document.durationDays === "number" ? document.durationDays : null,
+      experienceLevel: text(document.experienceLevel),
+      difficulty: text(document.difficulty),
+      track: text(document.track),
+      founderVideoUrl: text(document.founderVideoUrl),
+      expectations: document.expectations ?? null,
+      ctaText: text(document.ctaText),
+      milestones: Array.isArray(document.milestones)
+        ? document.milestones
+        : [],
+      insightMoments: Array.isArray(document.insightMoments)
+        ? document.insightMoments
+        : [],
+      lessonIds: relationIds(document.lessons),
+    }),
+  },
+  modules: {
+    table: "programme_modules",
+    columns: {
+      slug: "text",
+      title: "text",
+      moduleOrder: "integer",
+      programmeId: "text",
+      lessonIds: "text[]",
+    },
+    project: (document) => ({
+      slug: text(document.slug),
+      title: text(document.title),
+      moduleOrder:
+        typeof document.order === "number" ? document.order : null,
+      programmeId: relationId(document.programme),
       lessonIds: relationIds(document.lessons),
     }),
   },
@@ -137,13 +184,43 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       slug: "text",
       title: "text",
       instructions: "jsonb",
+      contentType: "text",
       lessonId: "text",
+      programmeId: "text",
+      moduleId: "text",
+      dayNumber: "integer",
+      orderWithinDay: "integer",
+      dayType: "text",
+      timeEstimateMinutes: "integer",
+      publishSlot: "boolean",
+      postNumber: "integer",
+      pausePrompt: "jsonb",
+      outputDescription: "jsonb",
     },
     project: (document) => ({
       slug: text(document.slug),
       title: text(document.title),
       instructions: document.instructions ?? null,
+      contentType: text(document.contentType),
       lessonId: relationId(document.lesson),
+      programmeId: relationId(document.programme),
+      moduleId: relationId(document.module),
+      dayNumber:
+        typeof document.dayNumber === "number" ? document.dayNumber : null,
+      orderWithinDay:
+        typeof document.orderWithinDay === "number"
+          ? document.orderWithinDay
+          : null,
+      dayType: text(document.dayType),
+      timeEstimateMinutes:
+        typeof document.timeEstimateMinutes === "number"
+          ? document.timeEstimateMinutes
+          : null,
+      publishSlot: boolean(document.publishSlot),
+      postNumber:
+        typeof document.postNumber === "number" ? document.postNumber : null,
+      pausePrompt: document.pausePrompt ?? null,
+      outputDescription: document.outputDescription ?? null,
     }),
   },
   "engine-rules": {

@@ -2,6 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
+import { staticProgrammeContentReader } from "../challenge-setup/programmes/programme-content.testing";
 import { tasksForWeek } from "../challenge-setup/programmes/programme-task-content";
 import { localDateFor } from "../common/timezone";
 import { ContentEventBatch } from "../content-engine/event-batch";
@@ -90,7 +91,10 @@ function fakeGamification() {
   };
 }
 
-function buildService(managerOptions: ManagerOptions = {}) {
+function buildService(
+  managerOptions: ManagerOptions = {},
+  contentReader = staticProgrammeContentReader,
+) {
   const harness = createTransactionHarness(buildManager(managerOptions));
   const emitter = fakeEmitter();
   const dispatcher = fakeDispatcher({ isTransactionOpen: harness.isTransactionOpen });
@@ -101,10 +105,57 @@ function buildService(managerOptions: ManagerOptions = {}) {
     emitter as never,
     dispatcher as never,
     gamification as never,
+    contentReader,
   );
 
   return { service, emitter, dispatcher, gamification };
 }
+
+test("lists tasks only for the authenticated user's assigned started programme", async () => {
+  const { service } = buildService();
+
+  const tasks = await service.listTasks(user);
+
+  assert.deepEqual(
+    tasks.map((task) => task.id),
+    [
+      "15-day-jumpstart-day-1",
+      "15-day-jumpstart-day-2",
+      "15-day-jumpstart-day-3",
+      "15-day-jumpstart-day-4",
+      "15-day-jumpstart-day-5",
+      "15-day-jumpstart-day-6",
+      "15-day-jumpstart-day-7",
+      "15-day-jumpstart-day-8",
+      "15-day-jumpstart-day-9",
+      "15-day-jumpstart-day-10",
+      "15-day-jumpstart-day-11",
+      "15-day-jumpstart-day-12",
+      "15-day-jumpstart-day-13",
+      "15-day-jumpstart-day-14",
+      "15-day-jumpstart-day-15",
+    ],
+  );
+});
+
+test("rejects a live task with no authored content type", async () => {
+  const original = await staticProgrammeContentReader.findProgrammeTask(
+    PROGRAMME_ID,
+    FIRST_TASK_ID,
+  );
+  assert.ok(original);
+  const reader = {
+    ...staticProgrammeContentReader,
+    findProgrammeTask: async () => ({ ...original, contentType: "" }),
+  };
+
+  const { service } = buildService({}, reader);
+
+  await assert.rejects(
+    () => service.completeTask(user, FIRST_TASK_ID),
+    /PROGRAMME_CONTENT_INVALID|content type/i,
+  );
+});
 
 test("completing a task emits task.completed and calls gamification with lifetime completions", async () => {
   const { service, emitter, dispatcher, gamification } = buildService({

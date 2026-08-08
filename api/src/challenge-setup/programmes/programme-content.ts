@@ -1,9 +1,8 @@
-// In-memory mock of the read-only Payload -> app-Postgres content mirror.
-//
-// The Welcome Page reads authored, per-programme content from here. When
-// Content Engine's Payload->Postgres publish sync lands, this constant is
-// replaced by a query against the mirror table — the shape below is the
-// contract the Welcome Page depends on, so keep it stable.
+// Stable programme presentation contract shared by the matcher, the mirror
+// reader, and the test fixture. Production Welcome content is read from the
+// published Payload -> app-Postgres mirror by ProgrammeContentRepository.
+// The catalogue below remains the server-side matcher input; it is not used as
+// authored runtime content after a programme has been assigned.
 //
 // Optional authored fields (founderVideo, expectations, any snapshot item)
 // may be absent; the Welcome Page omits whatever is missing rather than
@@ -47,6 +46,10 @@ export interface Programme {
   founderVideo?: FounderVideo;
   snapshot?: ProgrammeSnapshotStat[];
   expectations?: ExpectationsCard;
+  ctaText?: string;
+  track?: string;
+  milestones?: unknown[];
+  insightMoments?: unknown[];
 
   // Matcher inputs (see programme-matcher.ts).
   suitedFor: {
@@ -142,6 +145,40 @@ export const programmeContent: Programme[] = [
       maxWeeklyCommitment: 7,
       followerRanges: ["5,001–10,000", "10,000+"],
       nicheDefined: ["Yes"],
+    },
+  },
+  {
+    id: "first-take",
+    title: "First Take",
+    description:
+      "The entry point to Contentual for complete beginners who have never posted with intention.",
+    features: [
+      { icon: "clock", label: "21-Day First Publish Programme" },
+      { icon: "calendar", label: "Batch, publish, and build a repeatable workflow" },
+    ],
+    difficulty: 1,
+    level: "Beginner",
+    durationLabel: "3 Weeks",
+    durationDays: 21,
+    snapshot: [
+      { label: "Duration", value: "21 days" },
+      { label: "Cadence", value: "One task per day" },
+      { label: "Focus", value: "First publish & repeatable workflow" },
+    ],
+    expectations: {
+      title: "What to honestly expect",
+      body: "This is for someone who has thought about starting to post content for months but has never done it with intention. Expect 30 to 150 minutes per day, a first real filming session on Day 6, a first live publish on Day 7, and ten published posts plus a 30-day forward plan by Day 21.",
+    },
+    ctaText: "Start First Take",
+    track: "starter",
+    // This metadata is only the server-side assignment boundary. The
+    // authored programme copy and schedule are resolved from Payload after
+    // assignment. Complete beginners are selected explicitly in the matcher
+    // rather than competing with the legacy score-based catalogue.
+    suitedFor: {
+      maxWeeklyCommitment: 7,
+      followerRanges: ["0–100", "101–500"],
+      nicheDefined: ["Not yet", "Partially"],
     },
   },
 ];

@@ -71,6 +71,7 @@ export interface Config {
     media: Media;
     lessons: Lesson;
     programmes: Programme;
+    modules: Module;
     tasks: Task;
     'engine-badges': EngineBadge;
     'engine-call-types': EngineCallType;
@@ -87,6 +88,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     lessons: LessonsSelect<false> | LessonsSelect<true>;
     programmes: ProgrammesSelect<false> | ProgrammesSelect<true>;
+    modules: ModulesSelect<false> | ModulesSelect<true>;
     tasks: TasksSelect<false> | TasksSelect<true>;
     'engine-badges': EngineBadgesSelect<false> | EngineBadgesSelect<true>;
     'engine-call-types': EngineCallTypesSelect<false> | EngineCallTypesSelect<true>;
@@ -209,7 +211,10 @@ export interface Lesson {
     };
     [k: string]: unknown;
   } | null;
-  pdfTemplate?: (number | null) | Media;
+  /**
+   * Ordered lesson resources. Existing PDF templates are migrated into this list.
+   */
+  attachments?: (number | Media)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -223,7 +228,93 @@ export interface Programme {
   title: string;
   slug: string;
   description?: string | null;
+  durationDays: number;
+  experienceLevel: 'beginner' | 'intermediate' | 'advanced';
+  difficulty: 'easy' | 'medium' | 'hard';
+  track: 'starter' | 'grinder' | 'pro' | 'recovery' | 'smb' | 'keep_creating';
+  founderVideoUrl?: string | null;
+  expectations?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  ctaText?: string | null;
+  milestones?:
+    | {
+        name: string;
+        triggerDay: number;
+        copy: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  insightMoments?:
+    | {
+        triggerType: 'day' | 'task_completed' | 'week_completed' | 'three_consecutive_skipped_days';
+        triggerCondition: string;
+        copy: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Legacy relationship retained during module migration.
+   */
   lessons?: (number | Lesson)[] | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "modules".
+ */
+export interface Module {
+  id: number;
+  title: string;
+  slug: string;
+  /**
+   * The authored order within this programme.
+   */
+  order: number;
+  programme: number | Programme;
+  lessons: (number | Lesson)[];
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -251,6 +342,51 @@ export interface Task {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * The machine-readable content type emitted with task.completed.
+   */
+  contentType?: ('video' | 'photo' | 'caption' | 'story') | null;
+  programme: number | Programme;
+  module: number | Module;
+  dayNumber: number;
+  orderWithinDay: number;
+  dayType: 'push' | 'protect' | 'recharge';
+  timeEstimateMinutes: number;
+  publishSlot?: boolean | null;
+  postNumber?: number | null;
+  pausePrompt?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  outputDescription?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Legacy relationship retained during module migration.
+   */
   lesson?: (number | null) | Lesson;
   updatedAt: string;
   createdAt: string;
@@ -468,6 +604,10 @@ export interface PayloadLockedDocument {
         value: number | Programme;
       } | null)
     | ({
+        relationTo: 'modules';
+        value: number | Module;
+      } | null)
+    | ({
         relationTo: 'tasks';
         value: number | Task;
       } | null)
@@ -576,7 +716,7 @@ export interface LessonsSelect<T extends boolean = true> {
   slug?: T;
   summary?: T;
   body?: T;
-  pdfTemplate?: T;
+  attachments?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -589,6 +729,43 @@ export interface ProgrammesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   description?: T;
+  durationDays?: T;
+  experienceLevel?: T;
+  difficulty?: T;
+  track?: T;
+  founderVideoUrl?: T;
+  expectations?: T;
+  ctaText?: T;
+  milestones?:
+    | T
+    | {
+        name?: T;
+        triggerDay?: T;
+        copy?: T;
+        id?: T;
+      };
+  insightMoments?:
+    | T
+    | {
+        triggerType?: T;
+        triggerCondition?: T;
+        copy?: T;
+        id?: T;
+      };
+  lessons?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "modules_select".
+ */
+export interface ModulesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  order?: T;
+  programme?: T;
   lessons?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -602,6 +779,17 @@ export interface TasksSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   instructions?: T;
+  contentType?: T;
+  programme?: T;
+  module?: T;
+  dayNumber?: T;
+  orderWithinDay?: T;
+  dayType?: T;
+  timeEstimateMinutes?: T;
+  publishSlot?: T;
+  postNumber?: T;
+  pausePrompt?: T;
+  outputDescription?: T;
   lesson?: T;
   updatedAt?: T;
   createdAt?: T;

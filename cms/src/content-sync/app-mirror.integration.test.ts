@@ -34,7 +34,7 @@ after(async () => {
 
 beforeEach(async () => {
   await pool?.query(
-    `TRUNCATE programme, studio_lessons, engine_rules, engine_badges,
+    `TRUNCATE programme, programme_modules, programme_tasks, studio_lessons, engine_rules, engine_badges,
               engine_call_types, content_mirror_sync_events`,
   );
 });
@@ -47,6 +47,42 @@ function programme(id: number, title: string, lessons: unknown[]) {
     lessons,
     slug: `p-${id}`,
     title,
+    updatedAt: "2026-07-20T10:00:00.000Z",
+  });
+}
+
+function moduleDocument(id: number, order: number) {
+  return projectDocument("modules", {
+    _status: "published",
+    id,
+    lessons: [{ id: 5 }, 6],
+    order,
+    programme: { id: 42 },
+    slug: `module-${id}`,
+    title: `Module ${id}`,
+    updatedAt: "2026-07-20T10:00:00.000Z",
+  });
+}
+
+function taskDocument(id: number) {
+  return projectDocument("tasks", {
+    _status: "published",
+    contentType: "video",
+    dayNumber: 9,
+    dayType: "push",
+    id,
+    instructions: { root: { children: [{ text: "Publish" }] } },
+    lesson: { id: 6 },
+    module: 12,
+    orderWithinDay: 2,
+    outputDescription: { root: { children: [{ text: "A post" }] } },
+    pausePrompt: null,
+    postNumber: 4,
+    programme: 42,
+    publishSlot: true,
+    slug: `task-${id}`,
+    timeEstimateMinutes: 45,
+    title: "Publish a post",
     updatedAt: "2026-07-20T10:00:00.000Z",
   });
 }
@@ -80,9 +116,9 @@ test("jsonb and relationship columns round-trip, and deletes remove the row", op
   await upsertProjection(
     projectDocument("lessons", {
       _status: "published",
+      attachments: [{ id: 3 }],
       body: { root: { children: [{ text: "hi" }] } },
       id: 77,
-      pdfTemplate: { id: 3 },
       slug: "l-77",
       summary: "",
       title: "Lesson",
@@ -93,11 +129,33 @@ test("jsonb and relationship columns round-trip, and deletes remove the row", op
 
   const lessons = await rows("studio_lessons");
   assert.deepEqual(lessons[0].body, { root: { children: [{ text: "hi" }] } });
-  assert.equal(lessons[0].pdfTemplateId, "3");
+  assert.deepEqual(lessons[0].attachmentsIds, ["3"]);
   assert.equal(lessons[0].summary, null, "an empty string projects as null");
 
   await deleteProjection("lessons", "77", "job-4");
   assert.equal((await rows("studio_lessons")).length, 0);
+});
+
+test("modules and scheduled tasks round-trip through typed mirror columns", options, async () => {
+  await upsertProjection(moduleDocument(12, 2), "job-module");
+  await upsertProjection(taskDocument(99), "job-task");
+
+  const modules = await rows("programme_modules");
+  assert.equal(modules[0].moduleOrder, 2);
+  assert.equal(modules[0].programmeId, "42");
+  assert.deepEqual(modules[0].lessonIds, ["5", "6"]);
+
+  const tasks = await rows("programme_tasks");
+  assert.equal(tasks[0].dayNumber, 9);
+  assert.equal(tasks[0].orderWithinDay, 2);
+  assert.equal(tasks[0].timeEstimateMinutes, 45);
+  assert.equal(tasks[0].publishSlot, true);
+  assert.equal(tasks[0].postNumber, 4);
+  assert.equal(tasks[0].moduleId, "12");
+  assert.equal(tasks[0].contentType, "video");
+  assert.deepEqual(tasks[0].outputDescription, {
+    root: { children: [{ text: "A post" }] },
+  });
 });
 
 test("backfill inserts missing rows, updates changed rows, and drops orphans", options, async () => {

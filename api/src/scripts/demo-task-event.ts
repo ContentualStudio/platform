@@ -6,6 +6,7 @@ import { ChallengeSetupService } from "../challenge-setup/challenge-setup.servic
 import { ContentEngineEventEntity } from "../content-engine/entities/content-engine-event.entity";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
+import { ProgrammeContentRepository } from "../challenge-setup/programmes/programme-content.repository";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import appDataSource from "../database/data-source";
 import { GamificationService } from "../gamification/gamification.service";
@@ -67,6 +68,7 @@ function buildServices() {
     evaluator,
   );
   const gamification = new GamificationService(emitter);
+  const contentReader = new ProgrammeContentRepository(dataSource);
 
   return {
     dispatcher,
@@ -77,8 +79,15 @@ function buildServices() {
       dataSource,
       emitter,
       dispatcher,
+      contentReader,
     ),
-    taskService: new ProgrammeTaskService(dataSource, emitter, dispatcher, gamification),
+    taskService: new ProgrammeTaskService(
+      dataSource,
+      emitter,
+      dispatcher,
+      gamification,
+      contentReader,
+    ),
   };
 }
 

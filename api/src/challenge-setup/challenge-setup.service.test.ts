@@ -10,7 +10,10 @@ import {
 } from "../content-engine/testing/content-event-fakes";
 import { ChallengeSetupService } from "./challenge-setup.service";
 import type { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
-import { programmeContent } from "./programmes/programme-content";
+import {
+  programmeContent,
+  staticProgrammeContentReader,
+} from "./programmes/programme-content.testing";
 
 const user: AuthenticatedUser = {
   id: "user-1",
@@ -98,6 +101,7 @@ function beginProgrammeService(harness: ReturnType<typeof transactionHarness>) {
     harness.dataSource as never,
     harness.emitter as never,
     harness.dispatcher as never,
+    staticProgrammeContentReader,
   );
 }
 
@@ -149,6 +153,7 @@ test("saving an individual Stage 2 answer never completes or assigns", async () 
     {} as never,
     { match: () => programmeContent[0] } as never,
     ...unusedEventDependencies(),
+    staticProgrammeContentReader,
   );
 
   const status = await service.saveStage2Answers(user, {
@@ -194,6 +199,7 @@ test("final submission matches with combined Stage 1 and Stage 2 answers", async
     profileRepository as never,
     matcher as never,
     ...unusedEventDependencies(),
+    staticProgrammeContentReader,
   );
 
   const status = await service.completeStage2(user);
@@ -258,6 +264,7 @@ test("failed matching preserves answers without recording completion", async () 
       },
     } as never,
     ...unusedEventDependencies(),
+    staticProgrammeContentReader,
   );
 
   await assert.rejects(
@@ -403,6 +410,7 @@ test("saving the Stage 2 Instagram mock never emits a Content Engine event", asy
     harness.dataSource as never,
     harness.emitter as never,
     harness.dispatcher as never,
+    staticProgrammeContentReader,
   );
 
   const status = await service.saveStage2Answers(user, {

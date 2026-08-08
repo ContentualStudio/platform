@@ -35,9 +35,14 @@ export const Lessons: CollectionConfig = {
       type: "richText",
     },
     {
-      name: "pdfTemplate",
-      type: "upload",
+      name: "attachments",
+      type: "relationship",
       relationTo: "media",
+      hasMany: true,
+      admin: {
+        description:
+          "Ordered lesson resources. Existing PDF templates are migrated into this list.",
+      },
     },
   ],
 };

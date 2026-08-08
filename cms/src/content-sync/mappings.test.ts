@@ -31,53 +31,200 @@ function ruleDoc(overrides: Record<string, unknown> = {}) {
 test("projects a programme with stable source and relationship ids", () => {
   const projection = projectDocument("programmes", {
     _status: "published",
+    ctaText: "Start now",
     description: "A focused programme.",
+    difficulty: "medium",
+    durationDays: 21,
+    expectations: { root: { children: [{ text: "Show up" }] } },
+    experienceLevel: "beginner",
+    founderVideoUrl: "https://vimeo.com/123",
     id: 42,
+    insightMoments: [{ triggerType: "day", triggerCondition: "7", copy: { root: {} } }],
     lessons: [{ id: 9 }, 10, { id: "11" }],
+    milestones: [{ name: "First post", triggerDay: 3, copy: { root: {} } }],
     slug: "focus",
     title: "Focus",
+    track: "starter",
     updatedAt: "2026-07-20T10:00:00.000Z",
   });
 
   assert.deepEqual(projection, {
     collection: "programmes",
     columns: {
+      ctaText: "text",
       description: "text",
+      difficulty: "text",
+      durationDays: "integer",
+      expectations: "jsonb",
+      experienceLevel: "text",
+      founderVideoUrl: "text",
+      insightMoments: "jsonb",
       lessonIds: "text[]",
+      milestones: "jsonb",
       slug: "text",
       title: "text",
+      track: "text",
     },
     publishedAt: "2026-07-20T10:00:00.000Z",
     sourceDocumentId: "42",
     sourceUpdatedAt: "2026-07-20T10:00:00.000Z",
     table: "programme",
     values: {
+      ctaText: "Start now",
       description: "A focused programme.",
+      difficulty: "medium",
+      durationDays: 21,
+      expectations: { root: { children: [{ text: "Show up" }] } },
+      experienceLevel: "beginner",
+      founderVideoUrl: "https://vimeo.com/123",
+      insightMoments: [{ triggerType: "day", triggerCondition: "7", copy: { root: {} } }],
       // Relationship ids are normalised to text so the mirror column type is
       // stable whichever shape Payload returns.
       lessonIds: ["9", "10", "11"],
+      milestones: [{ name: "First post", triggerDay: 3, copy: { root: {} } }],
       slug: "focus",
       title: "Focus",
+      track: "starter",
     },
+  });
+});
+
+test("projects a lesson's ordered attachment ids", () => {
+  const projection = projectDocument("lessons", {
+    _status: "published",
+    attachments: [{ id: 4 }, 8, { id: "9" }],
+    body: null,
+    id: 7,
+    slug: "lesson-7",
+    summary: null,
+    title: "Lesson",
+    updatedAt: "2026-07-20T10:00:00.000Z",
+  });
+
+  assert.deepEqual(projection.values, {
+    attachmentsIds: ["4", "8", "9"],
+    body: null,
+    slug: "lesson-7",
+    summary: null,
+    title: "Lesson",
+  });
+});
+
+test("projects modules and tasks with authored schedule order", () => {
+  const moduleProjection = projectDocument("modules", {
+    _status: "published",
+    id: 12,
+    lessons: [{ id: 5 }, 6],
+    order: 2,
+    programme: { id: 42 },
+    slug: "module-2",
+    title: "Publish",
+    updatedAt: "2026-07-20T10:00:00.000Z",
+  });
+
+  assert.equal(moduleProjection.table, "programme_modules");
+  assert.deepEqual(moduleProjection.values, {
+    lessonIds: ["5", "6"],
+    moduleOrder: 2,
+    programmeId: "42",
+    slug: "module-2",
+    title: "Publish",
+  });
+
+  const taskProjection = projectDocument("tasks", {
+    contentType: "video",
+    _status: "published",
+    dayNumber: 9,
+    dayType: "push",
+    id: 99,
+    instructions: { root: { children: [{ text: "Post" }] } },
+    lesson: { id: 6 },
+    module: 12,
+    orderWithinDay: 2,
+    outputDescription: { root: { children: [{ text: "A post" }] } },
+    pausePrompt: { root: { children: [{ text: "Pause" }] } },
+    postNumber: 4,
+    programme: 42,
+    publishSlot: true,
+    slug: "task-99",
+    timeEstimateMinutes: 45,
+    title: "Publish a post",
+    updatedAt: "2026-07-20T10:00:00.000Z",
+  });
+
+  assert.deepEqual(taskProjection.columns, {
+    contentType: "text",
+    dayNumber: "integer",
+    dayType: "text",
+    instructions: "jsonb",
+    lessonId: "text",
+    moduleId: "text",
+    orderWithinDay: "integer",
+    outputDescription: "jsonb",
+    pausePrompt: "jsonb",
+    postNumber: "integer",
+    programmeId: "text",
+    publishSlot: "boolean",
+    slug: "text",
+    timeEstimateMinutes: "integer",
+    title: "text",
+  });
+  assert.deepEqual(taskProjection.values, {
+    contentType: "video",
+    dayNumber: 9,
+    dayType: "push",
+    instructions: { root: { children: [{ text: "Post" }] } },
+    lessonId: "6",
+    moduleId: "12",
+    orderWithinDay: 2,
+    outputDescription: { root: { children: [{ text: "A post" }] } },
+    pausePrompt: { root: { children: [{ text: "Pause" }] } },
+    postNumber: 4,
+    programmeId: "42",
+    publishSlot: true,
+    slug: "task-99",
+    timeEstimateMinutes: 45,
+    title: "Publish a post",
   });
 });
 
 test("projects an unset optional field as null rather than an empty string", () => {
   const projection = projectDocument("tasks", {
     _status: "published",
+    dayNumber: 1,
+    dayType: "protect",
     id: 3,
     instructions: null,
     lesson: null,
+    module: null,
+    orderWithinDay: 1,
+    outputDescription: null,
+    pausePrompt: null,
+    postNumber: null,
+    programme: 42,
+    publishSlot: false,
     slug: "warm-up",
     title: "Warm up",
+    timeEstimateMinutes: 30,
     updatedAt: "2026-07-20T10:00:00.000Z",
   });
 
   assert.deepEqual(projection.values, {
+    contentType: null,
+    dayNumber: 1,
+    dayType: "protect",
     instructions: null,
     lessonId: null,
+    moduleId: null,
+    orderWithinDay: 1,
+    outputDescription: null,
+    pausePrompt: null,
+    postNumber: null,
+    programmeId: "42",
+    publishSlot: false,
     slug: "warm-up",
     title: "Warm up",
+    timeEstimateMinutes: 30,
   });
 });
 

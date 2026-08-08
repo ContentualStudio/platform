@@ -16,6 +16,7 @@ import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import { GamificationService } from "../gamification/gamification.service";
+import { staticProgrammeContentReader } from "../challenge-setup/programmes/programme-content.testing";
 import { ProgrammeTaskService } from "./programme-task.service";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -52,7 +53,13 @@ function buildService() {
 
   return {
     dispatcher,
-    service: new ProgrammeTaskService(dataSource, emitter, dispatcher, gamification),
+    service: new ProgrammeTaskService(
+      dataSource,
+      emitter,
+      dispatcher,
+      gamification,
+      staticProgrammeContentReader,
+    ),
   };
 }
 

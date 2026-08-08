@@ -15,6 +15,8 @@ export interface AuthenticatedUser {
   onboardingCompleted: boolean;
 }
 
+type AuthenticatedRequest = Request & { user?: AuthenticatedUser };
+
 export function sessionRequiredError() {
   return new UnauthorizedException({
     code: "SESSION_REQUIRED",
@@ -27,7 +29,7 @@ export class SessionGuard implements CanActivate {
   constructor(private readonly authService: AuthService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const response = context.switchToHttp().getResponse<Response>();
     const session = await this.authService.getCurrentSession(
       request,

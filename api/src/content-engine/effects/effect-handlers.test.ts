@@ -219,11 +219,11 @@ test("award_badge never fires a celebration directly", async () => {
 const missingParameterCases: ReadonlyArray<
   [string, () => ContentEngineEffectHandler, EffectType, Record<string, unknown>]
 > = [
-  ["suggest_programme", () => new SuggestProgrammeHandler(), effectTypeTokens.suggestProgramme, {}],
-  ["unlock_programme", () => new UnlockProgrammeHandler(), effectTypeTokens.unlockProgramme, {}],
-  ["prompt_call", () => new PromptCallHandler(), effectTypeTokens.promptCall, {}],
-  ["award_badge", () => new AwardBadgeHandler(), effectTypeTokens.awardBadge, {}],
-  ["in-app-message", () => new InAppMessageHandler(), effectTypeTokens.inAppMessage, {}],
+  [effectTypeTokens.suggestProgramme, () => new SuggestProgrammeHandler(), effectTypeTokens.suggestProgramme, {}],
+  [effectTypeTokens.unlockProgramme, () => new UnlockProgrammeHandler(), effectTypeTokens.unlockProgramme, {}],
+  [effectTypeTokens.promptCall, () => new PromptCallHandler(), effectTypeTokens.promptCall, {}],
+  [effectTypeTokens.awardBadge, () => new AwardBadgeHandler(), effectTypeTokens.awardBadge, {}],
+  [effectTypeTokens.inAppMessage, () => new InAppMessageHandler(), effectTypeTokens.inAppMessage, {}],
   [
     "in-app-message with a blank message",
     () => new InAppMessageHandler(),
@@ -248,25 +248,25 @@ const targetCases: ReadonlyArray<
   [string, () => ContentEngineEffectHandler, EffectType, Record<string, unknown>]
 > = [
   [
-    "suggest_programme",
+    effectTypeTokens.suggestProgramme,
     () => new SuggestProgrammeHandler(),
     effectTypeTokens.suggestProgramme,
     { programmeSourceId: "missing" },
   ],
   [
-    "unlock_programme",
+    effectTypeTokens.unlockProgramme,
     () => new UnlockProgrammeHandler(),
     effectTypeTokens.unlockProgramme,
     { programmeSourceId: "missing" },
   ],
   [
-    "prompt_call",
+    effectTypeTokens.promptCall,
     () => new PromptCallHandler(),
     effectTypeTokens.promptCall,
     { callTypeSourceId: "missing" },
   ],
   [
-    "award_badge",
+    effectTypeTokens.awardBadge,
     () => new AwardBadgeHandler(),
     effectTypeTokens.awardBadge,
     { badgeSourceId: "missing" },
@@ -318,13 +318,13 @@ const activeFlagCases: ReadonlyArray<
   [string, () => ContentEngineEffectHandler, EffectType, Record<string, unknown>]
 > = [
   [
-    "award_badge",
+    effectTypeTokens.awardBadge,
     () => new AwardBadgeHandler(),
     effectTypeTokens.awardBadge,
     { badgeSourceId: "badge-7" },
   ],
   [
-    "prompt_call",
+    effectTypeTokens.promptCall,
     () => new PromptCallHandler(),
     effectTypeTokens.promptCall,
     { callTypeSourceId: "call-3" },

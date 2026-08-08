@@ -160,14 +160,12 @@ identical stable ID makes the second emit a replay, not a collision.
 ### `programme.completed` is explicit, not derived
 
 Completion is its own write path (`ProgressionService.completeProgramme()`),
-not inferred from "every task done". The task set backing week/programme
-progress is `programme-task-content.ts`, an in-memory mock, and the
-`programme_tasks` mirror it stands in for is unpopulated — deriving
-completion from it would tie a durable fact to a value that can change under
-the mock. `completeProgrammeInTransaction(manager, batch, userId)` is public
-with that exact signature so a future auto-trigger (once the task set is a
-real mirror) becomes a second *caller* of this method — never a second emit
-site.
+not inferred from "every task done". Week progress reads the published
+`programme_tasks` mirror through `ProgrammeContentRepository`; task rows are
+ordered by authored day and within-day order, and week membership is derived
+from the 21-day schedule. `completeProgrammeInTransaction(manager, batch,
+userId)` is public with that exact signature so a future auto-trigger becomes a
+second *caller* of this method — never a second emit site.
 
 ## Retry
 
