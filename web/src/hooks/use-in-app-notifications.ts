@@ -210,6 +210,24 @@ export function createInAppNotificationRetryScheduler(input?: {
   };
 }
 
+export function scheduleInAppNotificationRecoveryRetry(input: {
+  streamIsOpen: boolean;
+  retryScheduler: {
+    schedule: (callback: () => void) => void;
+  };
+  reconcile: () => void | Promise<void>;
+}): boolean {
+  if (!input.streamIsOpen) {
+    return false;
+  }
+
+  input.retryScheduler.schedule(() => {
+    void input.reconcile();
+  });
+
+  return true;
+}
+
 export function useInAppNotifications(): UseInAppNotificationsResult {
   const [state, dispatch] = React.useReducer(
     reduceInAppNotifications,
@@ -230,6 +248,7 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
     let disposed = false;
     let hasOpened = false;
     let hasCompletedHydration = false;
+    let streamIsOpen = false;
     let reconciliationPending = true;
     let reconciliation: Promise<void> | null = null;
     const bufferedEvents: InAppNotificationStreamEvent[] = [];
@@ -282,8 +301,10 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
           if (disposed) {
             return;
           }
-          retryScheduler.schedule(() => {
-            void reconcile();
+          scheduleInAppNotificationRecoveryRetry({
+            streamIsOpen,
+            retryScheduler,
+            reconcile,
           });
           dispatch({
             type: "connection",
@@ -321,6 +342,7 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
         return;
       }
 
+      streamIsOpen = true;
       const reconnect = hasOpened;
       hasOpened = true;
       dispatch({
@@ -335,12 +357,15 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
         return;
       }
 
+      streamIsOpen = false;
       reconciliationPending = true;
+      retryScheduler.clear();
       dispatch({ type: "connection", connection: "reconnecting" });
     };
 
     return () => {
       disposed = true;
+      streamIsOpen = false;
       reconciliationPending = true;
       retryScheduler.dispose();
       for (const { eventName, listener } of listeners) {

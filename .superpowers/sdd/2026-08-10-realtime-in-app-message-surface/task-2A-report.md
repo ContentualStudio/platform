@@ -134,3 +134,26 @@ Observed final output:
 - `api/src/notifications/notifications.schemas.ts`
 - `web/src/hooks/use-in-app-notifications.test.ts`
 - `web/src/hooks/use-in-app-notifications.ts`
+
+## Fix Round 2
+
+### Finding Addressed
+
+- Stopped scheduling the independent retry when the SSE stream is disconnected or reconnecting; the hook now retries independently only while the stream remains open after a pending reconciliation failure, and otherwise waits for the next `onopen`.
+
+### Fix Round 2 Green Commands
+
+```bash
+node --require ts-node/register --test src/notifications/notifications.in-app.service.test.ts src/notifications/notifications.controller.test.ts
+TS_NODE_COMPILER_OPTIONS='{"module":"commonjs","types":["node"]}' node --require ts-node/register --test src/services/notifications.service.test.ts src/schemas/notifications.schema.test.ts src/hooks/use-in-app-notifications.test.ts src/lib/in-app-notification-queue.test.ts src/lib/in-app-notifications.test.ts
+```
+
+Observed final output:
+
+- API command: `tests 10`, `pass 10`, `fail 0`, exit code `0`
+- Web command: `tests 29`, `pass 29`, `fail 0`, exit code `0`
+
+### Fix Round 2 Files Changed
+
+- `web/src/hooks/use-in-app-notifications.test.ts`
+- `web/src/hooks/use-in-app-notifications.ts`

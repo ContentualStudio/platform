@@ -539,3 +539,79 @@ test("reconcileInAppNotificationRecovery leaves presentation inputs and buffered
   retryScheduler.dispose();
   assert.equal(cleared.length, 0);
 });
+
+test("scheduleInAppNotificationRecoveryRetry only schedules while the stream remains open", () => {
+  const createInAppNotificationRetryScheduler = (
+    hookModule as unknown as {
+      createInAppNotificationRetryScheduler?: typeof hookModule.useInAppNotifications;
+      scheduleInAppNotificationRecoveryRetry?: typeof hookModule.useInAppNotifications;
+    }
+  ).createInAppNotificationRetryScheduler as
+    | ((input?: {
+        delayMs?: number;
+        scheduleTimeout?: (callback: () => void, delayMs: number) => unknown;
+        clearScheduledTimeout?: (handle: unknown) => void;
+      }) => {
+        schedule: (callback: () => void) => void;
+        clear: () => void;
+        dispose: () => void;
+        hasScheduledRetry: () => boolean;
+      })
+    | undefined;
+  const scheduleInAppNotificationRecoveryRetry = (
+    hookModule as unknown as {
+      scheduleInAppNotificationRecoveryRetry?: typeof hookModule.useInAppNotifications;
+    }
+  ).scheduleInAppNotificationRecoveryRetry as
+    | ((input: {
+        streamIsOpen: boolean;
+        retryScheduler: {
+          schedule: (callback: () => void) => void;
+        };
+        reconcile: () => void | Promise<void>;
+      }) => boolean)
+    | undefined;
+
+  assert.equal(typeof createInAppNotificationRetryScheduler, "function");
+  assert.equal(typeof scheduleInAppNotificationRecoveryRetry, "function");
+  if (
+    typeof createInAppNotificationRetryScheduler !== "function" ||
+    typeof scheduleInAppNotificationRecoveryRetry !== "function"
+  ) {
+    throw new Error("Retry helpers should be exposed");
+  }
+
+  const queuedCallbacks: Array<() => void> = [];
+  const retryScheduler = createInAppNotificationRetryScheduler({
+    delayMs: 25,
+    scheduleTimeout: (callback) => {
+      queuedCallbacks.push(callback);
+      return callback;
+    },
+    clearScheduledTimeout: () => undefined,
+  });
+  let openRetryCount = 0;
+  let disconnectedRetryCount = 0;
+
+  const openScheduled = scheduleInAppNotificationRecoveryRetry({
+    streamIsOpen: true,
+    retryScheduler,
+    reconcile: () => {
+      openRetryCount += 1;
+    },
+  });
+  const disconnectedScheduled = scheduleInAppNotificationRecoveryRetry({
+    streamIsOpen: false,
+    retryScheduler,
+    reconcile: () => {
+      disconnectedRetryCount += 1;
+    },
+  });
+
+  assert.equal(openScheduled, true);
+  assert.equal(disconnectedScheduled, false);
+  assert.equal(queuedCallbacks.length, 1);
+  queuedCallbacks[0]?.();
+  assert.equal(openRetryCount, 1);
+  assert.equal(disconnectedRetryCount, 0);
+});
