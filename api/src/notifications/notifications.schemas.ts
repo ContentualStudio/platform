@@ -52,7 +52,7 @@ export const pendingInAppNotificationsQuerySchema = z.object({
       } catch {
         return false;
       }
-    }, "The notification cursor is invalid."),
+    }, "The notification query is invalid."),
 });
 
 export const inAppNotificationIdSchema = z.string().trim().min(1);

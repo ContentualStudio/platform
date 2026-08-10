@@ -84,10 +84,53 @@ Observed final output:
 - Changed reconciliation to hold SSE events through snapshot plus pending drain, then replay in arrival order after a successful full reconciliation.
 - Added repeated-cursor protection and failure handling that preserves current presentation state until a full drain succeeds.
 
-## Commit Hash
+## Reviewed Commit Hash
 
-This report is being written before the final commit is created, so the exact final hash is returned in the task response after commit creation.
+`2768d5a4e4d34953c4523becd7604fa8de491284`
 
 ## Concerns
 
 - The API service treats a direct `null` cursor input as a terminal empty page for focused test symmetry; the HTTP contract still uses an omitted cursor for the first page and never needs a literal `null` query value.
+
+## Fix Round 1
+
+### Findings Addressed
+
+- Added an independent retry scheduler for failed pending reconciliation while the same `EventSource` remains open.
+- Added focused API coverage for 51+ eligible pending rows paged to `nextCursor === null`.
+- Added focused web recovery coverage for 51+ pending rows, replay after the final pending page, and failed drain retention until retry success.
+- Normalized malformed notification-query responses to the standard query error payload.
+
+### Fix Round 1 Red Command
+
+```bash
+node --require ts-node/register --test src/notifications/notifications.in-app.service.test.ts src/notifications/notifications.controller.test.ts
+TS_NODE_COMPILER_OPTIONS='{"module":"commonjs","types":["node"]}' node --require ts-node/register --test src/hooks/use-in-app-notifications.test.ts
+```
+
+Observed review-round failures before the fix:
+
+- controller malformed-cursor response returned `INVALID_IN_APP_NOTIFICATION_QUERY` and cursor-specific text instead of the standard notification-query payload
+- `reconcileInAppNotificationRecovery` helper was missing
+- retry-scheduler helper was missing
+
+### Fix Round 1 Green Commands
+
+```bash
+node --require ts-node/register --test src/notifications/notifications.in-app.service.test.ts src/notifications/notifications.controller.test.ts
+TS_NODE_COMPILER_OPTIONS='{"module":"commonjs","types":["node"]}' node --require ts-node/register --test src/hooks/use-in-app-notifications.test.ts
+```
+
+Observed final output:
+
+- API command: `tests 10`, `pass 10`, `fail 0`, exit code `0`
+- Web hook command: `tests 7`, `pass 7`, `fail 0`, exit code `0`
+
+### Fix Round 1 Files Changed
+
+- `api/src/notifications/notifications.controller.test.ts`
+- `api/src/notifications/notifications.controller.ts`
+- `api/src/notifications/notifications.in-app.service.test.ts`
+- `api/src/notifications/notifications.schemas.ts`
+- `web/src/hooks/use-in-app-notifications.test.ts`
+- `web/src/hooks/use-in-app-notifications.ts`

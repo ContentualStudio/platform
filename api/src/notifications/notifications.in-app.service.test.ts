@@ -436,3 +436,83 @@ test("pending list drains every unread non-dismissed row oldest first exactly on
     ["101", "102", "103", "104"],
   );
 });
+
+test("pending pagination follows nextCursor across 51 plus eligible rows without duplicating ids", async () => {
+  const harness = createHarness();
+
+  for (let index = 0; index < 53; index += 1) {
+    harness.rows.push({
+      id: String(1000 + index),
+      userId: "user-1",
+      notificationType: "badge_earned",
+      title: `Eligible ${index}`,
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: `eligible:${index}`,
+      createdAt: new Date(Date.UTC(2026, 7, 10, 10, 0, index)),
+      readAt: null,
+      dismissedAt: null,
+    });
+  }
+
+  harness.rows.push(
+    {
+      id: "3000",
+      userId: "user-1",
+      notificationType: "badge_earned",
+      title: "Read",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "read",
+      createdAt: new Date(Date.UTC(2026, 7, 10, 11, 0, 0)),
+      readAt: new Date(Date.UTC(2026, 7, 10, 11, 1, 0)),
+      dismissedAt: null,
+    },
+    {
+      id: "3001",
+      userId: "user-1",
+      notificationType: "badge_earned",
+      title: "Dismissed",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "dismissed",
+      createdAt: new Date(Date.UTC(2026, 7, 10, 11, 2, 0)),
+      readAt: null,
+      dismissedAt: new Date(Date.UTC(2026, 7, 10, 11, 3, 0)),
+    },
+    {
+      id: "4000",
+      userId: "another-user",
+      notificationType: "badge_earned",
+      title: "Other user",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "other-user",
+      createdAt: new Date(Date.UTC(2026, 7, 10, 9, 59, 0)),
+      readAt: null,
+      dismissedAt: null,
+    },
+  );
+
+  const seenIds: string[] = [];
+  let cursor: string | undefined;
+
+  while (true) {
+    const page = await harness.service.listPendingInAppNotifications(
+      "user-1",
+      50,
+      cursor,
+    );
+    seenIds.push(...page.notifications.map((item) => item.id));
+
+    if (page.nextCursor === null) {
+      break;
+    }
+
+    cursor = page.nextCursor;
+  }
+
+  assert.equal(seenIds.length, 53);
+  assert.equal(new Set(seenIds).size, 53);
+  assert.deepEqual(seenIds, Array.from({ length: 53 }, (_, index) => String(1000 + index)));
+});

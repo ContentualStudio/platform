@@ -41,6 +41,8 @@ export interface UseInAppNotificationsResult extends InAppNotificationState {
   readonly dismissActiveNotification: () => Promise<void>;
 }
 
+export const IN_APP_NOTIFICATION_RETRY_DELAY_MS = 1_000;
+
 export function parseInAppNotificationEvent(
   event: MessageEvent<unknown>,
 ): InAppNotificationStreamEvent | null {
@@ -135,6 +137,79 @@ export async function drainPendingInAppNotifications(
   }
 }
 
+export async function reconcileInAppNotificationRecovery(input: {
+  readonly bufferedEvents: readonly InAppNotificationStreamEvent[];
+  fetchSnapshot: () => Promise<InAppNotificationsResponse>;
+  fetchPendingPage: (
+    cursor?: string,
+  ) => Promise<PendingInAppNotificationsResponse>;
+}): Promise<{
+  readonly response: InAppNotificationsResponse;
+  readonly pendingNotifications: readonly InAppNotification[];
+  readonly replayEvents: readonly InAppNotificationStreamEvent[];
+}> {
+  const response = await input.fetchSnapshot();
+  const pendingNotifications = await drainPendingInAppNotifications(
+    input.fetchPendingPage,
+  );
+
+  return {
+    response,
+    pendingNotifications,
+    replayEvents: [...input.bufferedEvents],
+  };
+}
+
+export function createInAppNotificationRetryScheduler(input?: {
+  delayMs?: number;
+  scheduleTimeout?: (callback: () => void, delayMs: number) => unknown;
+  clearScheduledTimeout?: (handle: unknown) => void;
+}) {
+  const delayMs = input?.delayMs ?? IN_APP_NOTIFICATION_RETRY_DELAY_MS;
+  const scheduleTimeout =
+    input?.scheduleTimeout ??
+    ((callback: () => void, nextDelayMs: number) =>
+      setTimeout(callback, nextDelayMs));
+  const clearScheduledTimeout =
+    input?.clearScheduledTimeout ??
+    ((handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+
+  let disposed = false;
+  let retryHandle: unknown = null;
+
+  return {
+    schedule(callback: () => void) {
+      if (disposed || retryHandle !== null) {
+        return;
+      }
+
+      retryHandle = scheduleTimeout(() => {
+        retryHandle = null;
+        if (disposed) {
+          return;
+        }
+
+        callback();
+      }, delayMs);
+    },
+    clear() {
+      if (retryHandle === null) {
+        return;
+      }
+
+      clearScheduledTimeout(retryHandle);
+      retryHandle = null;
+    },
+    dispose() {
+      disposed = true;
+      this.clear();
+    },
+    hasScheduledRetry() {
+      return retryHandle !== null;
+    },
+  };
+}
+
 export function useInAppNotifications(): UseInAppNotificationsResult {
   const [state, dispatch] = React.useReducer(
     reduceInAppNotifications,
@@ -158,6 +233,7 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
     let reconciliationPending = true;
     let reconciliation: Promise<void> | null = null;
     const bufferedEvents: InAppNotificationStreamEvent[] = [];
+    const retryScheduler = createInAppNotificationRetryScheduler();
     const source = new EventSource(inAppNotificationStreamUrl(), {
       withCredentials: true,
     });
@@ -179,23 +255,25 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
       reconciliationPending = true;
       const request = (async () => {
         try {
-          const response = await fetchInAppNotifications();
-          const pendingNotifications = await drainPendingInAppNotifications(
-            (cursor) => fetchPendingInAppNotifications(cursor),
-          );
+          const recovery = await reconcileInAppNotificationRecovery({
+            bufferedEvents,
+            fetchSnapshot: fetchInAppNotifications,
+            fetchPendingPage: (cursor) => fetchPendingInAppNotifications(cursor),
+          });
           if (disposed) {
             return;
           }
 
-          dispatch({ type: "hydrate", response });
+          retryScheduler.clear();
+          dispatch({ type: "hydrate", response: recovery.response });
           setPresentation((current) =>
             hydrateInAppNotificationPresentation(
               current,
-              response,
-              pendingNotifications,
+              recovery.response,
+              recovery.pendingNotifications,
             ),
           );
-          const pending = bufferedEvents.splice(0);
+          const pending = bufferedEvents.splice(0, recovery.replayEvents.length);
           reconciliationPending = false;
           pending.forEach((event) => applyStreamEvent(event));
           hasCompletedHydration = true;
@@ -204,6 +282,9 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
           if (disposed) {
             return;
           }
+          retryScheduler.schedule(() => {
+            void reconcile();
+          });
           dispatch({
             type: "connection",
             connection: hasCompletedHydration ? "reconnecting" : "error",
@@ -261,6 +342,7 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
     return () => {
       disposed = true;
       reconciliationPending = true;
+      retryScheduler.dispose();
       for (const { eventName, listener } of listeners) {
         source.removeEventListener(eventName, listener);
       }

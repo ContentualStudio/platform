@@ -108,7 +108,12 @@ test("pending in-app list rejects malformed cursors before calling the service",
         limit: "50",
         cursor: "not-a-valid-cursor",
       }),
-    (error: unknown) => error instanceof BadRequestException,
+    (error: unknown) =>
+      error instanceof BadRequestException &&
+      assert.deepEqual(error.getResponse(), {
+        code: "INVALID_NOTIFICATION_QUERY",
+        message: "The notification query is invalid.",
+      }) === undefined,
   );
 });
 

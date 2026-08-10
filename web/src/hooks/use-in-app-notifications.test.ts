@@ -268,3 +268,274 @@ test("drainPendingInAppNotifications follows nextCursor to null and rejects repe
     /cursor/i,
   );
 });
+
+test("reconcileInAppNotificationRecovery drains 51 plus pending rows and replays buffered events only after the final page", async () => {
+  const reconcileInAppNotificationRecovery = (
+    hookModule as unknown as {
+      reconcileInAppNotificationRecovery?: typeof hookModule.useInAppNotifications;
+    }
+  ).reconcileInAppNotificationRecovery as
+    | ((
+        input: {
+          readonly bufferedEvents: readonly {
+            readonly type: "notification.created";
+            readonly notification: InAppNotification;
+            readonly unreadCount: number;
+          }[];
+          fetchSnapshot: () => Promise<{
+            readonly notifications: readonly InAppNotification[];
+            readonly unreadCount: number;
+          }>;
+          fetchPendingPage: (cursor?: string) => Promise<{
+            readonly notifications: readonly InAppNotification[];
+            readonly nextCursor: string | null;
+          }>;
+        },
+      ) => Promise<{
+        readonly response: {
+          readonly notifications: readonly InAppNotification[];
+          readonly unreadCount: number;
+        };
+        readonly pendingNotifications: readonly InAppNotification[];
+        readonly replayEvents: readonly {
+          readonly type: "notification.created";
+          readonly notification: InAppNotification;
+          readonly unreadCount: number;
+        }[];
+      }>)
+    | undefined;
+
+  assert.equal(
+    typeof reconcileInAppNotificationRecovery,
+    "function",
+    "reconcileInAppNotificationRecovery should be exposed for focused recovery tests",
+  );
+  if (typeof reconcileInAppNotificationRecovery !== "function") {
+    throw new Error("reconcileInAppNotificationRecovery should be exposed");
+  }
+
+  const bufferedEvent = {
+    type: "notification.created" as const,
+    notification: { ...newest, id: "buffered-created", createdAt: "2026-08-10T11:30:00.000Z" },
+    unreadCount: 54,
+  };
+  const snapshotNotification = {
+    ...newest,
+    id: "snapshot-newest",
+    createdAt: "2026-08-10T12:00:00.000Z",
+  };
+  const pendingRows = Array.from({ length: 53 }, (_, index) => ({
+    ...oldest,
+    id: `pending-${index}`,
+    title: `Pending ${index}`,
+    createdAt: new Date(Date.UTC(2026, 7, 10, 10, 0, index))
+      .toISOString(),
+  }));
+  const pageCalls: Array<string | undefined> = [];
+
+  const result = await reconcileInAppNotificationRecovery({
+    bufferedEvents: [bufferedEvent],
+    fetchSnapshot: async () => ({
+      notifications: [snapshotNotification],
+      unreadCount: 54,
+    }),
+    fetchPendingPage: async (cursor) => {
+      pageCalls.push(cursor);
+      if (cursor === undefined) {
+        return {
+          notifications: pendingRows.slice(0, 20),
+          nextCursor: "cursor-1",
+        };
+      }
+      if (cursor === "cursor-1") {
+        return {
+          notifications: pendingRows.slice(20, 40),
+          nextCursor: "cursor-2",
+        };
+      }
+
+      return {
+        notifications: pendingRows.slice(40),
+        nextCursor: null,
+      };
+    },
+  });
+
+  assert.deepEqual(pageCalls, [undefined, "cursor-1", "cursor-2"]);
+  assert.equal(result.pendingNotifications.length, 53);
+  assert.deepEqual(
+    result.pendingNotifications.map((item) => item.id),
+    pendingRows.map((item) => item.id),
+  );
+  assert.deepEqual(result.replayEvents, [bufferedEvent]);
+  assert.deepEqual(result.response.notifications, [snapshotNotification]);
+});
+
+test("reconcileInAppNotificationRecovery leaves presentation inputs and buffered events intact when a pending page fails until a retry succeeds", async () => {
+  const reconcileInAppNotificationRecovery = (
+    hookModule as unknown as {
+      reconcileInAppNotificationRecovery?: typeof hookModule.useInAppNotifications;
+    }
+  ).reconcileInAppNotificationRecovery as
+    | ((
+        input: {
+          readonly bufferedEvents: readonly {
+            readonly type: "notification.created";
+            readonly notification: InAppNotification;
+            readonly unreadCount: number;
+          }[];
+          fetchSnapshot: () => Promise<{
+            readonly notifications: readonly InAppNotification[];
+            readonly unreadCount: number;
+          }>;
+          fetchPendingPage: (cursor?: string) => Promise<{
+            readonly notifications: readonly InAppNotification[];
+            readonly nextCursor: string | null;
+          }>;
+        },
+      ) => Promise<{
+        readonly pendingNotifications: readonly InAppNotification[];
+        readonly replayEvents: readonly {
+          readonly type: "notification.created";
+          readonly notification: InAppNotification;
+          readonly unreadCount: number;
+        }[];
+      }>)
+    | undefined;
+  const hydrateInAppNotificationPresentation = (
+    hookModule as unknown as {
+      hydrateInAppNotificationPresentation?: typeof hookModule.useInAppNotifications;
+    }
+  ).hydrateInAppNotificationPresentation as
+    | ((
+        state: typeof initialInAppNotificationQueueState,
+        response: {
+          readonly notifications: readonly InAppNotification[];
+          readonly unreadCount: number;
+        },
+        pendingNotifications?: readonly InAppNotification[],
+      ) => typeof initialInAppNotificationQueueState)
+    | undefined;
+  const createInAppNotificationRetryScheduler = (
+    hookModule as unknown as {
+      createInAppNotificationRetryScheduler?: typeof hookModule.useInAppNotifications;
+    }
+  ).createInAppNotificationRetryScheduler as
+    | ((input?: {
+        delayMs?: number;
+        scheduleTimeout?: (callback: () => void, delayMs: number) => unknown;
+        clearScheduledTimeout?: (handle: unknown) => void;
+      }) => {
+        schedule: (callback: () => void) => void;
+        clear: () => void;
+        dispose: () => void;
+        hasScheduledRetry: () => boolean;
+      })
+    | undefined;
+
+  assert.equal(typeof reconcileInAppNotificationRecovery, "function");
+  assert.equal(typeof hydrateInAppNotificationPresentation, "function");
+  assert.equal(typeof createInAppNotificationRetryScheduler, "function");
+  if (
+    typeof reconcileInAppNotificationRecovery !== "function" ||
+    typeof hydrateInAppNotificationPresentation !== "function" ||
+    typeof createInAppNotificationRetryScheduler !== "function"
+  ) {
+    throw new Error("Recovery helpers should be exposed");
+  }
+
+  const originalPresentation = {
+    active: oldest,
+    queued: [newest],
+    shownIds: ["oldest"],
+  };
+  const bufferedEvent = {
+    type: "notification.created" as const,
+    notification: { ...newest, id: "buffered-created" },
+    unreadCount: 3,
+  };
+  const bufferedEvents = [bufferedEvent];
+  const timers: Array<() => void> = [];
+  const cleared: unknown[] = [];
+  const retryScheduler = createInAppNotificationRetryScheduler({
+    delayMs: 25,
+    scheduleTimeout: (callback) => {
+      timers.push(callback);
+      return callback;
+    },
+    clearScheduledTimeout: (handle) => {
+      cleared.push(handle);
+    },
+  });
+
+  await assert.rejects(
+    () =>
+      reconcileInAppNotificationRecovery({
+        bufferedEvents,
+        fetchSnapshot: async () => ({
+          notifications: [newest],
+          unreadCount: 2,
+        }),
+        fetchPendingPage: async (cursor) => {
+          if (cursor === undefined) {
+            return {
+              notifications: [{ ...oldest, id: "pending-oldest" }],
+              nextCursor: "cursor-1",
+            };
+          }
+
+          throw new Error("page failed");
+        },
+      }),
+    /page failed/,
+  );
+
+  assert.deepEqual(originalPresentation, {
+    active: oldest,
+    queued: [newest],
+    shownIds: ["oldest"],
+  });
+  assert.deepEqual(bufferedEvents, [bufferedEvent]);
+
+  let retryCount = 0;
+  retryScheduler.schedule(() => {
+    retryCount += 1;
+  });
+  retryScheduler.schedule(() => {
+    retryCount += 1;
+  });
+  assert.equal(retryScheduler.hasScheduledRetry(), true);
+  assert.equal(timers.length, 1);
+  timers[0]?.();
+  assert.equal(retryCount, 1);
+  assert.equal(retryScheduler.hasScheduledRetry(), false);
+
+  const retried = await reconcileInAppNotificationRecovery({
+    bufferedEvents,
+    fetchSnapshot: async () => ({
+      notifications: [newest],
+      unreadCount: 2,
+    }),
+    fetchPendingPage: async () => ({
+      notifications: [{ ...oldest, id: "pending-oldest" }],
+      nextCursor: null,
+    }),
+  });
+
+  const recoveredPresentation = hydrateInAppNotificationPresentation(
+    originalPresentation,
+    {
+      notifications: [newest],
+      unreadCount: 2,
+    },
+    retried.pendingNotifications,
+  );
+
+  assert.deepEqual(retried.replayEvents, [bufferedEvent]);
+  assert.equal(recoveredPresentation.active?.id, "pending-oldest");
+  assert.deepEqual(recoveredPresentation.queued.map((item) => item.id), [
+    "newest",
+  ]);
+  retryScheduler.dispose();
+  assert.equal(cleared.length, 0);
+});

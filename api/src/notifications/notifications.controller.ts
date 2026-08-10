@@ -71,7 +71,7 @@ export class NotificationsController {
     const payload = parseWithSchema(
       inAppNotificationsQuerySchema,
       query,
-      "INVALID_IN_APP_NOTIFICATION_QUERY",
+      "INVALID_NOTIFICATION_QUERY",
       "The notification query is invalid.",
     );
 
@@ -89,7 +89,7 @@ export class NotificationsController {
     const payload = parseWithSchema(
       pendingInAppNotificationsQuerySchema,
       query,
-      "INVALID_IN_APP_NOTIFICATION_QUERY",
+      "INVALID_NOTIFICATION_QUERY",
       "The notification query is invalid.",
     );
 
@@ -197,8 +197,8 @@ export class NotificationsController {
   private rethrowBadRequest(error: unknown): never {
     if (error instanceof NotificationInputError) {
       throw new BadRequestException({
-        code: "INVALID_IN_APP_NOTIFICATION_QUERY",
-        message: error.message,
+        code: "INVALID_NOTIFICATION_QUERY",
+        message: "The notification query is invalid.",
       });
     }
 
