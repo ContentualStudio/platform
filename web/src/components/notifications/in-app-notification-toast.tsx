@@ -10,7 +10,10 @@ import {
   type InAppNotificationToastController,
   type InAppNotificationSurfaceMap,
 } from "./in-app-notifications-provider";
-import { deriveInAppNotificationToastState } from "./in-app-notification-toast-state";
+import {
+  deriveInAppNotificationToastState,
+  getInAppNotificationSurfaceProps,
+} from "./in-app-notification-toast-state";
 
 export const IN_APP_NOTIFICATION_TOAST_DURATION_MS = 4_500;
 
@@ -27,10 +30,7 @@ function BaseInAppNotificationToast({
 }) {
   return (
     <div
-      aria-atomic="true"
-      aria-live="polite"
-      className="pointer-events-auto flex w-full max-w-[380px] flex-col gap-3 rounded-2xl border border-border bg-surface-raised px-4.5 py-3.5 text-foreground shadow-menu motion-safe:animate-[planning-slide-up_200ms_var(--ease-contentual)] motion-reduce:animate-none"
-      role="status"
+      className="flex flex-col gap-3 px-4.5 py-3.5"
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
@@ -139,6 +139,7 @@ export function InAppNotificationToast({
   }
 
   const notification = toastState.notification;
+  const surfaceProps = getInAppNotificationSurfaceProps();
   const surface =
     notification?.type === null || notification === null
       ? null
@@ -157,18 +158,22 @@ export function InAppNotificationToast({
         </p>
       ) : null}
       {notification
-        ? (surface?.({
-            notification,
-            onAction: () => handleAction(notification),
-            onDismiss: handleDismiss,
-          }) ?? (
-            <BaseInAppNotificationToast
-              notification={notification}
-              onAction={() => handleAction(notification)}
-              onDismiss={handleDismiss}
-              queuedLabel={toastState.queuedLabel}
-            />
-          ))
+        ? (
+          <div {...surfaceProps}>
+            {surface?.({
+              notification,
+              onAction: () => handleAction(notification),
+              onDismiss: handleDismiss,
+            }) ?? (
+              <BaseInAppNotificationToast
+                notification={notification}
+                onAction={() => handleAction(notification)}
+                onDismiss={handleDismiss}
+                queuedLabel={toastState.queuedLabel}
+              />
+            )}
+          </div>
+        )
         : null}
     </section>,
     document.body,

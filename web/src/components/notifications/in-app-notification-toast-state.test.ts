@@ -1,7 +1,10 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import type { InAppNotification } from "../../schemas/notifications.schema";
-import { deriveInAppNotificationToastState } from "./in-app-notification-toast-state";
+import {
+  deriveInAppNotificationToastState,
+  getInAppNotificationSurfaceProps,
+} from "./in-app-notification-toast-state";
 
 const notification: InAppNotification = {
   id: "toast-1",
@@ -52,4 +55,14 @@ test("includes the active notification and queued count copy", () => {
       showReconnectingStatus: false,
     },
   );
+});
+
+test("shared surface props preserve live-region and pointer semantics for all renderer paths", () => {
+  assert.deepEqual(getInAppNotificationSurfaceProps(), {
+    "aria-atomic": "true",
+    "aria-live": "polite",
+    className:
+      "pointer-events-auto w-full max-w-[380px] rounded-2xl border border-border bg-surface-raised text-foreground shadow-menu motion-safe:animate-[planning-slide-up_200ms_var(--ease-contentual)] motion-reduce:animate-none",
+    role: "status",
+  });
 });
