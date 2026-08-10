@@ -9,13 +9,13 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { isSafeInternalActionUrl } from "../../lib/internal-action-url";
-import { useInAppNotifications } from "../../hooks/use-in-app-notifications";
 import {
   formatRelativeTime,
   shouldOpenNotificationFromKey,
 } from "../../lib/notification-bell-utils";
 import type { InAppNotification } from "../../schemas/notifications.schema";
 import { cn } from "@/lib/utils";
+import { useInAppNotificationsContext } from "@/components/notifications/in-app-notifications-provider";
 
 type NotificationKind = "challenge" | "streak" | "insight" | "system";
 
@@ -55,7 +55,7 @@ export function NotificationBell() {
     markAllRead,
     markRead,
     unreadCount,
-  } = useInAppNotifications();
+  } = useInAppNotificationsContext();
   const [error, setError] = React.useState<string | null>(null);
 
   async function openNotification(item: InAppNotification) {
