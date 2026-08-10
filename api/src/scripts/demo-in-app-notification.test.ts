@@ -34,3 +34,30 @@ test("demo parser requires a user, a type, and a registered notification type", 
     },
   );
 });
+
+test("demo parser accepts a safe internal action URL", () => {
+  assert.deepEqual(
+    parseDemoInAppNotificationArgs(
+      ["--type", "badge_earned", "--action-url", "/achievements"],
+      { DEMO_USER_ID: "user-1" },
+    ),
+    {
+      userId: "user-1",
+      notificationType: "badge_earned",
+      actionUrl: "/achievements",
+    },
+  );
+});
+
+test("demo parser rejects unsafe action URLs before creating the app context", () => {
+  for (const actionUrl of ["//evil.example", "https://example.com", "\\", ""]) {
+    assert.throws(
+      () =>
+        parseDemoInAppNotificationArgs(
+          ["--type", "badge_earned", "--action-url", actionUrl],
+          { DEMO_USER_ID: "user-1" },
+        ),
+      /--action-url must be a safe internal path/,
+    );
+  }
+});

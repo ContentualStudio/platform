@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import { DataSource, type EntityManager } from "typeorm";
 import { AppModule } from "../app.module";
 import { NotificationsService } from "../notifications/notifications.service";
+import { isSafeInternalActionUrl } from "../notifications/internal-action-url";
 import {
   notificationRegistry,
   notificationTypeOptions,
@@ -12,6 +13,7 @@ import {
 export interface DemoInAppNotificationArgs {
   readonly userId: string;
   readonly notificationType: NotificationType;
+  readonly actionUrl?: string;
 }
 
 const descriptionByType: Record<NotificationType, string> = {
@@ -58,9 +60,20 @@ export function parseDemoInAppNotificationArgs(
     );
   }
 
+  const rawActionUrl = valueAfter(argv, "--action-url");
+  if (rawActionUrl !== undefined) {
+    const actionUrl = rawActionUrl.trim();
+    if (!isSafeInternalActionUrl(actionUrl)) {
+      throw new Error(
+        "--action-url must be a safe internal path such as /achievements.",
+      );
+    }
+  }
+
   return {
     userId,
     notificationType: rawType as NotificationType,
+    ...(rawActionUrl !== undefined ? { actionUrl: rawActionUrl.trim() } : {}),
   };
 }
 
@@ -82,6 +95,7 @@ async function main(): Promise<void> {
         notificationType: args.notificationType,
         title: definition.label,
         message: descriptionByType[args.notificationType],
+        actionUrl: args.actionUrl ?? null,
         dedupeKey: `demo:${args.notificationType}:${Date.now()}`,
       }),
     );
