@@ -99,6 +99,80 @@ function createHarness(options: { optedOut?: boolean } = {}) {
       );
       if (row) Object.assign(row, values);
     },
+    createQueryBuilder: () => {
+      const state = {
+        userId: null as string | null,
+        afterCreatedAt: null as Date | null,
+        afterId: null as string | null,
+        take: undefined as number | undefined,
+      };
+      const builder = {
+        where: (_clause: string, parameters: { userId: string }) => {
+          state.userId = parameters.userId;
+          return builder;
+        },
+        andWhere: (
+          clause: string,
+          parameters?:
+            | { cursorCreatedAt: Date | string; cursorId: string }
+            | undefined,
+        ) => {
+          if (clause.includes("createdAt") && parameters) {
+            state.afterCreatedAt = new Date(parameters?.cursorCreatedAt ?? 0);
+            state.afterId = parameters?.cursorId ?? null;
+          }
+
+          return builder;
+        },
+        orderBy: () => builder,
+        addOrderBy: () => builder,
+        take: (value: number) => {
+          state.take = value;
+          return builder;
+        },
+        getMany: async () => {
+          const filtered = rows
+            .filter((row) => row.userId === state.userId)
+            .filter((row) => row.dismissedAt === null && row.readAt === null)
+            .filter((row) => {
+              if (state.afterCreatedAt === null || state.afterId === null) {
+                return true;
+              }
+
+              return (
+                row.createdAt.getTime() > state.afterCreatedAt.getTime() ||
+                (row.createdAt.getTime() === state.afterCreatedAt.getTime() &&
+                  BigInt(row.id) > BigInt(state.afterId))
+              );
+            })
+            .sort(
+              (left, right) => {
+                const createdAtOrder =
+                  left.createdAt.getTime() - right.createdAt.getTime();
+                if (createdAtOrder !== 0) {
+                  return createdAtOrder;
+                }
+
+                if (BigInt(left.id) > BigInt(right.id)) {
+                  return 1;
+                }
+
+                if (BigInt(left.id) < BigInt(right.id)) {
+                  return -1;
+                }
+
+                return 0;
+              },
+            );
+
+          return state.take === undefined
+            ? filtered
+            : filtered.slice(0, state.take);
+        },
+      };
+
+      return builder;
+    },
   };
 
   const manager = {
@@ -236,5 +310,129 @@ test("mutations serialize per-user and reject cross-user rows", async () => {
   await assert.rejects(
     () => harness.service.markInAppNotificationRead("another-user", "n1"),
     /not found/i,
+  );
+});
+
+test("pending list drains every unread non-dismissed row oldest first exactly once", async () => {
+  const harness = createHarness();
+  harness.rows.push(
+    {
+      id: "101",
+      userId: "user-1",
+      notificationType: "badge_earned",
+      title: "Oldest",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "seed:101",
+      createdAt: new Date("2026-08-10T10:00:00.000Z"),
+      readAt: null,
+      dismissedAt: null,
+    },
+    {
+      id: "102",
+      userId: "user-1",
+      notificationType: "badge_earned",
+      title: "Tie A",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "seed:102",
+      createdAt: new Date("2026-08-10T10:01:00.000Z"),
+      readAt: null,
+      dismissedAt: null,
+    },
+    {
+      id: "103",
+      userId: "user-1",
+      notificationType: "badge_earned",
+      title: "Tie B",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "seed:103",
+      createdAt: new Date("2026-08-10T10:01:00.000Z"),
+      readAt: null,
+      dismissedAt: null,
+    },
+    {
+      id: "104",
+      userId: "user-1",
+      notificationType: "badge_earned",
+      title: "Newest unread",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "seed:104",
+      createdAt: new Date("2026-08-10T10:02:00.000Z"),
+      readAt: null,
+      dismissedAt: null,
+    },
+    {
+      id: "105",
+      userId: "user-1",
+      notificationType: "badge_earned",
+      title: "Already read",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "seed:105",
+      createdAt: new Date("2026-08-10T10:03:00.000Z"),
+      readAt: new Date("2026-08-10T10:04:00.000Z"),
+      dismissedAt: null,
+    },
+    {
+      id: "106",
+      userId: "user-1",
+      notificationType: "badge_earned",
+      title: "Dismissed",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "seed:106",
+      createdAt: new Date("2026-08-10T10:05:00.000Z"),
+      readAt: null,
+      dismissedAt: new Date("2026-08-10T10:06:00.000Z"),
+    },
+    {
+      id: "201",
+      userId: "another-user",
+      notificationType: "badge_earned",
+      title: "Other user",
+      message: "Description",
+      actionUrl: null,
+      dedupeKey: "seed:201",
+      createdAt: new Date("2026-08-10T09:59:00.000Z"),
+      readAt: null,
+      dismissedAt: null,
+    },
+  );
+
+  const firstPage = await harness.service.listPendingInAppNotifications(
+    "user-1",
+    2,
+  );
+  const secondPage = await harness.service.listPendingInAppNotifications(
+    "user-1",
+    2,
+    firstPage.nextCursor,
+  );
+  const thirdPage = await harness.service.listPendingInAppNotifications(
+    "user-1",
+    2,
+    secondPage.nextCursor,
+  );
+
+  assert.deepEqual(firstPage.notifications.map((item) => item.id), [
+    "101",
+    "102",
+  ]);
+  assert.equal(typeof firstPage.nextCursor, "string");
+  assert.deepEqual(secondPage.notifications.map((item) => item.id), [
+    "103",
+    "104",
+  ]);
+  assert.equal(secondPage.nextCursor, null);
+  assert.deepEqual(thirdPage.notifications, []);
+  assert.equal(thirdPage.nextCursor, null);
+  assert.deepEqual(
+    [...firstPage.notifications, ...secondPage.notifications].map(
+      (item) => item.id,
+    ),
+    ["101", "102", "103", "104"],
   );
 });

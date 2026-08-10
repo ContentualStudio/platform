@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -26,9 +27,13 @@ import {
   inAppNotificationIdSchema,
   inAppNotificationsQuerySchema,
   notificationPreferenceUpdateSchema,
+  pendingInAppNotificationsQuerySchema,
 } from "./notifications.schemas";
 import { NotificationsRealtimeBus } from "./notifications-realtime.bus";
-import { NotificationNotFoundError } from "./notifications.service";
+import {
+  NotificationInputError,
+  NotificationNotFoundError,
+} from "./notifications.service";
 
 @Controller("notifications")
 @UseGuards(SessionGuard)
@@ -74,6 +79,29 @@ export class NotificationsController {
       user.id,
       payload.limit,
     );
+  }
+
+  @Get("in-app/pending")
+  async getPendingInAppNotifications(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: unknown,
+  ) {
+    const payload = parseWithSchema(
+      pendingInAppNotificationsQuerySchema,
+      query,
+      "INVALID_IN_APP_NOTIFICATION_QUERY",
+      "The notification query is invalid.",
+    );
+
+    try {
+      return await this.notificationsService.listPendingInAppNotifications(
+        user.id,
+        payload.limit,
+        payload.cursor,
+      );
+    } catch (error) {
+      this.rethrowBadRequest(error);
+    }
   }
 
   @Patch("in-app/:id/read")
@@ -159,6 +187,17 @@ export class NotificationsController {
     if (error instanceof NotificationNotFoundError) {
       throw new NotFoundException({
         code: error.code,
+        message: error.message,
+      });
+    }
+
+    throw error;
+  }
+
+  private rethrowBadRequest(error: unknown): never {
+    if (error instanceof NotificationInputError) {
+      throw new BadRequestException({
+        code: "INVALID_IN_APP_NOTIFICATION_QUERY",
         message: error.message,
       });
     }

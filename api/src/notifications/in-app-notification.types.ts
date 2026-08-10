@@ -16,6 +16,11 @@ export interface InAppNotificationsResponse {
   readonly unreadCount: number;
 }
 
+export interface PendingInAppNotificationsResponse {
+  readonly notifications: readonly InAppNotificationView[];
+  readonly nextCursor: string | null;
+}
+
 export interface InAppNotificationMutationResponse {
   readonly notification: InAppNotificationView;
   readonly unreadCount: number;
@@ -67,4 +72,59 @@ export interface NotificationsRealtimePublisher {
     userId: string,
     event: InAppNotificationStreamEvent,
   ): Promise<void>;
+}
+
+interface PendingInAppNotificationCursorPayload {
+  readonly createdAt: string;
+  readonly id: string;
+}
+
+export interface PendingInAppNotificationCursor {
+  readonly createdAt: Date;
+  readonly id: string;
+}
+
+export function encodePendingInAppNotificationCursor(input: {
+  readonly createdAt: Date | string;
+  readonly id: string;
+}): string {
+  const payload: PendingInAppNotificationCursorPayload = {
+    createdAt: new Date(input.createdAt).toISOString(),
+    id: input.id,
+  };
+
+  return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+}
+
+export function decodePendingInAppNotificationCursor(
+  cursor: string,
+): PendingInAppNotificationCursor {
+  let payload: unknown;
+
+  try {
+    payload = JSON.parse(
+      Buffer.from(cursor, "base64url").toString("utf8"),
+    ) as unknown;
+  } catch {
+    throw new Error("The notification cursor is invalid.");
+  }
+
+  const record = payload as { createdAt?: unknown; id?: unknown };
+  const createdAt =
+    typeof record.createdAt === "string"
+      ? new Date(record.createdAt)
+      : new Date(Number.NaN);
+
+  if (
+    Number.isNaN(createdAt.getTime()) ||
+    typeof record.id !== "string" ||
+    record.id.trim().length === 0
+  ) {
+    throw new Error("The notification cursor is invalid.");
+  }
+
+  return {
+    createdAt,
+    id: record.id,
+  };
 }

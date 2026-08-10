@@ -16,9 +16,14 @@ import type {
   InAppNotificationMutationResponse,
   InAppNotificationView,
   InAppNotificationsResponse,
+  PendingInAppNotificationsResponse,
   NotificationsRealtimePublisher,
 } from "./in-app-notification.types";
 import { NOTIFICATIONS_REALTIME_PUBLISHER } from "./in-app-notification.types";
+import {
+  decodePendingInAppNotificationCursor,
+  encodePendingInAppNotificationCursor,
+} from "./in-app-notification.types";
 import {
   accountCriticalEmailTypes,
   channelLabel,
@@ -252,6 +257,59 @@ export class NotificationsService {
     };
   }
 
+  async listPendingInAppNotifications(
+    userId: string,
+    limit: number,
+    cursor?: string | null,
+  ): Promise<PendingInAppNotificationsResponse> {
+    if (cursor === null) {
+      return {
+        notifications: [],
+        nextCursor: null,
+      };
+    }
+
+    const repository = this.inboxRepository();
+    const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
+    const decodedCursor =
+      cursor === undefined
+        ? null
+        : this.parsePendingInAppNotificationCursor(cursor);
+    const query = repository
+      .createQueryBuilder("notification")
+      .where(`notification."userId" = :userId`, { userId })
+      .andWhere(`notification."dismissedAt" IS NULL`)
+      .andWhere(`notification."readAt" IS NULL`)
+      .orderBy(`notification."createdAt"`, "ASC")
+      .addOrderBy(`notification."id"`, "ASC")
+      .take(safeLimit + 1);
+
+    if (decodedCursor !== null) {
+      query.andWhere(
+        `(notification."createdAt" > :cursorCreatedAt OR (notification."createdAt" = :cursorCreatedAt AND notification."id" > :cursorId))`,
+        {
+          cursorCreatedAt: decodedCursor.createdAt,
+          cursorId: decodedCursor.id,
+        },
+      );
+    }
+
+    const rows = await query.getMany();
+    const pageRows = rows.slice(0, safeLimit);
+    const nextCursor =
+      rows.length > safeLimit
+        ? encodePendingInAppNotificationCursor({
+            createdAt: pageRows[pageRows.length - 1]!.createdAt,
+            id: String(pageRows[pageRows.length - 1]!.id),
+          })
+        : null;
+
+    return {
+      notifications: pageRows.map((row) => this.toView(row)),
+      nextCursor,
+    };
+  }
+
   async markInAppNotificationRead(
     userId: string,
     notificationId: string,
@@ -459,6 +517,14 @@ export class NotificationsService {
       if (!isSafeInternalActionUrl(input.actionUrl)) {
         throw new NotificationInputError("The notification action URL is invalid.");
       }
+    }
+  }
+
+  private parsePendingInAppNotificationCursor(cursor: string) {
+    try {
+      return decodePendingInAppNotificationCursor(cursor);
+    } catch {
+      throw new NotificationInputError("The notification cursor is invalid.");
     }
   }
 

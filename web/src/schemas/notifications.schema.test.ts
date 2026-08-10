@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  pendingInAppNotificationsResponseSchema,
   notificationPreferenceUpdateSchema,
   notificationPreferencesResponseSchema,
 } from "./notifications.schema";
@@ -58,5 +59,38 @@ test("notification preference updates reject an unconfigured channel", () => {
       channel: "email",
       optedOut: true,
     }),
+  );
+});
+
+test("pending in-app notifications response accepts opaque cursors and null termination", () => {
+  const notification = {
+    id: "n1",
+    type: "badge_earned" as const,
+    title: "Badge earned",
+    description: "You unlocked a badge.",
+    actionUrl: "/achievements",
+    read: false,
+    createdAt: "2026-08-10T10:00:00.000Z",
+  };
+
+  assert.deepEqual(
+    pendingInAppNotificationsResponseSchema.parse({
+      notifications: [notification],
+      nextCursor: "opaque-cursor-value",
+    }),
+    {
+      notifications: [notification],
+      nextCursor: "opaque-cursor-value",
+    },
+  );
+  assert.deepEqual(
+    pendingInAppNotificationsResponseSchema.parse({
+      notifications: [],
+      nextCursor: null,
+    }),
+    {
+      notifications: [],
+      nextCursor: null,
+    },
   );
 });

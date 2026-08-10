@@ -121,6 +121,44 @@ test("hydrateInAppNotificationPresentation replaces stale presentation rows on a
   assert.deepEqual(state.shownIds, ["already-shown"]);
 });
 
+test("hydrateInAppNotificationPresentation includes older pending rows outside the bounded inbox snapshot", () => {
+  const hydrateInAppNotificationPresentation = (
+    hookModule as unknown as {
+      hydrateInAppNotificationPresentation?: typeof hookModule.useInAppNotifications;
+    }
+  ).hydrateInAppNotificationPresentation as
+    | ((
+        state: typeof initialInAppNotificationQueueState,
+        response: {
+          readonly notifications: readonly InAppNotification[];
+          readonly unreadCount: number;
+        },
+        pendingNotifications?: readonly InAppNotification[],
+      ) => typeof initialInAppNotificationQueueState)
+    | undefined;
+
+  assert.equal(
+    typeof hydrateInAppNotificationPresentation,
+    "function",
+    "hydrateInAppNotificationPresentation should be exposed for focused presentation tests",
+  );
+  if (typeof hydrateInAppNotificationPresentation !== "function") {
+    throw new Error("hydrateInAppNotificationPresentation should be exposed");
+  }
+
+  const state = hydrateInAppNotificationPresentation(
+    initialInAppNotificationQueueState,
+    {
+      notifications: [newest],
+      unreadCount: 1,
+    },
+    [{ ...oldest, id: "pending-oldest" }],
+  );
+
+  assert.equal(state.active?.id, "pending-oldest");
+  assert.deepEqual(state.queued.map((item) => item.id), ["newest"]);
+});
+
 test("applyInAppNotificationPresentationEvent shares the created and read-all lifecycle rules", () => {
   const applyInAppNotificationPresentationEvent = (
     hookModule as unknown as {
@@ -177,4 +215,56 @@ test("applyInAppNotificationPresentationEvent shares the created and read-all li
   ]);
   assert.equal(afterReadAll.active?.id, "oldest");
   assert.deepEqual(afterReadAll.queued, []);
+});
+
+test("drainPendingInAppNotifications follows nextCursor to null and rejects repeated cursors", async () => {
+  const drainPendingInAppNotifications = (
+    hookModule as unknown as {
+      drainPendingInAppNotifications?: typeof hookModule.useInAppNotifications;
+    }
+  ).drainPendingInAppNotifications as
+    | ((
+        fetchPage: (cursor?: string) => Promise<{
+          readonly notifications: readonly InAppNotification[];
+          readonly nextCursor: string | null;
+        }>,
+      ) => Promise<readonly InAppNotification[]>)
+    | undefined;
+
+  assert.equal(
+    typeof drainPendingInAppNotifications,
+    "function",
+    "drainPendingInAppNotifications should be exposed for focused recovery tests",
+  );
+  if (typeof drainPendingInAppNotifications !== "function") {
+    throw new Error("drainPendingInAppNotifications should be exposed");
+  }
+
+  const calls: Array<string | undefined> = [];
+  const drained = await drainPendingInAppNotifications(async (cursor) => {
+    calls.push(cursor);
+    if (cursor === undefined) {
+      return {
+        notifications: [oldest],
+        nextCursor: "cursor-1",
+      };
+    }
+
+    return {
+      notifications: [newest],
+      nextCursor: null,
+    };
+  });
+
+  assert.deepEqual(calls, [undefined, "cursor-1"]);
+  assert.deepEqual(drained.map((item) => item.id), ["oldest", "newest"]);
+
+  await assert.rejects(
+    () =>
+      drainPendingInAppNotifications(async () => ({
+        notifications: [],
+        nextCursor: "cursor-repeat",
+      })),
+    /cursor/i,
+  );
 });

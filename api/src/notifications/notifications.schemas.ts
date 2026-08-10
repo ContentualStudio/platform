@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { decodePendingInAppNotificationCursor } from "./in-app-notification.types";
 import {
   notificationChannelOptions,
   notificationRegistry,
@@ -33,8 +34,33 @@ export const inAppNotificationsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
+export const pendingInAppNotificationsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  cursor: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .refine((value) => {
+      if (value === undefined) {
+        return true;
+      }
+
+      try {
+        decodePendingInAppNotificationCursor(value);
+        return true;
+      } catch {
+        return false;
+      }
+    }, "The notification cursor is invalid."),
+});
+
 export const inAppNotificationIdSchema = z.string().trim().min(1);
 
 export type InAppNotificationsQuery = z.infer<
   typeof inAppNotificationsQuerySchema
+>;
+
+export type PendingInAppNotificationsQuery = z.infer<
+  typeof pendingInAppNotificationsQuerySchema
 >;

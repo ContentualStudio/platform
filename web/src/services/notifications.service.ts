@@ -5,11 +5,13 @@ import {
   inAppNotificationsResponseSchema,
   notificationPreferenceUpdateSchema,
   notificationPreferencesResponseSchema,
+  pendingInAppNotificationsResponseSchema,
   type DismissInAppNotificationResponse,
   type InAppNotificationMutationResponse,
   type InAppNotificationsResponse,
   type NotificationPreferenceUpdate,
   type NotificationPreferencesResponse,
+  type PendingInAppNotificationsResponse,
 } from "../schemas/notifications.schema";
 
 export class NotificationsServiceError extends Error {
@@ -79,6 +81,25 @@ export async function fetchInAppNotifications(
     "We couldn't load your notifications.",
   );
   return inAppNotificationsResponseSchema.parse(result.rawPayload);
+}
+
+export async function fetchPendingInAppNotifications(
+  cursor?: string,
+  limit = 50,
+): Promise<PendingInAppNotificationsResponse> {
+  const cursorQuery =
+    cursor === undefined
+      ? ""
+      : `&cursor=${encodeURIComponent(cursor)}`;
+  const result = await apiFetch(
+    `/notifications/in-app/pending?limit=${encodeURIComponent(String(limit))}${cursorQuery}`,
+  );
+  assertSuccessful(
+    result.response,
+    result.rawPayload,
+    "We couldn't load your notifications.",
+  );
+  return pendingInAppNotificationsResponseSchema.parse(result.rawPayload);
 }
 
 export async function markInAppNotificationRead(

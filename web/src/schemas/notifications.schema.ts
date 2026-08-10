@@ -84,6 +84,11 @@ export const inAppNotificationsResponseSchema = z.object({
   unreadCount: z.number().int().nonnegative(),
 });
 
+export const pendingInAppNotificationsResponseSchema = z.object({
+  notifications: z.array(inAppNotificationSchema),
+  nextCursor: z.string().min(1).nullable(),
+});
+
 export const inAppNotificationMutationResponseSchema = z.object({
   notification: inAppNotificationSchema,
   unreadCount: z.number().int().nonnegative(),
@@ -120,6 +125,9 @@ export const inAppNotificationStreamEventSchema = z.discriminatedUnion("type", [
 export type InAppNotification = z.infer<typeof inAppNotificationSchema>;
 export type InAppNotificationsResponse = z.infer<
   typeof inAppNotificationsResponseSchema
+>;
+export type PendingInAppNotificationsResponse = z.infer<
+  typeof pendingInAppNotificationsResponseSchema
 >;
 export type InAppNotificationMutationResponse = z.infer<
   typeof inAppNotificationMutationResponseSchema

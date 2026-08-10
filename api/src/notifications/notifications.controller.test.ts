@@ -24,6 +24,10 @@ test("in-app routes pass the authenticated user and return service values unchan
       calls.push({ method: "list", args });
       return values;
     },
+    listPendingInAppNotifications: async (...args: unknown[]) => {
+      calls.push({ method: "pending", args });
+      return { notifications: [], nextCursor: null };
+    },
     markInAppNotificationRead: async (...args: unknown[]) => {
       calls.push({ method: "read", args });
       return { notification: { id: "n1" }, unreadCount: 0 };
@@ -40,6 +44,16 @@ test("in-app routes pass the authenticated user and return service values unchan
   const controller = new NotificationsController(service as never);
 
   assert.equal(await controller.getInAppNotifications(user, { limit: "50" }), values);
+  assert.deepEqual(
+    await controller.getPendingInAppNotifications(user, {
+      limit: "50",
+      cursor: "eyJjcmVhdGVkQXQiOiIyMDI2LTA4LTEwVDEwOjAwOjAwLjAwMFoiLCJpZCI6IjEwMSJ9",
+    }),
+    {
+      notifications: [],
+      nextCursor: null,
+    },
+  );
   assert.deepEqual(await controller.readInAppNotification(user, "n1"), {
     notification: { id: "n1" },
     unreadCount: 0,
@@ -52,6 +66,14 @@ test("in-app routes pass the authenticated user and return service values unchan
 
   assert.deepEqual(calls, [
     { method: "list", args: [user.id, 50] },
+    {
+      method: "pending",
+      args: [
+        user.id,
+        50,
+        "eyJjcmVhdGVkQXQiOiIyMDI2LTA4LTEwVDEwOjAwOjAwLjAwMFoiLCJpZCI6IjEwMSJ9",
+      ],
+    },
     { method: "read", args: [user.id, "n1"] },
     { method: "readAll", args: [user.id] },
     { method: "dismiss", args: [user.id, "n1"] },
@@ -68,6 +90,24 @@ test("in-app list rejects invalid limits before calling the service", async () =
 
   await assert.rejects(
     () => controller.getInAppNotifications(user, { limit: "101" }),
+    (error: unknown) => error instanceof BadRequestException,
+  );
+});
+
+test("pending in-app list rejects malformed cursors before calling the service", async () => {
+  const service = {
+    listPendingInAppNotifications: async () => {
+      throw new Error("must not be called");
+    },
+  };
+  const controller = new NotificationsController(service as never);
+
+  await assert.rejects(
+    () =>
+      controller.getPendingInAppNotifications(user, {
+        limit: "50",
+        cursor: "not-a-valid-cursor",
+      }),
     (error: unknown) => error instanceof BadRequestException,
   );
 });

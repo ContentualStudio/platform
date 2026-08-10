@@ -6,10 +6,12 @@ import {
   type InAppNotification,
   type InAppNotificationsResponse,
   type InAppNotificationStreamEvent,
+  type PendingInAppNotificationsResponse,
 } from "../schemas/notifications.schema";
 import {
   dismissInAppNotification,
   fetchInAppNotifications,
+  fetchPendingInAppNotifications,
   inAppNotificationStreamUrl,
   markAllInAppNotificationsRead,
   markInAppNotificationRead,
@@ -56,9 +58,14 @@ export function parseInAppNotificationEvent(
 export function hydrateInAppNotificationPresentation(
   state: InAppNotificationQueueState,
   response: InAppNotificationsResponse,
+  pendingNotifications: readonly InAppNotification[] = [],
 ): InAppNotificationQueueState {
+  const authoritativeNotifications = [
+    ...pendingNotifications,
+    ...response.notifications,
+  ];
   const authoritativeIds = new Set(
-    response.notifications.map((notification) => notification.id),
+    authoritativeNotifications.map((notification) => notification.id),
   );
   const retainedActive =
     state.active && authoritativeIds.has(state.active.id) ? state.active : null;
@@ -70,7 +77,7 @@ export function hydrateInAppNotificationPresentation(
 
   return enqueueInAppNotifications(
     rebuiltState,
-    response.notifications.filter(
+    authoritativeNotifications.filter(
       (notification) =>
         !notification.read && notification.id !== retainedActive?.id,
     ),
@@ -90,6 +97,41 @@ export function applyInAppNotificationPresentationEvent(
       return clearQueuedInAppNotifications(state);
     default:
       return state;
+  }
+}
+
+export async function drainPendingInAppNotifications(
+  fetchPage: (
+    cursor?: string,
+  ) => Promise<PendingInAppNotificationsResponse>,
+): Promise<readonly InAppNotification[]> {
+  const notifications: InAppNotification[] = [];
+  const seenIds = new Set<string>();
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+
+  while (true) {
+    const page = await fetchPage(cursor);
+
+    for (const notification of page.notifications) {
+      if (seenIds.has(notification.id)) {
+        continue;
+      }
+
+      seenIds.add(notification.id);
+      notifications.push(notification);
+    }
+
+    if (page.nextCursor === null) {
+      return notifications;
+    }
+
+    if (seenCursors.has(page.nextCursor)) {
+      throw new Error("The notification cursor repeated during reconciliation.");
+    }
+
+    seenCursors.add(page.nextCursor);
+    cursor = page.nextCursor;
   }
 }
 
@@ -113,7 +155,7 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
     let disposed = false;
     let hasOpened = false;
     let hasCompletedHydration = false;
-    let hydrationPending = true;
+    let reconciliationPending = true;
     let reconciliation: Promise<void> | null = null;
     const bufferedEvents: InAppNotificationStreamEvent[] = [];
     const source = new EventSource(inAppNotificationStreamUrl(), {
@@ -121,7 +163,7 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
     });
 
     const dispatchStreamEvent = (event: InAppNotificationStreamEvent) => {
-      if (hydrationPending) {
+      if (reconciliationPending) {
         bufferedEvents.push(event);
         return;
       }
@@ -134,23 +176,27 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
         return reconciliation;
       }
 
-      hydrationPending = true;
+      reconciliationPending = true;
       const request = (async () => {
         try {
           const response = await fetchInAppNotifications();
+          const pendingNotifications = await drainPendingInAppNotifications(
+            (cursor) => fetchPendingInAppNotifications(cursor),
+          );
           if (disposed) {
             return;
           }
 
-          // Hydration is authoritative and replaces the page. Take the
-          // buffered events only after that replacement, then replay the
-          // events captured during this fetch in their arrival order.
           dispatch({ type: "hydrate", response });
           setPresentation((current) =>
-            hydrateInAppNotificationPresentation(current, response),
+            hydrateInAppNotificationPresentation(
+              current,
+              response,
+              pendingNotifications,
+            ),
           );
           const pending = bufferedEvents.splice(0);
-          hydrationPending = false;
+          reconciliationPending = false;
           pending.forEach((event) => applyStreamEvent(event));
           hasCompletedHydration = true;
           dispatch({ type: "connection", connection: "ready" });
@@ -158,16 +204,6 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
           if (disposed) {
             return;
           }
-
-          if (hasCompletedHydration) {
-            const pending = bufferedEvents.splice(0);
-            pending.forEach((event) => applyStreamEvent(event));
-          }
-
-          // Keep buffering while disconnected. A failed reconnect does not
-          // make the current page authoritative; the next successful open
-          // will replace it and reconcile again.
-          hydrationPending = true;
           dispatch({
             type: "connection",
             connection: hasCompletedHydration ? "reconnecting" : "error",
@@ -218,13 +254,13 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
         return;
       }
 
-      hydrationPending = true;
+      reconciliationPending = true;
       dispatch({ type: "connection", connection: "reconnecting" });
     };
 
     return () => {
       disposed = true;
-      hydrationPending = true;
+      reconciliationPending = true;
       for (const { eventName, listener } of listeners) {
         source.removeEventListener(eventName, listener);
       }
