@@ -79,7 +79,11 @@ function router(): ContentEngineEffectRouter {
     new UnlockProgrammeHandler(),
     new PromptCallHandler(),
     new AwardBadgeHandler(),
-    new InAppMessageHandler(),
+    new InAppMessageHandler({
+      async createInAppNotification() {
+        return null;
+      },
+    } as never),
   );
 }
 

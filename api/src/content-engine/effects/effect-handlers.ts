@@ -3,6 +3,7 @@ import type { EntityManager } from "typeorm";
 import { effectTypeTokens } from "@contentual/content-engine-vocabulary";
 import type { EffectDispatchInput } from "../effect-dispatcher.port";
 import { returnedRows } from "../returned-rows";
+import { NotificationsService } from "../../notifications/notifications.service";
 import {
   assertTargetExists,
   type ContentEngineEffectHandler,
@@ -10,7 +11,7 @@ import {
 import {
   badgeTarget,
   callTypeTarget,
-  messageContent,
+  inAppNotificationParameters,
   programmeTarget,
 } from "./effect-parameters";
 
@@ -176,20 +177,35 @@ export class AwardBadgeHandler implements ContentEngineEffectHandler {
 /** Records an in-app message for this user; Notifications delivers it. */
 @Injectable()
 export class InAppMessageHandler implements ContentEngineEffectHandler {
+  constructor(private readonly notificationsService: NotificationsService) {}
+
   async write(
     manager: EntityManager,
     input: EffectDispatchInput,
   ): Promise<void> {
-    const message = messageContent(
+    const notification = inAppNotificationParameters(
       input.rule.effectParams,
       effectTypeTokens.inAppMessage,
     );
 
-    await manager.query(
+    const inserted = returnedRows<{ id: string }>(await manager.query(
       `INSERT INTO "engine_in_app_message"
          ("userId", "message", "ruleId", "eventId")
-       VALUES ($1, $2, $3, $4)`,
-      [input.event.userId, message, ...provenance(input)],
-    );
+       VALUES ($1, $2, $3, $4)
+       RETURNING "id"`,
+      [input.event.userId, notification.message, ...provenance(input)],
+    ));
+
+    await this.notificationsService.createInAppNotification(manager, {
+      userId: input.event.userId,
+      notificationType: notification.notificationType,
+      title: notification.title,
+      message: notification.message,
+      actionUrl: notification.actionUrl,
+      dedupeKey: `engine:${input.rule.id}:${input.event.id}`,
+      sourceEngineMessageId: inserted[0]?.id ?? null,
+      sourceRuleId: input.rule.id,
+      sourceEventId: input.event.id,
+    });
   }
 }

@@ -51,6 +51,32 @@ const HAS_LIVE_CONNECTION_SQL = `
   LIMIT 1
 `;
 
+const GET_LIVE_CONNECTION_FOR_ANALYTICS_SQL = `
+  SELECT "connectedAt"
+  FROM "platform_connection"
+  WHERE "userId" = $1 AND "platform" = $2 AND "disconnectedAt" IS NULL
+  ORDER BY "connectedAt" DESC
+  LIMIT 1
+`;
+
+const GET_LATEST_SNAPSHOT_SQL = `
+  SELECT "localDate", "followerCount"
+  FROM "follower_snapshot"
+  WHERE "userId" = $1 AND "platform" = $2
+  ORDER BY "localDate" DESC, "recordedAt" DESC
+  LIMIT 1
+`;
+
+const GET_PREVIOUS_WEEK_SNAPSHOT_SQL = `
+  SELECT "followerCount"
+  FROM "follower_snapshot"
+  WHERE "userId" = $1
+    AND "platform" = $2
+    AND "localDate" <= ($3::date - INTERVAL '7 days')::date
+  ORDER BY "localDate" DESC, "recordedAt" DESC
+  LIMIT 1
+`;
+
 // One authoritative reading per user/platform/day — a re-sync the same day
 // overwrites it rather than accumulating history.
 const UPSERT_SNAPSHOT_SQL = `
@@ -81,6 +107,15 @@ export interface DisconnectInstagramResult {
 
 export interface SyncFollowersResult {
   readonly reachedTiers: readonly number[];
+}
+
+export interface AnalyticsSnapshotResult {
+  readonly connected: boolean;
+  readonly snapshot: {
+    readonly followers: number;
+    readonly followerDeltaWeek: number | null;
+    readonly connectedSince: string;
+  } | null;
 }
 
 @Injectable()
@@ -216,6 +251,54 @@ export class InstagramService {
     await dispatchAfterCommit(this.eventDispatcher, this.logger, batch.eventIds);
 
     return { reachedTiers };
+  }
+
+  async getAnalyticsSnapshot(
+    user: AuthenticatedUser,
+  ): Promise<AnalyticsSnapshotResult> {
+    const [connection] = returnedRows<{ connectedAt: Date | string }>(
+      await this.dataSource.query(GET_LIVE_CONNECTION_FOR_ANALYTICS_SQL, [
+        user.id,
+        PLATFORM,
+      ]),
+    );
+
+    if (!connection) {
+      return { connected: false, snapshot: null };
+    }
+
+    const [latest] = returnedRows<{
+      localDate: string;
+      followerCount: number;
+    }>(
+      await this.dataSource.query(GET_LATEST_SNAPSHOT_SQL, [
+        user.id,
+        PLATFORM,
+      ]),
+    );
+
+    if (!latest) {
+      return { connected: true, snapshot: null };
+    }
+
+    const [previousWeek] = returnedRows<{ followerCount: number }>(
+      await this.dataSource.query(GET_PREVIOUS_WEEK_SNAPSHOT_SQL, [
+        user.id,
+        PLATFORM,
+        latest.localDate,
+      ]),
+    );
+
+    return {
+      connected: true,
+      snapshot: {
+        followers: latest.followerCount,
+        followerDeltaWeek: previousWeek
+          ? latest.followerCount - previousWeek.followerCount
+          : null,
+        connectedSince: new Date(connection.connectedAt).toISOString(),
+      },
+    };
   }
 
   private async localDateForUser(

@@ -26,6 +26,7 @@ import { RULE_EVALUATION_OBSERVER } from "./rule-evaluation-observer.port";
 import { RuleEvaluatorService } from "./rule-evaluator.service";
 import { RuleFiringService } from "./rule-firing.service";
 import { UserAttributeReaderFactory } from "./user-attribute.reader";
+import { NotificationsModule } from "../notifications/notifications.module";
 
 // The Content Engine's runtime side: the event outbox every write path emits
 // into, the dispatcher that delivers those events after commit, the firing
@@ -38,6 +39,7 @@ import { UserAttributeReaderFactory } from "./user-attribute.reader";
 // piled up in the meantime is replayed by dispatchPending().
 @Module({
   imports: [
+    NotificationsModule,
     TypeOrmModule.forFeature([
       ContentEngineEventEntity,
       EngineFiringLedgerEntity,

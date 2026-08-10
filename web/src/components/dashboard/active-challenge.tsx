@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Repeat } from "lucide-react";
+import { DashboardAnalyticsSnapshot } from "@/components/dashboard/analytics-snapshot";
 import { ChallengeCalendar } from "@/components/dashboard/challenge-calendar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,6 @@ interface ActiveChallengeProps {
   progress: ChallengeProgress;
   /** Day 1's local date, for the window between "Begin" and Day 1 arriving. */
   startsOnLabel: string;
-  instagramConnected: boolean;
 }
 
 // The export's card button is black in light and accent in dark, which no
@@ -24,7 +24,6 @@ export function ActiveChallenge({
   programmeDescription,
   progress,
   startsOnLabel,
-  instagramConnected,
 }: ActiveChallengeProps) {
   const dayLabel = `Day ${String(progress.currentDay).padStart(2, "0")}/${progress.totalDays}`;
 
@@ -57,7 +56,7 @@ export function ActiveChallenge({
           </Button>
         </Card>
 
-        <InsightsCard instagramConnected={instagramConnected} />
+        <DashboardAnalyticsSnapshot />
       </div>
 
       <SectionHeading
@@ -91,46 +90,6 @@ export function ActiveChallenge({
         </Card>
       </div>
     </main>
-  );
-}
-
-function InsightsCard({ instagramConnected }: { instagramConnected: boolean }) {
-  // Follower counts need the Instagram integration that [Analytics] owns, so
-  // this card offers the route in rather than inventing a number.
-  if (!instagramConnected) {
-    return (
-      <Card>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted">
-          Insights
-        </p>
-        <p className="mb-2 text-[28px] font-extrabold leading-[1.1] tracking-tight text-foreground">
-          Not connected
-        </p>
-        <p className="mb-6 text-[15px] text-[var(--ds-muted-strong)]">
-          Link your Instagram to track follower growth alongside your challenge.
-        </p>
-        <Button asChild className={cardButtonClass}>
-          <Link href="/platforms">Connect Instagram</Link>
-        </Button>
-      </Card>
-    );
-  }
-
-  return (
-    <Card>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted">
-        Insights
-      </p>
-      <p className="mb-2 text-[28px] font-extrabold leading-[1.1] tracking-tight text-foreground">
-        Instagram connected
-      </p>
-      <p className="mb-6 text-[15px] text-[var(--ds-muted-strong)]">
-        View your follower growth and post performance.
-      </p>
-      <Button asChild className={cardButtonClass}>
-        <Link href="/analytics">See Insights</Link>
-      </Button>
-    </Card>
   );
 }
 

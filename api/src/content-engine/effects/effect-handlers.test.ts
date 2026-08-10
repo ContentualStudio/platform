@@ -1,6 +1,8 @@
+import "reflect-metadata";
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import type { EntityManager } from "typeorm";
+import { OPTIONAL_DEPS_METADATA } from "@nestjs/common/constants";
 import {
   dedupeScopeTokens,
   effectTypeTokens,
@@ -9,6 +11,7 @@ import {
 } from "@contentual/content-engine-vocabulary";
 import type { ContentEvent } from "../content-event";
 import type { EffectDispatchInput } from "../effect-dispatcher.port";
+import { NotificationsService } from "../../notifications/notifications.service";
 import {
   EffectTargetInactiveError,
   EffectTargetUnavailableError,
@@ -27,6 +30,32 @@ interface Recorded {
   sql: string;
   parameters: unknown[];
 }
+
+const noopNotificationsService = {
+  async createInAppNotification() {
+    return null;
+  },
+} as unknown as NotificationsService;
+
+function inAppMessageHandler(): InAppMessageHandler {
+  return new InAppMessageHandler(noopNotificationsService);
+}
+
+test("in-app handler keeps the runtime NotificationsService injection token", () => {
+  const parameters = Reflect.getMetadata(
+    "design:paramtypes",
+    InAppMessageHandler,
+  ) as unknown[] | undefined;
+
+  assert.equal(parameters?.[0], NotificationsService);
+});
+
+test("in-app handler requires NotificationsService wiring", () => {
+  assert.equal(
+    Reflect.getMetadata(OPTIONAL_DEPS_METADATA, InAppMessageHandler),
+    undefined,
+  );
+});
 
 // Answers the target probe, then the writes. `targetExists: false` models a
 // mirror that has not synchronised the target yet; `targetActive: false` models
@@ -157,7 +186,7 @@ test("prompt_call records a prompt of the rule's call type", async () => {
 test("in-app-message records the rule's message", async () => {
   const { manager, queries } = fakeManager();
 
-  await new InAppMessageHandler().write(
+  await inAppMessageHandler().write(
     manager,
     input(effectTypeTokens.inAppMessage, { message: "Nice work!" }),
   );
@@ -170,6 +199,66 @@ test("in-app-message records the rule's message", async () => {
     "rule-1",
     "event-1",
   ]);
+});
+
+test("in-app-message rejects unsafe action URLs before writing an effect row", async () => {
+  const { manager, queries } = fakeManager();
+
+  await assert.rejects(
+    () =>
+      inAppMessageHandler().write(
+        manager,
+        input(effectTypeTokens.inAppMessage, {
+          message: "Nice work!",
+          actionUrl: "//evil.example",
+        }),
+      ),
+    EffectParameterError,
+  );
+
+  assert.equal(queries.length, 0);
+});
+
+test("in-app-message creates the user inbox row through the same manager", async () => {
+  const calls: Array<{ manager: unknown; input: Record<string, unknown> }> = [];
+  const manager = {
+    async query(sql: string) {
+      if (sql.includes("engine_in_app_message")) {
+        return [{ id: "engine-message-9" }];
+      }
+      return [];
+    },
+  };
+  const notificationsService = {
+    async createInAppNotification(receivedManager: unknown, input: Record<string, unknown>) {
+      calls.push({ manager: receivedManager, input });
+      return null;
+    },
+  };
+
+  await new InAppMessageHandler(notificationsService as never).write(
+    manager as never,
+    input(effectTypeTokens.inAppMessage, {
+      message: "Nice work!",
+      notificationType: "badge_earned",
+      title: "Badge earned",
+      actionUrl: "/achievements",
+    }),
+  );
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].manager, manager);
+  assert.deepEqual(calls[0].input, {
+    userId: "user-1",
+    notificationType: "badge_earned",
+    title: "Badge earned",
+    message: "Nice work!",
+    actionUrl: "/achievements",
+    dedupeKey: "engine:rule-1:event-1",
+    sourceEngineMessageId: "engine-message-9",
+    sourceRuleId: "rule-1",
+    sourceEventId: "event-1",
+  });
 });
 
 test("award_badge inserts the achievement idempotently and enqueues it", async () => {
@@ -223,10 +312,10 @@ const missingParameterCases: ReadonlyArray<
   [effectTypeTokens.unlockProgramme, () => new UnlockProgrammeHandler(), effectTypeTokens.unlockProgramme, {}],
   [effectTypeTokens.promptCall, () => new PromptCallHandler(), effectTypeTokens.promptCall, {}],
   [effectTypeTokens.awardBadge, () => new AwardBadgeHandler(), effectTypeTokens.awardBadge, {}],
-  [effectTypeTokens.inAppMessage, () => new InAppMessageHandler(), effectTypeTokens.inAppMessage, {}],
+  [effectTypeTokens.inAppMessage, inAppMessageHandler, effectTypeTokens.inAppMessage, {}],
   [
     "in-app-message with a blank message",
-    () => new InAppMessageHandler(),
+    inAppMessageHandler,
     effectTypeTokens.inAppMessage,
     { message: "   " },
   ],
@@ -351,7 +440,7 @@ test("no handler writes the rules mirror", async () => {
     [new UnlockProgrammeHandler(), effectTypeTokens.unlockProgramme, { programmeSourceId: "p" }],
     [new PromptCallHandler(), effectTypeTokens.promptCall, { callTypeSourceId: "c" }],
     [new AwardBadgeHandler(), effectTypeTokens.awardBadge, { badgeSourceId: "b" }],
-    [new InAppMessageHandler(), effectTypeTokens.inAppMessage, { message: "hi" }],
+    [inAppMessageHandler(), effectTypeTokens.inAppMessage, { message: "hi" }],
   ];
 
   for (const [handler, effectType, params] of handlers) {
@@ -372,7 +461,7 @@ test("every write is scoped to the acting user", async () => {
     [new UnlockProgrammeHandler(), effectTypeTokens.unlockProgramme, { programmeSourceId: "p" }],
     [new PromptCallHandler(), effectTypeTokens.promptCall, { callTypeSourceId: "c" }],
     [new AwardBadgeHandler(), effectTypeTokens.awardBadge, { badgeSourceId: "b" }],
-    [new InAppMessageHandler(), effectTypeTokens.inAppMessage, { message: "hi" }],
+    [inAppMessageHandler(), effectTypeTokens.inAppMessage, { message: "hi" }],
   ];
 
   for (const [handler, effectType, params] of handlers) {

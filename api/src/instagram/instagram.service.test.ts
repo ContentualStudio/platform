@@ -30,6 +30,12 @@ interface FakeDbOptions {
   milestoneRows?: number[]; // tiers the milestone gate reports as newly reached
 }
 
+interface SnapshotDbOptions {
+  liveConnection?: { connectedAt: Date } | null;
+  latestSnapshot?: { localDate: string; followerCount: number } | null;
+  previousWeekFollowerCount?: number | null;
+}
+
 function fakeGraph(followerCount: number) {
   const calls: FetchInstagramAccountInput[] = [];
   return {
@@ -98,6 +104,100 @@ function buildService(dbOptions: FakeDbOptions, followerCount: number) {
 
   return { service, emitter, dispatcher, graph };
 }
+
+function buildSnapshotService(options: SnapshotDbOptions) {
+  const queries: Array<{ sql: string; params: readonly unknown[] }> = [];
+  const query = async (sql: string, params: readonly unknown[] = []) => {
+    queries.push({ sql, params });
+
+    if (sql.includes('SELECT "connectedAt"')) {
+      return options.liveConnection ? [options.liveConnection] : [];
+    }
+
+    if (sql.includes('SELECT "localDate", "followerCount"')) {
+      return options.latestSnapshot ? [options.latestSnapshot] : [];
+    }
+
+    if (sql.includes('SELECT "followerCount"')) {
+      return options.previousWeekFollowerCount === null ||
+        options.previousWeekFollowerCount === undefined
+        ? []
+        : [{ followerCount: options.previousWeekFollowerCount }];
+    }
+
+    throw new Error(`Unexpected analytics query:\n${sql}`);
+  };
+
+  const graph = fakeGraph(0);
+  const service = new InstagramService(
+    { query } as never,
+    fakeEmitter() as never,
+    fakeDispatcher() as never,
+    graph as never,
+  );
+
+  return { service, queries };
+}
+
+test("analytics snapshot reports a disconnected user without reading snapshots", async () => {
+  const { service, queries } = buildSnapshotService({
+    liveConnection: null,
+  });
+
+  assert.deepEqual(await service.getAnalyticsSnapshot(user), {
+    connected: false,
+    snapshot: null,
+  });
+  assert.equal(queries.length, 1);
+  assert.deepEqual(queries[0]?.params, [user.id, "instagram"]);
+});
+
+test("analytics snapshot returns the current followers and signed week delta", async () => {
+  const connectedAt = new Date("2025-10-01T12:00:00.000Z");
+  const { service } = buildSnapshotService({
+    liveConnection: { connectedAt },
+    latestSnapshot: { localDate: "2025-10-15", followerCount: 1_250 },
+    previousWeekFollowerCount: 1_000,
+  });
+
+  assert.deepEqual(await service.getAnalyticsSnapshot(user), {
+    connected: true,
+    snapshot: {
+      followers: 1_250,
+      followerDeltaWeek: 250,
+      connectedSince: connectedAt.toISOString(),
+    },
+  });
+});
+
+test("analytics snapshot keeps the current value but shows a neutral state without a prior week", async () => {
+  const { service } = buildSnapshotService({
+    liveConnection: { connectedAt: new Date("2025-10-01T12:00:00.000Z") },
+    latestSnapshot: { localDate: "2025-10-02", followerCount: 250 },
+    previousWeekFollowerCount: null,
+  });
+
+  assert.deepEqual(await service.getAnalyticsSnapshot(user), {
+    connected: true,
+    snapshot: {
+      followers: 250,
+      followerDeltaWeek: null,
+      connectedSince: "2025-10-01T12:00:00.000Z",
+    },
+  });
+});
+
+test("analytics snapshot reports a live connection with no follower history", async () => {
+  const { service } = buildSnapshotService({
+    liveConnection: { connectedAt: new Date("2025-10-01T12:00:00.000Z") },
+    latestSnapshot: null,
+  });
+
+  assert.deepEqual(await service.getAnalyticsSnapshot(user), {
+    connected: true,
+    snapshot: null,
+  });
+});
 
 test("connecting with a follower count under every tier emits only platform.connected", async () => {
   const { service, emitter, dispatcher } = buildService({}, 42);

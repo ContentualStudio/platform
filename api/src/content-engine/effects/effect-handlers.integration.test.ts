@@ -13,6 +13,9 @@ import databaseConfig from "../../config/database.config";
 // / .env so the guard compares against the developer's real DATABASE_URL.
 import appDataSource from "../../database/data-source";
 import { assertDisposableTestDatabase } from "../../database/test-database-guard";
+import { InAppNotificationEntity } from "../../notifications/entities/in-app-notification.entity";
+import { NotificationPreferenceEntity } from "../../notifications/entities/notification-preference.entity";
+import { NotificationsService } from "../../notifications/notifications.service";
 import { ContentEngineEventEntity } from "../entities/content-engine-event.entity";
 import { EngineRuleRepository } from "../engine-rule.repository";
 import { ContentEventDispatcher } from "../event-dispatcher";
@@ -75,6 +78,33 @@ function buildHarness(): Harness {
     },
   };
 
+  const notificationsService = new NotificationsService(
+    dataSource.getRepository(NotificationPreferenceEntity),
+    dataSource.getRepository(InAppNotificationEntity),
+    dataSource,
+    {
+      async enqueue(manager, userId, event) {
+        await manager.query(
+          "SELECT pg_notify('contentual_in_app_notifications', $1)",
+          [
+            JSON.stringify({
+              userId,
+              type: event.type,
+              notificationId:
+                event.type === "notification.dismissed"
+                  ? event.notificationId
+                  : event.type === "notification.created" ||
+                      event.type === "notification.updated"
+                    ? event.notification.id
+                    : undefined,
+              unreadCount: event.type === "heartbeat" ? 0 : event.unreadCount,
+            }),
+          ],
+        );
+      },
+    } as never,
+  );
+
   const router = new ContentEngineEffectRouter(
     dataSource,
     ledger,
@@ -82,7 +112,7 @@ function buildHarness(): Harness {
     new UnlockProgrammeHandler(),
     new PromptCallHandler(),
     new AwardBadgeHandler(),
-    new InAppMessageHandler(),
+    new InAppMessageHandler(notificationsService),
   );
 
   const evaluator = new RuleEvaluatorService(
@@ -189,6 +219,7 @@ beforeEach(async () => {
     "engine_programme_unlock",
     "engine_call_prompt",
     "engine_in_app_message",
+    "in_app_notification",
     "user_achievement",
     "badge_cooldown_queue",
     "programme",
@@ -260,7 +291,31 @@ test("all five v1 effects write their per-user record", { skip }, async () => {
   assert.equal((await rows("engine_programme_unlock")).length, 1);
   assert.equal((await rows("engine_call_prompt")).length, 1);
   assert.equal((await rows("engine_in_app_message")).length, 1);
+  const [notification] = await rows("in_app_notification");
+  assert.equal(notification.notificationType, null);
+  assert.equal(notification.message, "Great work this week");
   assert.equal((await rows("user_achievement")).length, 1);
+  assert.equal(await outboxStatus(), "delivered");
+});
+
+test("a typed in-app preference opt-out keeps the engine trace but skips the inbox", { skip }, async () => {
+  await dataSource.query(
+    `INSERT INTO "notification_preference"
+       ("userId", "notificationType", "channel", "optedOut")
+     VALUES ($1, 'badge_earned', 'in_app', true)`,
+    [USER_ID],
+  );
+  await seedRule("rule-opted-out", effectTypeTokens.inAppMessage, {
+    notificationType: "badge_earned",
+    title: "Badge earned",
+    message: "You unlocked a badge.",
+  });
+  await seedEvent();
+
+  await buildHarness().dispatcher.dispatchPending();
+
+  assert.equal((await rows("engine_in_app_message")).length, 1);
+  assert.equal((await rows("in_app_notification")).length, 0);
   assert.equal(await outboxStatus(), "delivered");
 });
 

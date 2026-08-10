@@ -1,0 +1,104 @@
+import * as assert from "node:assert/strict";
+import { BadRequestException } from "@nestjs/common";
+import { test } from "node:test";
+import { Observable } from "rxjs";
+import type { AuthenticatedUser } from "../auth/guards/session.guard";
+import { NotificationsController } from "./notifications.controller";
+
+const user: AuthenticatedUser = {
+  id: "user-1",
+  email: "creator@example.com",
+  image: null,
+  name: "Creator",
+  onboardingCompleted: true,
+};
+
+test("in-app routes pass the authenticated user and return service values unchanged", async () => {
+  const calls: Array<{ method: string; args: unknown[] }> = [];
+  const values = {
+    notifications: [],
+    unreadCount: 0,
+  };
+  const service = {
+    listInAppNotifications: async (...args: unknown[]) => {
+      calls.push({ method: "list", args });
+      return values;
+    },
+    markInAppNotificationRead: async (...args: unknown[]) => {
+      calls.push({ method: "read", args });
+      return { notification: { id: "n1" }, unreadCount: 0 };
+    },
+    markAllInAppNotificationsRead: async (...args: unknown[]) => {
+      calls.push({ method: "readAll", args });
+      return values;
+    },
+    dismissInAppNotification: async (...args: unknown[]) => {
+      calls.push({ method: "dismiss", args });
+      return { notificationId: "n1", unreadCount: 0 };
+    },
+  };
+  const controller = new NotificationsController(service as never);
+
+  assert.equal(await controller.getInAppNotifications(user, { limit: "50" }), values);
+  assert.deepEqual(await controller.readInAppNotification(user, "n1"), {
+    notification: { id: "n1" },
+    unreadCount: 0,
+  });
+  assert.equal(await controller.readAllInAppNotifications(user), values);
+  assert.deepEqual(await controller.dismissInAppNotification(user, "n1"), {
+    notificationId: "n1",
+    unreadCount: 0,
+  });
+
+  assert.deepEqual(calls, [
+    { method: "list", args: [user.id, 50] },
+    { method: "read", args: [user.id, "n1"] },
+    { method: "readAll", args: [user.id] },
+    { method: "dismiss", args: [user.id, "n1"] },
+  ]);
+});
+
+test("in-app list rejects invalid limits before calling the service", async () => {
+  const service = {
+    listInAppNotifications: async () => {
+      throw new Error("must not be called");
+    },
+  };
+  const controller = new NotificationsController(service as never);
+
+  await assert.rejects(
+    () => controller.getInAppNotifications(user, { limit: "101" }),
+    (error: unknown) => error instanceof BadRequestException,
+  );
+});
+
+test("SSE stream closes when the realtime bus fails instead of leaving heartbeat alive", async () => {
+  const service = {};
+  const streamError = new Error("listener failed");
+  const bus = {
+    subscribe: () =>
+      new Observable((subscriber) => {
+        subscriber.next({ type: "heartbeat" });
+        subscriber.error(streamError);
+      }),
+  };
+  const controller = new NotificationsController(service as never, bus as never);
+  const received: unknown[] = [];
+  let error: unknown;
+
+  await new Promise<void>((resolve) => {
+    controller.streamInAppNotifications(user).subscribe({
+      next: (event) => received.push(event),
+      error: (value) => {
+        error = value;
+        resolve();
+      },
+      complete: resolve,
+    });
+  });
+
+  assert.deepEqual(received, [
+    { type: "heartbeat", data: '{"type":"heartbeat"}' },
+  ]);
+  assert.equal(error, streamError);
+});

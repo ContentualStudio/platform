@@ -2,10 +2,12 @@ import { Suspense } from "react";
 import { AlignJustify, Clock } from "lucide-react";
 import Link from "next/link";
 import { ActiveChallenge } from "@/components/dashboard/active-challenge";
+import { DashboardAnalyticsSnapshot } from "@/components/dashboard/analytics-snapshot";
 import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { Button } from "@/components/ui/button";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
+import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
 import { loadStageContext } from "@/lib/stage-gate";
 
 // The page itself renders synchronously so it prerenders into the shell; the
@@ -32,7 +34,7 @@ async function DashboardContent() {
         day1ScheduledFor: setup.day1ScheduledFor,
         durationDays: programme?.durationDays,
         timezone: profile.stage1.timezone,
-        now: new Date(),
+        now: await getDashboardRenderTime(),
       })
     : null;
 
@@ -42,7 +44,6 @@ async function DashboardContent() {
   if (programme && progress) {
     return (
       <ActiveChallenge
-        instagramConnected={Boolean(setup?.answers.instagramConnected)}
         programmeDescription={programme.description}
         programmeTitle={programme.title}
         progress={progress}
@@ -126,6 +127,10 @@ function FirstChallengePrompt() {
             Connect Accounts
           </Button>
         </div>
+      </div>
+
+      <div className="mb-12">
+        <DashboardAnalyticsSnapshot />
       </div>
 
       <h2 className="mb-3 text-[28px] font-extrabold tracking-tight text-foreground">

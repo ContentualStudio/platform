@@ -2,23 +2,29 @@
 
 import * as React from "react";
 import { Bell, Info, LineChart, Repeat, X, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { isSafeInternalActionUrl } from "../../lib/internal-action-url";
+import { useInAppNotifications } from "../../hooks/use-in-app-notifications";
+import {
+  formatRelativeTime,
+  shouldOpenNotificationFromKey,
+} from "../../lib/notification-bell-utils";
+import type { InAppNotification } from "../../schemas/notifications.schema";
 import { cn } from "@/lib/utils";
 
 type NotificationKind = "challenge" | "streak" | "insight" | "system";
 
-interface NotificationItem {
-  id: string;
-  kind: NotificationKind;
-  title: string;
-  description: string;
-  time: string;
-  read: boolean;
-}
+const KIND_BY_TYPE: Record<Exclude<InAppNotification["type"], null>, NotificationKind> = {
+  daily_task_notice: "challenge",
+  badge_earned: "insight",
+  streak_at_risk: "streak",
+  milestone_reached: "insight",
+};
 
 const KIND_ICON: Record<NotificationKind, typeof Zap> = {
   challenge: Zap,
@@ -34,55 +40,59 @@ const KIND_ICON_CLASS: Record<NotificationKind, string> = {
   system: "bg-surface text-muted",
 };
 
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "1",
-    kind: "challenge",
-    title: "Day 2 challenge is ready",
-    description: "Share Your Hook — film a 30-second video to grab attention.",
-    time: "2 minutes ago",
-    read: false,
-  },
-  {
-    id: "2",
-    kind: "streak",
-    title: "7-day streak achieved!",
-    description:
-      "You've posted consistently for a full week. Keep the momentum going.",
-    time: "3 hours ago",
-    read: false,
-  },
-  {
-    id: "3",
-    kind: "insight",
-    title: "Follower milestone: +500",
-    description:
-      "Your Instagram following grew by 500 this week. View your analytics.",
-    time: "Yesterday",
-    read: false,
-  },
-  {
-    id: "4",
-    kind: "system",
-    title: "Instagram connected",
-    description:
-      "Your Instagram account was successfully linked. Analytics are now available.",
-    time: "2 days ago",
-    read: true,
-  },
-];
+function displayError(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : "We couldn't update your notifications.";
+}
 
 export function NotificationBell() {
-  const [items, setItems] = React.useState(INITIAL_NOTIFICATIONS);
+  const router = useRouter();
+  const {
+    connection: status,
+    dismiss,
+    items,
+    markAllRead,
+    markRead,
+    unreadCount,
+  } = useInAppNotifications();
+  const [error, setError] = React.useState<string | null>(null);
 
-  const unreadCount = items.filter((item) => !item.read).length;
+  async function openNotification(item: InAppNotification) {
+    setError(null);
 
-  function markAllRead() {
-    setItems((current) => current.map((item) => ({ ...item, read: true })));
+    try {
+      if (!item.read) {
+        await markRead(item.id);
+      }
+
+      if (item.actionUrl) {
+        if (!isSafeInternalActionUrl(item.actionUrl)) {
+          throw new Error("This notification has an invalid destination.");
+        }
+        router.push(item.actionUrl);
+      }
+    } catch (caught) {
+      setError(displayError(caught));
+    }
   }
 
-  function dismiss(id: string) {
-    setItems((current) => current.filter((item) => item.id !== id));
+  async function handleMarkAllRead() {
+    setError(null);
+    try {
+      await markAllRead();
+    } catch (caught) {
+      setError(displayError(caught));
+    }
+  }
+
+  async function handleDismiss(id: string) {
+    setError(null);
+    try {
+      await dismiss(id);
+    } catch (caught) {
+      setError(displayError(caught));
+    }
   }
 
   return (
@@ -117,34 +127,65 @@ export function NotificationBell() {
               </span>
             ) : null}
           </div>
-          {unreadCount > 0 ? (
-            <button
-              className="text-[13px] font-semibold text-accent transition-opacity hover:opacity-80"
-              onClick={markAllRead}
-              type="button"
-            >
-              Mark all as read
-            </button>
-          ) : null}
+          <div className="flex items-center gap-3">
+            {status === "reconnecting" ? (
+              <span className="text-xs font-medium text-muted" role="status">
+                Reconnecting…
+              </span>
+            ) : null}
+            {unreadCount > 0 ? (
+              <button
+                className="text-[13px] font-semibold text-accent transition-opacity hover:opacity-80"
+                onClick={() => void handleMarkAllRead()}
+                type="button"
+              >
+                Mark all as read
+              </button>
+            ) : null}
+          </div>
         </div>
 
+        {error ? (
+          <p className="border-b border-border px-6 py-2 text-xs font-medium text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+
         <div className="flex-1 overflow-y-auto py-2">
-          {items.length === 0 ? (
+          {status === "loading" ? (
+            <div className="px-5 py-10 text-center text-sm text-muted">
+              Loading notifications…
+            </div>
+          ) : status === "error" && items.length === 0 ? (
+            <div className="px-5 py-10 text-center text-sm text-muted">
+              Notifications are temporarily unavailable.
+            </div>
+          ) : items.length === 0 ? (
             <div className="px-5 py-10 text-center text-muted">
               <Bell className="mx-auto mb-3 size-8 opacity-20" />
               <p className="text-sm">You&apos;re all caught up</p>
             </div>
           ) : (
             items.map((item) => {
-              const Icon = KIND_ICON[item.kind];
+              const kind = item.type ? KIND_BY_TYPE[item.type] : "system";
+              const Icon = KIND_ICON[kind];
 
               return (
                 <div
+                  aria-label={item.title}
                   className={cn(
                     "group relative flex cursor-pointer gap-3.5 px-6 py-3.5 transition-colors hover:bg-foreground/[0.02]",
                     !item.read && "bg-accent/[0.04] hover:bg-accent/[0.08]",
                   )}
                   key={item.id}
+                  onClick={() => void openNotification(item)}
+                  onKeyDown={(event) => {
+                    if (!shouldOpenNotificationFromKey(event)) return;
+                    event.preventDefault();
+                    void openNotification(item);
+                  }}
+                  role="button"
+                  tabIndex={0}
                 >
                   {!item.read ? (
                     <span className="absolute left-2.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-accent" />
@@ -152,7 +193,7 @@ export function NotificationBell() {
                   <div
                     className={cn(
                       "flex size-10 flex-shrink-0 items-center justify-center rounded-xl",
-                      KIND_ICON_CLASS[item.kind],
+                      KIND_ICON_CLASS[kind],
                     )}
                   >
                     <Icon className="size-[18px]" />
@@ -164,14 +205,19 @@ export function NotificationBell() {
                     <p className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">
                       {item.description}
                     </p>
-                    <p className="mt-1 text-xs text-muted">{item.time}</p>
+                    <time
+                      className="mt-1 block text-xs text-muted"
+                      dateTime={item.createdAt}
+                    >
+                      {formatRelativeTime(item.createdAt)}
+                    </time>
                   </div>
                   <button
                     aria-label="Dismiss notification"
                     className="absolute right-5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted opacity-0 transition-opacity hover:bg-foreground/5 group-hover:opacity-100 focus-visible:opacity-100"
                     onClick={(event) => {
                       event.stopPropagation();
-                      dismiss(item.id);
+                      void handleDismiss(item.id);
                     }}
                     type="button"
                   >

@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
 import { z } from "zod";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AuthenticatedUser, SessionGuard } from "../auth/guards/session.guard";
@@ -51,5 +51,10 @@ export class InstagramController {
     );
 
     return this.instagram.syncFollowers(user, credential);
+  }
+
+  @Get("analytics/snapshot")
+  async getAnalyticsSnapshot(@CurrentUser() user: AuthenticatedUser) {
+    return this.instagram.getAnalyticsSnapshot(user);
   }
 }

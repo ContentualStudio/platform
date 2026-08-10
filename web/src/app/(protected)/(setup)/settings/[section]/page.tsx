@@ -4,6 +4,7 @@ import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { SettingsShell } from "@/components/settings/settings-shell";
 import { getChallengeSetupServer } from "@/lib/server-challenge-setup";
+import { getNotificationPreferencesServer } from "@/lib/server-notifications";
 import { getProfileServer } from "@/lib/server-profile";
 import { parseSettingsSection } from "@/lib/settings";
 
@@ -29,14 +30,22 @@ async function SettingsSectionContent({
     notFound();
   }
 
-  const [profile, setup] = await Promise.all([
+  const [profile, setup, notifications] = await Promise.all([
     getProfileServer(),
     getChallengeSetupServer(),
+    getNotificationPreferencesServer(),
   ]);
 
   if (!profile) {
     redirect("/auth/sign");
   }
 
-  return <SettingsShell profile={profile} section={section} setup={setup} />;
+  return (
+    <SettingsShell
+      notifications={notifications}
+      profile={profile}
+      section={section}
+      setup={setup}
+    />
+  );
 }

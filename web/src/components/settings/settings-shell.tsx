@@ -15,9 +15,11 @@ import {
 } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
+import type { NotificationPreferencesResponse } from "@/schemas/notifications.schema";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
 export function SettingsShell({
+  notifications,
   profile,
   section,
   setup,
@@ -25,6 +27,7 @@ export function SettingsShell({
   profile: ProfileResponse;
   section: SettingsSection;
   setup: ChallengeSetupStatus | null;
+  notifications: NotificationPreferencesResponse | null;
 }) {
   const displayName = profile.stage1.name || profile.user.name;
 
@@ -79,7 +82,7 @@ export function SettingsShell({
         {section === "linked" ? <LinkedAccountsSettings setup={setup} /> : null}
         {section === "journey" ? <JourneySettings setup={setup} /> : null}
         {section === "notifications" ? (
-          <NotificationsSettings preferences={profile.notifications} />
+          <NotificationsSettings preferences={notifications} />
         ) : null}
         {section === "account" ? (
           <AccountSettings savedTheme={profile.preferences.theme} />
