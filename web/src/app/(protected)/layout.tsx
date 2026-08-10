@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { InAppNotificationsProvider } from "@/components/notifications/in-app-notifications-provider";
 import { ProfileGate } from "@/components/dashboard/profile-gate";
 
 // Under Cache Components this layout must not await anything: what it renders
@@ -16,7 +17,7 @@ export default function ProtectedLayout({
       <Suspense fallback={null}>
         <ProfileGate />
       </Suspense>
-      {children}
+      <InAppNotificationsProvider>{children}</InAppNotificationsProvider>
     </>
   );
 }
