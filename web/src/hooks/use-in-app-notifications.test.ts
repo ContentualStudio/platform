@@ -65,6 +65,62 @@ test("hydrateInAppNotificationPresentation enqueues only unread rows oldest firs
   assert.deepEqual(state.queued.map((item) => item.id), ["newest"]);
 });
 
+test("hydrateInAppNotificationPresentation replaces stale presentation rows on authoritative reconnect hydrate", () => {
+  const hydrateInAppNotificationPresentation = (
+    hookModule as unknown as {
+      hydrateInAppNotificationPresentation?: typeof hookModule.useInAppNotifications;
+    }
+  ).hydrateInAppNotificationPresentation as
+    | ((
+        state: typeof initialInAppNotificationQueueState,
+        response: {
+          readonly notifications: readonly InAppNotification[];
+          readonly unreadCount: number;
+        },
+      ) => typeof initialInAppNotificationQueueState)
+    | undefined;
+
+  assert.equal(
+    typeof hydrateInAppNotificationPresentation,
+    "function",
+    "hydrateInAppNotificationPresentation should be exposed for focused presentation tests",
+  );
+  if (typeof hydrateInAppNotificationPresentation !== "function") {
+    throw new Error("hydrateInAppNotificationPresentation should be exposed");
+  }
+
+  const staleActive = { ...oldest, id: "stale-active" };
+  const staleQueued = { ...newest, id: "stale-queued" };
+  const authoritativeOldest = {
+    ...oldest,
+    id: "authoritative-oldest",
+    createdAt: "2026-08-10T10:03:00.000Z",
+  };
+  const authoritativeNewest = {
+    ...newest,
+    id: "authoritative-newest",
+    createdAt: "2026-08-10T10:04:00.000Z",
+  };
+
+  const state = hydrateInAppNotificationPresentation(
+    {
+      active: staleActive,
+      queued: [staleQueued],
+      shownIds: ["already-shown"],
+    },
+    {
+      notifications: [authoritativeNewest, authoritativeOldest],
+      unreadCount: 2,
+    },
+  );
+
+  assert.equal(state.active?.id, "authoritative-oldest");
+  assert.deepEqual(state.queued.map((item) => item.id), [
+    "authoritative-newest",
+  ]);
+  assert.deepEqual(state.shownIds, ["already-shown"]);
+});
+
 test("applyInAppNotificationPresentationEvent shares the created and read-all lifecycle rules", () => {
   const applyInAppNotificationPresentationEvent = (
     hookModule as unknown as {

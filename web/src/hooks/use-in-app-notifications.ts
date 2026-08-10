@@ -57,9 +57,23 @@ export function hydrateInAppNotificationPresentation(
   state: InAppNotificationQueueState,
   response: InAppNotificationsResponse,
 ): InAppNotificationQueueState {
+  const authoritativeIds = new Set(
+    response.notifications.map((notification) => notification.id),
+  );
+  const retainedActive =
+    state.active && authoritativeIds.has(state.active.id) ? state.active : null;
+  const rebuiltState: InAppNotificationQueueState = {
+    active: retainedActive,
+    queued: [],
+    shownIds: state.shownIds,
+  };
+
   return enqueueInAppNotifications(
-    state,
-    response.notifications.filter((notification) => !notification.read),
+    rebuiltState,
+    response.notifications.filter(
+      (notification) =>
+        !notification.read && notification.id !== retainedActive?.id,
+    ),
   );
 }
 
