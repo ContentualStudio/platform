@@ -102,6 +102,42 @@ test("shown ids are preserved across removal and clear so replay is ignored", ()
   assert.deepEqual(enqueueInAppNotifications(cleared, [oldest]), cleared);
 });
 
+test("a created event appends after hydrated unread messages", () => {
+  const hydrated = enqueueInAppNotifications(
+    initialInAppNotificationQueueState,
+    [oldest],
+  );
+  const created = { ...newest, id: "created-during-gap" };
+  const state = enqueueInAppNotifications(hydrated, [created]);
+
+  assert.deepEqual(
+    [state.active?.id, ...state.queued.map((item) => item.id)],
+    ["oldest", "created-during-gap"],
+  );
+});
+
+test("a dismiss event removes a queued notification", () => {
+  const state = enqueueInAppNotifications(
+    initialInAppNotificationQueueState,
+    [oldest, newest],
+  );
+  const afterDismiss = removeInAppNotificationFromQueue(state, "newest");
+
+  assert.equal(afterDismiss.active?.id, "oldest");
+  assert.deepEqual(afterDismiss.queued, []);
+});
+
+test("advancing clears the active notification when nothing is queued", () => {
+  const state = enqueueInAppNotifications(
+    initialInAppNotificationQueueState,
+    [oldest],
+  );
+  const advanced = advanceInAppNotificationQueue(state);
+
+  assert.equal(advanced.active, null);
+  assert.deepEqual(advanced.queued, []);
+});
+
 test("advancing and dismissing preserve FIFO order", () => {
   const state = enqueueInAppNotifications(
     initialInAppNotificationQueueState,

@@ -3,6 +3,8 @@
 import * as React from "react";
 import {
   inAppNotificationStreamEventSchema,
+  type InAppNotification,
+  type InAppNotificationsResponse,
   type InAppNotificationStreamEvent,
 } from "../schemas/notifications.schema";
 import {
@@ -13,15 +15,28 @@ import {
   markInAppNotificationRead,
 } from "../services/notifications.service";
 import {
+  advanceInAppNotificationQueue,
+  clearQueuedInAppNotifications,
+  enqueueInAppNotifications,
+  initialInAppNotificationQueueState,
+  markInAppNotificationShown,
+  removeInAppNotificationFromQueue,
+  type InAppNotificationQueueState,
+} from "../lib/in-app-notification-queue";
+import {
   initialInAppNotificationState,
   reduceInAppNotifications,
   type InAppNotificationState,
 } from "../lib/in-app-notifications";
 
 export interface UseInAppNotificationsResult extends InAppNotificationState {
+  readonly activeNotification: InAppNotification | null;
+  readonly queuedNotificationCount: number;
   readonly markRead: (id: string) => Promise<void>;
   readonly markAllRead: () => Promise<void>;
   readonly dismiss: (id: string) => Promise<void>;
+  readonly completeActiveNotification: () => void;
+  readonly dismissActiveNotification: () => Promise<void>;
 }
 
 export function parseInAppNotificationEvent(
@@ -38,11 +53,47 @@ export function parseInAppNotificationEvent(
   }
 }
 
+export function hydrateInAppNotificationPresentation(
+  state: InAppNotificationQueueState,
+  response: InAppNotificationsResponse,
+): InAppNotificationQueueState {
+  return enqueueInAppNotifications(
+    state,
+    response.notifications.filter((notification) => !notification.read),
+  );
+}
+
+export function applyInAppNotificationPresentationEvent(
+  state: InAppNotificationQueueState,
+  event: InAppNotificationStreamEvent,
+): InAppNotificationQueueState {
+  switch (event.type) {
+    case "notification.created":
+      return enqueueInAppNotifications(state, [event.notification]);
+    case "notification.dismissed":
+      return removeInAppNotificationFromQueue(state, event.notificationId);
+    case "notifications.read_all":
+      return clearQueuedInAppNotifications(state);
+    default:
+      return state;
+  }
+}
+
 export function useInAppNotifications(): UseInAppNotificationsResult {
   const [state, dispatch] = React.useReducer(
     reduceInAppNotifications,
     initialInAppNotificationState,
   );
+  const [presentation, setPresentation] = React.useState(
+    initialInAppNotificationQueueState,
+  );
+
+  const applyStreamEvent = React.useCallback((event: InAppNotificationStreamEvent) => {
+    dispatch({ type: "stream", event });
+    setPresentation((current) =>
+      applyInAppNotificationPresentationEvent(current, event),
+    );
+  }, []);
 
   React.useEffect(() => {
     let disposed = false;
@@ -61,7 +112,7 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
         return;
       }
 
-      dispatch({ type: "stream", event });
+      applyStreamEvent(event);
     };
 
     const reconcile = async () => {
@@ -81,9 +132,12 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
           // buffered events only after that replacement, then replay the
           // events captured during this fetch in their arrival order.
           dispatch({ type: "hydrate", response });
+          setPresentation((current) =>
+            hydrateInAppNotificationPresentation(current, response),
+          );
           const pending = bufferedEvents.splice(0);
-          pending.forEach((event) => dispatch({ type: "stream", event }));
           hydrationPending = false;
+          pending.forEach((event) => applyStreamEvent(event));
           hasCompletedHydration = true;
           dispatch({ type: "connection", connection: "ready" });
         } catch {
@@ -93,7 +147,7 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
 
           if (hasCompletedHydration) {
             const pending = bufferedEvents.splice(0);
-            pending.forEach((event) => dispatch({ type: "stream", event }));
+            pending.forEach((event) => applyStreamEvent(event));
           }
 
           // Keep buffering while disconnected. A failed reconnect does not
@@ -162,36 +216,85 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
       }
       source.close();
     };
-  }, []);
+  }, [applyStreamEvent]);
+
+  const activeNotification = presentation.active;
+
+  React.useEffect(() => {
+    const activeId = activeNotification?.id ?? null;
+
+    if (activeId === null) {
+      return;
+    }
+
+    setPresentation((current) => markInAppNotificationShown(current, activeId));
+
+    if (activeNotification?.read) {
+      return;
+    }
+
+    void markInAppNotificationRead(activeId)
+      .then((response) => {
+        applyStreamEvent({
+          type: "notification.updated",
+          notification: response.notification,
+          unreadCount: response.unreadCount,
+        });
+      })
+      .catch(() => undefined);
+  }, [activeNotification?.id, activeNotification?.read, applyStreamEvent]);
 
   const markRead = React.useCallback(async (id: string) => {
     const response = await markInAppNotificationRead(id);
-    dispatch({
-      type: "stream",
-      event: {
-        type: "notification.updated",
-        notification: response.notification,
-        unreadCount: response.unreadCount,
-      },
+    applyStreamEvent({
+      type: "notification.updated",
+      notification: response.notification,
+      unreadCount: response.unreadCount,
     });
-  }, []);
+  }, [applyStreamEvent]);
 
   const markAllRead = React.useCallback(async () => {
     const response = await markAllInAppNotificationsRead();
     dispatch({ type: "hydrate", response });
+    setPresentation((current) =>
+      clearQueuedInAppNotifications(
+        hydrateInAppNotificationPresentation(current, response),
+      ),
+    );
   }, []);
 
   const dismiss = React.useCallback(async (id: string) => {
     const response = await dismissInAppNotification(id);
-    dispatch({
-      type: "stream",
-      event: {
-        type: "notification.dismissed",
-        notificationId: response.notificationId,
-        unreadCount: response.unreadCount,
-      },
+    applyStreamEvent({
+      type: "notification.dismissed",
+      notificationId: response.notificationId,
+      unreadCount: response.unreadCount,
     });
+  }, [applyStreamEvent]);
+
+  const completeActiveNotification = React.useCallback(() => {
+    setPresentation((current) => advanceInAppNotificationQueue(current));
   }, []);
 
-  return { ...state, markRead, markAllRead, dismiss };
+  const dismissActiveNotification = React.useCallback(async () => {
+    const activeId = presentation.active?.id ?? null;
+
+    if (activeId === null) {
+      return;
+    }
+
+    setPresentation((current) => removeInAppNotificationFromQueue(current, activeId));
+    await dismiss(activeId);
+  }, [dismiss, presentation.active?.id]);
+
+  return {
+    ...state,
+    activeNotification,
+    queuedNotificationCount: presentation.queued.length,
+    markRead,
+    markAllRead,
+    dismiss,
+    completeActiveNotification,
+    dismissActiveNotification,
+  };
 }

@@ -108,7 +108,14 @@ export function advanceInAppNotificationQueue(
   state: InAppNotificationQueueState,
 ): InAppNotificationQueueState {
   if (state.queued.length === 0) {
-    return state;
+    if (state.active === null) {
+      return state;
+    }
+
+    return {
+      ...state,
+      active: null,
+    };
   }
 
   const [active, ...queued] = state.queued;
