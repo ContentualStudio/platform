@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { InAppNotification } from "../schemas/notifications.schema";
 import {
   advanceInAppNotificationQueue,
+  clearQueuedInAppNotifications,
   enqueueInAppNotifications,
   initialInAppNotificationQueueState,
   markInAppNotificationShown,
@@ -24,6 +25,24 @@ const oldest: InAppNotification = {
   title: "Oldest",
   createdAt: "2026-08-10T10:01:00.000Z",
 };
+const tieBreakerA: InAppNotification = {
+  ...newest,
+  id: "a-tie",
+  title: "Tie A",
+  createdAt: "2026-08-10T10:03:00.000Z",
+};
+const tieBreakerB: InAppNotification = {
+  ...newest,
+  id: "b-tie",
+  title: "Tie B",
+  createdAt: "2026-08-10T10:03:00.000Z",
+};
+const readNotification: InAppNotification = {
+  ...newest,
+  id: "read-item",
+  title: "Read item",
+  read: true,
+};
 
 test("queues unread hydration oldest first and ignores duplicate replay", () => {
   const first = enqueueInAppNotifications(
@@ -37,6 +56,16 @@ test("queues unread hydration oldest first and ignores duplicate replay", () => 
   assert.deepEqual(replay, first);
 });
 
+test("hydrates by createdAt then id and filters read notifications", () => {
+  const state = enqueueInAppNotifications(
+    initialInAppNotificationQueueState,
+    [tieBreakerB, readNotification, tieBreakerA],
+  );
+
+  assert.equal(state.active?.id, "a-tie");
+  assert.deepEqual(state.queued.map((item) => item.id), ["b-tie"]);
+});
+
 test("shown notifications are not requeued during reconnect hydration", () => {
   const active = enqueueInAppNotifications(
     initialInAppNotificationQueueState,
@@ -45,6 +74,32 @@ test("shown notifications are not requeued during reconnect hydration", () => {
   const shown = markInAppNotificationShown(active, "oldest");
 
   assert.deepEqual(enqueueInAppNotifications(shown, [oldest]), shown);
+});
+
+test("clearQueuedInAppNotifications clears queued items but keeps active visible", () => {
+  const state = enqueueInAppNotifications(
+    initialInAppNotificationQueueState,
+    [oldest, newest],
+  );
+  const cleared = clearQueuedInAppNotifications(state);
+
+  assert.equal(cleared.active?.id, "oldest");
+  assert.deepEqual(cleared.queued, []);
+});
+
+test("shown ids are preserved across removal and clear so replay is ignored", () => {
+  const state = enqueueInAppNotifications(
+    initialInAppNotificationQueueState,
+    [oldest, newest],
+  );
+  const shown = markInAppNotificationShown(state, "oldest");
+  const removed = removeInAppNotificationFromQueue(shown, "oldest");
+  const cleared = clearQueuedInAppNotifications(shown);
+
+  assert.equal(removed.active?.id, "newest");
+  assert.equal(cleared.active?.id, "oldest");
+  assert.deepEqual(enqueueInAppNotifications(removed, [oldest]), removed);
+  assert.deepEqual(enqueueInAppNotifications(cleared, [oldest]), cleared);
 });
 
 test("advancing and dismissing preserve FIFO order", () => {
