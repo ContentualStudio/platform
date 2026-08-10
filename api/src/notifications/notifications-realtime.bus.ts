@@ -90,6 +90,20 @@ function parseEnvelope(payload: string): NotificationEnvelope | null {
   };
 }
 
+function notificationIdForEvent(
+  event: InAppNotificationStreamEvent,
+): string | undefined {
+  switch (event.type) {
+    case "notification.created":
+    case "notification.updated":
+      return event.notification.id;
+    case "notification.dismissed":
+      return event.notificationId;
+    default:
+      return undefined;
+  }
+}
+
 export class NotificationsRealtimeListenerError extends Error {
   readonly causeError: unknown;
 
@@ -160,15 +174,12 @@ export class NotificationsRealtimeBus
     userId: string,
     event: InAppNotificationStreamEvent,
   ): Promise<void> {
+    const notificationId = notificationIdForEvent(event);
     const envelope: NotificationEnvelope = {
       userId,
       type: event.type,
       unreadCount: event.type === "heartbeat" ? 0 : event.unreadCount,
-      ...(event.type === "notification.created" ||
-      event.type === "notification.updated" ||
-      event.type === "notification.dismissed"
-        ? { notificationId: event.type === "notification.dismissed" ? event.notificationId : event.notification.id }
-        : {}),
+      ...(notificationId === undefined ? {} : { notificationId }),
     };
 
     await manager.query(

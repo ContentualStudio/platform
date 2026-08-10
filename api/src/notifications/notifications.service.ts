@@ -120,14 +120,7 @@ export class NotificationsService {
     user: Pick<AuthenticatedUser, "id">,
     input: NotificationPreferenceUpdate,
   ): Promise<NotificationPreferencesResponse> {
-    const definition = notificationRegistry[input.notificationType];
-    const configuredChannels = definition.channels as readonly NotificationChannel[];
-
-    if (!configuredChannels.includes(input.channel)) {
-      throw new NotificationPreferenceError(
-        `${channelLabel(input.channel)} is not available for ${definition.label.toLowerCase()} notifications.`,
-      );
-    }
+    this.assertChannelConfigured(input.notificationType, input.channel);
 
     await this.preferenceRepository.upsert(
       {
@@ -166,13 +159,7 @@ export class NotificationsService {
 
     const type = notificationType as NotificationType;
     const definition = notificationRegistry[type];
-    const configuredChannels = definition.channels as readonly NotificationChannel[];
-
-    if (!configuredChannels.includes(channel)) {
-      throw new NotificationPreferenceError(
-        `${channelLabel(channel)} is not available for ${definition.label.toLowerCase()} notifications.`,
-      );
-    }
+    this.assertChannelConfigured(type, channel);
 
     const rows = await this.preferenceRepository.find({
       where: { userId: user.id },
@@ -358,13 +345,7 @@ export class NotificationsService {
     channel: NotificationChannel,
   ): Promise<boolean> {
     const definition = notificationRegistry[notificationType];
-    const configuredChannels = definition.channels as readonly NotificationChannel[];
-
-    if (!configuredChannels.includes(channel)) {
-      throw new NotificationPreferenceError(
-        `${channelLabel(channel)} is not available for ${definition.label.toLowerCase()} notifications.`,
-      );
-    }
+    this.assertChannelConfigured(notificationType, channel);
 
     const rows = await manager.find(NotificationPreferenceEntity, {
       where: { userId },
@@ -418,6 +399,22 @@ export class NotificationsService {
     await manager.query(
       "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
       [userId],
+    );
+  }
+
+  private assertChannelConfigured(
+    notificationType: NotificationType,
+    channel: NotificationChannel,
+  ): void {
+    const definition = notificationRegistry[notificationType];
+    const configuredChannels = definition.channels as readonly NotificationChannel[];
+
+    if (configuredChannels.includes(channel)) {
+      return;
+    }
+
+    throw new NotificationPreferenceError(
+      `${channelLabel(channel)} is not available for ${definition.label.toLowerCase()} notifications.`,
     );
   }
 
