@@ -80,6 +80,68 @@ test("in-app routes pass the authenticated user and return service values unchan
   ]);
 });
 
+test("preference routes pass the authenticated user and validated payload", async () => {
+  const calls: Array<{ method: string; args: unknown[] }> = [];
+  const values = {
+    preferences: [],
+  };
+  const service = {
+    getPreferences: async (...args: unknown[]) => {
+      calls.push({ method: "getPreferences", args });
+      return values;
+    },
+    setPreference: async (...args: unknown[]) => {
+      calls.push({ method: "setPreference", args });
+      return values;
+    },
+  };
+  const controller = new NotificationsController(service as never);
+
+  assert.equal(await controller.getPreferences(user), values);
+  assert.equal(
+    await controller.setPreference(user, {
+      notificationType: "badge_earned",
+      channel: "in_app",
+      optedOut: true,
+    }),
+    values,
+  );
+
+  assert.deepEqual(calls, [
+    { method: "getPreferences", args: [user] },
+    {
+      method: "setPreference",
+      args: [
+        user,
+        {
+          notificationType: "badge_earned",
+          channel: "in_app",
+          optedOut: true,
+        },
+      ],
+    },
+  ]);
+});
+
+test("preference routes reject a channel that is not registered for the type", async () => {
+  const service = {
+    setPreference: async () => {
+      throw new Error("must not be called");
+    },
+  };
+  const controller = new NotificationsController(service as never);
+
+  await assert.rejects(
+    () =>
+      controller.setPreference(user, {
+        notificationType: "badge_earned",
+        channel: "email",
+        optedOut: true,
+      }),
+    (error: unknown) => error instanceof BadRequestException,
+  );
+});
+
 test("in-app list rejects invalid limits before calling the service", async () => {
   const service = {
     listInAppNotifications: async () => {

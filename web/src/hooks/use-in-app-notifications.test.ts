@@ -217,6 +217,69 @@ test("applyInAppNotificationPresentationEvent shares the created and read-all li
   assert.deepEqual(afterReadAll.queued, []);
 });
 
+test("a notification read in another tab is updated when active and removed when queued", () => {
+  const applyInAppNotificationPresentationEvent = (
+    hookModule as unknown as {
+      applyInAppNotificationPresentationEvent?: typeof hookModule.useInAppNotifications;
+    }
+  ).applyInAppNotificationPresentationEvent as
+    | ((
+        state: typeof initialInAppNotificationQueueState,
+        event: {
+          readonly type: "notification.updated";
+          readonly notification: InAppNotification;
+          readonly unreadCount: number;
+        },
+      ) => typeof initialInAppNotificationQueueState)
+    | undefined;
+
+  assert.equal(typeof applyInAppNotificationPresentationEvent, "function");
+  if (typeof applyInAppNotificationPresentationEvent !== "function") {
+    throw new Error("applyInAppNotificationPresentationEvent should be exposed");
+  }
+
+  const state = {
+    active: oldest,
+    queued: [newest],
+    shownIds: [oldest.id],
+  };
+  const updatedActive = applyInAppNotificationPresentationEvent(state, {
+    type: "notification.updated",
+    notification: { ...oldest, read: true },
+    unreadCount: 1,
+  });
+  const updatedQueued = applyInAppNotificationPresentationEvent(updatedActive, {
+    type: "notification.updated",
+    notification: { ...newest, read: true },
+    unreadCount: 0,
+  });
+
+  assert.equal(updatedActive.active?.read, true);
+  assert.deepEqual(updatedQueued.queued, []);
+});
+
+test("recovery completion is rejected when the realtime stream closed in flight", () => {
+  const canCommitInAppNotificationRecovery = (
+    hookModule as unknown as {
+      canCommitInAppNotificationRecovery?: typeof hookModule.useInAppNotifications;
+    }
+  ).canCommitInAppNotificationRecovery as
+    | ((input: { readonly streamIsOpen: boolean }) => boolean)
+    | undefined;
+
+  assert.equal(
+    typeof canCommitInAppNotificationRecovery,
+    "function",
+    "canCommitInAppNotificationRecovery should be exposed for the disconnect race",
+  );
+  if (typeof canCommitInAppNotificationRecovery !== "function") {
+    throw new Error("canCommitInAppNotificationRecovery should be exposed");
+  }
+
+  assert.equal(canCommitInAppNotificationRecovery({ streamIsOpen: true }), true);
+  assert.equal(canCommitInAppNotificationRecovery({ streamIsOpen: false }), false);
+});
+
 test("drainPendingInAppNotifications follows nextCursor to null and rejects repeated cursors", async () => {
   const drainPendingInAppNotifications = (
     hookModule as unknown as {

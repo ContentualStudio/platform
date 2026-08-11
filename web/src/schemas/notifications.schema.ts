@@ -10,12 +10,7 @@ export const notificationTypeOptions = [
 
 export const notificationChannelOptions = ["in_app", "email"] as const;
 
-const channelsByNotificationType = {
-  daily_task_notice: ["in_app", "email"],
-  badge_earned: ["in_app"],
-  streak_at_risk: ["in_app", "email"],
-  milestone_reached: ["in_app", "email"],
-} as const;
+const notificationPreferenceTypeSchema = z.string().trim().min(1);
 
 const notificationChannelSchema = z.object({
   channel: z.enum(notificationChannelOptions),
@@ -25,7 +20,7 @@ const notificationChannelSchema = z.object({
 });
 
 const notificationPreferenceSchema = z.object({
-  type: z.enum(notificationTypeOptions),
+  type: notificationPreferenceTypeSchema,
   label: z.string(),
   description: z.string(),
   channels: z.array(notificationChannelSchema).min(1),
@@ -35,25 +30,11 @@ export const notificationPreferencesResponseSchema = z.object({
   preferences: z.array(notificationPreferenceSchema),
 });
 
-export const notificationPreferenceUpdateSchema = z
-  .object({
-    notificationType: z.enum(notificationTypeOptions),
-    channel: z.enum(notificationChannelOptions),
-    optedOut: z.boolean(),
-  })
-  .superRefine((value, context) => {
-    const allowedChannels = channelsByNotificationType[
-      value.notificationType
-    ] as readonly string[];
-
-    if (!allowedChannels.includes(value.channel)) {
-      context.addIssue({
-        code: "custom",
-        message: "This channel is not available for the notification type.",
-        path: ["channel"],
-      });
-    }
-  });
+export const notificationPreferenceUpdateSchema = z.object({
+  notificationType: notificationPreferenceTypeSchema,
+  channel: z.enum(notificationChannelOptions),
+  optedOut: z.boolean(),
+});
 
 export type NotificationChannel = z.infer<typeof notificationChannelSchema>;
 export type NotificationPreference = z.infer<

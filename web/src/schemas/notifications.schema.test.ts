@@ -37,6 +37,29 @@ test("notification preferences response preserves registry metadata and channel 
   assert.equal(parsed.preferences[0]?.channels[1]?.optedOut, true);
 });
 
+test("notification preference responses accept metadata added by the API registry", () => {
+  const parsed = notificationPreferencesResponseSchema.parse({
+    preferences: [
+      {
+        type: "weekly_digest",
+        label: "Weekly digest",
+        description: "A weekly summary of your progress.",
+        channels: [
+          {
+            channel: "email",
+            label: "Email",
+            optedOut: false,
+            defaultOptedOut: false,
+          },
+        ],
+      },
+    ],
+  });
+
+  assert.equal(parsed.preferences[0]?.type, "weekly_digest");
+  assert.equal(parsed.preferences[0]?.channels[0]?.channel, "email");
+});
+
 test("notification preference updates validate the typed channel payload", () => {
   assert.deepEqual(
     notificationPreferenceUpdateSchema.parse({
@@ -52,13 +75,18 @@ test("notification preference updates validate the typed channel payload", () =>
   );
 });
 
-test("notification preference updates reject an unconfigured channel", () => {
-  assert.throws(() =>
+test("notification preference updates defer type-channel compatibility to the API registry", () => {
+  assert.deepEqual(
     notificationPreferenceUpdateSchema.parse({
-      notificationType: "badge_earned",
+      notificationType: "weekly_digest",
       channel: "email",
       optedOut: true,
     }),
+    {
+      notificationType: "weekly_digest",
+      channel: "email",
+      optedOut: true,
+    },
   );
 });
 

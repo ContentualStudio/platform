@@ -93,6 +93,30 @@ export function applyInAppNotificationPresentationEvent(
   switch (event.type) {
     case "notification.created":
       return enqueueInAppNotifications(state, [event.notification]);
+    case "notification.updated": {
+      if (state.active?.id === event.notification.id) {
+        return {
+          ...state,
+          active: event.notification,
+        };
+      }
+
+      if (event.notification.read) {
+        return removeInAppNotificationFromQueue(state, event.notification.id);
+      }
+
+      const queued = state.queued.map((notification) =>
+        notification.id === event.notification.id
+          ? event.notification
+          : notification,
+      );
+
+      return queued.some(
+        (notification, index) => notification !== state.queued[index],
+      )
+        ? { ...state, queued }
+        : state;
+    }
     case "notification.dismissed":
       return removeInAppNotificationFromQueue(state, event.notificationId);
     case "notifications.read_all":
@@ -113,6 +137,9 @@ export async function drainPendingInAppNotifications(
   let cursor: string | undefined;
 
   while (true) {
+    // Cursor pagination is intentionally sequential: each request depends on
+    // the opaque cursor returned by the preceding page.
+    // oxlint-disable-next-line no-await-in-loop
     const page = await fetchPage(cursor);
 
     for (const notification of page.notifications) {
@@ -228,6 +255,12 @@ export function scheduleInAppNotificationRecoveryRetry(input: {
   return true;
 }
 
+export function canCommitInAppNotificationRecovery(input: {
+  readonly streamIsOpen: boolean;
+}): boolean {
+  return input.streamIsOpen;
+}
+
 export function useInAppNotifications(): UseInAppNotificationsResult {
   const [state, dispatch] = React.useReducer(
     reduceInAppNotifications,
@@ -280,6 +313,11 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
             fetchPendingPage: (cursor) => fetchPendingInAppNotifications(cursor),
           });
           if (disposed) {
+            return;
+          }
+
+          if (!canCommitInAppNotificationRecovery({ streamIsOpen })) {
+            dispatch({ type: "connection", connection: "reconnecting" });
             return;
           }
 
@@ -441,7 +479,12 @@ export function useInAppNotifications(): UseInAppNotificationsResult {
     }
 
     setPresentation((current) => removeInAppNotificationFromQueue(current, activeId));
-    await dismiss(activeId);
+    try {
+      await dismiss(activeId);
+    } catch {
+      // Presentation advances optimistically. The row remains in the inbox
+      // when the mutation fails and can be retried from the bell.
+    }
   }, [dismiss, presentation.active?.id]);
 
   return {

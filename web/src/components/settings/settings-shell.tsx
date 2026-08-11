@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { ProfileSettingsForm } from "@/components/settings/profile-settings-form";
+import { NotificationsSettings } from "@/components/settings/notifications-settings";
 import {
   AccountSettings,
   JourneySettings,
   LinkedAccountsSettings,
-  NotificationsSettings,
 } from "@/components/settings/settings-placeholders";
 import {
   settingsSections,

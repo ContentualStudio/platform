@@ -16,19 +16,10 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme/theme-provider";
 import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
-import type {
-  NotificationPreference,
-  NotificationPreferencesResponse,
-} from "@/schemas/notifications.schema";
 import {
   ProfileServiceError,
   updateThemePreference,
 } from "@/services/profile.service";
-import {
-  fetchNotificationPreferences,
-  NotificationsServiceError,
-  updateNotificationPreference,
-} from "@/services/notifications.service";
 import { cn } from "@/lib/utils";
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -245,144 +236,6 @@ export function JourneySettings({
         </div>
       </section>
     </div>
-  );
-}
-
-export function NotificationsSettings({
-  preferences: initialPreferences,
-}: {
-  preferences: NotificationPreferencesResponse | null;
-}) {
-  const [preferences, setPreferences] = React.useState<
-    NotificationPreference[] | null
-  >(initialPreferences?.preferences ?? null);
-  const [loading, setLoading] = React.useState(initialPreferences === null);
-  const [saving, setSaving] = React.useState<string | null>(null);
-  const [requestError, setRequestError] = React.useState("");
-
-  React.useEffect(() => {
-    if (initialPreferences) {
-      return;
-    }
-
-    let active = true;
-    setLoading(true);
-
-    void fetchNotificationPreferences()
-      .then((response) => {
-        if (active) {
-          setPreferences(response.preferences);
-          setRequestError("");
-        }
-      })
-      .catch((error) => {
-        if (active) {
-          setRequestError(
-            error instanceof NotificationsServiceError
-              ? error.message
-              : "We couldn't load your notification preferences. Try again.",
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [initialPreferences]);
-
-  async function togglePreference(
-    preference: NotificationPreference,
-    channel: NotificationPreference["channels"][number],
-  ) {
-    if (saving) {
-      return;
-    }
-
-    const previous = preferences;
-    const next = preferences?.map((item) =>
-      item.type === preference.type
-        ? {
-            ...item,
-            channels: item.channels.map((itemChannel) =>
-              itemChannel.channel === channel.channel
-                ? { ...itemChannel, optedOut: !itemChannel.optedOut }
-                : itemChannel,
-            ),
-          }
-        : item,
-    );
-    setPreferences(next ?? null);
-    setSaving(`${preference.type}:${channel.channel}`);
-    setRequestError("");
-
-    try {
-      const response = await updateNotificationPreference({
-        notificationType: preference.type,
-        channel: channel.channel,
-        optedOut: !channel.optedOut,
-      });
-      setPreferences([...response.preferences]);
-    } catch (error) {
-      setPreferences(previous);
-      setRequestError(
-        error instanceof NotificationsServiceError
-          ? error.message
-          : "We couldn't save your notification preferences. Try again.",
-      );
-    } finally {
-      setSaving(null);
-    }
-  }
-
-  return (
-    <section className="w-full">
-      <SectionLabel>Notification Preferences</SectionLabel>
-      {loading ? (
-        <div className="space-y-3" aria-label="Loading notification preferences">
-          {[1, 2, 3].map((item) => (
-            <div className="h-[70px] animate-pulse rounded-xl bg-control" key={item} />
-          ))}
-        </div>
-      ) : null}
-      {!loading && preferences
-        ? preferences.map((preference) => (
-            <div className="border-b border-border py-4 last:border-0" key={preference.type}>
-              <p className="text-sm font-semibold text-foreground">{preference.label}</p>
-              <p className="mt-0.5 text-[13px] leading-5 text-muted">{preference.description}</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {preference.channels.map((channel) => (
-                  <div className="flex items-center justify-between gap-4 rounded-xl bg-control px-3 py-2.5" key={channel.channel}>
-                    <span className="text-xs font-semibold text-muted">{channel.label}</span>
-                    <button
-                      aria-checked={!channel.optedOut}
-                      aria-label={`${preference.label} ${channel.label} notification`}
-                      className={cn(
-                        "relative h-6 w-11 rounded-full bg-border transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform",
-                        !channel.optedOut && "bg-success after:translate-x-5",
-                        saving && "cursor-wait opacity-60",
-                      )}
-                      disabled={saving !== null}
-                      onClick={() => void togglePreference(preference, channel)}
-                      role="switch"
-                      type="button"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))
-        : null}
-      {requestError ? (
-        <p className="mt-4 text-sm font-medium text-destructive" role="alert">
-          {requestError}
-        </p>
-      ) : null}
-    </section>
   );
 }
 
