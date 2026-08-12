@@ -40,6 +40,20 @@ test("up creates the durable inbox with safe routing and dedupe constraints", as
   }
 });
 
+test("up keeps control-character validation parser-safe for PostgreSQL", async () => {
+  const fixture = queryRunner();
+
+  await new InAppNotificationInbox1784870000000().up(
+    fixture.runner as never,
+  );
+
+  const sql = fixture.statements.join("\n").replace(/\s+/g, " ");
+  assert.ok(sql.includes(`"actionUrl" !~ '[[:cntrl:]]'`));
+  assert.ok(sql.includes('position(chr(8232) in "actionUrl") = 0'));
+  assert.ok(sql.includes('position(chr(8233) in "actionUrl") = 0'));
+  assert.equal(sql.includes("E'[\\x00"), false);
+});
+
 test("down removes only the inbox objects", async () => {
   const fixture = queryRunner();
 

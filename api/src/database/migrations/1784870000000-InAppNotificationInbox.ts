@@ -38,7 +38,9 @@ export class InAppNotificationInbox1784870000000
             AND "actionUrl" = btrim("actionUrl")
             AND position('%' in "actionUrl") = 0
             AND position(chr(92) in "actionUrl") = 0
-            AND "actionUrl" !~ E'[\\x00-\\x1F\\x7F\\u2028\\u2029]'
+            AND "actionUrl" !~ '[[:cntrl:]]'
+            AND position(chr(8232) in "actionUrl") = 0
+            AND position(chr(8233) in "actionUrl") = 0
           ))
       )
     `);
