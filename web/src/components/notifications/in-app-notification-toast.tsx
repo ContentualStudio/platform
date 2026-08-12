@@ -37,7 +37,7 @@ function BaseInAppNotificationToast({
           <p className="mb-0.5 text-sm font-semibold text-foreground">
             {notification.title}
           </p>
-          <p className="text-[13px] leading-snug text-muted">
+          <p className="text-sm leading-body text-muted">
             {notification.description}
           </p>
         </div>
@@ -54,7 +54,7 @@ function BaseInAppNotificationToast({
         <div className="flex items-center justify-between gap-3">
           {notification.actionUrl ? (
             <button
-              className="text-[13px] font-semibold text-accent transition-opacity duration-200 ease-contentual hover:opacity-80"
+              className="text-sm font-semibold text-accent transition-opacity duration-200 ease-contentual hover:opacity-80"
               onClick={onAction}
               type="button"
             >

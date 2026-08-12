@@ -41,7 +41,7 @@ function ToolbarButton({ children, label, onClick }: ToolbarButtonProps) {
   return (
     <button
       aria-label={label}
-      className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-200 ease-contentual hover:bg-surface hover:text-foreground"
+      className="flex size-7 shrink-0 items-center justify-center rounded-lg text-muted transition-colors duration-200 ease-contentual hover:bg-surface hover:text-foreground"
       // Keep the editor selection alive: mousedown would blur it first.
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
@@ -207,7 +207,7 @@ export function NotesSection() {
       title="Post-drafting notes"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-0.5 rounded-md border border-border bg-background p-1">
+        <div className="flex items-center gap-0.5 rounded-lg border border-border bg-background p-1">
           <ToolbarButton label="Bold" onClick={() => format("bold")}>
             <Bold className="size-3.5" />
           </ToolbarButton>
@@ -241,13 +241,13 @@ export function NotesSection() {
             <Link2 className="size-3.5" />
           </ToolbarButton>
           <ToolbarSeparator />
-          <span className="whitespace-nowrap px-1 text-[11px] font-semibold text-muted">
+          <span className="whitespace-nowrap px-1 text-xs font-semibold text-muted">
             {wordCount} {wordCount === 1 ? "word" : "words"}
           </span>
         </div>
         {saveState === "unsaved" ? (
           <button
-            className="inline-flex items-center gap-1.5 rounded-[20px] bg-accent px-4.5 py-1.5 text-[13px] font-semibold text-accent-foreground transition-opacity duration-200 ease-contentual hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4.5 py-1.5 text-sm font-semibold text-accent-foreground transition-opacity duration-200 ease-contentual hover:opacity-90"
             onClick={save}
             type="button"
           >
@@ -259,7 +259,7 @@ export function NotesSection() {
       <div
         aria-label="Post-drafting notes"
         aria-multiline="true"
-        className="planning-editor min-h-[220px] rounded-md border border-border bg-background p-5 text-[15px] leading-[1.8] text-foreground outline-none transition-[border-color,box-shadow] duration-200 ease-contentual focus:border-foreground focus:shadow-focus-accent"
+        className="planning-editor min-h-[220px] rounded-lg border border-border bg-background p-5 text-base leading-airy text-foreground outline-none transition-[border-color,box-shadow] duration-200 ease-contentual focus:border-foreground focus:shadow-focus-accent"
         contentEditable
         data-placeholder="Start writing your captions, scripts, or content ideas..."
         onInput={handleInput}
@@ -283,13 +283,13 @@ export function NotesSection() {
           </h3>
           <div className="flex flex-col gap-1">
             <label
-              className="text-[13px] font-semibold text-muted"
+              className="text-sm font-semibold text-muted"
               htmlFor="planning-link-url"
             >
               URL
             </label>
             <input
-              className="rounded-md border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors duration-200 ease-contentual focus:border-foreground"
+              className="rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors duration-200 ease-contentual focus:border-foreground"
               id="planning-link-url"
               onChange={(event) => setLinkUrl(event.target.value)}
               onKeyDown={(event) => {

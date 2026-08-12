@@ -21,18 +21,18 @@ import {
 } from "@/services/profile.service";
 
 const compactPrimaryButtonClass =
-  "min-h-0 rounded-full px-4 py-2 text-[13px] font-semibold";
+  "min-h-0 rounded-full px-4 py-2 text-sm font-semibold";
 
 const compactOutlineButtonClass =
-  "min-h-0 rounded-full border-border px-4 py-2 text-[13px] font-semibold text-muted";
+  "min-h-0 rounded-full border-border px-4 py-2 text-sm font-semibold text-muted";
 
 function JourneyMetric({ label }: { label: string }) {
   return (
     <div>
-      <div className="text-[28px] font-extrabold leading-none tracking-[-0.02em] text-foreground">
+      <div className="text-3xl font-extrabold leading-none tracking-tight text-foreground">
         —
       </div>
-      <div className="mt-1 text-[13px] text-muted">{label}</div>
+      <div className="mt-1 text-sm text-muted">{label}</div>
     </div>
   );
 }
@@ -44,7 +44,7 @@ function PlatformMarks() {
     <div aria-label="Focus platforms" className="flex flex-wrap gap-2">
       {platforms.map((platform) => (
         <span
-          className="flex size-7 items-center justify-center rounded-full bg-control text-[11px] font-bold text-muted"
+          className="flex size-7 items-center justify-center rounded-full bg-control text-xs font-bold text-muted"
           key={platform}
           title={platform}
         >
@@ -152,14 +152,14 @@ export function JourneySettings({
       <section aria-labelledby="journey-profile-title" className="mb-8">
         <div className="flex flex-wrap items-start gap-5">
           <UserAvatar
-            className="size-[72px] bg-[linear-gradient(135deg,#f95616,#ff7b3d)] text-white"
+            className="size-[72px] bg-[var(--ds-accent-gradient)] text-background"
             fallback="icon"
             image={profile.user.image}
             name={displayName}
           />
           <div className="min-w-[180px] flex-1">
             <h2
-              className="text-2xl font-bold tracking-[-0.02em] text-foreground"
+              className="text-2xl font-bold tracking-tight text-foreground"
               id="journey-profile-title"
             >
               {displayName}
@@ -191,14 +191,14 @@ export function JourneySettings({
             <JourneyMetric label="Followers" />
           </div>
         </div>
-        <div className="mt-4 pl-[92px]">
+        <div className="mt-4 pl-23">
           <PlatformMarks />
         </div>
       </section>
 
       <section className="mb-8" aria-label="Journey progress overview">
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-[22px] bg-surface p-6">
+          <div className="rounded-xl bg-surface p-6">
             <h2 className="mb-4 text-base font-bold text-foreground">
               Top Performance
             </h2>
@@ -209,7 +209,7 @@ export function JourneySettings({
                 ["Top Posts", "—", "65%"],
               ].map(([label, value, width]) => (
                 <div key={label}>
-                  <div className="mb-1.5 flex items-center justify-between gap-4 text-[13px]">
+                  <div className="mb-1.5 flex items-center justify-between gap-4 text-sm">
                     <span className="font-semibold text-foreground">
                       {label}
                     </span>
@@ -226,12 +226,12 @@ export function JourneySettings({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-5 rounded-[22px] bg-surface p-6">
+          <div className="flex items-center justify-between gap-5 rounded-xl bg-surface p-6">
             <div className="min-w-0">
               <h2 className="text-base font-bold text-foreground">
                 {programme?.title ?? "15 Day Jumpstart"}
               </h2>
-              <p className="mt-1 text-[13px] leading-5 text-muted">
+              <p className="mt-1 text-sm leading-5 text-muted">
                 {progressDescription}
               </p>
             </div>
@@ -246,13 +246,13 @@ export function JourneySettings({
       <section aria-labelledby="challenge-history-title">
         <div className="mb-4">
           <h2
-            className="text-xl font-bold tracking-[-0.02em] text-foreground"
+            className="text-xl font-bold tracking-tight text-foreground"
             id="challenge-history-title"
           >
             Challenge History
           </h2>
         </div>
-        <div className="flex min-h-[120px] items-center justify-center rounded-[22px] bg-surface p-6 text-center">
+        <div className="flex min-h-[120px] items-center justify-center rounded-xl bg-surface p-6 text-center">
           <span className="text-sm text-muted">
             Timeline, activity feed, or table view coming soon
           </span>
@@ -328,7 +328,7 @@ export function AccountSettings({
           description="cee.app/r/james-creates"
           title="Your referral link"
         />
-        <div className="flex gap-8 py-3 text-[13px] text-muted">
+        <div className="flex gap-8 py-3 text-sm text-muted">
           <span>2 referred</span>
           <span>1 converted</span>
           <span>50 XP rewarded</span>

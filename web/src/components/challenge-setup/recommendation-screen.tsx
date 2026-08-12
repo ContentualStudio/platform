@@ -24,9 +24,9 @@ export function RecommendationScreen({
         based on your results!
       </p>
 
-      <div className="w-full overflow-hidden rounded-[28px] bg-surface">
+      <div className="w-full overflow-hidden rounded-2xl bg-surface">
         <div className="flex h-40 items-center justify-center bg-accent">
-          <span className="flex size-16 items-center justify-center rounded-2xl bg-accent-foreground/15 text-accent-foreground">
+          <span className="flex size-16 items-center justify-center rounded-4xl bg-accent-foreground/15 text-accent-foreground">
             <ProgrammeFeatureIcon
               className="size-8"
               icon={programme.features[0]?.icon ?? "clock"}
@@ -38,7 +38,7 @@ export function RecommendationScreen({
           <h3 className="text-2xl font-bold tracking-tight text-foreground">
             {programme.title}
           </h3>
-          <p className="mt-2 text-[15px] text-muted-foreground">
+          <p className="mt-2 text-base text-muted-foreground">
             {programme.description}
           </p>
 

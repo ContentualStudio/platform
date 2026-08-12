@@ -40,13 +40,13 @@ export function ActiveChallenge({
 
       <div className="mb-12 grid grid-cols-1 gap-6 min-[920px]:grid-cols-2">
         <Card>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
             {programmeTitle}
           </p>
-          <p className="mb-2 text-[28px] font-extrabold leading-[1.1] tracking-tight text-foreground">
+          <p className="mb-2 text-3xl font-extrabold leading-snug tracking-tight text-foreground">
             {progress.hasStarted ? dayLabel : "Starting soon"}
           </p>
-          <p className="mb-6 text-[15px] text-[var(--ds-muted-strong)]">
+          <p className="mb-6 text-base text-muted-foreground">
             {progress.hasStarted
               ? programmeDescription
               : `Your first task unlocks on ${startsOnLabel}.`}
@@ -67,14 +67,14 @@ export function ActiveChallenge({
       <div className="mb-12 grid grid-cols-1 gap-6 min-[920px]:grid-cols-2">
         <Card className="text-center">
           <span className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-accent-soft">
-            <Repeat aria-hidden className="size-6 text-[#ff5a1f]" />
+            <Repeat aria-hidden className="size-6 text-accent" />
           </span>
           <p className="mb-2 text-xl font-bold text-foreground">
             {progress.hasStarted
               ? "Congrats! You're On A Roll!"
               : "You're All Set!"}
           </p>
-          <p className="text-sm leading-relaxed text-[var(--ds-muted-strong)]">
+          <p className="text-sm leading-loose text-muted-foreground">
             {progress.hasStarted
               ? "Keep completing daily challenges to build your streak. You're making great progress — stay consistent!"
               : `Your programme is ready to go. Day 1 opens on ${startsOnLabel}.`}
@@ -84,7 +84,7 @@ export function ActiveChallenge({
         <Card className="text-center">
           <ProgressRing percent={progress.progressPercent} />
           <p className="mb-2 text-sm text-muted">Current Progress</p>
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             Keep going — you&apos;re building momentum!
           </p>
         </Card>
@@ -154,7 +154,7 @@ function SectionHeading({
       <h2 className="mb-1 text-2xl font-extrabold tracking-tight text-foreground">
         {title}
       </h2>
-      <p className="mb-6 text-[15px] text-muted">{subtitle}</p>
+      <p className="mb-6 text-base text-muted">{subtitle}</p>
     </>
   );
 }
@@ -167,7 +167,7 @@ function Card({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-[36px] bg-surface p-8", className)}>
+    <div className={cn("rounded-3xl bg-surface p-8", className)}>
       {children}
     </div>
   );

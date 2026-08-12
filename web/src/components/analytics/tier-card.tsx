@@ -27,7 +27,7 @@ export function TierCard({
   return (
     <div
       className={cn(
-        "rounded-[36px] bg-surface p-8",
+        "rounded-3xl bg-surface p-8",
         current && "ring-2 ring-accent",
       )}
     >
@@ -39,10 +39,10 @@ export function TierCard({
       >
         {tier.name}
       </span>
-      <p className="mb-2 text-[28px] font-extrabold text-foreground">
+      <p className="mb-2 text-3xl font-extrabold text-foreground">
         {tier.name}
       </p>
-      <p className="mb-6 text-[15px] text-muted">
+      <p className="mb-6 text-base text-muted">
         <span className="font-bold text-foreground">{tier.price}</span> / month
       </p>
       <ul className="mb-6 flex flex-col gap-3">

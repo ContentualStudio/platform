@@ -4,7 +4,7 @@ import type { OutputType } from "@/components/planning/data";
 /** Document lines, with the first one accented like a title. */
 function TemplateBody() {
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-surface p-4">
+    <div className="flex flex-col gap-1.5 rounded-2xl bg-surface p-4">
       <div className="h-2 w-2/5 rounded-sm bg-accent opacity-25" />
       <div className="h-2 w-full rounded-sm bg-border" />
       <div className="h-2 w-4/5 rounded-sm bg-border" />
@@ -14,24 +14,24 @@ function TemplateBody() {
 }
 
 const PILLARS = [
-  { color: "#e94335", hint: "How-to", label: "Tutorials" },
-  { color: "#fbbc04", hint: "Behind scenes", label: "BTS" },
-  { color: "#34a853", hint: "Commentary", label: "Industry" },
+  { color: "var(--ds-tint-red)", hint: "How-to", label: "Tutorials" },
+  { color: "var(--ds-tint-amber)", hint: "Behind scenes", label: "BTS" },
+  { color: "var(--ds-tint-green)", hint: "Commentary", label: "Industry" },
 ];
 
 function BoardBody() {
   return (
     <div className="grid grid-cols-3 gap-2">
       {PILLARS.map((pillar) => (
-        <div className="rounded-md bg-surface px-3 py-2" key={pillar.label}>
+        <div className="rounded-lg bg-surface px-3 py-2" key={pillar.label}>
           <div
             className="mb-1 size-2 rounded-full"
             style={{ background: pillar.color }}
           />
-          <div className="text-[11px] font-semibold text-foreground">
+          <div className="text-xs font-semibold text-foreground">
             {pillar.label}
           </div>
-          <div className="text-[10px] text-muted">{pillar.hint}</div>
+          <div className="text-2xs text-muted">{pillar.hint}</div>
         </div>
       ))}
     </div>
@@ -44,11 +44,11 @@ const WAVE_OPACITIES = [0.2, 0.35, 0.5];
 
 function RecordingBody() {
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-surface p-4">
+    <div className="flex items-center gap-3 rounded-2xl bg-surface p-4">
       <div className="flex h-9 flex-1 items-end gap-0.5">
         {Array.from({ length: 20 }, (_, index) => (
           <div
-            className="flex-1 rounded-[1px] bg-accent"
+            className="flex-1 rounded-none bg-accent"
             key={index}
             style={{
               height: WAVE_HEIGHTS[index % 4],
@@ -76,10 +76,10 @@ const PLAN_WEEKS = [
 
 function PlanBody() {
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-surface p-4">
+    <div className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
       {PLAN_WEEKS.map((week) => (
         <div className="flex items-center gap-2" key={week.label}>
-          <span className="w-7 shrink-0 text-right text-[10px] font-semibold text-muted">
+          <span className="w-7 shrink-0 text-right text-2xs font-semibold text-muted">
             {week.label}
           </span>
           <div className="flex flex-1 gap-0.5">
@@ -87,8 +87,8 @@ function PlanBody() {
               <div
                 className={
                   day < week.filled
-                    ? "h-4 flex-1 rounded-[2px] bg-accent opacity-30"
-                    : "h-4 flex-1 rounded-[2px] bg-border"
+                    ? "h-4 flex-1 rounded-xs bg-accent opacity-30"
+                    : "h-4 flex-1 rounded-xs bg-border"
                 }
                 key={day}
               />

@@ -13,10 +13,10 @@ export function MetricsCard({ snapshot }: { snapshot: SnapshotData }) {
   ];
 
   return (
-    <div className="flex flex-col justify-center gap-6 rounded-[36px] bg-surface p-8">
+    <div className="flex flex-col justify-center gap-6 rounded-3xl bg-surface p-8">
       {metrics.map((metric) => (
         <div key={metric.label}>
-          <p className="text-[32px] font-extrabold leading-none text-foreground">
+          <p className="text-4xl font-extrabold leading-none text-foreground">
             {metric.value}
           </p>
           <p className="mt-1 text-sm text-muted">{metric.label}</p>

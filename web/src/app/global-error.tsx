@@ -15,7 +15,7 @@ export default function GlobalError({
           <h1 className="text-2xl font-extrabold tracking-tight">
             Something went wrong
           </h1>
-          <p className="max-w-[42ch] text-[15px] text-muted-foreground">
+          <p className="max-w-[42ch] text-base text-muted-foreground">
             Contentual hit an unexpected error{error.digest ? ` (${error.digest})` : ""}.
           </p>
           <button

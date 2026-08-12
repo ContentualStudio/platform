@@ -34,7 +34,7 @@ interface GrowthSectionProps {
 }
 
 function GrowthShell({ children }: { children: React.ReactNode }) {
-  return <div className="mb-12 rounded-[36px] bg-surface p-8">{children}</div>;
+  return <div className="mb-12 rounded-3xl bg-surface p-8">{children}</div>;
 }
 
 export const GrowthSection = React.forwardRef<
@@ -129,7 +129,7 @@ export const GrowthSection = React.forwardRef<
           {loading ? (
             <div
               aria-hidden
-              className="h-[260px] w-full animate-pulse rounded-2xl bg-foreground/5"
+              className="h-[260px] w-full animate-pulse rounded-4xl bg-foreground/5"
             />
           ) : points.length < MIN_POINTS ? (
             <div className={cn("flex flex-col items-center gap-3 py-14 text-center")}>

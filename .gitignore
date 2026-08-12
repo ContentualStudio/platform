@@ -27,3 +27,6 @@ coverage/
 output/
 tmp/
 docs/
+
+# design:check — signed session cookies for the visual pass
+packages/design-check/visual/.auth/

@@ -27,7 +27,7 @@ export function ConnectInstagramStep({
       </p>
       {value !== undefined ? (
         <div
-          className="mb-6 w-full rounded-2xl border border-border bg-surface p-4"
+          className="mb-6 w-full rounded-4xl border border-border bg-surface p-4"
           role="status"
         >
           <p className="font-semibold text-foreground">

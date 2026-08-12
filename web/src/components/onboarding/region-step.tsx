@@ -41,7 +41,7 @@ export function RegionStep({ value, onChange }: RegionStepProps) {
       />
       <div className="relative mb-12 w-full">
         <input
-          className="contentual-input text-[17px]"
+          className="contentual-input text-lg"
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -52,7 +52,7 @@ export function RegionStep({ value, onChange }: RegionStepProps) {
           value={query}
         />
         {open && filtered.length > 0 ? (
-          <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-[13px] border border-border bg-background shadow-menu">
+          <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border bg-background shadow-menu">
             {filtered.map((country) => (
               <button
                 className={cn(

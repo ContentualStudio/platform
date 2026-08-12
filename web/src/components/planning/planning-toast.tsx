@@ -55,12 +55,12 @@ export function PlanningToast({
   return createPortal(
     <div
       aria-live="polite"
-      className="fixed right-4 top-16 z-200 flex w-auto max-w-[380px] animate-[planning-slide-up_200ms_var(--ease-contentual)] items-start gap-3 rounded-2xl bg-surface-raised px-4.5 py-3.5 shadow-menu"
+      className="fixed right-4 top-16 z-200 flex w-auto max-w-[380px] animate-[planning-slide-up_200ms_var(--ease-contentual)] items-start gap-3 rounded-4xl bg-surface-raised px-4.5 py-3.5 shadow-menu"
       role="status"
     >
       <span
         aria-hidden
-        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent"
+        className="flex size-10 shrink-0 items-center justify-center rounded-3xl bg-accent-soft text-accent"
       >
         <Sparkles className="size-5" />
       </span>
@@ -69,7 +69,7 @@ export function PlanningToast({
           {toast.title}
         </p>
         {toast.description ? (
-          <p className="text-[13px] leading-snug text-muted">
+          <p className="text-sm leading-body text-muted">
             {toast.description}
           </p>
         ) : null}

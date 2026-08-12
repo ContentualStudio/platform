@@ -89,7 +89,7 @@ export function PlanningModal({
         aria-labelledby={labelledBy}
         aria-modal="true"
         className={cn(
-          "flex w-[480px] max-w-full animate-[planning-slide-up_200ms_var(--ease-contentual)] flex-col gap-4 rounded-md border border-border bg-background p-6 shadow-menu outline-none",
+          "flex w-[480px] max-w-full animate-[planning-slide-up_200ms_var(--ease-contentual)] flex-col gap-4 rounded-lg border border-border bg-background p-6 shadow-menu outline-none",
           className,
         )}
         ref={dialogRef}

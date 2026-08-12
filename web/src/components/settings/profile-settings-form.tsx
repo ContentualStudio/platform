@@ -34,10 +34,10 @@ const controlClass =
   "h-11 w-full rounded-[10px] border border-border bg-control px-3.5 text-sm text-foreground transition-[border-color,box-shadow,background] duration-150 focus:border-foreground focus:bg-background focus:outline-none focus:ring-[3px] focus:ring-foreground/10 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50";
 
 const compactPrimaryButtonClass =
-  "min-h-0 rounded-full px-4 py-2 text-[13px] font-semibold focus-visible:ring-foreground";
+  "min-h-0 rounded-full px-4 py-2 text-sm font-semibold focus-visible:ring-foreground";
 
 const compactOutlineButtonClass =
-  "min-h-0 rounded-full border-border px-4 py-2 text-[13px] font-semibold text-muted focus-visible:ring-foreground";
+  "min-h-0 rounded-full border-border px-4 py-2 text-sm font-semibold text-muted focus-visible:ring-foreground";
 
 export function ProfileSettingsForm({
   profile,
@@ -196,7 +196,7 @@ export function ProfileSettingsForm({
 
         <div className="mb-4 flex flex-wrap items-center gap-4">
           <UserAvatar
-            className="size-16 bg-[#e0e0e0] text-[#555] dark:bg-control dark:text-foreground"
+            className="size-16 bg-border text-muted-foreground dark:bg-control dark:text-foreground"
             fallback="icon"
             image={avatarImage}
             name={values.name}
@@ -257,7 +257,7 @@ export function ProfileSettingsForm({
           <Field>
             <FieldLabel htmlFor="profile-email">Email</FieldLabel>
             <Input
-              className="h-11 rounded-[10px] bg-control text-sm"
+              className="h-11 rounded-md bg-control text-sm"
               disabled
               id="profile-email"
               value={profile.user.email}

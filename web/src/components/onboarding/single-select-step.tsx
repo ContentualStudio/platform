@@ -29,7 +29,7 @@ export function SingleSelectStep<T extends string>({
         {options.map((option) => (
           <button
             className={cn(
-              "flex min-h-[52px] w-full items-center rounded-[13px] px-5 text-left text-base transition-colors",
+              "flex min-h-[52px] w-full items-center rounded-lg px-5 text-left text-base transition-colors",
               value === option
                 ? "bg-accent text-accent-foreground"
                 : "bg-control text-foreground hover:bg-control-hover",

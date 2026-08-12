@@ -164,6 +164,48 @@ connection()`.
 block. Use it only as a temporary marker with a comment explaining what needs
 fixing — it does not clear synchronous-IO errors.
 
+## The design system is enforced
+
+`globals.css` is the design system, and `yarn design:check` holds the code to
+it. It fails on any colour, text size, padding/margin/gap or corner radius that
+is not in the token set, on heading levels used out of order, and on the
+design system contradicting itself (duplicate colours, values off the scales,
+literals where a token belongs).
+
+```bash
+yarn design:check          # the gate — runs on every PR
+yarn design:check --fix    # apply the unambiguous fixes
+yarn design:visual         # Playwright review of every screen, both themes
+yarn design:report         # designer-readable HTML into output/design-check/
+```
+
+Three things about `globals.css` that will bite if you do not know them:
+
+- **Tailwind's stock `--text-*`, `--radius-*`, `--leading-*`, `--tracking-*`
+  and `--shadow-*` ladders are retired** with `*: initial`, and redefined at
+  the design's own values. That is what gives the app one scale instead of two.
+  The failure mode is silent — a utility naming a token that no longer exists
+  makes Tailwind emit nothing at all and the element inherits — so
+  `design:check` reports unknown token names as errors. Trust it over your
+  memory of Tailwind's defaults.
+- **Never set `--spacing: initial`.** Spacing is Tailwind's own scale
+  (`--spacing: 0.25rem`); every bare numeric spacing utility resolves through
+  it. There is no `--ds-space-*` block any more — it duplicated
+  `calc(0.25rem × n)` exactly, and being a second unmapped source is how
+  `--ds-space-14` came to be 60px when step 14 is 56px.
+- **The rungs were renamed, not just revalued.** When the ladders were
+  retired, every named call site was rewritten to whichever rung preserved what
+  it rendered: `rounded-md`→`lg`, `lg`→`2xl`, `xl`→`3xl`, `2xl`→`4xl`,
+  `3xl`→`2xl`, `leading-tight`→`normal`, `snug`→`body`, `relaxed`→`loose`,
+  `shadow-sm`→`soft`, `shadow-xl`→`menu`. `design:check` cannot see this class
+  of change — the old names are valid names, they just mean something else now
+  — so if you are porting a branch that predates it, apply that mapping by hand.
+- **`design-allowlist.json` is not a baseline.** Every exception needs a
+  written reason, and an exception that no longer matches anything fails the
+  run. Colour relationships (`aliases`, `adjacent`, `themeInvariant`) are
+  declared there too — that is what stops the near-duplicate rule from failing
+  the system on its own foundation, since page-vs-card sits at ΔE00 2.01.
+
 ## Other conventions
 
 - Server actions live in `src/actions/`, never inside the `app/` route tree —

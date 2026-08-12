@@ -11,8 +11,8 @@ export function ChallengeCalendar({ days }: { days: ChallengeDay[] }) {
         <li
           aria-current={day.state === "active" ? "date" : undefined}
           className={cn(
-            "flex h-20 w-16 flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl bg-surface",
-            day.state === "active" && "bg-[#ff5a1f] text-white",
+            "flex h-20 w-16 flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded-4xl bg-surface",
+            day.state === "active" && "bg-accent text-accent-foreground",
             day.state === "upcoming" && "text-muted",
           )}
           key={day.date}
@@ -24,7 +24,7 @@ export function ChallengeCalendar({ days }: { days: ChallengeDay[] }) {
           {day.state === "completed" ? (
             <Check
               aria-label="Completed"
-              className="size-4 text-[#4caf50]"
+              className="size-4 text-success"
               strokeWidth={2.5}
             />
           ) : null}

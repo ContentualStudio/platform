@@ -36,7 +36,7 @@ export function NumberStepperStep({
         {options.map((option) => (
           <button
             className={cn(
-              "flex min-h-14 items-center justify-center rounded-[13px] text-lg font-semibold transition-colors",
+              "flex min-h-14 items-center justify-center rounded-lg text-lg font-semibold transition-colors",
               value === option
                 ? "bg-accent text-accent-foreground"
                 : "bg-control text-foreground hover:bg-control-hover",

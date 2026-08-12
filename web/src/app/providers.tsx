@@ -25,7 +25,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <NextTopLoader color="#f95616" showSpinner={false} height={2} />
+        <NextTopLoader color="var(--ds-accent)" showSpinner={false} height={2} />
         {children}
       </ThemeProvider>
     </QueryClientProvider>

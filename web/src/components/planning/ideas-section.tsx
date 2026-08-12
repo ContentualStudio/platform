@@ -34,7 +34,7 @@ function IdeasGridSkeleton() {
     >
       {Array.from({ length: 6 }, (_, index) => (
         <div
-          className="h-[168px] animate-pulse rounded-md bg-background"
+          className="h-[168px] animate-pulse rounded-lg bg-background"
           key={index}
         />
       ))}
@@ -50,23 +50,23 @@ interface IdeaCardProps {
 
 function IdeaCard({ idea, onDelete, onEdit }: IdeaCardProps) {
   return (
-    <article className="flex flex-col gap-2 rounded-md bg-background p-4 transition-shadow duration-200 ease-contentual hover:shadow-soft">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted">
+    <article className="flex flex-col gap-2 rounded-lg bg-background p-4 transition-shadow duration-200 ease-contentual hover:shadow-soft">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         {idea.platform || "No platform"}
       </p>
-      <h3 className="text-sm font-semibold leading-tight text-foreground">
+      <h3 className="text-sm font-semibold leading-normal text-foreground">
         {idea.title || "Untitled"}
       </h3>
-      <span className="self-start rounded bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted">
+      <span className="self-start rounded bg-surface px-2 py-0.5 text-xs font-semibold text-muted">
         {idea.contentType || "—"}
       </span>
       {idea.notes ? (
-        <p className="line-clamp-3 text-[13px] leading-relaxed text-foreground/80">
+        <p className="line-clamp-3 text-sm leading-loose text-foreground/80">
           {idea.notes}
         </p>
       ) : null}
       <footer className="mt-1 flex items-center justify-between gap-2">
-        <span className="text-[13px] text-muted">
+        <span className="text-sm text-muted">
           {formatShortDate(idea.createdAt)}
         </span>
         <div className="flex items-center gap-1">
@@ -142,7 +142,7 @@ export function IdeasSection() {
           value={query}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] font-semibold text-muted">Sort by</span>
+          <span className="text-sm font-semibold text-muted">Sort by</span>
           <PlanningPill
             active={platformFilter === "date"}
             onClick={() => setPlatformFilter("date")}
@@ -214,7 +214,7 @@ export function IdeasSection() {
           onClose={() => setPendingDelete(null)}
         >
           <p
-            className="m-0 mb-5 text-[15px] text-foreground"
+            className="m-0 mb-5 text-base text-foreground"
             id="idea-delete-title"
           >
             Delete &ldquo;<strong>{pendingDelete.title}</strong>&rdquo;? This

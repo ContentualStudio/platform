@@ -10,7 +10,7 @@ export function SectionHeading({
       <h2 className="mb-1 text-2xl font-extrabold tracking-tight text-foreground">
         {title}
       </h2>
-      {subtitle ? <p className="text-[15px] text-muted">{subtitle}</p> : null}
+      {subtitle ? <p className="text-base text-muted">{subtitle}</p> : null}
     </div>
   );
 }

@@ -57,7 +57,7 @@ export function UserMenu({
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="w-[200px] overflow-hidden rounded-md bg-popover p-0 shadow-[0_8px_32px_rgb(0_0_0/0.12)] motion-safe:data-[state=open]:animate-[auth-fade-slide-in_150ms_ease] border"
+          className="w-[200px] overflow-hidden rounded-lg bg-popover p-0 shadow-[0_8px_32px_rgb(0_0_0/0.12)] motion-safe:data-[state=open]:animate-[auth-fade-slide-in_150ms_ease] border"
           sideOffset={8}
         >
           <Link
@@ -90,14 +90,14 @@ export function UserMenu({
           className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/35 p-4"
           role="dialog"
         >
-          <div className="w-full max-w-[360px] rounded-2xl bg-popover p-6 text-popover-foreground shadow-menu">
+          <div className="w-full max-w-[360px] rounded-4xl bg-popover p-6 text-popover-foreground shadow-menu">
             <h2
               className="text-xl font-extrabold tracking-tight text-foreground"
               id="logout-title"
             >
               Sign out?
             </h2>
-            <p className="mt-2 text-[15px] leading-6 text-muted-foreground">
+            <p className="mt-2 text-base leading-6 text-muted-foreground">
               You will need to sign in again to access your dashboard.
             </p>
             <div className="mt-6 flex justify-end gap-3">

@@ -49,7 +49,7 @@ export function MultiSelectStep<T extends string>({
           return (
             <button
               className={cn(
-                "flex min-h-[52px] w-full items-center justify-between rounded-[13px] px-5 text-left text-base transition-colors",
+                "flex min-h-[52px] w-full items-center justify-between rounded-lg px-5 text-left text-base transition-colors",
                 selected
                   ? "bg-accent text-accent-foreground"
                   : "bg-control text-foreground hover:bg-control-hover",
@@ -63,7 +63,7 @@ export function MultiSelectStep<T extends string>({
                 {option !== "Instagram" ? (
                   <span
                     className={cn(
-                      "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                      "rounded-full px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide",
                       selected
                         ? "bg-accent-foreground/15 text-accent-foreground"
                         : "bg-background text-muted",

@@ -95,10 +95,10 @@ function SnapshotSkeleton() {
     <section
       aria-busy="true"
       aria-labelledby="dashboard-analytics-snapshot-heading"
-      className="rounded-[36px] bg-surface p-8"
+      className="rounded-3xl bg-surface p-8"
     >
       <p
-        className="mb-6 text-xs font-semibold uppercase tracking-[0.04em] text-muted"
+        className="mb-6 text-xs font-semibold uppercase tracking-wide text-muted"
         id="dashboard-analytics-snapshot-heading"
       >
         Analytics snapshot
@@ -118,12 +118,12 @@ function SnapshotError({ onRetry }: { onRetry: () => void }) {
   return (
     <section
       aria-labelledby="dashboard-analytics-snapshot-heading"
-      className="flex min-h-[280px] flex-col items-start justify-center rounded-[36px] bg-surface p-8"
+      className="flex min-h-[280px] flex-col items-start justify-center rounded-3xl bg-surface p-8"
       role="alert"
     >
       <AlertCircle aria-hidden className="mb-4 size-8 text-destructive" />
       <p
-        className="mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted"
+        className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted"
         id="dashboard-analytics-snapshot-heading"
       >
         Analytics snapshot
@@ -131,7 +131,7 @@ function SnapshotError({ onRetry }: { onRetry: () => void }) {
       <h2 className="mb-2 text-xl font-bold text-foreground">
         Insights are unavailable
       </h2>
-      <p className="mb-6 max-w-sm text-[15px] text-muted-foreground">
+      <p className="mb-6 max-w-sm text-base text-muted-foreground">
         We couldn&apos;t load your follower data. The rest of your dashboard is
         still available.
       </p>
@@ -147,20 +147,20 @@ function SnapshotState({ state }: { state: DashboardAnalyticsState }) {
     return (
       <section
         aria-labelledby="dashboard-analytics-snapshot-heading"
-        className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-[36px] bg-surface p-8"
+        className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-3xl bg-surface p-8"
       >
         <div>
           <ImageIcon aria-hidden className="mb-5 size-8 text-accent" />
           <p
-            className="mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted"
+            className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted"
             id="dashboard-analytics-snapshot-heading"
           >
             Analytics snapshot
           </p>
-          <h2 className="mb-2 text-[28px] font-extrabold leading-[1.1] tracking-tight text-foreground">
+          <h2 className="mb-2 text-3xl font-extrabold leading-snug tracking-tight text-foreground">
             Connect Instagram
           </h2>
-          <p className="max-w-sm text-[15px] text-[var(--ds-muted-strong)]">
+          <p className="max-w-sm text-base text-muted-foreground">
             Link your account to see your current follower count and weekly
             momentum here.
           </p>
@@ -175,20 +175,20 @@ function SnapshotState({ state }: { state: DashboardAnalyticsState }) {
   if (state.kind === "no-history") {
     return (
       <SnapshotCard>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
           Analytics snapshot
         </p>
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
           Followers
         </p>
-        <p className="mb-3 text-[56px] font-extrabold leading-none tracking-tight text-foreground">
+        <p className="mb-3 text-6xl font-extrabold leading-none tracking-tight text-foreground">
           —
         </p>
         <p className="mb-6 inline-flex items-center gap-1 text-base font-semibold text-muted-foreground">
           <Minus aria-hidden className="size-4" />
           Not enough history yet
         </p>
-        <p className="mb-6 text-[15px] text-muted">
+        <p className="mb-6 text-base text-muted">
           We&apos;ll show the week-on-week change after another snapshot is
           recorded.
         </p>
@@ -202,13 +202,13 @@ function SnapshotState({ state }: { state: DashboardAnalyticsState }) {
 
   return (
     <SnapshotCard>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
         Analytics snapshot
       </p>
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
         Followers
       </p>
-      <p className="mb-3 text-[56px] font-extrabold leading-none tracking-tight text-foreground">
+      <p className="mb-3 text-6xl font-extrabold leading-none tracking-tight text-foreground">
         {formatCount(snapshot.followers)}
       </p>
       {delta === null ? (
@@ -219,7 +219,7 @@ function SnapshotState({ state }: { state: DashboardAnalyticsState }) {
       ) : (
         <SnapshotDelta delta={delta} />
       )}
-      <p className="mb-6 text-[15px] text-muted">
+      <p className="mb-6 text-base text-muted">
         Connected since {formatConnectedSince(snapshot.connectedSince)}
       </p>
       <AnalyticsLink />
@@ -231,7 +231,7 @@ function SnapshotCard({ children }: { children: React.ReactNode }) {
   return (
     <section
       aria-labelledby="dashboard-analytics-snapshot-heading"
-      className="rounded-[36px] bg-surface p-8"
+      className="rounded-3xl bg-surface p-8"
     >
       <h2 className="sr-only" id="dashboard-analytics-snapshot-heading">
         Analytics snapshot

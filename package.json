@@ -7,7 +7,8 @@
     "web",
     "api",
     "cms",
-    "packages/content-engine-vocabulary"
+    "packages/content-engine-vocabulary",
+    "packages/design-check"
   ],
   "engines": {
     "node": ">=20.19.0",
@@ -26,7 +27,10 @@
     "start:web": "yarn workspace @contentual/web start",
     "start:api": "yarn workspace @contentual/api start:prod",
     "start:cms": "yarn workspace @contentual/cms start",
-    "lint": "yarn workspace @contentual/content-engine-vocabulary lint && yarn workspace @contentual/web lint && yarn workspace @contentual/api lint && yarn workspace @contentual/cms lint"
+    "lint": "yarn workspace @contentual/content-engine-vocabulary lint && yarn workspace @contentual/web lint && yarn workspace @contentual/api lint && yarn workspace @contentual/cms lint && yarn workspace @contentual/design-check lint",
+    "design:check": "yarn workspace @contentual/design-check check",
+    "design:report": "yarn workspace @contentual/design-check report",
+    "design:visual": "yarn workspace @contentual/design-check visual"
   },
   "packageManager": "yarn@4.17.0",
   "devDependencies": {

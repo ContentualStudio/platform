@@ -23,7 +23,7 @@ export function AnalyticsMessage({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-4 rounded-[36px] bg-surface px-6 py-12 text-center",
+        "flex flex-col items-center gap-4 rounded-3xl bg-surface px-6 py-12 text-center",
         className,
       )}
       role={role}
@@ -31,7 +31,7 @@ export function AnalyticsMessage({
       <Icon aria-hidden className="size-12 text-muted opacity-40" />
       <div>
         <h3 className="mb-2 text-lg font-bold text-foreground">{title}</h3>
-        <p className="mx-auto max-w-md text-[15px] text-muted-foreground">
+        <p className="mx-auto max-w-md text-base text-muted-foreground">
           {description}
         </p>
       </div>

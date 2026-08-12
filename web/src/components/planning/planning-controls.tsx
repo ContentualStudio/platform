@@ -27,7 +27,7 @@ export function PlanningSearchField({
       />
       <input
         aria-label={label}
-        className="w-full rounded-[20px] border border-border bg-background py-2 pl-9 pr-3.5 text-sm text-foreground outline-none transition-colors duration-200 ease-contentual placeholder:text-muted focus:border-foreground"
+        className="w-full rounded-xl border border-border bg-background py-2 pl-9 pr-3.5 text-sm text-foreground outline-none transition-colors duration-200 ease-contentual placeholder:text-muted focus:border-foreground"
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         type="search"
@@ -53,7 +53,7 @@ export function PlanningSelect<T extends string>({
   return (
     <select
       aria-label={label}
-      className="cursor-pointer rounded-[20px] border border-border bg-background px-3 py-1.5 text-[13px] text-foreground outline-none transition-colors duration-200 ease-contentual focus:border-foreground"
+      className="cursor-pointer rounded-xl border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none transition-colors duration-200 ease-contentual focus:border-foreground"
       onChange={(event) => onChange(event.target.value as T)}
       value={value}
     >
@@ -75,7 +75,7 @@ export function PlanningPill({ active, className, ...props }: PillProps) {
     <button
       aria-pressed={active}
       className={cn(
-        "rounded-[20px] border px-3.5 py-1.5 text-[13px] font-semibold transition-colors duration-200 ease-contentual",
+        "rounded-xl border px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200 ease-contentual",
         active
           ? "border-foreground text-foreground"
           : "border-border text-muted hover:border-foreground hover:text-foreground",
@@ -103,12 +103,12 @@ export function PlanningEmptyState({
   return (
     <div className={cn("px-6 text-center", compact ? "py-8" : "py-12")}>
       {icon ? (
-        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl border border-border bg-background text-muted">
+        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-3xl border border-border bg-background text-muted">
           {icon}
         </div>
       ) : null}
-      <p className="mb-1 text-[15px] font-semibold text-foreground">{title}</p>
-      <p className="mx-auto max-w-[340px] text-[13px] leading-relaxed text-muted">
+      <p className="mb-1 text-base font-semibold text-foreground">{title}</p>
+      <p className="mx-auto max-w-[340px] text-sm leading-loose text-muted">
         {description}
       </p>
     </div>

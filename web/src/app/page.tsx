@@ -14,7 +14,7 @@ export default function LandingPage() {
       />
       <div className="absolute inset-0 bg-black/45" />
 
-      <div className="relative z-[1] flex min-h-screen items-center px-6 md:px-[200px]">
+      <div className="relative z-[1] flex min-h-screen items-center px-6 md:px-50">
         <div className="max-w-[760px]">
           <Image
             alt="Contentual.ai"
@@ -24,19 +24,19 @@ export default function LandingPage() {
             src="/brand/wordmark.png"
             width={468}
           />
-          <h1 className="mb-8 max-w-[720px] text-[32px] font-medium leading-[1.25] tracking-[-0.02em] text-white md:text-[48px]">
+          <h1 className="mb-8 max-w-[720px] text-4xl font-medium leading-normal tracking-tight text-background md:text-5xl">
             Join a community of creators, better your content and challenge
             your creativity.
           </h1>
           <div className="flex gap-7">
             <Link
-              className="flex h-[52px] w-[140px] items-center justify-center rounded-full bg-white font-bold text-black transition-transform hover:scale-[1.02]"
+              className="flex h-[52px] w-[140px] items-center justify-center rounded-full bg-white font-bold text-foreground transition-transform hover:scale-[1.02]"
               href="/auth/sign"
             >
               Log In
             </Link>
             <Link
-              className="flex h-[52px] w-[145px] items-center justify-center rounded-full bg-white font-bold text-black transition-transform hover:scale-[1.02]"
+              className="flex h-[52px] w-[145px] items-center justify-center rounded-full bg-white font-bold text-foreground transition-transform hover:scale-[1.02]"
               href="/auth/sign"
             >
               Sign Up

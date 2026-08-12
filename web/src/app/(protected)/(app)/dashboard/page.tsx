@@ -93,14 +93,14 @@ function FirstChallengePrompt() {
   return (
     <main className="w-full">
       <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-[1.2fr_0.8fr]">
-        <div className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-[32px] bg-accent p-6 text-accent-foreground min-[560px]:flex-row min-[560px]:items-center md:p-[60px]">
+        <div className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-2xl bg-accent p-6 text-accent-foreground min-[560px]:flex-row min-[560px]:items-center md:p-15">
           <div>
-            <h2 className="text-[clamp(2rem,4vw,2.75rem)] font-black leading-[1.1] tracking-tight">
+            <h2 className="text-fluid-md font-black leading-snug tracking-tight">
               Start Your
               <br />
               First Challenge.
             </h2>
-            <p className="mt-2 text-[15px] text-accent-foreground/85">
+            <p className="mt-2 text-base text-accent-foreground/85">
               Let&apos;s help you get set up for your first creative challenge.
             </p>
           </div>
@@ -112,14 +112,14 @@ function FirstChallengePrompt() {
           </Button>
         </div>
 
-        <div className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-[32px] bg-surface p-6 min-[560px]:flex-row min-[560px]:items-center md:p-[60px]">
+        <div className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-2xl bg-surface p-6 min-[560px]:flex-row min-[560px]:items-center md:p-15">
           <div>
-            <h2 className="text-[clamp(1.75rem,3.5vw,2.25rem)] font-black leading-[1.1] tracking-tight text-foreground">
+            <h2 className="text-fluid-sm font-black leading-snug tracking-tight text-foreground">
               View Your
               <br />
               <span className="text-accent">Insights.</span>
             </h2>
-            <p className="mt-2 text-[15px] text-muted-foreground">
+            <p className="mt-2 text-base text-muted-foreground">
               Set up your social accounts to activate analytics.
             </p>
           </div>
@@ -133,7 +133,7 @@ function FirstChallengePrompt() {
         <DashboardAnalyticsSnapshot />
       </div>
 
-      <h2 className="mb-3 text-[28px] font-extrabold tracking-tight text-foreground">
+      <h2 className="mb-3 text-3xl font-extrabold tracking-tight text-foreground">
         Browse Popular Challenges
       </h2>
       <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
@@ -143,10 +143,10 @@ function FirstChallengePrompt() {
           { title: "The Growth", days: "30 Day", level: "Advanced" },
         ].map((challenge) => (
           <div
-            className="flex min-h-[260px] flex-col rounded-[32px] bg-surface p-6 text-center"
+            className="flex min-h-[260px] flex-col rounded-2xl bg-surface p-6 text-center"
             key={challenge.title}
           >
-            <div className="flex w-full items-center justify-between text-[13px] font-semibold text-muted-foreground">
+            <div className="flex w-full items-center justify-between text-sm font-semibold text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Clock aria-hidden className="size-4 opacity-60" />
                 {challenge.days}
@@ -157,14 +157,14 @@ function FirstChallengePrompt() {
               </span>
             </div>
             <div className="flex flex-1 flex-col items-center justify-center">
-              <p className="text-[36px] font-semibold leading-[1.05] tracking-tight text-foreground">
+              <p className="text-4xl font-semibold leading-tight tracking-tight text-foreground">
                 {challenge.title}
               </p>
-              <p className="mb-4 font-georgia text-[28px] italic leading-none text-muted-foreground">
+              <p className="mb-4 font-georgia text-3xl italic leading-none text-muted-foreground">
                 Challenge
               </p>
               <Button
-                className="bg-[#e0e0e0] text-black hover:opacity-80"
+                className="bg-border text-foreground hover:opacity-80"
                 size="sm"
               >
                 View Plan

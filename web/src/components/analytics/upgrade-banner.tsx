@@ -1,6 +1,6 @@
 export function UpgradeBanner({ onUpgrade }: { onUpgrade: () => void }) {
   return (
-    <div className="mb-12 flex flex-col items-center justify-between gap-6 rounded-[36px] bg-accent-soft p-8 text-center md:flex-row md:text-left">
+    <div className="mb-12 flex flex-col items-center justify-between gap-6 rounded-3xl bg-accent-soft p-8 text-center md:flex-row md:text-left">
       <div>
         <h3 className="mb-1 text-xl font-bold text-foreground">
           Unlock the full picture

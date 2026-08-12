@@ -18,9 +18,9 @@ interface IdeaEditorProps {
 }
 
 const fieldClass =
-  "rounded-md border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors duration-200 ease-contentual focus:border-foreground";
+  "rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors duration-200 ease-contentual focus:border-foreground";
 
-const labelClass = "text-[13px] font-semibold text-muted";
+const labelClass = "text-sm font-semibold text-muted";
 
 export function IdeaEditor({ idea, onClose, onSubmit }: IdeaEditorProps) {
   const [title, setTitle] = React.useState(idea?.title ?? "");
@@ -69,7 +69,7 @@ export function IdeaEditor({ idea, onClose, onSubmit }: IdeaEditorProps) {
             value={title}
           />
           {error ? (
-            <p className="text-[13px] text-error" id="idea-title-error">
+            <p className="text-sm text-error" id="idea-title-error">
               {error}
             </p>
           ) : null}

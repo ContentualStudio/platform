@@ -10,7 +10,7 @@ import { catchError, type ErrorInfo } from "next/error";
 function HeaderRetryFallback(_props: object, { retry }: ErrorInfo) {
   return (
     <div className="mb-8 flex items-center justify-between" role="alert">
-      <p className="text-[15px] text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         Couldn&apos;t load your profile.
       </p>
       <button

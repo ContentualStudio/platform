@@ -20,13 +20,13 @@ export function PlanningSection({
   title,
 }: PlanningSectionProps) {
   return (
-    <section className={cn("rounded-md bg-surface p-6", className)}>
+    <section className={cn("rounded-lg bg-surface p-6", className)}>
       <header className="mb-5 flex items-start justify-between gap-4">
         <div>
           <h2 className="mb-0.5 text-2xl font-semibold text-foreground">
             {title}
           </h2>
-          <p className="m-0 max-w-[480px] text-[13px] leading-relaxed text-muted">
+          <p className="m-0 max-w-[480px] text-sm leading-loose text-muted">
             {description}
           </p>
         </div>
@@ -39,7 +39,7 @@ export function PlanningSection({
 
 export function PlanningSectionBadge({ children }: { children: React.ReactNode }) {
   return (
-    <div className="shrink-0 rounded-[20px] bg-background px-3 py-1 text-[13px] font-semibold text-muted">
+    <div className="shrink-0 rounded-xl bg-background px-3 py-1 text-sm font-semibold text-muted">
       {children}
     </div>
   );

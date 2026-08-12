@@ -28,13 +28,13 @@ function RetryFallback(
 ) {
   return (
     <div
-      className="flex w-full flex-col items-center justify-center gap-3 rounded-[32px] bg-surface px-6 py-12 text-center"
+      className="flex w-full flex-col items-center justify-center gap-3 rounded-2xl bg-surface px-6 py-12 text-center"
       role="alert"
     >
       <p className="text-xl font-extrabold tracking-tight text-foreground">
         {title}
       </p>
-      <p className="max-w-[42ch] text-[15px] text-muted-foreground">
+      <p className="max-w-[42ch] text-base text-muted-foreground">
         {description ?? errorMessage(error)}
       </p>
       <Button className="mt-2" onClick={() => retry()} size="sm">

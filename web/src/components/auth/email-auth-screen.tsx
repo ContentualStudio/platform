@@ -83,7 +83,7 @@ export function EmailAuthScreen({
         <GoogleAuthButton isLoading={isGoogleLoading} onClick={onGoogleAuth} />
         {authError ? (
           <p
-            className="mt-4 text-center text-[13px] font-medium leading-[1.4] text-destructive"
+            className="mt-4 text-center text-sm font-medium leading-body text-destructive"
             role="alert"
           >
             {authError}
@@ -92,7 +92,7 @@ export function EmailAuthScreen({
       </CardContent>
 
       <CardFooter className="mt-8 p-0">
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[13px] text-muted">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm text-muted">
           {/* Terms and privacy live on the marketing site, not in this app, so
               plain anchors are correct here. */}
           {/* oxlint-disable-next-line no-html-link-for-pages */}

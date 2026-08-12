@@ -24,10 +24,10 @@ interface OutputPreviewProps {
 function MetaItem({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.04em] text-muted">
+      <span className="text-2xs font-semibold uppercase tracking-wide text-muted">
         {label}
       </span>
-      <span className="text-[13px] font-semibold text-foreground">{value}</span>
+      <span className="text-sm font-semibold text-foreground">{value}</span>
     </div>
   );
 }
@@ -51,7 +51,7 @@ export function OutputPreview({
         <span
           aria-hidden
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-[10px]",
+            "flex size-10 shrink-0 items-center justify-center rounded-md",
             output.tint,
           )}
         >
@@ -64,7 +64,7 @@ export function OutputPreview({
           >
             {output.name}
           </h2>
-          <span className="mt-0.5 inline-block rounded bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-foreground">
+          <span className="mt-0.5 inline-block rounded bg-surface px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-foreground">
             {OUTPUT_TYPE_LABELS[output.type]}
           </span>
         </div>
@@ -91,10 +91,10 @@ export function OutputPreview({
 
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-6">
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted">
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted">
             Description
           </span>
-          <p className="text-sm leading-relaxed text-foreground">
+          <p className="text-sm leading-loose text-foreground">
             {output.preview}
           </p>
         </div>

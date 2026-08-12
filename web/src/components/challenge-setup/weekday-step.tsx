@@ -46,7 +46,7 @@ export function WeekdayStep({
           return (
             <button
               className={cn(
-                "flex min-h-[52px] w-full items-center justify-between rounded-[13px] px-5 text-left text-base transition-colors",
+                "flex min-h-[52px] w-full items-center justify-between rounded-lg px-5 text-left text-base transition-colors",
                 selected
                   ? "bg-accent text-accent-foreground"
                   : "bg-control text-foreground hover:bg-control-hover",

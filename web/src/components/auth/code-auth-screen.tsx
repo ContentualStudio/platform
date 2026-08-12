@@ -88,7 +88,7 @@ export function CodeAuthScreen({
 
         {codeError ? (
           <div
-            className="mt-4 flex w-full items-center justify-center gap-2 text-center text-[13px] font-medium leading-[1.4] text-destructive"
+            className="mt-4 flex w-full items-center justify-center gap-2 text-center text-sm font-medium leading-body text-destructive"
             role="alert"
           >
             <AlertCircle data-icon="inline-start" />
@@ -134,7 +134,7 @@ export function CodeAuthScreen({
         <GoogleAuthButton isLoading={isGoogleLoading} onClick={onGoogleAuth} />
         {authError ? (
           <div
-            className="mt-4 flex w-full items-center justify-center gap-2 text-center text-[13px] font-medium leading-[1.4] text-destructive"
+            className="mt-4 flex w-full items-center justify-center gap-2 text-center text-sm font-medium leading-body text-destructive"
             role="alert"
           >
             <AlertCircle data-icon="inline-start" />

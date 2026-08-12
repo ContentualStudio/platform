@@ -39,7 +39,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           <button
             aria-checked={selected}
             className={cn(
-              "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors",
+              "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               selected
                 ? "bg-foreground text-background"

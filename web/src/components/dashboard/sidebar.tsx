@@ -48,7 +48,7 @@ export function DashboardSidebar() {
             <Link
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-left text-[15px] transition-colors",
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-left text-base transition-colors",
                 active
                   ? "font-semibold text-accent"
                   : "text-muted hover:bg-foreground/5 hover:text-foreground",
@@ -64,7 +64,7 @@ export function DashboardSidebar() {
       </nav>
 
       <button
-        className="flex items-center gap-3 rounded-md px-3 py-2 text-left text-[15px] text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
+        className="flex items-center gap-3 rounded-lg px-3 py-2 text-left text-base text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
         onClick={() => setPreference(isDark ? "light" : "dark")}
         type="button"
       >
@@ -75,7 +75,7 @@ export function DashboardSidebar() {
       <Link
         aria-current={isActiveRoute("/dashboard/cee-ai") ? "page" : undefined}
         className={cn(
-          "mt-2 flex items-center gap-3 rounded-md px-3 py-2 text-left text-[15px] font-semibold transition-colors",
+          "mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-left text-base font-semibold transition-colors",
           isActiveRoute("/dashboard/cee-ai")
             ? "bg-accent/10 text-accent"
             : "text-accent hover:bg-accent/10",

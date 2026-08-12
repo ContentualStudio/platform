@@ -7,7 +7,7 @@ interface LoadingScreenProps {
 export function LoadingScreen({ name }: LoadingScreenProps) {
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[600px] flex-col items-center justify-center gap-8 px-6 text-center">
-      <h2 className="text-2xl font-bold leading-snug text-foreground md:text-[28px]">
+      <h2 className="text-2xl font-bold leading-body text-foreground md:text-3xl">
         Thanks for completing our assessment, {name}!
       </h2>
       <p className="text-base text-muted-foreground">

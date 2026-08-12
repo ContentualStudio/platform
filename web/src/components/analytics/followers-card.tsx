@@ -27,21 +27,21 @@ export function FollowersCard({
       : `${sign}${formatCount(delta)} ${DELTA_WORD.up}`;
 
   return (
-    <div className="rounded-[36px] bg-surface p-8">
+    <div className="rounded-3xl bg-surface p-8">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
         Followers
       </p>
-      <p className="mb-2 text-[56px] font-extrabold leading-none tracking-tight text-foreground">
+      <p className="mb-2 text-6xl font-extrabold leading-none tracking-tight text-foreground">
         {formatCount(snapshot.followers)}
       </p>
       <div className="mb-6">
         <StatDelta delta={delta} label={deltaLabel} />
       </div>
-      <p className="mb-6 text-[15px] text-muted">
+      <p className="mb-6 text-base text-muted">
         Connected since {snapshot.connectedSince}
       </p>
       <button
-        className="inline-flex items-center gap-2 rounded-full border border-border px-7 py-3 text-[15px] font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex items-center gap-2 rounded-full border border-border px-7 py-3 text-base font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         onClick={onViewAnalytics}
         type="button"
       >

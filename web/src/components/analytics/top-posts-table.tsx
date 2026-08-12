@@ -7,7 +7,7 @@ const COLS =
 
 export function TopPostsTable({ posts }: { posts: PostRow[] }) {
   return (
-    <div className="rounded-[36px] bg-surface">
+    <div className="rounded-3xl bg-surface">
       <div
         className={`grid ${COLS} gap-3 border-b border-border px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted`}
       >

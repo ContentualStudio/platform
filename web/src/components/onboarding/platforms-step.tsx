@@ -43,7 +43,7 @@ export function PlatformsStep({
           return (
             <button
               className={cn(
-                "flex min-h-[52px] w-full items-center justify-between rounded-[13px] px-5 text-left text-base transition-colors",
+                "flex min-h-[52px] w-full items-center justify-between rounded-lg px-5 text-left text-base transition-colors",
                 selected
                   ? "bg-accent text-accent-foreground"
                   : "bg-control text-foreground hover:bg-control-hover",
@@ -57,7 +57,7 @@ export function PlatformsStep({
               </span>
               <span className="flex items-center gap-2">
                 {!livePlatforms.has(option) ? (
-                  <span className="rounded bg-border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  <span className="rounded bg-border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-muted">
                     Coming soon
                   </span>
                 ) : null}

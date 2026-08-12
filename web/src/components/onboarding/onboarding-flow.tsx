@@ -39,7 +39,7 @@ export function OnboardingFlow({ initialStage1 }: OnboardingFlowProps) {
           src="/brand/onboarding-character.png"
           width={80}
         />
-        <span className="text-[13px] font-medium text-muted">
+        <span className="text-sm font-medium text-muted">
           Step {flow.stepIndex + 1} of {flow.totalSteps}
         </span>
         <div className="flex w-full gap-1.5">

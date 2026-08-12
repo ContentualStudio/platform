@@ -14,8 +14,8 @@ import { useAnalytics } from "@/components/analytics/use-analytics";
 function SnapshotSkeleton() {
   return (
     <div aria-hidden className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <div className="h-[300px] animate-pulse rounded-[36px] bg-foreground/5" />
-      <div className="h-[300px] animate-pulse rounded-[36px] bg-foreground/5" />
+      <div className="h-[300px] animate-pulse rounded-3xl bg-foreground/5" />
+      <div className="h-[300px] animate-pulse rounded-3xl bg-foreground/5" />
     </div>
   );
 }

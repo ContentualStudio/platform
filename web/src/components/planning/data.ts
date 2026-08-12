@@ -94,7 +94,7 @@ export const SEED_OUTPUTS: TaskOutput[] = [
     status: "final",
     tags: ["brand"],
     task: "Brand Discovery",
-    tint: "bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#17263f] dark:text-[#8ab4f8]",
+    tint: "bg-tint-blue-soft text-tint-blue",
     type: "template",
   },
   {
@@ -109,7 +109,7 @@ export const SEED_OUTPUTS: TaskOutput[] = [
     status: "final",
     tags: ["content"],
     task: "Brand Discovery",
-    tint: "bg-[#fce8e6] text-[#c5221f] dark:bg-[#3a1d1b] dark:text-[#f28b82]",
+    tint: "bg-tint-red-soft text-tint-red",
     type: "board",
   },
   {
@@ -123,7 +123,7 @@ export const SEED_OUTPUTS: TaskOutput[] = [
     status: "draft",
     tags: ["practice"],
     task: "Speaking Practice",
-    tint: "bg-[#e6f4ea] text-[#137333] dark:bg-[#16301f] dark:text-[#81c995]",
+    tint: "bg-tint-green-soft text-tint-green",
     type: "recording",
   },
   {
@@ -137,7 +137,7 @@ export const SEED_OUTPUTS: TaskOutput[] = [
     status: "draft",
     tags: ["scripts"],
     task: "Content Creation",
-    tint: "bg-[#fff3e0] text-[#e65100] dark:bg-[#3a2410] dark:text-[#ffb74d]",
+    tint: "bg-tint-amber-soft text-tint-amber",
     type: "template",
   },
   {
@@ -151,7 +151,7 @@ export const SEED_OUTPUTS: TaskOutput[] = [
     status: "final",
     tags: ["planning"],
     task: "Content Creation",
-    tint: "bg-[#e8eaf6] text-[#3949ab] dark:bg-[#1e2440] dark:text-[#9fa8da]",
+    tint: "bg-tint-indigo-soft text-tint-indigo",
     type: "plan",
   },
   {
@@ -165,7 +165,7 @@ export const SEED_OUTPUTS: TaskOutput[] = [
     status: "draft",
     tags: ["planning"],
     task: "Strategy Workshop",
-    tint: "bg-[#f3e5f5] text-[#7b1fa2] dark:bg-[#2e1b33] dark:text-[#ce93d8]",
+    tint: "bg-tint-purple-soft text-tint-purple",
     type: "plan",
   },
 ];

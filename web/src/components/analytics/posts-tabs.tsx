@@ -60,7 +60,7 @@ export function PostsTabs({
             aria-controls={`${idBase}-panel-${tab.value}`}
             aria-selected={active}
             className={cn(
-              "relative -mb-0.5 pb-3.5 pt-2.5 text-[15px] font-semibold transition-colors",
+              "relative -mb-0.5 pb-3.5 pt-2.5 text-base font-semibold transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               active
                 ? "text-foreground after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:bg-accent"

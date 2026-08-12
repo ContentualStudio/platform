@@ -51,7 +51,7 @@ export function WelcomePage({ name }: WelcomePageProps) {
 
   return (
     <main className="flex min-h-dvh w-full flex-col items-center overflow-hidden bg-background text-foreground">
-      <section className="relative flex min-h-[85vh] w-full items-center justify-center overflow-hidden bg-[#1a1a1a]">
+      <section className="relative flex min-h-[85vh] w-full items-center justify-center overflow-hidden bg-immersive-surface">
         <Image
           alt=""
           aria-hidden="true"
@@ -64,17 +64,17 @@ export function WelcomePage({ name }: WelcomePageProps) {
           aria-hidden="true"
           className="absolute inset-0 bg-linear-to-b from-black/50 via-black/20 to-black/70"
         />
-        <div className="relative z-2 mx-6 w-[90%] max-w-160 rounded-[28px] border border-white/10 bg-white/[0.08] px-8 py-12 text-center shadow-[0_24px_80px_rgba(0,0,0,0.3)] backdrop-blur-xl md:px-13">
-          <p className="mb-1 text-[15px] font-medium uppercase tracking-[0.04em] text-white/70">
+        <div className="relative z-2 mx-6 w-[90%] max-w-160 rounded-2xl border border-white/10 bg-white/[0.08] px-8 py-12 text-center shadow-lifted backdrop-blur-xl md:px-13">
+          <p className="mb-1 text-base font-medium uppercase tracking-wide text-background/70">
             Welcome to your first challenge,
           </p>
-          <p className="mb-3 font-georgia text-[42px] italic leading-tight text-[var(--ds-accent-hot)]">
+          <p className="mb-3 font-georgia text-5xl italic leading-normal text-accent">
             {name}!
           </p>
-          <h1 className="mx-auto mb-4 max-w-[520px] text-[clamp(2.625rem,6vw,4.25rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white text-balance">
+          <h1 className="mx-auto mb-4 max-w-[520px] text-fluid-xl font-bold leading-tight tracking-tighter text-background text-balance">
             {content.data.title}
           </h1>
-          <p className="mx-auto mb-7 max-w-[480px] text-[17px] leading-[1.6] text-white/70">
+          <p className="mx-auto mb-7 max-w-[480px] text-lg leading-loose text-background/70">
             This challenge is broken down into daily tasks designed to help you
             see results!
           </p>
@@ -105,7 +105,7 @@ function WelcomeContent({
 }) {
   return (
     <div className="mt-20">
-      <section className="mx-6 mb-12 w-[calc(100%-3rem)] max-w-[1000px] rounded-[40px] bg-surface-raised px-12 py-12 shadow-raised max-md:px-7 max-md:py-9">
+      <section className="mx-6 mb-12 w-[calc(100%-3rem)] max-w-[1000px] rounded-4xl bg-surface-raised px-12 py-12 shadow-raised max-md:px-7 max-md:py-9">
         <div className="grid grid-cols-[1fr_1px_1fr_1px_1fr] items-stretch gap-8 max-md:grid-cols-1 max-md:gap-7">
           <OverviewItem
             body={programme.description}
@@ -128,7 +128,7 @@ function WelcomeContent({
       </section>
 
       <section className="mx-6 mb-16 grid w-[calc(100%-3rem)] max-w-[1000px] grid-cols-[0.6fr_1fr] items-start gap-12 max-md:grid-cols-1 max-md:gap-8">
-        <h2 className="font-georgia text-[clamp(3rem,7vw,4.5rem)] font-normal italic leading-[1.05] text-[var(--ds-fg-soft)]">
+        <h2 className="font-georgia text-fluid-xl font-normal italic leading-tight text-foreground-soft">
           How it
           <br />
           works:
@@ -158,8 +158,8 @@ function WelcomeContent({
       </section>
 
       {programme.founderVideo ? (
-        <section className="mx-6 mb-16 grid w-[calc(100%-3rem)] max-w-[1000px] grid-cols-2 overflow-hidden rounded-[32px] border border-border max-md:grid-cols-1">
-          <div className="min-h-[300px] bg-[#111]">
+        <section className="mx-6 mb-16 grid w-[calc(100%-3rem)] max-w-[1000px] grid-cols-2 overflow-hidden rounded-2xl border border-border max-md:grid-cols-1">
+          <div className="min-h-[300px] bg-immersive-bg">
             <iframe
               allow="fullscreen; picture-in-picture"
               allowFullScreen
@@ -172,8 +172,8 @@ function WelcomeContent({
               title={programme.founderVideo.title ?? "Founder video"}
             />
           </div>
-          <div className="flex min-h-[300px] items-center bg-[var(--ds-accent-hot)] p-12 max-sm:min-h-[240px] max-sm:p-8">
-            <h2 className="text-[clamp(1.75rem,4vw,2.5rem)] font-extrabold leading-[1.15] text-white">
+          <div className="flex min-h-[300px] items-center bg-accent p-12 max-sm:min-h-[240px] max-sm:p-8">
+            <h2 className="text-fluid-md font-extrabold leading-heading text-background">
               Watch our
               <br />
               <em>breakdown</em>
@@ -186,13 +186,13 @@ function WelcomeContent({
         </section>
       ) : null}
 
-      <section className="relative w-full max-w-[900px] px-6 py-[60px] text-center">
+      <section className="relative w-full max-w-[900px] px-6 py-15 text-center">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[-80px] size-[500px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,rgba(255,90,31,0.08)_0%,transparent_70%)] max-md:size-[400px]"
+          className="pointer-events-none absolute left-1/2 top-[-80px] size-[500px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,var(--ds-accent-glow)_0%,transparent_70%)] max-md:size-[400px]"
         />
         <div className="relative z-[1]">
-          <h2 className="mb-8 text-[clamp(2.25rem,5vw,3.25rem)] font-extrabold leading-[1.1] tracking-[-0.025em] text-[var(--ds-fg-soft)]">
+          <h2 className="mb-8 text-fluid-lg font-extrabold leading-snug tracking-tight text-foreground-soft">
             Track your daily task.
           </h2>
           <BeginButton isPending={isPending} onClick={onBegin}>
@@ -218,10 +218,10 @@ function OverviewItem({
       <div className="mx-auto mb-4 flex size-10 items-center justify-center rounded-full border-2 border-border text-muted [&_svg]:size-[18px]">
         {icon}
       </div>
-      <h2 className="mb-2 text-[15px] font-bold text-[var(--ds-fg-soft)]">
+      <h2 className="mb-2 text-base font-bold text-foreground-soft">
         {title}
       </h2>
-      <p className="text-sm leading-[1.5] text-[var(--ds-muted-strong)]">
+      <p className="text-sm leading-relaxed text-muted-foreground">
         {body}
       </p>
     </article>
@@ -237,10 +237,10 @@ function HowItem({
 }) {
   return (
     <article>
-      <h3 className="mb-2 text-base font-bold text-[var(--ds-fg-soft)]">
+      <h3 className="mb-2 text-base font-bold text-foreground-soft">
         {title}
       </h3>
-      <div className="text-[15px] leading-[1.6] text-[var(--ds-muted-strong)]">
+      <div className="text-base leading-loose text-muted-foreground">
         {children}
       </div>
     </article>
@@ -258,7 +258,7 @@ function BeginButton({
 }) {
   return (
     <Button
-      className="min-h-0 px-12 py-4 text-[17px]"
+      className="min-h-0 px-12 py-4 text-lg"
       disabled={isPending}
       onClick={onClick}
       variant="accent"
@@ -280,22 +280,22 @@ function BeginError() {
 function WelcomeSkeleton({ name }: { name: string }) {
   return (
     <main className="flex min-h-dvh w-full animate-pulse flex-col items-center overflow-hidden bg-background">
-      <section className="flex min-h-[85vh] w-full items-center justify-center bg-[#1a1a1a] px-6">
-        <div className="mx-6 w-[90%] max-w-[640px] rounded-[28px] border border-white/10 bg-white/[0.05] px-8 py-12 text-center">
-          <p className="text-[15px] text-white/50">
+      <section className="flex min-h-[85vh] w-full items-center justify-center bg-immersive-surface px-6">
+        <div className="mx-6 w-[90%] max-w-[640px] rounded-2xl border border-white/10 bg-white/[0.05] px-8 py-12 text-center">
+          <p className="text-base text-background/50">
             Welcome to your first challenge,
           </p>
-          <p className="mb-3 font-georgia text-[42px] italic text-accent">
+          <p className="mb-3 font-georgia text-5xl italic text-accent">
             {name}!
           </p>
-          <div className="mx-auto mb-4 h-16 w-full max-w-[420px] rounded-2xl bg-white/10" />
-          <div className="mx-auto mb-7 h-6 w-full max-w-[360px] rounded-lg bg-white/10" />
+          <div className="mx-auto mb-4 h-16 w-full max-w-[420px] rounded-4xl bg-white/10" />
+          <div className="mx-auto mb-7 h-6 w-full max-w-[360px] rounded-2xl bg-white/10" />
           <div className="mx-auto h-14 w-40 rounded-full bg-white/10" />
         </div>
       </section>
-      <div className="my-12 grid w-full max-w-[1000px] grid-cols-3 gap-8 rounded-[40px] bg-surface p-12 max-md:grid-cols-1">
+      <div className="my-12 grid w-full max-w-[1000px] grid-cols-3 gap-8 rounded-4xl bg-surface p-12 max-md:grid-cols-1">
         {Array.from({ length: 3 }).map((_, index) => (
-          <div className="h-28 rounded-2xl bg-background" key={index} />
+          <div className="h-28 rounded-4xl bg-background" key={index} />
         ))}
       </div>
     </main>
@@ -305,7 +305,7 @@ function WelcomeSkeleton({ name }: { name: string }) {
 function ContentError({ onRetry }: { onRetry: () => void }) {
   return (
     <main className="flex min-h-dvh w-full items-center justify-center bg-background px-6">
-      <div className="flex w-full max-w-[560px] flex-col items-center gap-4 rounded-[32px] bg-surface p-10 text-center">
+      <div className="flex w-full max-w-[560px] flex-col items-center gap-4 rounded-2xl bg-surface p-10 text-center">
         <AlertCircle className="size-8 text-destructive" />
         <div>
           <p className="font-semibold text-foreground">

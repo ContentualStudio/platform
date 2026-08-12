@@ -23,10 +23,10 @@ export function OutputStatusBadge({ status }: { status: TaskOutput["status"] }) 
   return (
     <span
       className={cn(
-        "rounded-[10px] px-2 py-px text-[10px] font-semibold",
+        "rounded-md px-2 py-px text-2xs font-semibold",
         status === "final"
-          ? "bg-[#e8f5e9] text-[#2e7d32] dark:bg-[#1b5e20] dark:text-[#81c784]"
-          : "bg-[#fff3e0] text-[#e65100] dark:bg-[#3e2723] dark:text-[#ffb74d]",
+          ? "bg-tint-green-soft text-tint-green"
+          : "bg-tint-amber-soft text-tint-amber",
       )}
     >
       {status === "final" ? "Final" : "Draft"}
@@ -43,7 +43,7 @@ export function OutputCard({
   const Icon = OUTPUT_ICONS[output.icon];
 
   return (
-    <article className="relative flex flex-col gap-3 rounded-md bg-background p-5 transition-shadow duration-200 ease-contentual hover:shadow-soft">
+    <article className="relative flex flex-col gap-3 rounded-lg bg-background p-5 transition-shadow duration-200 ease-contentual hover:shadow-soft">
       <button
         aria-label={
           output.favorite
@@ -54,8 +54,8 @@ export function OutputCard({
         className={cn(
           "absolute right-3 top-3 rounded p-1 transition-colors duration-200 ease-contentual",
           output.favorite
-            ? "text-[#f59e0b]"
-            : "text-muted hover:text-[#f59e0b]",
+            ? "text-tint-amber"
+            : "text-muted hover:text-tint-amber",
         )}
         onClick={() => onToggleFavorite(output.id)}
         type="button"
@@ -67,7 +67,7 @@ export function OutputCard({
         <span
           aria-hidden
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-[10px]",
+            "flex size-10 shrink-0 items-center justify-center rounded-md",
             output.tint,
           )}
         >
@@ -77,7 +77,7 @@ export function OutputCard({
           <h3 className="truncate text-sm font-semibold text-foreground">
             {output.name}
           </h3>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.04em] text-foreground">
+          <p className="text-2xs font-semibold uppercase tracking-wide text-foreground">
             {OUTPUT_TYPE_LABELS[output.type]}
           </p>
         </div>
@@ -89,7 +89,7 @@ export function OutputCard({
 
       <footer className="mt-auto flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-[13px] text-muted">
+          <span className="text-sm text-muted">
             {formatLongDate(output.lastModified)}
           </span>
           <OutputStatusBadge status={output.status} />

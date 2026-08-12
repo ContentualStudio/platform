@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * too tall for a card footer.
  */
 const planningButtonVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-[20px] border px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-200 ease-contentual focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40",
+  "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 ease-contentual focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40",
   {
     defaultVariants: {
       variant: "default",

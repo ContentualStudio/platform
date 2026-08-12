@@ -45,7 +45,7 @@ function ToggleSkeleton() {
     <div className="space-y-3" aria-label="Loading notification preferences">
       {["one", "two", "three", "four"].map((item) => (
         <div
-          className="h-[86px] animate-pulse rounded-2xl bg-control"
+          className="h-[86px] animate-pulse rounded-4xl bg-control"
           key={item}
         />
       ))}
@@ -80,7 +80,7 @@ function PreferenceToggle({
         aria-checked={!channel.optedOut}
         aria-label={`${preference.label} ${channel.label} notification`}
         className={cn(
-          "relative h-6 w-11 rounded-full bg-border transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform",
+          "relative h-6 w-11 rounded-full bg-border transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-soft after:transition-transform",
           !channel.optedOut && "bg-success after:translate-x-5",
           saving && "cursor-wait opacity-70",
         )}
@@ -279,7 +279,7 @@ export function NotificationsSettings({
       {loading && preferences === null ? <ToggleSkeleton /> : null}
 
       {!loading && preferences === null ? (
-        <div className="rounded-2xl border border-dashed border-border p-6">
+        <div className="rounded-4xl border border-dashed border-border p-6">
           <p className="text-sm font-semibold text-foreground">
             Notification preferences are unavailable.
           </p>
@@ -291,7 +291,7 @@ export function NotificationsSettings({
               {requestError}
             </p>
           ) : null}
-          <p className="mt-1 text-[13px] leading-5 text-muted">
+          <p className="mt-1 text-sm leading-5 text-muted">
             We couldn&apos;t load the notification registry. Try again to
             refresh this section.
           </p>
@@ -323,7 +323,7 @@ export function NotificationsSettings({
               >
                 {channelColumns.map((channel) => (
                   <span
-                    className="min-w-[96px] text-center text-[11px] font-semibold uppercase tracking-[0.04em] text-muted"
+                    className="min-w-[96px] text-center text-xs font-semibold uppercase tracking-wide text-muted"
                     key={channel.channel}
                   >
                     {channel.label}
@@ -341,7 +341,7 @@ export function NotificationsSettings({
                     <p className="text-sm font-semibold text-foreground">
                       {preference.label}
                     </p>
-                    <p className="mt-0.5 text-[13px] leading-5 text-muted">
+                    <p className="mt-0.5 text-sm leading-5 text-muted">
                       {preference.description}
                     </p>
                   </div>

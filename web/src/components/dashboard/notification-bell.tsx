@@ -35,8 +35,8 @@ const KIND_ICON: Record<NotificationKind, typeof Zap> = {
 
 const KIND_ICON_CLASS: Record<NotificationKind, string> = {
   challenge: "bg-accent/10 text-accent",
-  insight: "bg-[#E8F0FF] text-[#0066cc] dark:bg-[#0066cc]/15",
-  streak: "bg-[#E8FFE8] text-[#34c759] dark:bg-[#34c759]/15",
+  insight: "bg-tint-blue-soft text-tint-blue",
+  streak: "bg-tint-green-soft text-tint-green",
   system: "bg-surface text-muted",
 };
 
@@ -113,7 +113,7 @@ export function NotificationBell() {
 
       <PopoverContent
         align="end"
-        className="flex max-h-[560px] w-[400px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-border bg-surface-raised p-0"
+        className="flex max-h-[560px] w-[400px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-surface-raised p-0"
         sideOffset={12}
       >
         <div className="flex flex-shrink-0 items-center justify-between border-b border-border px-6 py-4">
@@ -135,7 +135,7 @@ export function NotificationBell() {
             ) : null}
             {unreadCount > 0 ? (
               <button
-                className="text-[13px] font-semibold text-accent transition-opacity hover:opacity-80"
+                className="text-sm font-semibold text-accent transition-opacity hover:opacity-80"
                 onClick={() => void handleMarkAllRead()}
                 type="button"
               >
@@ -192,17 +192,17 @@ export function NotificationBell() {
                   ) : null}
                   <div
                     className={cn(
-                      "flex size-10 flex-shrink-0 items-center justify-center rounded-xl",
+                      "flex size-10 flex-shrink-0 items-center justify-center rounded-3xl",
                       KIND_ICON_CLASS[kind],
                     )}
                   >
                     <Icon className="size-[18px]" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold leading-snug text-foreground">
+                    <p className="text-sm font-semibold leading-body text-foreground">
                       {item.title}
                     </p>
-                    <p className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">
+                    <p className="line-clamp-2 text-sm leading-body text-muted-foreground">
                       {item.description}
                     </p>
                     <time
