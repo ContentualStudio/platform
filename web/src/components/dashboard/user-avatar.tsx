@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { UserRound } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 interface UserAvatarProps {
   className?: string;
+  fallback?: "icon" | "initials";
   image?: string | null;
   name: string;
 }
@@ -20,7 +22,12 @@ function initialsFromName(name: string) {
   return initials || "C";
 }
 
-export function UserAvatar({ className, image, name }: UserAvatarProps) {
+export function UserAvatar({
+  className,
+  fallback = "initials",
+  image,
+  name,
+}: UserAvatarProps) {
   const initials = initialsFromName(name);
   const [failedImage, setFailedImage] = React.useState<string | null>(null);
   const showImage = Boolean(image && failedImage !== image);
@@ -33,7 +40,7 @@ export function UserAvatar({ className, image, name }: UserAvatarProps) {
         className,
       )}
     >
-      {initials}
+      {fallback === "icon" ? <UserRound className="size-7" /> : initials}
       {showImage && image ? (
         <Image
           alt=""

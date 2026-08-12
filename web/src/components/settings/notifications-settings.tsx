@@ -1,9 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Check, Info, LoaderCircle } from "lucide-react";
-import { getNotificationPreferencesAction, setNotificationPreferenceAction } from "@/actions/notifications";
+import { Check, LoaderCircle } from "lucide-react";
+import {
+  getNotificationPreferencesAction,
+  setNotificationPreferenceAction,
+} from "@/actions/notifications";
 import { Button } from "@/components/ui/button";
+import { SettingsSectionLabel } from "@/components/settings/settings-ui";
 import {
   notificationPreferenceKey,
   toggleNotificationPreference,
@@ -15,14 +19,6 @@ import type {
 } from "@/schemas/notifications.schema";
 import type { NotificationPreferencesActionResult } from "@/lib/notification-preference-actions";
 import { cn } from "@/lib/utils";
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="mb-4 text-[13px] font-semibold uppercase tracking-[0.04em] text-muted">
-      {children}
-    </h2>
-  );
-}
 
 type PreferenceChannel = NotificationPreference["channels"][number];
 
@@ -48,7 +44,10 @@ function ToggleSkeleton() {
   return (
     <div className="space-y-3" aria-label="Loading notification preferences">
       {["one", "two", "three", "four"].map((item) => (
-        <div className="h-[86px] animate-pulse rounded-2xl bg-control" key={item} />
+        <div
+          className="h-[86px] animate-pulse rounded-2xl bg-control"
+          key={item}
+        />
       ))}
     </div>
   );
@@ -90,7 +89,9 @@ function PreferenceToggle({
         role="switch"
         type="button"
       >
-        {saving ? <LoaderCircle className="absolute inset-0 m-auto size-3.5 animate-spin text-muted" /> : null}
+        {saving ? (
+          <LoaderCircle className="absolute inset-0 m-auto size-3.5 animate-spin text-muted" />
+        ) : null}
       </button>
     </div>
   );
@@ -113,20 +114,18 @@ export function NotificationsSettings({
     React.useState<FailedPreference | null>(null);
   const savedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const channelColumns = React.useMemo(() => {
-    const columns = new Map<PreferenceChannel["channel"], string>();
+    const availableChannels = new Set(
+      preferences?.flatMap((preference) =>
+        preference.channels.map((channel) => channel.channel),
+      ),
+    );
 
-    preferences?.forEach((preference) => {
-      preference.channels.forEach((channel) => {
-        if (!columns.has(channel.channel)) {
-          columns.set(
-            channel.channel,
-            channel.channel === "in_app" ? "In-App" : channel.label,
-          );
-        }
-      });
-    });
-
-    return Array.from(columns, ([channel, label]) => ({ channel, label }));
+    return (["email", "in_app"] as const)
+      .filter((channel) => availableChannels.has(channel))
+      .map((channel) => ({
+        channel,
+        label: channel === "email" ? "Email" : "In-App",
+      }));
   }, [preferences]);
 
   React.useEffect(() => {
@@ -275,15 +274,7 @@ export function NotificationsSettings({
 
   return (
     <section className="w-full">
-      <SectionLabel>Notification Preferences</SectionLabel>
-
-      <div className="mb-5 flex gap-3 rounded-2xl border border-border bg-control p-4">
-        <Info className="mt-0.5 size-4 shrink-0 text-muted" />
-        <p className="text-[13px] leading-5 text-muted">
-          Account-critical messages such as login codes are always sent and
-          aren&apos;t managed here.
-        </p>
-      </div>
+      <SettingsSectionLabel>Notification Preferences</SettingsSectionLabel>
 
       {loading && preferences === null ? <ToggleSkeleton /> : null}
 
@@ -293,13 +284,16 @@ export function NotificationsSettings({
             Notification preferences are unavailable.
           </p>
           {requestError ? (
-            <p className="mt-2 text-sm font-medium text-destructive" role="alert">
+            <p
+              className="mt-2 text-sm font-medium text-destructive"
+              role="alert"
+            >
               {requestError}
             </p>
           ) : null}
           <p className="mt-1 text-[13px] leading-5 text-muted">
-            We couldn&apos;t load the notification registry. Try again to refresh
-            this section.
+            We couldn&apos;t load the notification registry. Try again to
+            refresh this section.
           </p>
           <Button
             className="mt-4"
@@ -316,86 +310,82 @@ export function NotificationsSettings({
         </div>
       ) : null}
 
-      {!loading && preferences
-        ? channelColumns.length > 0
-          ? (
-              <>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-border pb-2 sm:gap-6">
-                  <span />
+      {!loading && preferences ? (
+        channelColumns.length > 0 ? (
+          <>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-border pb-2 sm:gap-6">
+              <span />
+              <div
+                className={cn(
+                  "grid gap-2",
+                  channelColumns.length > 1 ? "grid-cols-2" : "grid-cols-1",
+                )}
+              >
+                {channelColumns.map((channel) => (
+                  <span
+                    className="min-w-[96px] text-center text-[11px] font-semibold uppercase tracking-[0.04em] text-muted"
+                    key={channel.channel}
+                  >
+                    {channel.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+            {preferences.map((preference) => (
+              <div
+                className="border-b border-border py-2 last:border-0"
+                key={preference.type}
+              >
+                <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-6">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">
+                      {preference.label}
+                    </p>
+                    <p className="mt-0.5 text-[13px] leading-5 text-muted">
+                      {preference.description}
+                    </p>
+                  </div>
                   <div
                     className={cn(
-                      "grid gap-2",
+                      "grid w-fit gap-2 self-end",
                       channelColumns.length > 1 ? "grid-cols-2" : "grid-cols-1",
                     )}
                   >
-                    {channelColumns.map((channel) => (
-                      <span
-                        className="min-w-[96px] text-center text-[11px] font-semibold uppercase tracking-[0.04em] text-muted"
-                        key={channel.channel}
-                      >
-                        {channel.label}
-                      </span>
-                    ))}
+                    {channelColumns.map(({ channel }) => {
+                      const preferenceChannel = preference.channels.find(
+                        (item) => item.channel === channel,
+                      );
+
+                      if (!preferenceChannel) {
+                        return <div aria-hidden key={channel} />;
+                      }
+
+                      const key = notificationPreferenceKey(
+                        preference.type,
+                        preferenceChannel.channel,
+                      );
+
+                      return (
+                        <PreferenceToggle
+                          channel={preferenceChannel}
+                          disabled={saving !== null}
+                          key={channel}
+                          onToggle={() =>
+                            void togglePreference(preference, preferenceChannel)
+                          }
+                          preference={preference}
+                          saved={saved === key}
+                          saving={saving === key}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
-                {preferences.map((preference) => (
-                  <div
-                    className="border-b border-border py-2 last:border-0"
-                    key={preference.type}
-                  >
-                    <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-6">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground">
-                          {preference.label}
-                        </p>
-                        <p className="mt-0.5 text-[13px] leading-5 text-muted">
-                          {preference.description}
-                        </p>
-                      </div>
-                      <div
-                        className={cn(
-                          "grid w-fit gap-2 self-end",
-                          channelColumns.length > 1
-                            ? "grid-cols-2"
-                            : "grid-cols-1",
-                        )}
-                      >
-                        {channelColumns.map(({ channel }) => {
-                          const preferenceChannel = preference.channels.find(
-                            (item) => item.channel === channel,
-                          );
-
-                          if (!preferenceChannel) {
-                            return <div aria-hidden key={channel} />;
-                          }
-
-                          const key = notificationPreferenceKey(
-                            preference.type,
-                            preferenceChannel.channel,
-                          );
-
-                          return (
-                            <PreferenceToggle
-                              channel={preferenceChannel}
-                              disabled={saving !== null}
-                              key={channel}
-                              onToggle={() =>
-                                void togglePreference(preference, preferenceChannel)
-                              }
-                              preference={preference}
-                              saved={saved === key}
-                              saving={saving === key}
-                            />
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </>
-            )
-          : null
-        : null}
+              </div>
+            ))}
+          </>
+        ) : null
+      ) : null}
 
       {requestError && preferences !== null ? (
         <div className="mt-4 flex flex-wrap items-center gap-3" role="alert">

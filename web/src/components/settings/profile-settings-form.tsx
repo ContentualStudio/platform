@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Camera, Check, LoaderCircle, Trash2 } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/dashboard/user-avatar";
+import { SettingsSectionLabel } from "@/components/settings/settings-ui";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,13 @@ type FormValues = {
 };
 
 const controlClass =
-  "h-11 w-full rounded-[10px] border border-border bg-control px-3.5 text-sm text-foreground transition-colors focus:border-foreground focus:outline-none focus:ring-[3px] focus:ring-foreground/10 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50";
+  "h-11 w-full rounded-[10px] border border-border bg-control px-3.5 text-sm text-foreground transition-[border-color,box-shadow,background] duration-150 focus:border-foreground focus:bg-background focus:outline-none focus:ring-[3px] focus:ring-foreground/10 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50";
+
+const compactPrimaryButtonClass =
+  "min-h-0 rounded-full px-4 py-2 text-[13px] font-semibold focus-visible:ring-foreground";
+
+const compactOutlineButtonClass =
+  "min-h-0 rounded-full border-border px-4 py-2 text-[13px] font-semibold text-muted focus-visible:ring-foreground";
 
 export function ProfileSettingsForm({
   profile,
@@ -182,17 +189,15 @@ export function ProfileSettingsForm({
 
   return (
     <form className="w-full" onSubmit={handleSubmit}>
-      <section className="mb-10" aria-labelledby="personal-info-title">
-        <h2
-          className="mb-4 text-[13px] font-semibold uppercase tracking-[0.04em] text-muted"
-          id="personal-info-title"
-        >
+      <section className="mb-8" aria-labelledby="personal-info-title">
+        <SettingsSectionLabel id="personal-info-title">
           Personal Info
-        </h2>
+        </SettingsSectionLabel>
 
-        <div className="mb-6 flex flex-wrap items-center gap-4">
+        <div className="mb-4 flex flex-wrap items-center gap-4">
           <UserAvatar
-            className="size-16 bg-[#e0e0e0] text-2xl text-[#555] dark:bg-control dark:text-foreground"
+            className="size-16 bg-[#e0e0e0] text-[#555] dark:bg-control dark:text-foreground"
+            fallback="icon"
             image={avatarImage}
             name={values.name}
           />
@@ -208,7 +213,7 @@ export function ProfileSettingsForm({
               type="file"
             />
             <Button
-              className="focus-visible:ring-foreground"
+              className={compactPrimaryButtonClass}
               disabled={busy}
               onClick={() => fileInput.current?.click()}
               size="sm"
@@ -216,13 +221,11 @@ export function ProfileSettingsForm({
             >
               {status === "uploading" ? (
                 <LoaderCircle className="size-4 animate-spin" />
-              ) : (
-                <Camera className="size-4" />
-              )}
+              ) : null}
               Upload
             </Button>
             <Button
-              className="focus-visible:ring-foreground"
+              className={compactOutlineButtonClass}
               disabled={!avatarImage || busy}
               onClick={() => void handleRemoveAvatar()}
               size="sm"
@@ -231,9 +234,7 @@ export function ProfileSettingsForm({
             >
               {status === "removing" ? (
                 <LoaderCircle className="size-4 animate-spin" />
-              ) : (
-                <Trash2 className="size-4" />
-              )}
+              ) : null}
               Remove
             </Button>
           </div>
@@ -244,7 +245,7 @@ export function ProfileSettingsForm({
             <FieldLabel htmlFor="profile-name">Display name</FieldLabel>
             <Input
               aria-invalid={Boolean(fieldErrors.name)}
-              className="h-11 rounded-[10px] bg-control text-sm focus:border-foreground focus:ring-foreground/10"
+              className={controlClass}
               disabled={busy}
               id="profile-name"
               onChange={(event) => setValue("name", event.target.value)}
@@ -266,11 +267,10 @@ export function ProfileSettingsForm({
           <Field>
             <div className="flex items-baseline justify-between gap-4">
               <FieldLabel htmlFor="profile-bio">Bio</FieldLabel>
-              <span className="text-xs text-muted">{values.bio.length}/280</span>
             </div>
-            <textarea
+            <Input
               aria-invalid={Boolean(fieldErrors.bio)}
-              className={`${controlClass} min-h-24 resize-y py-3`}
+              className={controlClass}
               disabled={busy}
               id="profile-bio"
               maxLength={280}
@@ -284,12 +284,9 @@ export function ProfileSettingsForm({
       </section>
 
       <section className="mb-8" aria-labelledby="region-timezone-title">
-        <h2
-          className="mb-4 text-[13px] font-semibold uppercase tracking-[0.04em] text-muted"
-          id="region-timezone-title"
-        >
+        <SettingsSectionLabel id="region-timezone-title">
           Region &amp; Timezone
-        </h2>
+        </SettingsSectionLabel>
         <div className="grid gap-4">
           <Field>
             <FieldLabel htmlFor="profile-region">Country</FieldLabel>
@@ -343,7 +340,7 @@ export function ProfileSettingsForm({
 
       <div className="flex flex-wrap items-center gap-3">
         <Button
-          className="focus-visible:ring-foreground"
+          className={compactPrimaryButtonClass}
           disabled={busy}
           size="sm"
           type="submit"

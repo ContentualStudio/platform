@@ -1,7 +1,7 @@
 export const settingsSections = [
+  { label: "Your journey", slug: "journey" },
   { label: "Profile", slug: "profile" },
   { label: "Linked accounts", slug: "linked" },
-  { label: "Your journey", slug: "journey" },
   { label: "Notifications", slug: "notifications" },
   { label: "Account", slug: "account" },
 ] as const;

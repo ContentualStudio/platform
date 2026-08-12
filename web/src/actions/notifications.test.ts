@@ -7,7 +7,7 @@ const responsePayload = {
     {
       type: "daily_task_notice",
       label: "Daily task notice",
-      description: "Reminder when your daily challenge is ready.",
+      description: "Reminder when your daily challenge is ready",
       channels: [
         {
           channel: "email",

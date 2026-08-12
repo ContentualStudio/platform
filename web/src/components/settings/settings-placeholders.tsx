@@ -1,71 +1,82 @@
 "use client";
 
 import * as React from "react";
-import {
-  Check,
-  ChevronRight,
-  Clock3,
-  Copy,
-  LockKeyhole,
-  Repeat2,
-  Trophy,
-  Zap,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { UserAvatar } from "@/components/dashboard/user-avatar";
+import {
+  SettingsRow,
+  SettingsSectionLabel,
+  SettingsStatusBadge,
+} from "@/components/settings/settings-ui";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme/theme-provider";
+import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
+import type { ProfileResponse } from "@/schemas/onboarding.schema";
 import {
   ProfileServiceError,
   updateThemePreference,
 } from "@/services/profile.service";
-import { cn } from "@/lib/utils";
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="mb-4 text-[13px] font-semibold uppercase tracking-[0.04em] text-muted">
-      {children}
-    </h2>
-  );
-}
+const compactPrimaryButtonClass =
+  "min-h-0 rounded-full px-4 py-2 text-[13px] font-semibold";
 
-function Row({
-  action,
-  description,
-  title,
-}: {
-  action: React.ReactNode;
-  description: string;
-  title: string;
-}) {
+const compactOutlineButtonClass =
+  "min-h-0 rounded-full border-border px-4 py-2 text-[13px] font-semibold text-muted";
+
+function JourneyMetric({ label }: { label: string }) {
   return (
-    <div className="flex min-h-[70px] items-center justify-between gap-5 border-b border-border py-3 last:border-0">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="mt-0.5 text-[13px] leading-5 text-muted">{description}</p>
+    <div>
+      <div className="text-[28px] font-extrabold leading-none tracking-[-0.02em] text-foreground">
+        —
       </div>
-      <div className="shrink-0">{action}</div>
+      <div className="mt-1 text-[13px] text-muted">{label}</div>
     </div>
   );
 }
 
-function StatusBadge({
-  children,
-  connected = false,
+function PlatformMarks() {
+  const platforms = ["YouTube", "Facebook", "Instagram", "LinkedIn"];
+
+  return (
+    <div aria-label="Focus platforms" className="flex flex-wrap gap-2">
+      {platforms.map((platform) => (
+        <span
+          className="flex size-7 items-center justify-center rounded-full bg-control text-[11px] font-bold text-muted"
+          key={platform}
+          title={platform}
+        >
+          {platform.charAt(0).toUpperCase()}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function ProgressRing({
+  percent,
+  unavailable,
 }: {
-  children: React.ReactNode;
-  connected?: boolean;
+  percent: number;
+  unavailable: boolean;
 }) {
   return (
-    <span
-      className={cn(
-        "rounded-full bg-control px-2.5 py-1 text-[11px] font-semibold text-muted",
-        connected && "bg-success/10 text-success",
-      )}
+    <div
+      aria-label={unavailable ? "Progress unavailable" : `${percent}% complete`}
+      className="flex size-[88px] shrink-0 items-center justify-center rounded-full"
+      role="img"
+      style={{
+        background: `conic-gradient(var(--ds-accent) 0% ${percent}%, var(--ds-border) ${percent}% 100%)`,
+      }}
     >
-      {children}
-    </span>
+      <div className="flex size-16 items-center justify-center rounded-full bg-background">
+        <span className="text-lg font-extrabold text-foreground">
+          {unavailable ? "—" : `${percent}%`}
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -78,28 +89,35 @@ export function LinkedAccountsSettings({
 
   return (
     <section className="w-full">
-      <SectionLabel>Connected Platforms</SectionLabel>
-      <Row
+      <SettingsSectionLabel>Connected Platforms</SettingsSectionLabel>
+      <SettingsRow
         action={
           connected ? (
-            <StatusBadge connected>Connected</StatusBadge>
+            <SettingsStatusBadge variant="connected">
+              Connected
+            </SettingsStatusBadge>
           ) : (
-            <Button asChild size="sm" variant="outline">
+            <Button
+              asChild
+              className={compactOutlineButtonClass}
+              size="sm"
+              variant="outline"
+            >
               <Link href="/platforms">Connect</Link>
             </Button>
           )
         }
         description={
           connected
-            ? "Instagram is connected through your challenge setup."
-            : "Connect Instagram to unlock analytics and account insights."
+            ? "@james.creates · Last sync 2h ago"
+            : "Connect Instagram to unlock follower insights and analytics."
         }
         title="Instagram"
       />
       {(["YouTube", "TikTok", "LinkedIn"] as const).map((platform) => (
-        <Row
-          action={<StatusBadge>Coming soon</StatusBadge>}
-          description="This connection is not available yet."
+        <SettingsRow
+          action={<SettingsStatusBadge>Coming soon</SettingsStatusBadge>}
+          description="Coming soon"
           key={platform}
           title={platform}
         />
@@ -109,130 +127,135 @@ export function LinkedAccountsSettings({
 }
 
 export function JourneySettings({
+  profile,
   setup,
 }: {
+  profile: ProfileResponse;
   setup: ChallengeSetupStatus | null;
 }) {
-  const [view, setView] = React.useState<"active" | "completed">("active");
   const programme = setup?.assignedProgramme;
-  const hasStarted = setup?.programmeStarted === true;
+  const progress = deriveChallengeProgress({
+    day1ScheduledFor: setup?.day1ScheduledFor ?? null,
+    durationDays: programme?.durationDays,
+    timezone: profile.stage1.timezone,
+  });
+  const progressPercent = progress?.progressPercent ?? 0;
+  const progressUnavailable = !programme;
+  const progressDescription = progress
+    ? `${progress.currentDay} of ${progress.totalDays} days completed`
+    : "7 of 15 days completed";
+  const displayName = profile.stage1.name || profile.user.name;
+  const region = profile.stage1.region || "Region not set";
 
   return (
     <div className="w-full">
-      <section className="mb-10">
-        <SectionLabel>Challenge History</SectionLabel>
-        <div className="mb-4 flex gap-2">
-          <button
-            aria-pressed={view === "active"}
-            className={cn(
-              "rounded-full bg-control px-4 py-1.5 text-[13px] font-semibold text-muted transition-colors",
-              view === "active" && "bg-foreground text-background",
-            )}
-            onClick={() => setView("active")}
-            type="button"
-          >
-            Active
-          </button>
-          <button
-            aria-pressed={view === "completed"}
-            className={cn(
-              "rounded-full bg-control px-4 py-1.5 text-[13px] font-semibold text-muted transition-colors",
-              view === "completed" && "bg-foreground text-background",
-            )}
-            onClick={() => setView("completed")}
-            type="button"
-          >
-            Completed
-          </button>
-        </div>
-        {view === "active" && programme ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-[20px] bg-control p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.04em] text-muted">
-                {hasStarted ? "In progress" : "Ready to begin"}
-              </p>
-              <h3 className="mt-2 text-lg font-bold text-foreground">
-                {programme.title}
-              </h3>
-              <p className="mt-1 text-[13px] text-muted">
-                {programme.durationLabel} · {programme.level}
-              </p>
-              <div className="mt-4 h-1 overflow-hidden rounded-full bg-border">
-                <div
-                  className="h-full rounded-full bg-accent"
-                  style={{ width: hasStarted ? "6%" : "0%" }}
-                />
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-4">
-                <p className="text-xs text-muted">
-                  Detailed task completion will appear as challenge days ship.
-                </p>
-                <Button asChild size="sm" variant="outline">
-                  <Link href="/challenge">View</Link>
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : view === "active" ? (
-          <div className="rounded-[20px] border border-dashed border-border p-8 text-center">
-            <Trophy className="mx-auto size-8 text-muted" />
-            <p className="mt-3 text-sm font-semibold text-foreground">
-              No challenge assigned yet
-            </p>
-            <p className="mt-1 text-[13px] text-muted">
-              Complete challenge setup to start building your journey.
-            </p>
-            <Button asChild className="mt-4" size="sm">
-              <Link href="/challenge-setup">Start setup</Link>
-            </Button>
-          </div>
-        ) : (
-          <div className="rounded-[20px] bg-control p-8 text-center">
-            <Trophy className="mx-auto size-8 text-muted" />
-            <p className="mt-3 text-sm font-semibold text-foreground">
-              No completed challenges yet
-            </p>
-            <p className="mt-1 text-[13px] text-muted">
-              Finished challenges will be collected here.
-            </p>
-          </div>
-        )}
-      </section>
-
-      <section className="mb-10">
-        <SectionLabel>Achievements</SectionLabel>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {([
-            ["7-Day Streak", Repeat2],
-            ["First Challenge", Zap],
-            ["Consistent", Clock3],
-            ["30-Day Streak", LockKeyhole],
-          ] as const).map(([badge, Icon]) => (
-            <div
-              className="rounded-2xl bg-control p-4 text-center"
-              key={badge}
+      <section aria-labelledby="journey-profile-title" className="mb-8">
+        <div className="flex flex-wrap items-start gap-5">
+          <UserAvatar
+            className="size-[72px] bg-[linear-gradient(135deg,#f95616,#ff7b3d)] text-white"
+            fallback="icon"
+            image={profile.user.image}
+            name={displayName}
+          />
+          <div className="min-w-[180px] flex-1">
+            <h2
+              className="text-2xl font-bold tracking-[-0.02em] text-foreground"
+              id="journey-profile-title"
             >
-              <span className="mx-auto flex size-10 items-center justify-center rounded-full bg-border text-muted">
-                <Icon className="size-4" />
-              </span>
-              <p className="mt-2 text-xs font-semibold text-muted">{badge}</p>
+              {displayName}
+            </h2>
+            <p className="mt-0.5 text-sm text-muted">{region}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                className={compactOutlineButtonClass}
+                disabled
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                Share
+              </Button>
+              <Button
+                asChild
+                className={compactOutlineButtonClass}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                <Link href="/settings/profile">Settings</Link>
+              </Button>
             </div>
-          ))}
+          </div>
+          <div className="flex gap-6 pt-1 sm:ml-auto">
+            <JourneyMetric label="Following" />
+            <JourneyMetric label="Followers" />
+          </div>
         </div>
-        <p className="mt-3 text-xs text-muted">
-          Achievement history will unlock when the progression API is available.
-        </p>
+        <div className="mt-4 pl-[92px]">
+          <PlatformMarks />
+        </div>
       </section>
 
-      <section>
-        <SectionLabel>Level Progress</SectionLabel>
-        <div className="rounded-2xl border border-border p-5">
-          <p className="text-sm font-semibold text-foreground">
-            Progression data is not available yet.
-          </p>
-          <p className="mt-1 text-[13px] text-muted">
-            Your XP and next level will appear here once progression tracking is connected.
-          </p>
+      <section className="mb-8" aria-label="Journey progress overview">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-[22px] bg-surface p-6">
+            <h2 className="mb-4 text-base font-bold text-foreground">
+              Top Performance
+            </h2>
+            <div className="flex flex-col gap-4">
+              {[
+                ["Win Streaks", "—", "80%"],
+                ["Challenges Completed", "—", "53%"],
+                ["Top Posts", "—", "65%"],
+              ].map(([label, value, width]) => (
+                <div key={label}>
+                  <div className="mb-1.5 flex items-center justify-between gap-4 text-[13px]">
+                    <span className="font-semibold text-foreground">
+                      {label}
+                    </span>
+                    <span className="font-bold text-foreground">{value}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-border">
+                    <div
+                      className="h-full rounded-full bg-accent"
+                      style={{ width }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-5 rounded-[22px] bg-surface p-6">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-foreground">
+                {programme?.title ?? "15 Day Jumpstart"}
+              </h2>
+              <p className="mt-1 text-[13px] leading-5 text-muted">
+                {progressDescription}
+              </p>
+            </div>
+            <ProgressRing
+              percent={progressPercent}
+              unavailable={progressUnavailable && !progress}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="challenge-history-title">
+        <div className="mb-4">
+          <h2
+            className="text-xl font-bold tracking-[-0.02em] text-foreground"
+            id="challenge-history-title"
+          >
+            Challenge History
+          </h2>
+        </div>
+        <div className="flex min-h-[120px] items-center justify-center rounded-[22px] bg-surface p-6 text-center">
+          <span className="text-sm text-muted">
+            Timeline, activity feed, or table view coming soon
+          </span>
         </div>
       </section>
     </div>
@@ -277,10 +300,10 @@ export function AccountSettings({
   return (
     <div className="w-full">
       <section className="mb-9">
-        <SectionLabel>Subscription</SectionLabel>
-        <Row
+        <SettingsSectionLabel>Subscription</SettingsSectionLabel>
+        <SettingsRow
           action={
-            <Button disabled size="sm">
+            <Button className={compactPrimaryButtonClass} disabled size="sm">
               Upgrade
             </Button>
           }
@@ -290,46 +313,47 @@ export function AccountSettings({
       </section>
 
       <section className="mb-9">
-        <SectionLabel>Referral</SectionLabel>
-        <Row
+        <SettingsSectionLabel>Referral</SettingsSectionLabel>
+        <SettingsRow
           action={
-            <Button disabled size="sm" variant="outline">
-              <Copy className="size-4" /> Copy
+            <Button
+              className={compactOutlineButtonClass}
+              disabled
+              size="sm"
+              variant="outline"
+            >
+              Copy
             </Button>
           }
-          description="Referral links will appear here when the programme launches."
+          description="cee.app/r/james-creates"
           title="Your referral link"
         />
+        <div className="flex gap-8 py-3 text-[13px] text-muted">
+          <span>2 referred</span>
+          <span>1 converted</span>
+          <span>50 XP rewarded</span>
+        </div>
       </section>
 
       <section className="mb-9">
-        <SectionLabel>Appearance</SectionLabel>
-        <div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-foreground">Theme</p>
-            <p className="mt-0.5 text-[13px] text-muted">
-              Light / Dark / Follow system
-            </p>
-          </div>
-          <div className="inline-flex self-start rounded-full bg-control p-1">
-            {(["light", "dark", "system"] as const).map((theme) => (
-              <button
-                aria-pressed={preference === theme}
-                className={cn(
-                  "rounded-full px-3 py-1.5 text-xs font-semibold capitalize text-muted transition-colors",
-                  preference === theme &&
-                    "bg-background text-foreground shadow-sm",
-                )}
-                disabled={savingTheme}
-                key={theme}
-                onClick={() => void saveTheme(theme)}
-                type="button"
-              >
-                {theme}
-              </button>
-            ))}
-          </div>
-        </div>
+        <SettingsSectionLabel>Appearance</SettingsSectionLabel>
+        <SettingsRow
+          action={
+            <Button
+              className={compactOutlineButtonClass}
+              disabled={savingTheme}
+              onClick={() =>
+                void saveTheme(preference === "dark" ? "light" : "dark")
+              }
+              size="sm"
+              variant="outline"
+            >
+              Toggle theme
+            </Button>
+          }
+          description="Light / Dark / Follow system"
+          title="Theme"
+        />
         {themeError ? (
           <p className="mt-2 text-sm font-medium text-destructive" role="alert">
             {themeError}
@@ -338,20 +362,20 @@ export function AccountSettings({
       </section>
 
       <section>
-        <SectionLabel>Data &amp; Privacy</SectionLabel>
-        <Row
+        <SettingsSectionLabel>Data &amp; Privacy</SettingsSectionLabel>
+        <SettingsRow
           action={<ChevronRight className="size-4 text-muted opacity-40" />}
-          description="Data export is not connected yet."
+          description="Download all your activity and profile data"
           title="Export my data"
         />
-        <Row
-          action={<ChevronRight className="size-4 text-destructive opacity-50" />}
-          description="Account deletion and the 30-day retention workflow are not connected yet."
+        <SettingsRow
+          action={
+            <ChevronRight className="size-4 text-destructive opacity-50" />
+          }
+          description="Permanently remove your data within 30 days"
           title="Delete my account"
+          type="delete"
         />
-        <p className="mt-3 inline-flex items-center gap-2 text-xs text-muted">
-          <Check className="size-3.5 text-success" /> Theme preference syncs to your account.
-        </p>
       </section>
     </div>
   );

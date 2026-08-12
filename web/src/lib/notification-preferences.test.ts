@@ -10,7 +10,7 @@ const preferences: NotificationPreference[] = [
   {
     type: "daily_task_notice",
     label: "Daily task notice",
-    description: "Reminder when your daily challenge is ready.",
+    description: "Reminder when your daily challenge is ready",
     channels: [
       {
         channel: "in_app",
@@ -29,7 +29,7 @@ const preferences: NotificationPreference[] = [
   {
     type: "badge_earned",
     label: "Badge earned",
-    description: "When you unlock a new achievement badge.",
+    description: "When you unlock a new achievement badge",
     channels: [
       {
         channel: "in_app",

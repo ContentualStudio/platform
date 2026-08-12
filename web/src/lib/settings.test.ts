@@ -5,7 +5,7 @@ import { parseSettingsSection, settingsSections } from "./settings";
 test("settingsSections preserves the design handoff order", () => {
   assert.deepEqual(
     settingsSections.map((section) => section.slug),
-    ["profile", "linked", "journey", "notifications", "account"],
+    ["journey", "profile", "linked", "notifications", "account"],
   );
 });
 
