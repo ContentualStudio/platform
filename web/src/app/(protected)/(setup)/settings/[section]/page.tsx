@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { SettingsShell } from "@/components/settings/settings-shell";
+import { getAnalyticsSnapshotServer } from "@/lib/server-analytics-snapshot";
 import { getChallengeSetupServer } from "@/lib/server-challenge-setup";
 import { getNotificationPreferencesServer } from "@/lib/server-notifications";
 import { getProfileServer } from "@/lib/server-profile";
@@ -30,10 +31,11 @@ async function SettingsSectionContent({
     notFound();
   }
 
-  const [profile, setup, notifications] = await Promise.all([
+  const [profile, setup, notifications, analytics] = await Promise.all([
     getProfileServer(),
     getChallengeSetupServer(),
     getNotificationPreferencesServer(),
+    getAnalyticsSnapshotServer(),
   ]);
 
   if (!profile) {
@@ -42,6 +44,7 @@ async function SettingsSectionContent({
 
   return (
     <SettingsShell
+      analytics={analytics}
       notifications={notifications}
       profile={profile}
       section={section}
