@@ -9,6 +9,7 @@ import type { ContentEventEvaluator } from "../content-engine/event-evaluator.po
 import appDataSource from "../database/data-source";
 import { InstagramService } from "../instagram/instagram.service";
 import { StubInstagramGraph } from "../instagram/stub-instagram-graph";
+import { noopProductAnalytics } from "../observability/product-analytics.port";
 
 // Narrated walkthrough of the Instagram event contract: connect -> 12,000
 // followers -> three ascending milestones -> a same-day re-sync emits
@@ -57,6 +58,7 @@ function buildService() {
   const dispatcher = new ContentEventDispatcher(
     dataSource.getRepository(ContentEngineEventEntity),
     evaluator,
+    noopProductAnalytics,
   );
 
   return new InstagramService(dataSource, emitter, dispatcher, new StubInstagramGraph());

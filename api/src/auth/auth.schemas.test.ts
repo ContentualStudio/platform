@@ -1,6 +1,23 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import { sendEmailCodeSchema, verifyEmailCodeSchema } from "./auth.schemas";
+import {
+  authIntentSchema,
+  sendEmailCodeSchema,
+  verifyEmailCodeSchema,
+} from "./auth.schemas";
+
+test("auth intent defaults to login so an omitted intent cannot create an account", () => {
+  assert.equal(sendEmailCodeSchema.parse({ email: "a@b.com" }).intent, "login");
+  assert.equal(
+    verifyEmailCodeSchema.parse({ code: "123456", email: "a@b.com" }).intent,
+    "login",
+  );
+});
+
+test("auth intent rejects values other than login and signup", () => {
+  assert.equal(authIntentSchema.parse("signup"), "signup");
+  assert.equal(authIntentSchema.safeParse("register").success, false);
+});
 
 test("sendEmailCodeSchema normalizes email addresses", () => {
   const payload = sendEmailCodeSchema.parse({
@@ -9,6 +26,7 @@ test("sendEmailCodeSchema normalizes email addresses", () => {
 
   assert.deepEqual(payload, {
     email: "person@example.com",
+    intent: "login",
   });
 });
 
@@ -21,6 +39,7 @@ test("verifyEmailCodeSchema accepts exactly six numeric OTP digits", () => {
     {
       code: "123456",
       email: "person@example.com",
+      intent: "login",
     },
   );
 

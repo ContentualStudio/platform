@@ -10,6 +10,29 @@ import {
   retryDelayMs,
 } from "./event-dispatcher";
 import type { ContentEventEvaluator } from "./event-evaluator.port";
+import type {
+  ProductAnalytics,
+  ProductEventInput,
+} from "../observability/product-analytics.port";
+
+// Records what the dispatcher reported, so the capture can be asserted on
+// without a PostHog client anywhere in the test.
+function recordingAnalytics(onCapture?: () => void): {
+  analytics: ProductAnalytics;
+  captured: ProductEventInput[];
+} {
+  const captured: ProductEventInput[] = [];
+
+  return {
+    analytics: {
+      capture(input) {
+        onCapture?.();
+        captured.push(input);
+      },
+    },
+    captured,
+  };
+}
 
 interface RecordedQuery {
   sql: string;
@@ -79,7 +102,7 @@ test("dispatch claims the row atomically with a fencing token and a lease", asyn
     [claimedRow()],
     [{ id: EVENT_ID }],
   ]);
-  const dispatcher = new ContentEventDispatcher(repository, evaluator);
+  const dispatcher = new ContentEventDispatcher(repository, evaluator, recordingAnalytics().analytics);
 
   await dispatcher.dispatch(EVENT_ID);
 
@@ -105,7 +128,7 @@ test("a row that cannot be claimed never reaches the evaluator", async () => {
   const { evaluator, seen } = recordingEvaluator();
   // The claim matched nothing: delivered, not yet available, or actively held.
   const { repository, queries } = fakeRepository([[]]);
-  const dispatcher = new ContentEventDispatcher(repository, evaluator);
+  const dispatcher = new ContentEventDispatcher(repository, evaluator, recordingAnalytics().analytics);
 
   const result = await dispatcher.dispatch(EVENT_ID);
 
@@ -124,7 +147,7 @@ test("a successful evaluation marks the event delivered under its own token", as
     [claimedRow()],
     [{ id: EVENT_ID }],
   ]);
-  const dispatcher = new ContentEventDispatcher(repository, evaluator);
+  const dispatcher = new ContentEventDispatcher(repository, evaluator, recordingAnalytics().analytics);
 
   const result = await dispatcher.dispatch(EVENT_ID);
 
@@ -155,7 +178,7 @@ test("a stale token cannot mark a reclaimed event delivered", async () => {
   // Claim succeeds, evaluation succeeds, but the fenced completion matches no
   // row — the lease was taken over while the evaluator ran.
   const { repository } = fakeRepository([[claimedRow()], []]);
-  const dispatcher = new ContentEventDispatcher(repository, evaluator);
+  const dispatcher = new ContentEventDispatcher(repository, evaluator, recordingAnalytics().analytics);
 
   const result = await dispatcher.dispatch(EVENT_ID);
 
@@ -174,6 +197,7 @@ test("an evaluator failure leaves the event pending with its error and backoff",
   const dispatcher = new ContentEventDispatcher(
     repository,
     failingEvaluator("evaluator exploded"),
+    recordingAnalytics().analytics,
   );
 
   await assert.rejects(
@@ -218,7 +242,7 @@ test("dispatchPending claims at most the requested number of available events", 
     [claimedRow({ id: "event-b" })],
     [{ id: "event-b" }],
   ]);
-  const dispatcher = new ContentEventDispatcher(repository, evaluator);
+  const dispatcher = new ContentEventDispatcher(repository, evaluator, recordingAnalytics().analytics);
 
   const results = await dispatcher.dispatchPending(25);
 
@@ -254,7 +278,7 @@ test("dispatchPending reports a failing event without abandoning the rest", asyn
     [claimedRow({ id: "event-b" })],
     [{ id: "event-b" }],
   ]);
-  const dispatcher = new ContentEventDispatcher(repository, evaluator);
+  const dispatcher = new ContentEventDispatcher(repository, evaluator, recordingAnalytics().analytics);
 
   const results = await dispatcher.dispatchPending(25);
 
@@ -263,4 +287,81 @@ test("dispatchPending reports a failing event without abandoning the rest", asyn
     { eventId: "event-b", delivered: true },
   ]);
   assert.equal(calls, 2);
+});
+
+test("reports the delivered event as a product moment", async () => {
+  const { repository } = fakeRepository([[claimedRow()], [{ id: EVENT_ID }]]);
+  const { evaluator } = recordingEvaluator();
+  const { analytics, captured } = recordingAnalytics();
+
+  await new ContentEventDispatcher(repository, evaluator, analytics).dispatch(
+    EVENT_ID,
+  );
+
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0].event, "content_engine.programme.started");
+  assert.deepEqual(captured[0].identity, { userId: "user-1" });
+  // The payload's dimensions, minus userId — that is already the distinct id.
+  assert.deepEqual(captured[0].properties, { programmeId: "programme-1" });
+});
+
+// Delivery is at-least-once, so the stable event id is what stops a redelivery
+// double-counting: PostHog drops a repeat of a uuid it has already ingested.
+test("passes the stable event id as the deduplication uuid", async () => {
+  const { repository } = fakeRepository([[claimedRow()], [{ id: EVENT_ID }]]);
+  const { evaluator } = recordingEvaluator();
+  const { analytics, captured } = recordingAnalytics();
+
+  await new ContentEventDispatcher(repository, evaluator, analytics).dispatch(
+    EVENT_ID,
+  );
+
+  assert.equal(captured[0].uuid, EVENT_ID);
+});
+
+test("reports nothing for an event it could not claim", async () => {
+  const { repository } = fakeRepository([[]]);
+  const { evaluator } = recordingEvaluator();
+  const { analytics, captured } = recordingAnalytics();
+
+  const result = await new ContentEventDispatcher(
+    repository,
+    evaluator,
+    analytics,
+  ).dispatch(EVENT_ID);
+
+  assert.equal(result.delivered, false);
+  assert.equal(captured.length, 0);
+});
+
+test("reports nothing when the evaluator failed", async () => {
+  const { repository } = fakeRepository([[claimedRow()], [{ id: EVENT_ID }]]);
+  const { analytics, captured } = recordingAnalytics();
+  const dispatcher = new ContentEventDispatcher(
+    repository,
+    failingEvaluator("evaluator exploded"),
+    analytics,
+  );
+
+  await assert.rejects(() => dispatcher.dispatch(EVENT_ID));
+
+  assert.equal(captured.length, 0);
+});
+
+// Analytics sits on the delivery path, so a capture that threw would leave the
+// event pending and re-run every effect that had already fired.
+test("a throwing capture does not stop delivery", async () => {
+  const { repository } = fakeRepository([[claimedRow()], [{ id: EVENT_ID }]]);
+  const { evaluator } = recordingEvaluator();
+  const { analytics } = recordingAnalytics(() => {
+    throw new Error("posthog unreachable");
+  });
+
+  const result = await new ContentEventDispatcher(
+    repository,
+    evaluator,
+    analytics,
+  ).dispatch(EVENT_ID);
+
+  assert.equal(result.delivered, true);
 });

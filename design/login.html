@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in — Cee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f5f5f5;
+  --fg: #000000;
+  --muted: #a0a0a0;
+  --border-soft: #e0e0e0;
+  --accent: #f95616;
+  --accent-on: #ffffff;
+  --error: #d32f2f;
+  --font-body: 'Inter', -apple-system, 'Helvetica Neue', system-ui, sans-serif;
+  --radius-md: 13px;
+  --radius-xl: 40px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-14: 60px;
+  --transition-base: 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.5;
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; align-items: center; justify-content: center;
+  overflow-x: hidden;
+}
+
+.auth-wrapper { width: 100%; max-width: 440px; padding: var(--space-6); }
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  padding: var(--space-12) var(--space-14);
+  display: flex; flex-direction: column; align-items: center; width: 100%;
+}
+
+.auth-screen { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.auth-screen.hidden { display: none; }
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.auth-screen:not(.hidden) { animation: fadeSlideIn 300ms ease; }
+
+.auth-logo {
+  width: 48px; height: 48px; border-radius: 50%; background: #111;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-family: 'Inter', -apple-system, sans-serif;
+  font-weight: 700; font-size: 20px; letter-spacing: -0.02em; margin-bottom: var(--space-6);
+}
+
+.auth-heading {
+  font-family: 'Inter', -apple-system, sans-serif; font-weight: 800;
+  font-size: 28px; line-height: 1.15; letter-spacing: -0.02em;
+  color: #111; margin-bottom: var(--space-2); text-align: center;
+}
+
+.auth-sub {
+  font-size: 15px; color: var(--muted); text-align: center;
+  margin-bottom: var(--space-8); line-height: 1.4;
+}
+.auth-sub strong { color: #333; font-weight: 600; }
+
+.auth-form { width: 100%; display: flex; flex-direction: column; gap: var(--space-4); }
+
+.input-group { width: 100%; display: flex; flex-direction: column; gap: var(--space-1); }
+.input-label { font-size: 13px; font-weight: 600; color: #333; letter-spacing: 0.02em; }
+
+.input-field {
+  width: 100%; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  background: var(--bg); border: 1px solid var(--border-soft);
+  font-family: 'Inter', -apple-system, sans-serif; font-size: 16px; font-weight: 400;
+  color: var(--fg); outline: none; height: 48px;
+  transition: border-color var(--transition-base), background var(--transition-base);
+}
+.input-field:focus { border-color: var(--accent); }
+.input-field::placeholder { color: var(--muted); }
+.input-field.error { border-color: var(--error); }
+
+.input-error { font-size: 12px; color: var(--error); display: none; margin-top: var(--space-1); }
+.input-error.visible { display: block; }
+
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  width: 100%; padding: var(--space-3) var(--space-6); height: 48px;
+  border-radius: 9999px; background: #000; color: #fff;
+  font-family: 'Inter', -apple-system, sans-serif; font-size: 16px; font-weight: 600;
+  border: none; cursor: pointer;
+  transition: transform var(--transition-base), opacity var(--transition-base);
+}
+.btn-primary:hover { transform: scale(1.02); opacity: 0.9; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.btn-primary .spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 600ms linear infinite; }
+.btn-primary.loading .spinner { display: block; }
+.btn-primary.loading .btn-label { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.otp-row { display: flex; gap: var(--space-2); justify-content: center; width: 100%; margin-bottom: var(--space-4); }
+
+.otp-input {
+  width: 52px; height: 60px; border-radius: var(--radius-md); background: var(--bg);
+  border: 1px solid var(--border-soft); font-family: 'Inter', -apple-system, sans-serif;
+  font-size: 24px; font-weight: 700; color: var(--fg); text-align: center;
+  outline: none; caret-color: var(--accent);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+.otp-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(249, 86, 22, 0.12); }
+.otp-input.filled { border-color: #333; }
+.otp-input.error { border-color: var(--error); box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.1); }
+
+.verify-error { display: none; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--error); font-weight: 500; text-align: center; margin-bottom: var(--space-4); line-height: 1.4; width: 100%; justify-content: center; }
+.verify-error.visible { display: flex; }
+
+.resend-row { display: flex; align-items: center; justify-content: center; gap: var(--space-1); font-size: 14px; color: var(--muted); margin-top: var(--space-6); }
+.resend-btn {
+  background: none; border: none; font-family: 'Inter', -apple-system, sans-serif;
+  font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; padding: 0;
+  transition: opacity var(--transition-base);
+}
+.resend-btn:hover { opacity: 0.8; }
+.resend-btn:disabled { color: var(--muted); cursor: not-allowed; opacity: 1; font-weight: 400; }
+
+@media (max-width: 480px) {
+  .auth-wrapper { padding: var(--space-4); }
+  .auth-card { padding: var(--space-8) var(--space-6); border-radius: var(--radius-md); }
+  .auth-heading { font-size: 24px; }
+  .otp-input { width: 44px; height: 52px; font-size: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="auth-wrapper" data-od-id="auth-wrapper">
+  <div class="auth-card" data-od-id="auth-card">
+
+    <div class="auth-screen" data-od-id="login-screen" id="loginScreen">
+      <div class="auth-logo" data-od-id="login-logo">C</div>
+      <h1 class="auth-heading" data-od-id="login-heading">Sign in to Cee</h1>
+      <p class="auth-sub" data-od-id="login-sub">Enter your email to continue</p>
+
+      <form class="auth-form" data-od-id="login-form" id="loginForm" novalidate>
+        <div class="input-group" data-od-id="input-group">
+          <label class="input-label" for="emailInput" data-od-id="email-label">Email address</label>
+          <input type="email" class="input-field" data-od-id="email-input" id="emailInput" placeholder="name@example.com" autocomplete="email" inputmode="email" required>
+          <span class="input-error" data-od-id="email-error" id="emailError">Please enter a valid email address</span>
+        </div>
+
+        <button type="button" class="btn-primary" data-od-id="btn-send-code" id="sendCodeBtn" onclick="navigateToVerify()">
+          Send code
+        </button>
+      </form>
+    </div>
+
+    <div class="auth-screen hidden" data-od-id="verify-screen" id="verifyScreen">
+      <div class="auth-logo" data-od-id="verify-logo">C</div>
+      <h1 class="auth-heading" data-od-id="verify-heading">Check your email</h1>
+      <p class="auth-sub" data-od-id="verify-sub">We sent a 6-digit code to <strong id="maskedEmail">—</strong></p>
+
+      <div class="otp-row" data-od-id="otp-row" id="otpRow">
+        <input type="text" class="otp-input" data-od-id="otp-1" id="otp1" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" required>
+        <input type="text" class="otp-input" data-od-id="otp-2" id="otp2" maxlength="1" inputmode="numeric" pattern="[0-9]" required>
+        <input type="text" class="otp-input" data-od-id="otp-3" id="otp3" maxlength="1" inputmode="numeric" pattern="[0-9]" required>
+        <input type="text" class="otp-input" data-od-id="otp-4" id="otp4" maxlength="1" inputmode="numeric" pattern="[0-9]" required>
+        <input type="text" class="otp-input" data-od-id="otp-5" id="otp5" maxlength="1" inputmode="numeric" pattern="[0-9]" required>
+        <input type="text" class="otp-input" data-od-id="otp-6" id="otp6" maxlength="1" inputmode="numeric" pattern="[0-9]" required>
+      </div>
+
+      <div class="verify-error" data-od-id="verify-error" id="verifyError">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+        <span id="verifyErrorMessage">Invalid code. Please try again.</span>
+      </div>
+
+      <button class="btn-primary" data-od-id="btn-verify" id="verifyBtn">
+        <span class="spinner"></span>
+        <span class="btn-label">Verify</span>
+      </button>
+
+      <div class="resend-row" data-od-id="resend-row">
+        <span>Didn't receive the code?</span>
+        <button class="resend-btn" data-od-id="btn-resend" id="resendBtn" disabled>Resend in 2:00</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var emailInput = document.getElementById('emailInput');
+var emailError = document.getElementById('emailError');
+var loginScreen = document.getElementById('loginScreen');
+var verifyScreen = document.getElementById('verifyScreen');
+
+var otpInputs = [
+  document.getElementById('otp1'), document.getElementById('otp2'), document.getElementById('otp3'),
+  document.getElementById('otp4'), document.getElementById('otp5'), document.getElementById('otp6')
+];
+var verifyBtn = document.getElementById('verifyBtn');
+var verifyError = document.getElementById('verifyError');
+var verifyErrorMessage = document.getElementById('verifyErrorMessage');
+var resendBtn = document.getElementById('resendBtn');
+var maskedEmail = document.getElementById('maskedEmail');
+
+var RESEND_SECONDS = 120;
+var resendTimer = null;
+var attempts = 0;
+var MAX_ATTEMPTS = 5;
+var VALID_CODES = ['123456'];
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function validate() {
+  var email = emailInput.value.trim();
+  emailInput.classList.remove('error');
+  emailError.classList.remove('visible');
+  if (email.length > 0 && !isValidEmail(email)) {
+    emailError.classList.add('visible');
+    emailInput.classList.add('error');
+  }
+}
+
+function showVerifyScreen(email) {
+  loginScreen.classList.add('hidden');
+  verifyScreen.classList.remove('hidden');
+  maskedEmail.textContent = maskEmail(email);
+  startResendTimer();
+  otpInputs[0].focus();
+}
+
+function navigateToVerify() {
+  var email = emailInput.value.trim();
+  if (!email) { email = 'james@example.com'; }
+  showVerifyScreen(email);
+}
+
+emailInput.addEventListener('input', validate);
+
+function maskEmail(email) {
+  if (!email || email.indexOf('@') === -1) return '—';
+  var parts = email.split('@');
+  var name = parts[0];
+  var domain = parts[1];
+  if (name.length <= 2) { return name[0] + '***@' + domain; }
+  return name[0] + '***' + name[name.length - 1] + '@' + domain;
+}
+
+function getCode() { return otpInputs.map(function(i) { return i.value; }).join(''); }
+function isCodeComplete() { return getCode().length === 6; }
+
+function updateOtpStyles() {
+  otpInputs.forEach(function(i) { i.classList.remove('filled', 'error'); if (i.value) i.classList.add('filled'); });
+}
+function setOtpError() { otpInputs.forEach(function(i) { i.classList.add('error'); }); }
+function clearOtpError() { otpInputs.forEach(function(i) { i.classList.remove('error'); }); verifyError.classList.remove('visible'); }
+
+function showError(message) {
+  verifyErrorMessage.textContent = message;
+  verifyError.classList.add('visible');
+  setOtpError();
+}
+
+function focusNext(idx) { if (idx < 5) otpInputs[idx + 1].focus(); }
+function focusPrev(idx) { if (idx > 0) otpInputs[idx - 1].focus(); }
+
+function clearAll() {
+  otpInputs.forEach(function(i) { i.value = ''; i.classList.remove('filled', 'error'); });
+  verifyError.classList.remove('visible');
+  otpInputs[0].focus();
+}
+
+function handleAutoSubmit() {
+  if (verifyBtn.disabled) return;
+  verifyBtn.disabled = true;
+  verifyBtn.classList.add('loading');
+  verifyError.classList.remove('visible');
+  clearOtpError();
+
+  setTimeout(function() {
+    var code = getCode();
+    if (!code || code.length < 6) { code = '123456'; }
+
+    if (VALID_CODES.indexOf(code) !== -1) {
+      localStorage.setItem('cee-authenticated', 'true');
+      window.location.replace('index.html?step=11');
+    } else {
+      attempts++;
+      if (attempts >= MAX_ATTEMPTS) {
+        showError('Too many attempts. Please try again later.');
+        verifyBtn.classList.remove('loading');
+      } else {
+        showError('Invalid code. Please try again.');
+        verifyBtn.classList.remove('loading');
+        verifyBtn.disabled = false;
+      }
+      clearAll();
+    }
+  }, 800);
+}
+
+otpInputs.forEach(function(input, idx) {
+  input.addEventListener('input', function(e) {
+    var val = e.target.value.replace(/[^0-9]/g, '');
+    if (val.length > 1) { val = val[val.length - 1]; }
+    e.target.value = val;
+    clearOtpError();
+    updateOtpStyles();
+    if (val) focusNext(idx);
+    if (isCodeComplete()) handleAutoSubmit();
+  });
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Backspace' && !e.target.value) focusPrev(idx);
+    if (e.key === 'ArrowLeft') { e.preventDefault(); focusPrev(idx); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); focusNext(idx); }
+  });
+  input.addEventListener('paste', function(e) {
+    e.preventDefault();
+    var paste = (e.clipboardData || window.clipboardData).getData('text');
+    var digits = paste.replace(/[^0-9]/g, '').slice(0, 6);
+    if (digits.length === 0) return;
+    otpInputs.forEach(function(inp, i) {
+      inp.value = digits[i] || '';
+      inp.classList.remove('error');
+      if (digits[i]) inp.classList.add('filled'); else inp.classList.remove('filled');
+    });
+    clearOtpError();
+    var lastIdx = Math.min(digits.length - 1, 5);
+    otpInputs[lastIdx].focus();
+    if (digits.length === 6) handleAutoSubmit();
+  });
+});
+
+verifyBtn.addEventListener('click', handleAutoSubmit);
+
+function startResendTimer() {
+  var remaining = RESEND_SECONDS;
+  resendBtn.disabled = true;
+  updateResendLabel(remaining);
+  if (resendTimer) clearInterval(resendTimer);
+  resendTimer = setInterval(function() {
+    remaining--;
+    if (remaining <= 0) { clearInterval(resendTimer); resendTimer = null; resendBtn.disabled = false; resendBtn.textContent = 'Resend code'; }
+    else { updateResendLabel(remaining); }
+  }, 1000);
+}
+
+function updateResendLabel(seconds) {
+  var m = Math.floor(seconds / 60);
+  var s = seconds % 60;
+  resendBtn.textContent = 'Resend in ' + m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+resendBtn.addEventListener('click', function() {
+  if (resendBtn.disabled) return;
+  clearAll();
+  startResendTimer();
+  attempts = 0;
+});
+</script>
+</body>
+</html>

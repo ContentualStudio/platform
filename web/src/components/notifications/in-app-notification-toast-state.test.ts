@@ -62,7 +62,7 @@ test("shared surface props preserve live-region and pointer semantics for all re
     "aria-atomic": "true",
     "aria-live": "polite",
     className:
-      "pointer-events-auto w-full max-w-[380px] rounded-2xl border border-border bg-surface-raised text-foreground shadow-menu motion-safe:animate-[planning-slide-up_200ms_var(--ease-contentual)] motion-reduce:animate-none",
+      "pointer-events-auto w-full max-w-[380px] rounded-4xl border border-border bg-surface-raised text-foreground shadow-menu motion-safe:animate-[planning-slide-up_200ms_var(--ease-contentual)] motion-reduce:animate-none",
     role: "status",
   });
 });

@@ -1,5 +1,8 @@
 "use client";
 
+import * as React from "react";
+import { captureClientError } from "@/lib/telemetry/client";
+
 // Last resort: replaces the root layout, so it must ship its own html/body.
 export default function GlobalError({
   error,
@@ -8,6 +11,13 @@ export default function GlobalError({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  // Reported explicitly: an error React caught at a boundary never reaches the
+  // window handlers PostHog installs, so without this the app's most severe
+  // failure would be the one failure nobody heard about.
+  React.useEffect(() => {
+    captureClientError(error, { operation: "global-error", digest: error.digest });
+  }, [error]);
+
   return (
     <html lang="en">
       <body className="grid min-h-screen place-items-center bg-background px-4 text-foreground">

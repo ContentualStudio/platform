@@ -5,8 +5,9 @@ import { ConfigModule } from "@nestjs/config";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import databaseConfig from "../config/database.config";
-import contentEngineObservabilityConfig from "../config/content-engine-observability.config";
+import posthogConfig from "../config/posthog.config";
 import appDataSource from "../database/data-source";
+import { ObservabilityModule } from "../observability/observability.module";
 import { assertDisposableTestDatabase } from "../database/test-database-guard";
 import { ContentEngineModule } from "./content-engine.module";
 import { CONTENT_ENGINE_EFFECT_DISPATCHER } from "./effect-dispatcher.port";
@@ -43,9 +44,13 @@ before(async () => {
   moduleRef = await Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({
-        load: [contentEngineObservabilityConfig],
+        load: [posthogConfig],
         isGlobal: true,
       }),
+      // @Global() only makes a module's exports ambient once it is imported
+      // somewhere. The composed app imports it in AppModule; this standalone
+      // graph has to import it itself or the observer has nothing to inject.
+      ObservabilityModule,
       TypeOrmModule.forRoot({
         ...appDataSource.options,
         url: testDatabaseUrl,

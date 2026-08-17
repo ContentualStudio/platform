@@ -1,6 +1,8 @@
 import * as React from "react";
 import { AuthDivider } from "@/components/auth/auth-divider";
+import { AuthLegalLinks } from "@/components/auth/auth-legal-links";
 import { AuthLogo } from "@/components/auth/auth-logo";
+import { AuthSwitchLink } from "@/components/auth/auth-switch-link";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +20,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import type { AuthIntent } from "@/schemas/auth.schema";
 
 interface EmailAuthScreenProps {
   authError?: string;
@@ -25,10 +28,22 @@ interface EmailAuthScreenProps {
   emailError: string;
   isGoogleLoading: boolean;
   isSending: boolean;
+  mode: AuthIntent;
   onEmailChange: (email: string) => void;
   onGoogleAuth: () => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }
+
+const copy = {
+  login: {
+    description: "Enter your email to continue",
+    title: "Log in to Cee",
+  },
+  signup: {
+    description: "We'll email you a code to confirm it's you",
+    title: "Sign up with email",
+  },
+} as const;
 
 export function EmailAuthScreen({
   authError,
@@ -36,6 +51,7 @@ export function EmailAuthScreen({
   emailError,
   isGoogleLoading,
   isSending,
+  mode,
   onEmailChange,
   onGoogleAuth,
   onSubmit,
@@ -44,9 +60,11 @@ export function EmailAuthScreen({
     <div className="auth-screen-enter flex w-full flex-col items-center">
       <CardHeader className="mb-8 p-0">
         <AuthLogo />
-        <CardTitle className="text-2xl font-bold">Sign in to Cee</CardTitle>
+        <CardTitle className="text-2xl font-bold">
+          {copy[mode].title}
+        </CardTitle>
         <CardDescription className="mt-2">
-          Enter your email to continue
+          {copy[mode].description}
         </CardDescription>
       </CardHeader>
 
@@ -89,25 +107,14 @@ export function EmailAuthScreen({
             {authError}
           </p>
         ) : null}
+
+        <div className="mt-6">
+          <AuthSwitchLink target={mode === "login" ? "signup" : "login"} />
+        </div>
       </CardContent>
 
       <CardFooter className="mt-8 p-0">
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm text-muted">
-          {/* Terms and privacy live on the marketing site, not in this app, so
-              plain anchors are correct here. */}
-          {/* oxlint-disable-next-line no-html-link-for-pages */}
-          <a className="underline-offset-2 hover:text-foreground" href="/terms">
-            Terms of Service
-          </a>
-          <span>·</span>
-          {/* oxlint-disable-next-line no-html-link-for-pages */}
-          <a
-            className="underline-offset-2 hover:text-foreground"
-            href="/privacy"
-          >
-            Privacy Policy
-          </a>
-        </div>
+        <AuthLegalLinks />
       </CardFooter>
     </div>
   );

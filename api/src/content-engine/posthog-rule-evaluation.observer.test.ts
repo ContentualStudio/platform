@@ -1,11 +1,13 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ConfigService } from "@nestjs/config";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
+import type {
+  PostHogCapture,
+  PostHogClientProvider,
+} from "../observability/posthog-client.provider";
 import {
   PostHogRuleEvaluationObserver,
   ruleEvaluationEventNames,
-  type PostHogCapture,
 } from "./posthog-rule-evaluation.observer";
 import {
   ruleEvaluationStages,
@@ -18,6 +20,12 @@ interface Captured {
   properties?: Record<string, unknown>;
 }
 
+// The observer reads the shared client off the provider, so a provider-shaped
+// object holding a fake client is the whole seam — no DI container needed.
+function providerFor(client: PostHogCapture | null): PostHogClientProvider {
+  return { client } as PostHogClientProvider;
+}
+
 function fakeClient(onCapture?: () => void) {
   const captures: Captured[] = [];
 
@@ -26,15 +34,12 @@ function fakeClient(onCapture?: () => void) {
       onCapture?.();
       captures.push(input);
     },
+    captureException() {},
     async shutdown() {},
   };
 
   return { client, captures };
 }
-
-// The observer only reads config when it has to build its own client, so a
-// stub that answers nothing is enough for the injected-client cases.
-const noConfig = { get: () => undefined } as unknown as ConfigService;
 
 function summary(
   overrides: Partial<RuleEvaluationObservation> = {},
@@ -55,7 +60,7 @@ function summary(
 test("records an evaluation against the acting user", async () => {
   const { client, captures } = fakeClient();
 
-  await new PostHogRuleEvaluationObserver(noConfig, client).record(summary());
+  await new PostHogRuleEvaluationObserver(providerFor(client)).record(summary());
 
   assert.equal(captures.length, 1);
   assert.equal(captures[0].event, ruleEvaluationEventNames.evaluation);
@@ -65,7 +70,7 @@ test("records an evaluation against the acting user", async () => {
 test("records considered, qualified and fired rule ids with counts", async () => {
   const { client, captures } = fakeClient();
 
-  await new PostHogRuleEvaluationObserver(noConfig, client).record(summary());
+  await new PostHogRuleEvaluationObserver(providerFor(client)).record(summary());
   const properties = captures[0].properties ?? {};
 
   assert.deepEqual(properties.consideredRuleIds, ["rule-1", "rule-2", "rule-3"]);
@@ -81,7 +86,7 @@ test("records considered, qualified and fired rule ids with counts", async () =>
 test("records skipped and failed rules with their reasons", async () => {
   const { client, captures } = fakeClient();
 
-  await new PostHogRuleEvaluationObserver(noConfig, client).record(summary());
+  await new PostHogRuleEvaluationObserver(providerFor(client)).record(summary());
   const properties = captures[0].properties ?? {};
 
   assert.deepEqual(properties.skipped, [
@@ -95,7 +100,7 @@ test("records skipped and failed rules with their reasons", async () => {
 test("records a per-rule error with its stage", async () => {
   const { client, captures } = fakeClient();
 
-  await new PostHogRuleEvaluationObserver(noConfig, client).recordRuleError({
+  await new PostHogRuleEvaluationObserver(providerFor(client)).recordRuleError({
     eventId: "event-1",
     eventName: eventNameTokens.streakReached,
     userId: "user-1",
@@ -117,7 +122,7 @@ test("records a per-rule error with its stage", async () => {
 test("captures no authored rule bodies, condition values or event payloads", async () => {
   const { client, captures } = fakeClient();
 
-  await new PostHogRuleEvaluationObserver(noConfig, client).record(summary());
+  await new PostHogRuleEvaluationObserver(providerFor(client)).record(summary());
   const serialised = JSON.stringify(captures[0].properties);
 
   for (const leaked of [
@@ -133,9 +138,8 @@ test("captures no authored rule bodies, condition values or event payloads", asy
   }
 });
 
-test("a disabled configuration captures nothing and does not throw", async () => {
-  const disabled = { get: () => undefined } as unknown as ConfigService;
-  const observer = new PostHogRuleEvaluationObserver(disabled);
+test("an absent client captures nothing and does not throw", async () => {
+  const observer = new PostHogRuleEvaluationObserver(providerFor(null));
 
   await observer.record(summary());
   await observer.recordRuleError({
@@ -152,7 +156,7 @@ test("a throwing client is swallowed rather than propagated", async () => {
   const { client } = fakeClient(() => {
     throw new Error("posthog unreachable");
   });
-  const observer = new PostHogRuleEvaluationObserver(noConfig, client);
+  const observer = new PostHogRuleEvaluationObserver(providerFor(client));
 
   await assert.doesNotReject(() => observer.record(summary()));
   await assert.doesNotReject(() =>
@@ -164,36 +168,5 @@ test("a throwing client is swallowed rather than propagated", async () => {
       stage: ruleEvaluationStages.effect,
       error: "boom",
     }),
-  );
-});
-
-test("flushes the client through Nest's shutdown lifecycle hook", async () => {
-  let flushed = false;
-  const client: PostHogCapture = {
-    capture() {},
-    async shutdown() {
-      flushed = true;
-    },
-  };
-
-  const observer = new PostHogRuleEvaluationObserver(noConfig, client);
-
-  // Named onApplicationShutdown because Nest only calls hooks it knows about;
-  // a plain shutdown() would never run and queued events would be dropped.
-  await observer.onApplicationShutdown();
-
-  assert.equal(flushed, true);
-});
-
-test("a throwing shutdown is swallowed", async () => {
-  const client: PostHogCapture = {
-    capture() {},
-    async shutdown() {
-      throw new Error("flush failed");
-    },
-  };
-
-  await assert.doesNotReject(() =>
-    new PostHogRuleEvaluationObserver(noConfig, client).onApplicationShutdown(),
   );
 });

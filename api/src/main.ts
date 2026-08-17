@@ -1,12 +1,19 @@
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 import { AuthService } from "./auth/auth.service";
+import { UnhandledExceptionFilter } from "./observability/unhandled-exception.filter";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:3000";
   const authService = app.get(AuthService);
   const express = app.getHttpAdapter().getInstance();
+
+  // Registered here rather than through APP_FILTER: BaseExceptionFilter needs
+  // the http adapter to delegate response generation, which it only has once
+  // the application is created. The filter observes and rethrows, so every
+  // existing error response is unchanged.
+  app.useGlobalFilters(app.get(UnhandledExceptionFilter));
 
   app.enableCors({
     origin: webOrigin,

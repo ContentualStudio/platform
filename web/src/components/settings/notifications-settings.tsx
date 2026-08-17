@@ -17,7 +17,7 @@ import type {
   NotificationPreferencesResponse,
   NotificationPreferenceUpdate,
 } from "@/schemas/notifications.schema";
-import type { NotificationPreferencesActionResult } from "@/lib/notification-preference-actions";
+import type { ActionResult } from "@/lib/server/result";
 import { cn } from "@/lib/utils";
 
 type PreferenceChannel = NotificationPreference["channels"][number];
@@ -29,7 +29,7 @@ interface FailedPreference {
 }
 
 function actionFailure(
-  result: NotificationPreferencesActionResult,
+  result: ActionResult<unknown>,
   fallbackMessage: string,
 ): { code: string; message: string } | null {
   return result.ok
@@ -161,7 +161,7 @@ export function NotificationsSettings({
         }
 
         if (result.ok) {
-          setPreferences([...result.preferences]);
+          setPreferences([...result.data]);
           setRequestError("");
         }
       })
@@ -217,7 +217,7 @@ export function NotificationsSettings({
       }
 
       if (result.ok) {
-        setPreferences([...result.preferences]);
+        setPreferences([...result.data]);
         showSaved(key);
       }
     } catch {

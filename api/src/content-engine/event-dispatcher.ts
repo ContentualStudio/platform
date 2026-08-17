@@ -1,8 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import type { EventName } from "@contentual/content-engine-vocabulary";
+import {
+  PRODUCT_ANALYTICS,
+  type ProductAnalytics,
+} from "../observability/product-analytics.port";
+import { contentEngineProductEventName } from "../observability/product-events";
 import type { ContentEvent } from "./content-event";
 import { ContentEngineEventEntity } from "./entities/content-engine-event.entity";
 import {
@@ -133,11 +138,15 @@ function returnedRows<T>(result: unknown): T[] {
  */
 @Injectable()
 export class ContentEventDispatcher {
+  private readonly logger = new Logger(ContentEventDispatcher.name);
+
   constructor(
     @InjectRepository(ContentEngineEventEntity)
     private readonly events: Repository<ContentEngineEventEntity>,
     @Inject(CONTENT_EVENT_EVALUATOR)
     private readonly evaluator: ContentEventEvaluator,
+    @Inject(PRODUCT_ANALYTICS)
+    private readonly analytics: ProductAnalytics,
   ) {}
 
   // Delivers one event. Rethrows an evaluator failure so the caller can log it;
@@ -181,6 +190,8 @@ export class ContentEventDispatcher {
       throw error;
     }
 
+    this.captureProductEvent(event);
+
     const completed = returnedRows<{ id: string }>(
       await this.events.query(MARK_DELIVERED_SQL, [eventId, claimToken]),
     );
@@ -219,6 +230,50 @@ export class ContentEventDispatcher {
     }
 
     return results;
+  }
+
+  /**
+   * Reports the delivered event as a product moment.
+   *
+   * Every Content Engine event is a product moment — a task completed, a
+   * programme started, a platform connected — so they are captured here, once,
+   * rather than at each of the twelve emitting call sites. A new domain event
+   * therefore arrives in PostHog without anyone remembering to wire it up.
+   *
+   * Captured *before* the delivered-mark, not after. Delivery is at-least-once,
+   * so a redelivery would double-count — which is why `event.id` is passed as the
+   * PostHog `uuid`: PostHog drops a repeat of a uuid it has already ingested.
+   * Capturing after the mark instead would lose the event outright whenever the
+   * process died in between, and a lost moment is worse than a deduplicated one.
+   *
+   * The payload is forwarded as properties because the vocabulary keeps payloads
+   * to ids, counts and enum tokens — exactly the dimensions a funnel slices on,
+   * and nothing free-form. `userId` is dropped: it is already the distinct id.
+   *
+   * The catch is deliberate belt-and-braces. `ProductAnalytics` requires
+   * implementations to be best-effort, but delivery correctness must not rest on
+   * a promise made by whatever is bound to the port: a throw escaping here would
+   * leave the event pending and re-run every effect that had already fired.
+   */
+  private captureProductEvent(event: ContentEvent): void {
+    const properties = { ...(event.payload as Record<string, unknown>) };
+
+    // Already the distinct id; repeating it as a property would just be a second
+    // copy of the user id on every event.
+    delete properties.userId;
+
+    try {
+      this.analytics.capture({
+        identity: { userId: event.userId },
+        event: contentEngineProductEventName(event.eventName),
+        properties,
+        uuid: event.id,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Product analytics capture failed for ${event.id}: ${String(error)}`,
+      );
+    }
   }
 
   // The backoff is computed from the attempt count the claim itself returned,

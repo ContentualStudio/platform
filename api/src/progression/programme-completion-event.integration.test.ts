@@ -13,6 +13,7 @@ import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import { ProgressionService } from "./progression.service";
+import { noopProductAnalytics } from "../observability/product-analytics.port";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
@@ -38,6 +39,7 @@ function buildService() {
   const dispatcher = new ContentEventDispatcher(
     dataSource.getRepository(ContentEngineEventEntity),
     evaluator,
+    noopProductAnalytics,
   );
 
   return { service: new ProgressionService(dataSource, emitter, dispatcher) };

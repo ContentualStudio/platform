@@ -1,42 +1,21 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { getGoogleAuthErrorMessage } from "@/components/auth/auth-utils";
 import { AuthFlow } from "@/components/auth/auth-flow";
-import { AuthSkeleton } from "@/components/auth/auth-skeleton";
-import { RetryBoundary } from "@/components/error/retry-boundary";
-import { getProfileServer } from "@/lib/server-profile";
+import { AuthSessionGate } from "@/components/auth/auth-session-gate";
 
-// Sign-in is the app's cold-start entry point, so the card frame prerenders and
-// only the session check plus the `?error=` read stream in.
+// Log-in is the app's cold-start entry point, so the whole form prerenders as
+// the static shell. The only request-time work — "are you already signed in?"
+// — renders no UI, so it sits in a null-fallback boundary beside the form
+// instead of in front of it. No RetryBoundary here on purpose: the gate fails
+// open to the form, which is the recovery, so there is nothing to retry.
 export default function AuthSignPage({
   searchParams,
 }: PageProps<"/auth/sign">) {
   return (
-    <RetryBoundary
-      description="We couldn't reach the server. Please try again."
-      title="Sign-in unavailable"
-    >
-      <Suspense fallback={<AuthSkeleton />}>
-        <AuthSignContent searchParams={searchParams} />
+    <>
+      <Suspense fallback={null}>
+        <AuthSessionGate mode="login" searchParams={searchParams} />
       </Suspense>
-    </RetryBoundary>
+      <AuthFlow mode="login" />
+    </>
   );
-}
-
-async function AuthSignContent({
-  searchParams,
-}: Pick<PageProps<"/auth/sign">, "searchParams">) {
-  const profile = await getProfileServer();
-
-  if (profile?.onboardingCompleted) {
-    redirect("/dashboard");
-  }
-
-  if (profile) {
-    redirect("/onboarding");
-  }
-
-  const params = await searchParams;
-
-  return <AuthFlow initialAuthError={getGoogleAuthErrorMessage(params.error)} />;
 }

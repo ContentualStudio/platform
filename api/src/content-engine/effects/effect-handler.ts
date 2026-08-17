@@ -1,4 +1,5 @@
 import type { EntityManager } from "typeorm";
+import type { ProductEventName } from "../../observability/product-events";
 import {
   PermanentEffectError,
   type EffectDispatchInput,
@@ -44,6 +45,22 @@ export class EffectTargetInactiveError extends PermanentEffectError {
 }
 
 /**
+ * What a handler wants reported once its write is durable.
+ *
+ * Returned rather than captured in the handler itself, because a handler runs
+ * inside the router's transaction: reporting from there would announce effects
+ * that later rolled back. Only the handler knows *whether* something happened —
+ * an already-held badge is a no-op — and only the router knows *when* it is
+ * committed, so the fact travels from one to the other.
+ */
+export interface EffectWriteOutcome {
+  readonly analytics: {
+    readonly event: ProductEventName;
+    readonly properties?: Record<string, unknown>;
+  };
+}
+
+/**
  * One effect type's write.
  *
  * A handler receives a transaction manager rather than opening its own. The
@@ -52,9 +69,15 @@ export class EffectTargetInactiveError extends PermanentEffectError {
  * FiringLedgerService describes. A handler that managed its own transaction
  * could commit an effect whose reservation was then refused, and the effect
  * would run twice.
+ *
+ * Returning an outcome is optional: most effects are internal bookkeeping with
+ * no product moment to report.
  */
 export interface ContentEngineEffectHandler {
-  write(manager: EntityManager, input: EffectDispatchInput): Promise<void>;
+  write(
+    manager: EntityManager,
+    input: EffectDispatchInput,
+  ): Promise<EffectWriteOutcome | void>;
 }
 
 // Targets live in CMS-owned mirrors that synchronise independently of firings,

@@ -1,0 +1,203 @@
+{
+  "source": "offline-fig",
+  "label": "sample.fig",
+  "decoded": true,
+  "container": "zip",
+  "nodeCount": 430,
+  "assetCount": 17,
+  "hasThumbnail": true,
+  "fonts": [
+    {
+      "family": "Metropolis",
+      "styles": [
+        "Light",
+        "Regular",
+        "Bold",
+        "Medium"
+      ]
+    },
+    {
+      "family": "IvyPresto Display",
+      "styles": [
+        "Thin Italic"
+      ]
+    }
+  ],
+  "unsupportedNodes": [
+    {
+      "id": "1:455",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:463",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:464",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: GRADIENT_LINEAR"
+    },
+    {
+      "id": "1:415",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:435",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:372",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:397",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:339",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:351",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:359",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:316",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:328",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:337",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:277",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:297",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:298",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:299",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:300",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:308",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:217",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:258",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:177",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:193",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:137",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:154",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:99",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:107",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:114",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:70",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    },
+    {
+      "id": "1:71",
+      "type": "RECTANGLE",
+      "reason": "unsupported fill type: IMAGE"
+    }
+  ],
+  "warnings": [],
+  "figMeta": {
+    "client_meta": {
+      "background_color": {
+        "r": 0.11764705926179886,
+        "g": 0.11764705926179886,
+        "b": 0.11764705926179886,
+        "a": 1
+      },
+      "thumbnail_size": {
+        "width": 400,
+        "height": 23
+      },
+      "render_coordinates": {
+        "x": 0,
+        "y": 0,
+        "width": 19461,
+        "height": 1117
+      }
+    },
+    "file_name": "Untitled",
+    "developer_related_links": [],
+    "exported_at": "2026-07-06T18:16:24.411Z"
+  },
+  "exportedAt": "2026-07-06T18:16:39.045Z"
+}

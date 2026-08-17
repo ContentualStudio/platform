@@ -21,7 +21,7 @@ export function useCompleteStage2Mutation() {
       if (!result.ok) {
         throw new ChallengeSetupServiceError(result.message, result.code);
       }
-      return result.status;
+      return result.data;
     },
   });
 }

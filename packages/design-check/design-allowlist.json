@@ -19,9 +19,13 @@
       "side-by-side visibility threshold, which is what caught dark mode's identical",
       "surface / surface-raised before it was fixed."
     ],
-    "themeInvariant": ["--ds-immersive-bg", "--ds-immersive-surface"],
+    "themeInvariant": [
+      "--ds-immersive-bg",
+      "--ds-immersive-surface",
+      "--ds-immersive-fg"
+    ],
     "aliases": [
-      ["--ds-bg", "--ds-surface-raised", "--ds-accent-on"],
+      ["--ds-bg", "--ds-surface-raised", "--ds-accent-on", "--ds-immersive-fg"],
       ["--ds-bg", "--ds-immersive-bg"],
       ["--ds-surface", "--ds-control"],
       ["--ds-fg", "--ds-border-strong"]

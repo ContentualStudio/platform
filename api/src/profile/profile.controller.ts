@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Inject,
   Patch,
   Post,
   Req,
@@ -19,6 +20,11 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AuthenticatedUser, SessionGuard } from "../auth/guards/session.guard";
 import { parseWithSchema } from "../common/zod-http";
 import {
+  PRODUCT_ANALYTICS,
+  type ProductAnalytics,
+} from "../observability/product-analytics.port";
+import { productEventTokens } from "../observability/product-events";
+import {
   notificationPreferencesSchema,
   profileUpdateSchema,
   stage1PartialAnswersSchema,
@@ -32,6 +38,8 @@ export class ProfileController {
   constructor(
     private readonly profileService: ProfileService,
     private readonly authService: AuthService,
+    @Inject(PRODUCT_ANALYTICS)
+    private readonly analytics: ProductAnalytics,
   ) {}
 
   @Get("me")
@@ -133,6 +141,18 @@ export class ProfileController {
     if (summary.onboardingCompleted && !user.onboardingCompleted) {
       await this.authService.refreshSessionCookieCache(request, response);
     }
+
+    // Which questions were answered, never the answers: the answers are profile
+    // data, while the field names are what shows where people drop out of
+    // onboarding. `completed` carries the step that finishes the stage.
+    this.analytics.capture({
+      identity: { userId: user.id },
+      event: productEventTokens.onboardingStage1Saved,
+      properties: {
+        answered: Object.keys(payload).sort(),
+        completed: summary.onboardingCompleted,
+      },
+    });
 
     return summary;
   }

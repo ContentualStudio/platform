@@ -38,6 +38,7 @@ import {
   BackfillRefusedError,
   RuleBackfillService,
 } from "./rule-backfill.service";
+import { noopProductAnalytics } from "../../observability/product-analytics.port";
 
 /**
  * The real ledger, the real scanners, the real effect handlers and real rows.
@@ -75,6 +76,7 @@ function router(): ContentEngineEffectRouter {
   return new ContentEngineEffectRouter(
     dataSource,
     new FiringLedgerService(dataSource.manager),
+    noopProductAnalytics,
     new SuggestProgrammeHandler(),
     new UnlockProgrammeHandler(),
     new PromptCallHandler(),
@@ -127,6 +129,7 @@ function liveDispatcher(): ContentEventDispatcher {
       ),
       observer(),
     ),
+    noopProductAnalytics,
   );
 }
 

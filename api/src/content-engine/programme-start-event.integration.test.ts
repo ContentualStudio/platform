@@ -18,6 +18,7 @@ import { ContentEngineEventEntity } from "./entities/content-engine-event.entity
 import { ContentEventDispatcher } from "./event-dispatcher";
 import { ContentEventEmitter } from "./event-emitter";
 import type { ContentEventEvaluator } from "./event-evaluator.port";
+import { noopProductAnalytics } from "../observability/product-analytics.port";
 
 // These prove what a fake repository cannot: that the fact update and the
 // outbox insert are genuinely one transaction, that two concurrent starts
@@ -62,6 +63,7 @@ function buildService(options: { emitter?: ContentEventEmitter } = {}) {
   const dispatcher = new ContentEventDispatcher(
     dataSource.getRepository(ContentEngineEventEntity),
     evaluator,
+    noopProductAnalytics,
   );
 
   return {

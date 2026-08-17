@@ -1,29 +1,48 @@
 "use client";
 
+import { Suspense } from "react";
 import Image from "next/image";
+import { AuthErrorParamSync } from "@/components/auth/auth-error-param-sync";
 import { CodeAuthScreen } from "@/components/auth/code-auth-screen";
 import { EmailAuthScreen } from "@/components/auth/email-auth-screen";
+import { SignupStartScreen } from "@/components/auth/signup-start-screen";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useAuthFlow } from "@/hooks/auth/use-auth-flow";
+import type { AuthIntent } from "@/schemas/auth.schema";
 
 export interface AuthFlowProps {
-  initialAuthError?: string;
+  /** "login" refuses to create an account; "signup" refuses to reuse one. */
+  mode: AuthIntent;
 }
 
-export function AuthFlow({ initialAuthError }: AuthFlowProps) {
-  const auth = useAuthFlow(initialAuthError);
+export function AuthFlow({ mode }: AuthFlowProps) {
+  const auth = useAuthFlow(mode);
 
   return (
     <main className="flex min-h-screen w-full bg-background text-foreground">
+      {/* Renders nothing; keeps the suspending `?error=` read out of the form
+          so the card below stays in the prerendered shell. */}
+      <Suspense fallback={null}>
+        <AuthErrorParamSync />
+      </Suspense>
+
       <div className="flex w-full flex-col items-center justify-center px-6 py-16 md:w-1/2">
         <div className="mx-auto flex w-full max-w-[352px] flex-col items-center">
-          {auth.step === "email" ? (
+          {auth.step === "start" ? (
+            <SignupStartScreen
+              authError={auth.authError}
+              isGoogleLoading={auth.isGoogleLoading}
+              onContinueWithEmail={auth.continueWithEmail}
+              onGoogleAuth={auth.continueWithGoogle}
+            />
+          ) : auth.step === "email" ? (
             <EmailAuthScreen
               authError={auth.authError}
               email={auth.email}
               emailError={auth.emailError}
               isGoogleLoading={auth.isGoogleLoading}
               isSending={auth.isSending}
+              mode={auth.mode}
               onEmailChange={auth.setEmail}
               onGoogleAuth={auth.continueWithGoogle}
               onSubmit={auth.sendCode}

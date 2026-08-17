@@ -1,11 +1,5 @@
-import {
-  Injectable,
-  Logger,
-  Optional,
-  type OnApplicationShutdown,
-} from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
-import { PostHog } from "posthog-node";
+import { Injectable, Logger } from "@nestjs/common";
+import { PostHogClientProvider } from "../observability/posthog-client.provider";
 import type {
   RuleBackfillObservation,
   RuleEvaluationObservation,
@@ -25,17 +19,6 @@ export const ruleEvaluationEventNames = {
 // person's analytics timeline.
 const BACKFILL_DISTINCT_ID = "content-engine-backfill";
 
-// The subset of posthog-node this observer uses. Depending on the shape rather
-// than the class keeps the client fakeable in tests without a network stub.
-export interface PostHogCapture {
-  capture(input: {
-    distinctId: string;
-    event: string;
-    properties?: Record<string, unknown>;
-  }): void;
-  shutdown(): Promise<void>;
-}
-
 /**
  * Reports evaluation runs to PostHog, and swallows its own failures.
  *
@@ -47,37 +30,17 @@ export interface PostHogCapture {
  *
  * Captured properties are rule identifiers, counts and reasons only. Condition
  * values, effect parameters and event payloads never leave the API.
+ *
+ * The client comes from `PostHogClientProvider` rather than being built here.
+ * Rule-evaluation observability is one of several things this product reports on,
+ * and a second client would mean a second batch queue that Nest's shutdown hook
+ * flushes separately — one of which would eventually be forgotten.
  */
 @Injectable()
-export class PostHogRuleEvaluationObserver
-  implements RuleEvaluationObserver, OnApplicationShutdown
-{
+export class PostHogRuleEvaluationObserver implements RuleEvaluationObserver {
   private readonly logger = new Logger(PostHogRuleEvaluationObserver.name);
-  private readonly client: PostHogCapture | null;
 
-  // The client is a test seam, never a provider. Without @Optional() Nest sees
-  // a second constructor parameter, tries to resolve PostHogCapture from the
-  // module, finds nothing, and the application fails to boot.
-  constructor(
-    configService: ConfigService,
-    @Optional() client?: PostHogCapture,
-  ) {
-    if (client) {
-      this.client = client;
-      return;
-    }
-
-    const apiKey = configService.get<string>(
-      "contentEngineObservability.posthog.apiKey",
-    );
-    const host = configService.get<string>(
-      "contentEngineObservability.posthog.host",
-    );
-
-    // No key means no client at all, rather than a client that fails on every
-    // send: local and CI runs must exercise the evaluator without a credential.
-    this.client = apiKey ? new PostHog(apiKey, { host }) : null;
-  }
+  constructor(private readonly posthog: PostHogClientProvider) {}
 
   async record(summary: RuleEvaluationObservation): Promise<void> {
     this.capture(summary.userId, ruleEvaluationEventNames.evaluation, {
@@ -124,33 +87,22 @@ export class PostHogRuleEvaluationObserver
     });
   }
 
-  // posthog-node batches captures and flushes them on a timer, so a process
-  // that exits without flushing drops whatever is still queued. Railway sends
-  // SIGTERM on every deploy, which is exactly when an evaluation run is most
-  // likely to be mid-batch.
-  //
-  // This must be a Nest lifecycle method, not a plain shutdown(): Nest only
-  // calls hooks it knows about. It also only calls them on a signal when
-  // main.ts has run app.enableShutdownHooks().
-  async onApplicationShutdown(): Promise<void> {
-    try {
-      await this.client?.shutdown();
-    } catch (error) {
-      this.logger.warn(`PostHog shutdown failed: ${String(error)}`);
-    }
-  }
-
+  // Flushing on shutdown belongs to PostHogClientProvider, which owns the
+  // client's lifecycle. A second hook here would race the provider's for the
+  // same queue.
   private capture(
     distinctId: string,
     event: string,
     properties: Record<string, unknown>,
   ): void {
-    if (!this.client) {
+    const client = this.posthog.client;
+
+    if (!client) {
       return;
     }
 
     try {
-      this.client.capture({ distinctId, event, properties });
+      client.capture({ distinctId, event, properties });
     } catch (error) {
       this.logger.warn(`PostHog capture failed for ${event}: ${String(error)}`);
     }

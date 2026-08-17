@@ -32,6 +32,7 @@
 
   --color-immersive-bg: var(--ds-immersive-bg);
   --color-immersive-surface: var(--ds-immersive-surface);
+  --color-immersive-fg: var(--ds-immersive-fg);
   --color-accent-bright: var(--ds-accent-bright);
 
   /* Category tints for the Planning board. These are a semantic set of their
@@ -205,6 +206,15 @@
      current one, so the values are stated once here and do not flip. */
   --ds-immersive-bg: #121212;
   --ds-immersive-surface: #1a1a1a;
+  /* Text on those always-dark surfaces, and on the dark photography the
+     landing page and the programme hero sit on.
+
+     This exists because `--ds-fg` and `--ds-bg` both flip with the theme, so
+     neither can label a surface that does not: `text-background` reads white in
+     light mode and #121212 in dark, which is how a heading over a dark photo
+     turns near-black for half the users. A surface that never follows the theme
+     needs a foreground that never follows it either. */
+  --ds-immersive-fg: #ffffff;
 
   /* A brighter accent used only as the far end of the brand gradient. */
   --ds-accent-bright: #ff7b3d;

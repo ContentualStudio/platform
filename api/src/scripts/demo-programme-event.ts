@@ -9,6 +9,7 @@ import { ContentEventEmitter } from "../content-engine/event-emitter";
 import { ProgrammeContentRepository } from "../challenge-setup/programmes/programme-content.repository";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import appDataSource from "../database/data-source";
+import { noopProductAnalytics } from "../observability/product-analytics.port";
 
 // Narrated walkthrough of the programme.started event contract, for demoing the
 // ticket. It drives the REAL ChallengeSetupService against a real database — no
@@ -72,6 +73,7 @@ function buildService(emitter: ContentEventEmitter = new ContentEventEmitter()) 
   const dispatcher = new ContentEventDispatcher(
     dataSource.getRepository(ContentEngineEventEntity),
     evaluator,
+    noopProductAnalytics,
   );
   const contentReader = new ProgrammeContentRepository(dataSource);
 

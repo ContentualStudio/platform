@@ -1,0 +1,11 @@
+{
+  "kind": "critique-panel",
+  "score": 4,
+  "axes": {
+    "clarity": { "score": 4, "notes": "Clear QA flow with prominent headings, but stat screens could use more breathing room" },
+    "hierarchy": { "score": 4, "notes": "Heading → options → CTA pattern is consistent across all question screens" },
+    "typography": { "score": 5, "notes": "IvyPresto Display for welcome, Metropolis for questions — matches Figma exactly" },
+    "motion": { "score": 4, "notes": "Screen transitions via fadeIn, loading bar animates, hover states present" },
+    "brand": { "score": 5, "notes": "All colors, radii, fonts, and copy from Figma tokens — faithful reproduction" }
+  }
+}

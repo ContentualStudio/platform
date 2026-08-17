@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
+import { defineRouteHandler } from "@/lib/server/route";
 
-export function GET() {
-  return NextResponse.json({
-    ok: true,
-    service: "web"
-  });
-}
+export const GET = defineRouteHandler({
+  name: "health",
+  failureMessage: "The health check failed.",
+  handler: () => ({ ok: true, service: "web" }),
+});

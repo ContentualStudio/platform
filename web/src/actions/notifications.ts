@@ -3,70 +3,64 @@
 import { cookies } from "next/headers";
 import { serverApiBaseUrl } from "@/lib/api-client";
 import {
+  parseNotificationPreferencesActionResponse,
+  type NotificationPreferences,
+} from "@/lib/notification-preference-actions";
+import { defineServerAction } from "@/lib/server/action";
+import {
   notificationPreferenceUpdateSchema,
   type NotificationPreferenceUpdate,
 } from "@/schemas/notifications.schema";
-import {
-  parseNotificationPreferencesActionResponse,
-  type NotificationPreferencesActionResult,
-} from "@/lib/notification-preference-actions";
 
 async function requestNotificationPreferences(
   method: "GET" | "PATCH",
   body: NotificationPreferenceUpdate | undefined,
   fallbackMessage: string,
-): Promise<NotificationPreferencesActionResult> {
-  try {
-    const cookieHeader = (await cookies()).toString();
-    const response = await fetch(`${serverApiBaseUrl}/notifications/preferences`, {
-      method,
-      headers: {
-        "Content-Type": "application/json",
-        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-      cache: "no-store",
-    });
-    const rawPayload = await response.json().catch(() => ({}));
+): Promise<NotificationPreferences> {
+  const cookieHeader = (await cookies()).toString();
+  const response = await fetch(`${serverApiBaseUrl}/notifications/preferences`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    cache: "no-store",
+  });
+  const rawPayload = await response.json().catch(() => ({}));
 
-    return parseNotificationPreferencesActionResponse(
-      response,
-      rawPayload,
-      fallbackMessage,
-    );
-  } catch {
-    return {
-      ok: false,
-      code: "NOTIFICATION_REQUEST_FAILED",
-      message: fallbackMessage,
-    };
-  }
-}
-
-export async function getNotificationPreferencesAction(): Promise<NotificationPreferencesActionResult> {
-  return requestNotificationPreferences(
-    "GET",
-    undefined,
-    "We couldn't load your notification preferences. Try again.",
+  // Nothing is caught here any more. A refusal from the api arrives as an
+  // ActionFailure and is passed through; anything else — a DNS failure, a
+  // socket reset — is a real fault and belongs in PostHog, which is exactly what
+  // the old bare `catch {}` prevented.
+  return parseNotificationPreferencesActionResponse(
+    response,
+    rawPayload,
+    fallbackMessage,
   );
 }
 
-export async function setNotificationPreferenceAction(
-  input: NotificationPreferenceUpdate,
-): Promise<NotificationPreferencesActionResult> {
-  const parsed = notificationPreferenceUpdateSchema.safeParse(input);
+const loadFailureMessage =
+  "We couldn't load your notification preferences. Try again.";
 
-  if (!parsed.success) {
-    return {
-      ok: false,
-      code: "INVALID_NOTIFICATION_PREFERENCE",
-      message: "The notification preference is invalid.",
-    };
-  }
+const saveFailureMessage =
+  "We couldn't save your notification preference. Try again.";
 
-  return requestNotificationPreferences(
-    "PATCH",
-    parsed.data,
-    "We couldn't save your notification preference. Try again.",
-  );
-}
+export const getNotificationPreferencesAction =
+  defineServerAction<NotificationPreferences>({
+    name: "getNotificationPreferences",
+    failureMessage: loadFailureMessage,
+    handler: () =>
+      requestNotificationPreferences("GET", undefined, loadFailureMessage),
+  });
+
+export const setNotificationPreferenceAction = defineServerAction<
+  NotificationPreferences,
+  NotificationPreferenceUpdate
+>({
+  name: "setNotificationPreference",
+  input: notificationPreferenceUpdateSchema,
+  failureMessage: saveFailureMessage,
+  handler: (input) =>
+    requestNotificationPreferences("PATCH", input, saveFailureMessage),
+});

@@ -18,6 +18,7 @@ import type { ContentEventEvaluator } from "../content-engine/event-evaluator.po
 import { GamificationService } from "../gamification/gamification.service";
 import { staticProgrammeContentReader } from "../challenge-setup/programmes/programme-content.testing";
 import { ProgrammeTaskService } from "./programme-task.service";
+import { noopProductAnalytics } from "../observability/product-analytics.port";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
@@ -48,6 +49,7 @@ function buildService() {
   const dispatcher = new ContentEventDispatcher(
     dataSource.getRepository(ContentEngineEventEntity),
     evaluator,
+    noopProductAnalytics,
   );
   const gamification = new GamificationService(emitter);
 

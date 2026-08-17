@@ -2,20 +2,21 @@
 
 import { cookies } from "next/headers";
 import { serverApiBaseUrl } from "@/lib/api-client";
+import { ActionFailure } from "@/lib/server/result";
+import { defineServerAction } from "@/lib/server/action";
 import {
   challengeSetupStatusSchema,
   type ChallengeSetupStatus,
 } from "@/schemas/challenge-setup.schema";
 
-export type CompleteStage2ActionResult =
-  | { ok: true; status: ChallengeSetupStatus }
-  | { ok: false; code: string; message: string };
+export const completeStage2Action = defineServerAction<ChallengeSetupStatus>({
+  name: "completeStage2",
+  failureMessage:
+    "We couldn't match your programme. Your answers are saved; try again.",
+  handler: async () => {
+    const cookieStore = await cookies();
+    const cookieHeader = cookieStore.toString();
 
-export async function completeStage2Action(): Promise<CompleteStage2ActionResult> {
-  const cookieStore = await cookies();
-  const cookieHeader = cookieStore.toString();
-
-  try {
     const response = await fetch(`${serverApiBaseUrl}/challenge-setup/complete`, {
       method: "POST",
       headers: cookieHeader ? { Cookie: cookieHeader } : undefined,
@@ -26,23 +27,18 @@ export async function completeStage2Action(): Promise<CompleteStage2ActionResult
       message?: string;
     };
 
+    // The api's own refusal, passed through as it was given. It is a decision,
+    // not a fault, so it is raised as a named failure rather than left to the
+    // wrapper's unexpected-error path — which would report it to PostHog and
+    // replace the api's message with a generic one.
     if (!response.ok) {
-      return {
-        ok: false,
-        code: payload.code ?? "STAGE2_MATCH_FAILED",
-        message:
-          payload.message ??
+      throw new ActionFailure(
+        payload.code ?? "STAGE2_MATCH_FAILED",
+        payload.message ??
           "We couldn't match your programme. Please try again.",
-      };
+      );
     }
 
-    return { ok: true, status: challengeSetupStatusSchema.parse(payload) };
-  } catch {
-    return {
-      ok: false,
-      code: "STAGE2_MATCH_FAILED",
-      message:
-        "We couldn't match your programme. Your answers are saved; try again.",
-    };
-  }
-}
+    return challengeSetupStatusSchema.parse(payload);
+  },
+});

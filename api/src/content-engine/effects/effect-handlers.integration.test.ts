@@ -36,6 +36,7 @@ import {
   SuggestProgrammeHandler,
   UnlockProgrammeHandler,
 } from "./effect-handlers";
+import { noopProductAnalytics } from "../../observability/product-analytics.port";
 
 // The real handlers, the real router, the real ledger and the real evaluator
 // against real tables. Nothing here is faked except the observer, which only
@@ -108,6 +109,7 @@ function buildHarness(): Harness {
   const router = new ContentEngineEffectRouter(
     dataSource,
     ledger,
+    noopProductAnalytics,
     new SuggestProgrammeHandler(),
     new UnlockProgrammeHandler(),
     new PromptCallHandler(),
@@ -126,6 +128,7 @@ function buildHarness(): Harness {
     dispatcher: new ContentEventDispatcher(
       dataSource.getRepository(ContentEngineEventEntity),
       evaluator,
+      noopProductAnalytics,
     ),
     summaries,
     ruleErrors,

@@ -11,6 +11,7 @@ import type { ContentEventEvaluator } from "../content-engine/event-evaluator.po
 import appDataSource from "../database/data-source";
 import { GamificationService } from "../gamification/gamification.service";
 import { ProgrammeTaskService } from "../programme-tasks/programme-task.service";
+import { noopProductAnalytics } from "../observability/product-analytics.port";
 
 // Narrated walkthrough of the Programmes & Tasks / Gamification event
 // contract: begin -> complete tasks -> a week closes -> a streak extends -> a
@@ -66,6 +67,7 @@ function buildServices() {
   const dispatcher = new ContentEventDispatcher(
     dataSource.getRepository(ContentEngineEventEntity),
     evaluator,
+    noopProductAnalytics,
   );
   const gamification = new GamificationService(emitter);
   const contentReader = new ProgrammeContentRepository(dataSource);

@@ -14,6 +14,7 @@ import { ContentEventEmitter } from "../content-engine/event-emitter";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import type { InstagramGraphAccount } from "./instagram-graph.port";
 import { InstagramService } from "./instagram.service";
+import { noopProductAnalytics } from "../observability/product-analytics.port";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
@@ -47,6 +48,7 @@ function buildService(followerCount: number) {
   const dispatcher = new ContentEventDispatcher(
     dataSource.getRepository(ContentEngineEventEntity),
     evaluator,
+    noopProductAnalytics,
   );
 
   return {

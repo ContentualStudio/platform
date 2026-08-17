@@ -9,24 +9,30 @@ import {
   useSendEmailCodeMutation,
   useVerifyEmailCodeMutation,
 } from "@/hooks/auth/use-auth-mutations";
-import { emailSchema } from "@/schemas/auth.schema";
+import { type AuthIntent, emailSchema } from "@/schemas/auth.schema";
 import { getGoogleAuthUrl } from "@/services/auth.service";
-import { useAuthStore } from "@/stores/auth-store";
+import { initialStepForMode, useAuthStore } from "@/stores/auth-store";
 
-export function useAuthFlow(initialAuthError?: string) {
+export function useAuthFlow(mode: AuthIntent) {
   const router = useRouter();
   const lastSubmittedCode = React.useRef("");
-  const [authError, setAuthError] = React.useState(initialAuthError ?? "");
   const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
   const sendCodeMutation = useSendEmailCodeMutation();
   const verifyCodeMutation = useVerifyEmailCodeMutation();
 
+  // Lives in the store, not local state: AuthErrorParamSync writes the OAuth
+  // `?error=` message in from a sibling Suspense boundary.
+  const authError = useAuthStore((state) => state.authError);
+  const setAuthError = useAuthStore((state) => state.setAuthError);
   const code = useAuthStore((state) => state.code);
   const codeError = useAuthStore((state) => state.codeError);
   const email = useAuthStore((state) => state.email);
   const emailError = useAuthStore((state) => state.emailError);
   const secondsUntilResend = useAuthStore((state) => state.secondsUntilResend);
-  const step = useAuthStore((state) => state.step);
+  const storedMode = useAuthStore((state) => state.mode);
+  const storedStep = useAuthStore((state) => state.step);
+  const setMode = useAuthStore((state) => state.setMode);
+  const showEmailStep = useAuthStore((state) => state.showEmailStep);
   const changeEmailInStore = useAuthStore((state) => state.changeEmail);
   const decrementResendTimer = useAuthStore(
     (state) => state.decrementResendTimer,
@@ -38,6 +44,14 @@ export function useAuthFlow(initialAuthError?: string) {
   const setEmailError = useAuthStore((state) => state.setEmailError);
   const showCodeStep = useAuthStore((state) => state.showCodeStep);
   const startResendTimer = useAuthStore((state) => state.startResendTimer);
+
+  React.useEffect(() => {
+    setMode(mode);
+  }, [mode, setMode]);
+
+  // The effect above lands a frame after render, so derive the step the current
+  // mode should show rather than briefly rendering the previous door's screen.
+  const step = storedMode === mode ? storedStep : initialStepForMode(mode);
 
   React.useEffect(() => {
     if (step !== "code" || secondsUntilResend <= 0) {
@@ -62,7 +76,10 @@ export function useAuthFlow(initialAuthError?: string) {
 
       try {
         setAuthError("");
-        await sendCodeMutation.mutateAsync({ email: emailResult.data });
+        await sendCodeMutation.mutateAsync({
+          email: emailResult.data,
+          intent: mode,
+        });
         lastSubmittedCode.current = "";
         showCodeStep(emailResult.data);
       } catch (error) {
@@ -74,7 +91,7 @@ export function useAuthFlow(initialAuthError?: string) {
         );
       }
     },
-    [email, sendCodeMutation, setEmailError, showCodeStep],
+    [email, mode, sendCodeMutation, setAuthError, setEmailError, showCodeStep],
   );
 
   const verifyCode = React.useCallback(
@@ -87,6 +104,7 @@ export function useAuthFlow(initialAuthError?: string) {
         const payload = await verifyCodeMutation.mutateAsync({
           code: candidateCode,
           email,
+          intent: mode,
         });
 
         router.replace(payload.redirectTo ?? "/onboarding");
@@ -101,6 +119,7 @@ export function useAuthFlow(initialAuthError?: string) {
     [
       code,
       email,
+      mode,
       resetCodeEntry,
       router,
       setCodeError,
@@ -143,8 +162,8 @@ export function useAuthFlow(initialAuthError?: string) {
   const continueWithGoogle = React.useCallback(() => {
     setAuthError("");
     setIsGoogleLoading(true);
-    window.location.assign(getGoogleAuthUrl());
-  }, []);
+    window.location.assign(getGoogleAuthUrl(mode));
+  }, [mode, setAuthError]);
 
   return {
     code,
@@ -155,9 +174,11 @@ export function useAuthFlow(initialAuthError?: string) {
     isSending: sendCodeMutation.isPending,
     isGoogleLoading,
     isVerifying: verifyCodeMutation.isPending,
+    mode,
     secondsUntilResend,
     step,
     changeEmail,
+    continueWithEmail: showEmailStep,
     continueWithGoogle,
     resendCode,
     sendCode,

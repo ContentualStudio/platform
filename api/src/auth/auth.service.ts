@@ -1,6 +1,8 @@
 import {
+  ConflictException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
   OnModuleDestroy,
   OnModuleInit,
   UnauthorizedException,
@@ -11,6 +13,7 @@ import { Pool } from "pg";
 import { EmailService } from "../email/email.service";
 import { EmailSendResult } from "../email/email.types";
 import {
+  AuthIntent,
   SendEmailCodeInput,
   VerifyEmailCodeInput,
 } from "./auth.schemas";
@@ -51,6 +54,7 @@ interface BetterAuthInstance {
         errorCallbackURL?: string;
         newUserCallbackURL?: string;
         provider: "google";
+        requestSignUp?: boolean;
       };
       headers: Headers;
     }): Promise<globalThis.Response>;
@@ -105,6 +109,9 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
 
   async sendEmailCode(input: SendEmailCodeInput) {
     const auth = await this.getAuth();
+
+    await this.assertIntentMatchesAccount(input.email, input.intent);
+
     const resultKey = this.otpEmailResultKey(input.email, "sign-in");
 
     this.otpEmailResults.delete(resultKey);
@@ -135,9 +142,15 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     return { success: true };
   }
 
-  async startGoogleSignIn(request: Request, response: ExpressResponse) {
+  async startGoogleSignIn(
+    request: Request,
+    response: ExpressResponse,
+    intent: AuthIntent = "login",
+  ) {
     const auth = await this.getAuth();
-    const authScreenUrl = this.webUrl("/auth/sign");
+    const authScreenUrl = this.webUrl(
+      intent === "signup" ? "/auth/signup" : "/auth/sign",
+    );
     const authCompleteUrl = this.authUrl("/auth/complete");
 
     try {
@@ -146,9 +159,16 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
         body: {
           callbackURL: authCompleteUrl,
           disableRedirect: true,
-          errorCallbackURL: `${authScreenUrl}?error=google`,
+          // Left bare so Better Auth's own `?error=` code (notably
+          // `signup_disabled` when a login-intent Google account has no user)
+          // is the only one on the URL — a preset `?error=` would be read
+          // first by the web page and mask it.
+          errorCallbackURL: authScreenUrl,
           newUserCallbackURL: authCompleteUrl,
           provider: "google",
+          // Paired with `disableImplicitSignUp` on the provider: account
+          // creation happens only when the user came in through /auth/signup.
+          requestSignUp: intent === "signup",
         },
         headers: this.headersFromRequest(request),
       });
@@ -245,6 +265,10 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
   ) {
     const auth = await this.getAuth();
 
+    // Re-checked here, not just at send-code: this endpoint is reachable
+    // directly, and the account could also have been created in between.
+    await this.assertIntentMatchesAccount(input.email, input.intent);
+
     const authResponse = await auth.api.signInEmailOTP({
       asResponse: true,
       body: {
@@ -256,6 +280,51 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     });
 
     await this.forwardAuthResponse(authResponse, response);
+  }
+
+  // Login and sign-up are separate doors onto one OTP mechanism, so the split
+  // is enforced here rather than by Better Auth's `disableSignUp`, which is a
+  // static per-instance flag and cannot vary per request.
+  private async assertIntentMatchesAccount(email: string, intent: AuthIntent) {
+    const exists = await this.accountExists(email);
+
+    if (intent === "login" && !exists) {
+      throw new NotFoundException({
+        code: "AUTH_ACCOUNT_NOT_FOUND",
+        message: "No account found for that email address.",
+      });
+    }
+
+    if (intent === "signup" && exists) {
+      throw new ConflictException({
+        code: "AUTH_ACCOUNT_EXISTS",
+        message: "An account already exists for that email address.",
+      });
+    }
+  }
+
+  private async accountExists(email: string) {
+    const pool = await this.getPool();
+    const { rowCount } = await pool.query(
+      'SELECT 1 FROM "user" WHERE lower("email") = $1 LIMIT 1',
+      [email.toLowerCase()],
+    );
+
+    return (rowCount ?? 0) > 0;
+  }
+
+  private async getPool() {
+    // The pool is created by createAuth(), so initialise through getAuth().
+    await this.getAuth();
+
+    if (!this.pool) {
+      throw new InternalServerErrorException({
+        code: "AUTH_NOT_INITIALIZED",
+        message: "Authentication service is not initialized.",
+      });
+    }
+
+    return this.pool;
   }
 
   private async getAuth() {
@@ -395,6 +464,11 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
           google: {
             clientId: google.clientId,
             clientSecret: google.clientSecret,
+            // Google can only create an account when startGoogleSignIn() opts
+            // in with `requestSignUp`, i.e. from /auth/signup. A login-intent
+            // callback for an unknown Google account is bounced back to the
+            // sign-in page with `?error=signup_disabled`.
+            disableImplicitSignUp: true,
           },
         }
       : {};

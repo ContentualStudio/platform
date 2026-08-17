@@ -4,9 +4,11 @@ import { effectTypeTokens } from "@contentual/content-engine-vocabulary";
 import type { EffectDispatchInput } from "../effect-dispatcher.port";
 import { returnedRows } from "../returned-rows";
 import { NotificationsService } from "../../notifications/notifications.service";
+import { productEventTokens } from "../../observability/product-events";
 import {
   assertTargetExists,
   type ContentEngineEffectHandler,
+  type EffectWriteOutcome,
 } from "./effect-handler";
 import {
   badgeTarget,
@@ -133,7 +135,7 @@ export class AwardBadgeHandler implements ContentEngineEffectHandler {
   async write(
     manager: EntityManager,
     input: EffectDispatchInput,
-  ): Promise<void> {
+  ): Promise<EffectWriteOutcome | void> {
     const badgeId = badgeTarget(
       input.rule.effectParams,
       effectTypeTokens.awardBadge,
@@ -171,6 +173,16 @@ export class AwardBadgeHandler implements ContentEngineEffectHandler {
        ON CONFLICT ("userId", "badgeId") DO NOTHING`,
       [input.event.userId, badgeId, ...provenance(input)],
     );
+
+    // Reported only on the path that got past the insert gate above, so a rule
+    // re-awarding a badge the user already holds produces no second moment. The
+    // router captures this once the transaction commits.
+    return {
+      analytics: {
+        event: productEventTokens.badgeEarned,
+        properties: { badgeId, ruleId: input.rule.id },
+      },
+    };
   }
 }
 

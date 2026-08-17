@@ -5,9 +5,9 @@ import { ConfigModule } from "@nestjs/config";
 import awsConfig from "./config/aws.config";
 import authConfig from "./config/auth.config";
 import contentEngineAdminConfig from "./config/content-engine-admin.config";
-import contentEngineObservabilityConfig from "./config/content-engine-observability.config";
 import databaseConfig from "./config/database.config";
 import emailConfig from "./config/email.config";
+import posthogConfig from "./config/posthog.config";
 import { AuthModule } from "./auth/auth.module";
 import { ChallengeSetupModule } from "./challenge-setup/challenge-setup.module";
 import { ContentEngineModule } from "./content-engine/content-engine.module";
@@ -16,6 +16,7 @@ import { EmailModule } from "./email/email.module";
 import { GamificationModule } from "./gamification/gamification.module";
 import { InstagramModule } from "./instagram/instagram.module";
 import { NotificationsModule } from "./notifications/notifications.module";
+import { ObservabilityModule } from "./observability/observability.module";
 import { ProfileModule } from "./profile/profile.module";
 import { ProgrammeTasksModule } from "./programme-tasks/programme-tasks.module";
 import { ProgressionModule } from "./progression/progression.module";
@@ -29,12 +30,15 @@ import { StorageModule } from "./storage/storage.module";
         awsConfig,
         authConfig,
         contentEngineAdminConfig,
-        contentEngineObservabilityConfig,
         databaseConfig,
         emailConfig,
+        posthogConfig,
       ],
       isGlobal: true,
     }),
+    // Before the feature modules: it is @Global, and every one of them captures
+    // through it.
+    ObservabilityModule,
     DatabaseModule,
     AuthModule,
     ProfileModule,

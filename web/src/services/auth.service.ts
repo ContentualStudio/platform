@@ -1,5 +1,10 @@
 import { apiFetch, apiBaseUrl } from "@/lib/api-client";
 import {
+  POSTHOG_DISTINCT_ID_HEADER,
+  telemetryDistinctId,
+} from "@/lib/telemetry/client";
+import {
+  type AuthIntent,
   authErrorResponseSchema,
   authResponseSchema,
   sendCodeRequestSchema,
@@ -20,10 +25,20 @@ export class AuthServiceError extends Error {
   }
 }
 
-async function postAuth(path: string, body: Record<string, string>) {
+async function postAuth(path: string, body: Record<string, unknown>) {
+  const distinctId = telemetryDistinctId();
+
   const { response, rawPayload } = await apiFetch(path, {
     method: "POST",
     body: JSON.stringify(body),
+    headers: {
+      "Content-Type": "application/json",
+      // Lets the api attribute the pre-auth moments — a code requested, an
+      // account created — to this browser, so `posthog.identify()` after
+      // sign-in can join that history onto the real user. Sent only from the
+      // auth calls that happen before there is a session to attribute to.
+      ...(distinctId ? { [POSTHOG_DISTINCT_ID_HEADER]: distinctId } : {}),
+    },
   });
 
   if (!response.ok) {
@@ -51,6 +66,6 @@ export async function signOut() {
   return postAuth("/auth/sign-out", {});
 }
 
-export function getGoogleAuthUrl() {
-  return `${authApiUrl}/auth/google`;
+export function getGoogleAuthUrl(intent: AuthIntent) {
+  return `${authApiUrl}/auth/google?intent=${intent}`;
 }

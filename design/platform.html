@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — Cee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #ffffff; --surface: #f5f5f5; --fg: #000000; --muted: #a0a0a0;
+  --border-soft: #e0e0e0; --accent: #f95616; --accent-on: #ffffff;
+  --accent-green: #34c759; --accent-red: #ff3b30;
+  --error: #d32f2f; --radius-md: 13px; --radius-lg: 28.75px; --radius-xl: 40px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px;
+  --space-12: 48px; --space-14: 60px;
+  --transition-base: 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="dark"] {
+  --bg: #121212; --surface: #1e1e1e; --fg: #f0f0f0; --muted: #888888;
+  --border-soft: #333333; --accent: #f95616; --accent-on: #ffffff;
+  --error: #ef5350;
+}
+
+[data-theme="dark"] body { background: var(--bg); color: var(--fg); }
+[data-theme="dark"] .sidebar { background: var(--surface); }
+[data-theme="dark"] .platform-header-date { color: var(--muted); }
+[data-theme="dark"] .platform-header-greeting { color: var(--fg); }
+[data-theme="dark"] .pf-card { background: var(--surface); }
+[data-theme="dark"] .pf-card-label { color: var(--muted); }
+[data-theme="dark"] .pf-card-title { color: var(--fg); }
+[data-theme="dark"] .pf-card-desc { color: var(--muted); }
+[data-theme="dark"] .pf-stat-value { color: var(--fg); }
+[data-theme="dark"] .pf-stat-label { color: var(--muted); }
+[data-theme="dark"] .pf-table-header { color: var(--muted); border-color: var(--border-soft); }
+[data-theme="dark"] .pf-table-row { border-color: var(--border-soft); }
+[data-theme="dark"] .pf-table-cell { color: var(--fg); }
+[data-theme="dark"] .pf-table-cell-muted { color: var(--muted); }
+[data-theme="dark"] .pf-graph-chart { stroke: var(--border-soft); }
+[data-theme="dark"] .pf-graph-axis { stroke: var(--muted); }
+[data-theme="dark"] .pf-tier-card { background: var(--surface); }
+[data-theme="dark"] .pf-tier-name { color: var(--fg); }
+[data-theme="dark"] .pf-tier-feature { color: var(--muted); }
+[data-theme="dark"] .pf-tier-feature.included { color: var(--fg); }
+[data-theme="dark"] .pf-empty { color: var(--muted); }
+[data-theme="dark"] .pf-upgrade-card { background: #2a1a0a; }
+[data-theme="dark"] .pf-upgrade-card h3 { color: #fff; }
+[data-theme="dark"] .pf-upgrade-card p { color: #ccc; }
+[data-theme="dark"] .pf-btn-outline { border-color: #555; color: var(--muted); }
+[data-theme="dark"] .pf-btn-outline:hover { border-color: #888; color: var(--fg); }
+[data-theme="dark"] .pf-connect-card { background: var(--surface); }
+[data-theme="dark"] .pf-connect-card h3 { color: var(--fg); }
+[data-theme="dark"] .pf-connect-card p { color: var(--muted); }
+[data-theme="dark"] .pf-pill { background: #333; color: var(--fg); }
+[data-theme="dark"] .pf-pill.active { background: var(--accent); color: #fff; }
+[data-theme="dark"] .pf-avatar { background: #fff; color: #111; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+body {
+  font-family: 'Inter', -apple-system, 'Helvetica Neue', system-ui, sans-serif;
+  background: var(--bg); color: var(--fg); line-height: 1.5;
+  min-height: 100vh; min-height: 100dvh; overflow-x: hidden;
+}
+
+/* ─── App Layout ─── */
+.app-layout { display: flex; min-height: 100vh; min-height: 100dvh; width: 100%; }
+.sidebar {
+  width: 240px; min-width: 240px; background: var(--surface);
+  display: flex; flex-direction: column; padding: 36px var(--space-6);
+  position: relative; z-index: 10;
+}
+.sidebar-logo {
+  width: 48px; height: 48px; border-radius: 50%; background: #111;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 20px; letter-spacing: -0.02em;
+  margin-bottom: var(--space-12); text-decoration: none; cursor: pointer;
+}
+.sidebar-nav { display: flex; flex-direction: column; gap: 20px; flex: 1; }
+.nav-item {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3); border-radius: 6px;
+  font-size: 15px; font-weight: 400; color: #aaaaaa;
+  cursor: pointer; transition: color var(--transition-base), background var(--transition-base);
+  border: none; background: none; font-family: 'Inter', -apple-system, sans-serif;
+  text-align: left; width: 100%; text-decoration: none;
+}
+.nav-item:hover { color: var(--fg); background: rgba(0,0,0,0.04); }
+.nav-item.active { color: var(--accent); font-weight: 600; }
+.nav-item.active .nav-icon { opacity: 1; }
+.nav-item.active .nav-icon svg { stroke: var(--accent); }
+
+.theme-toggle { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: 6px; border: none; cursor: pointer; font-family: 'Inter', -apple-system, sans-serif; font-size: 15px; font-weight: 400; color: #aaaaaa; background: none; width: 100%; text-align: left; transition: color var(--transition-base), background var(--transition-base); }
+.theme-toggle:hover { color: var(--fg); background: rgba(0,0,0,0.04); }
+.theme-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; opacity: 0.4; }
+.theme-toggle:hover .theme-icon { opacity: 1; }
+
+.main-content { flex: 1; overflow-y: auto; padding: 30px; }
+
+/* ─── Platform Header ─── */
+.platform-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-8); }
+.platform-header-date { font-size: 14px; color: var(--muted); font-weight: 500; margin-bottom: var(--space-1); }
+.platform-header-greeting { font-size: 32px; font-weight: 800; color: #111; line-height: 1.15; letter-spacing: -0.02em; }
+.platform-avatar { width: 44px; height: 44px; border-radius: 50%; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; flex-shrink: 0; }
+
+/* ─── Section Headings ─── */
+.pf-section-heading { font-size: 24px; font-weight: 800; color: #111; letter-spacing: -0.02em; margin-bottom: var(--space-1); }
+.pf-section-sub { font-size: 15px; color: var(--muted); margin-bottom: var(--space-6); }
+
+/* ─── 10.1 Dashboard Snapshot ─── */
+.pf-card { background: #f5f5f5; border-radius: 36px; padding: var(--space-8); }
+.pf-card-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: var(--space-2); }
+.pf-stat-value { font-size: 56px; font-weight: 800; color: #111; line-height: 1; margin-bottom: var(--space-2); letter-spacing: -0.03em; }
+.pf-stat-delta { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 16px; font-weight: 600; margin-bottom: var(--space-6); }
+.pf-stat-delta.up { color: var(--accent-green); }
+.pf-stat-delta.down { color: var(--accent-red); }
+.pf-stat-delta.flat { color: var(--muted); }
+.pf-stat-delta svg { width: 16px; height: 16px; }
+.pf-stat-label { font-size: 15px; color: var(--muted); margin-bottom: var(--space-6); }
+.pf-snapshot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); margin-bottom: var(--space-12); }
+.pf-mini-stat { display: flex; flex-direction: column; }
+.pf-mini-stat-value { font-size: 32px; font-weight: 800; color: #111; line-height: 1; margin-bottom: var(--space-1); }
+.pf-mini-stat-label { font-size: 14px; color: var(--muted); }
+
+/* ─── Connect Card ─── */
+.pf-connect-card { background: #f5f5f5; border-radius: 36px; padding: var(--space-8); text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+.pf-connect-card h3 { font-size: 20px; font-weight: 700; color: #111; }
+.pf-connect-card p { font-size: 15px; color: #555; max-width: 400px; line-height: 1.5; }
+.pf-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 14px 36px; border-radius: 9999px; background: #000; color: #fff; font-size: 16px; font-weight: 600; border: none; cursor: pointer; transition: transform 200ms ease, opacity 200ms ease; }
+.pf-btn-primary:hover { transform: scale(1.02); opacity: 0.9; }
+.pf-btn-outline { display: inline-flex; align-items: center; justify-content: center; padding: 12px 28px; border-radius: 9999px; background: transparent; color: #555; font-size: 15px; font-weight: 600; border: 1px solid #ccc; cursor: pointer; transition: all 200ms ease; }
+.pf-btn-outline:hover { border-color: #999; color: #333; }
+.pf-btn-sm { padding: 8px 20px; font-size: 13px; border-radius: 9999px; background: var(--accent); color: #fff; font-weight: 600; border: none; cursor: pointer; transition: opacity 200ms ease; }
+.pf-btn-sm:hover { opacity: 0.85; }
+
+/* ─── 10.2 Growth Graph ─── */
+.pf-graph-container { background: #f5f5f5; border-radius: 36px; padding: var(--space-8); margin-bottom: var(--space-12); }
+.pf-graph-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-6); flex-wrap: wrap; gap: var(--space-4); }
+.pf-graph-left { display: flex; flex-direction: column; gap: var(--space-1); }
+.pf-graph-title { font-size: 20px; font-weight: 700; color: #111; }
+.pf-graph-change { font-size: 14px; font-weight: 600; }
+.pf-graph-change.up { color: var(--accent-green); }
+.pf-graph-change.down { color: var(--accent-red); }
+.pf-pill-row { display: flex; gap: var(--space-2); }
+.pf-pill { padding: 8px 20px; border-radius: 9999px; border: none; background: #e8e8e8; color: #555; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 200ms ease; font-family: 'Inter', -apple-system, sans-serif; }
+.pf-pill:hover { background: #ddd; }
+.pf-pill.active { background: #111; color: #fff; }
+.pf-graph-chart { width: 100%; height: 260px; }
+.pf-graph-chart line { stroke: var(--border-soft); stroke-width: 0.5; }
+.pf-graph-chart .axis-label { font-size: 11px; fill: var(--muted); font-family: 'Inter', -apple-system, sans-serif; }
+.pf-graph-chart .line-path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.pf-graph-chart .area-path { fill: url(#pfGradient); }
+.pf-graph-chart .dot { fill: #fff; stroke: var(--accent); stroke-width: 2; }
+.pf-graph-chart .dot-label { font-size: 11px; fill: var(--fg); font-family: 'Inter', -apple-system, sans-serif; font-weight: 600; }
+
+/* ─── 10.3 Posts ─── */
+.pf-posts-section { margin-bottom: var(--space-12); }
+.pf-tab-bar { display: flex; gap: 0; margin-bottom: var(--space-6); border-bottom: 2px solid #e8e8e8; }
+.pf-tab { padding: 10px 0 14px; border: none; background: none; color: #777; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 200ms ease; font-family: 'Inter', -apple-system, sans-serif; margin-right: var(--space-8); position: relative; }
+.pf-tab.active { color: #111; }
+.pf-tab.active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: var(--accent); }
+.pf-tab:hover { color: #111; }
+[data-theme="dark"] .pf-tab-bar { border-color: #333; }
+[data-theme="dark"] .pf-tab { color: var(--muted); }
+[data-theme="dark"] .pf-tab.active { color: var(--fg); }
+[data-theme="dark"] .pf-tab:hover { color: var(--fg); }
+
+.pf-table { width: 100%; border-collapse: collapse; }
+.pf-table-header { display: grid; grid-template-columns: 48px 1fr 80px 80px 80px 100px; gap: var(--space-3); padding: var(--space-3) var(--space-4); font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border-soft); }
+.pf-table-header.top-posts { grid-template-columns: 32px 48px 1fr 80px 80px 80px; }
+.pf-table-row { display: grid; grid-template-columns: 48px 1fr 80px 80px 80px 100px; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--border-soft); align-items: center; transition: background 200ms ease; }
+.pf-table-row:hover { background: rgba(0,0,0,0.02); }
+.pf-table-row.top-posts { grid-template-columns: 32px 48px 1fr 80px 80px 80px; }
+.pf-thumb { width: 48px; height: 48px; border-radius: 10px; background: #e8e8e8; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pf-thumb svg { width: 20px; height: 20px; opacity: 0.3; }
+.pf-table-cell { font-size: 14px; color: #111; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-table-cell-muted { font-size: 14px; color: #555; }
+.pf-rank { font-size: 14px; font-weight: 700; color: var(--muted); }
+.pf-rank.top { color: var(--accent); }
+.pf-table-cell.right { text-align: right; }
+
+/* ─── 10.4 Tier Gating ─── */
+.pf-tier-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); margin-bottom: var(--space-12); }
+.pf-tier-card { background: #f5f5f5; border-radius: 36px; padding: var(--space-8); }
+.pf-tier-badge { display: inline-block; padding: 4px 14px; border-radius: 9999px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: var(--space-4); }
+.pf-tier-badge.free { background: #e8e8e8; color: #555; }
+.pf-tier-badge.creator { background: #FFE0CC; color: #CC4400; }
+.pf-tier-name { font-size: 28px; font-weight: 800; color: #111; margin-bottom: var(--space-2); }
+.pf-tier-price { font-size: 15px; color: var(--muted); margin-bottom: var(--space-6); }
+.pf-tier-price strong { color: #111; font-weight: 700; }
+.pf-tier-features { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-6); }
+.pf-tier-feature { display: flex; align-items: center; gap: var(--space-3); font-size: 14px; color: var(--muted); }
+.pf-tier-feature.included { color: #111; }
+.pf-tier-feature svg { flex-shrink: 0; width: 16px; height: 16px; }
+.pf-tier-feature.included svg { color: var(--accent-green); }
+
+.pf-upgrade-card { background: #FFF5F0; border-radius: 36px; padding: var(--space-8); display: flex; justify-content: space-between; align-items: center; gap: var(--space-6); margin-bottom: var(--space-12); }
+.pf-upgrade-card h3 { font-size: 20px; font-weight: 700; color: #111; margin-bottom: var(--space-1); }
+.pf-upgrade-card p { font-size: 14px; color: #555; }
+
+/* ─── Empty State ─── */
+.pf-empty { text-align: center; padding: var(--space-12) 0; color: var(--muted); }
+.pf-empty svg { width: 48px; height: 48px; opacity: 0.3; margin-bottom: var(--space-4); }
+.pf-empty h3 { font-size: 18px; font-weight: 700; color: #111; margin-bottom: var(--space-2); }
+.pf-empty p { font-size: 14px; color: var(--muted); }
+
+/* ─── Gated Overlay ─── */
+.pf-gated { position: relative; }
+.pf-gated-blur { filter: blur(6px); pointer-events: none; user-select: none; }
+.pf-gated-badge { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); z-index: 2; }
+.pf-gated-badge span { font-size: 14px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,0.9); padding: 8px 20px; border-radius: 9999px; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 920px) {
+  .sidebar { display: none; }
+  .pf-snapshot-grid { grid-template-columns: 1fr; }
+  .pf-tier-grid { grid-template-columns: 1fr; }
+  .pf-table-header, .pf-table-row { grid-template-columns: 48px 1fr 70px 70px 70px 90px; font-size: 12px; gap: var(--space-2); }
+  .pf-table-header.top-posts, .pf-table-row.top-posts { grid-template-columns: 24px 36px 1fr 60px 60px 60px; }
+  .pf-upgrade-card { flex-direction: column; text-align: center; }
+  .pf-graph-header { flex-direction: column; align-items: flex-start; }
+  .pf-stat-value { font-size: 40px; }
+  .main-content { padding: 20px; }
+}
+
+@media (max-width: 480px) {
+  .pf-table-header, .pf-table-row { grid-template-columns: 36px 1fr 60px 60px; gap: var(--space-1); }
+  .pf-table-header.top-posts, .pf-table-row.top-posts { grid-template-columns: 20px 32px 1fr 50px 50px; }
+  .pf-table-header > *:nth-child(5), .pf-table-row > *:nth-child(5),
+  .pf-table-header > *:nth-child(6), .pf-table-row > *:nth-child(6) { display: none; }
+  .pf-table-header.top-posts > *:nth-child(5), .pf-table-row.top-posts > *:nth-child(5),
+  .pf-table-header.top-posts > *:nth-child(6), .pf-table-row.top-posts > *:nth-child(6) { display: none; }
+}
+</style>
+</head>
+<body>
+
+<main>
+<div class="app-layout" data-od-id="app-layout">
+  <aside class="sidebar" data-od-id="sidebar">
+    <a class="sidebar-logo" data-od-id="sidebar-logo" href="index.html">C</a>
+    <nav class="sidebar-nav" data-od-id="sidebar-nav">
+      <a class="nav-item" data-od-id="nav-home" href="index.html#home"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"></path><path d="M9 21V12h6v9"></path></svg></span> Home</a>
+      <a class="nav-item" data-od-id="nav-challenge" href="index.html#challenge"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1v12z"></path><path d="M4 22v-7"></path></svg></span> Challenge</a>
+      <a class="nav-item" data-od-id="nav-community"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"></circle><circle cx="15" cy="7" r="3"></circle><path d="M3 21v-2a4 4 0 0 1 4-4h2"></path><path d="M15 15h2a4 4 0 0 1 4 4v2"></path><path d="M9 15h6"></path></svg></span> Community</a>
+      <a class="nav-item active" data-od-id="nav-platforms"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3.6 9h16.8M3.6 15h16.8"></path><path d="M12 3a14.9 14.9 0 0 0 0 18"></path><path d="M12 3a14.9 14.9 0 0 1 0 18"></path></svg></span> Analytics</a>
+      <a class="nav-item" data-od-id="nav-research"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path><path d="M8 8h2v5H8z"></path><path d="M12 8h2v5h-2z"></path></svg></span> Research</a>
+      <a class="nav-item" data-od-id="nav-studio"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="13" rx="2"></rect><path d="M8 21h8"></path><path d="M12 16v5"></path></svg></span> Studio</a>
+    </nav>
+    <button class="theme-toggle" data-od-id="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+      <span class="theme-icon" id="themeIcon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+      <span id="themeLabel">Dark mode</span>
+    </button>
+    <a class="nav-item" data-od-id="nav-cee" style="margin-top:auto; color:var(--accent); font-weight:600; font-size:16px;"><span class="nav-icon" style="opacity:1;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6.4-4.8-6.4 4.8 2.4-7.2-6-4.8h7.6z"></path></svg></span> Cee AI</a>
+  </aside>
+
+  <div class="main-content" data-od-id="platform-content">
+    <div class="platform-header" data-od-id="platform-header">
+      <div>
+        <div class="platform-header-date">Today — 08 October 2025</div>
+        <h1 class="platform-header-greeting" data-od-id="platform-greeting">Analytics</h1>
+      </div>
+      <div class="platform-avatar" data-od-id="platform-avatar" id="pfAvatar">J</div>
+    </div>
+
+    <!-- 10.1 Dashboard Snapshot Widget -->
+    <h2 class="pf-section-heading" data-od-id="snapshot-heading">Dashboard Snapshot</h2>
+    <p class="pf-section-sub">Your Instagram performance at a glance.</p>
+
+    <div class="pf-snapshot-grid" data-od-id="snapshot-grid">
+      <div class="pf-card" data-od-id="snapshot-followers">
+        <div class="pf-card-label">Followers</div>
+        <div class="pf-stat-value" id="pfFollowerCount">12,847</div>
+        <div class="pf-stat-delta up" id="pfDelta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
+          +342 this week
+        </div>
+        <div class="pf-stat-label">Connected since 12 Aug 2025</div>
+        <a class="pf-btn-outline" style="display:inline-flex;align-items:center;gap:var(--space-2);" href="#" data-od-id="view-analytics-link">
+          View analytics
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+      <div class="pf-card" data-od-id="snapshot-engagement">
+        <div class="pf-card-label">Engagement</div>
+        <div class="pf-mini-stat" style="margin-bottom:var(--space-6);">
+          <div class="pf-mini-stat-value">4.8%</div>
+          <div class="pf-mini-stat-label">Engagement rate</div>
+        </div>
+        <div class="pf-mini-stat" style="margin-bottom:var(--space-6);">
+          <div class="pf-mini-stat-value">24.3K</div>
+          <div class="pf-mini-stat-label">Total impressions</div>
+        </div>
+        <div class="pf-mini-stat">
+          <div class="pf-mini-stat-value">1,892</div>
+          <div class="pf-mini-stat-label">Profile visits</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Not-connected state (hidden by default) -->
+    <div class="pf-connect-card" id="pfNotConnected" style="display:none; margin-bottom:var(--space-12);" data-od-id="not-connected-card">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.3"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.5"/></svg>
+      <h3>Connect your Instagram</h3>
+      <p>Link your Instagram account to unlock follower insights, growth trends, and post performance analytics.</p>
+      <button class="pf-btn-primary" data-od-id="connect-instagram-btn">Connect Instagram</button>
+    </div>
+
+    <!-- 10.2 Growth Graph -->
+    <div class="pf-graph-container" id="pfGrowthGraph" data-od-id="growth-graph">
+      <div class="pf-graph-header">
+        <div class="pf-graph-left">
+          <div class="pf-graph-title">Follower Growth</div>
+          <div class="pf-graph-change up" id="pfGraphChange">+1,247 followers in this window</div>
+        </div>
+        <div class="pf-pill-row" data-od-id="window-selector">
+          <button class="pf-pill" onclick="switchWindow(7, this)" data-od-id="window-7d">7 days</button>
+          <button class="pf-pill active" onclick="switchWindow(30, this)" data-od-id="window-30d">30 days</button>
+          <button class="pf-pill" onclick="switchWindow(90, this)" data-od-id="window-90d">90 days</button>
+        </div>
+      </div>
+      <svg class="pf-graph-chart" viewBox="0 0 800 260" id="pfChart" data-od-id="growth-chart">
+        <defs>
+          <linearGradient id="pfGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <!-- Grid lines -->
+        <line x1="60" y1="20" x2="780" y2="20"/>
+        <line x1="60" y1="80" x2="780" y2="80"/>
+        <line x1="60" y1="140" x2="780" y2="140"/>
+        <line x1="60" y1="200" x2="780" y2="200"/>
+        <!-- Y-axis labels -->
+        <text class="axis-label" x="52" y="24" text-anchor="end">14K</text>
+        <text class="axis-label" x="52" y="84" text-anchor="end">13K</text>
+        <text class="axis-label" x="52" y="144" text-anchor="end">12K</text>
+        <text class="axis-label" x="52" y="204" text-anchor="end">11K</text>
+        <!-- Data area + line -->
+        <path class="area-path" id="pfArea" d=""/>
+        <path class="line-path" id="pfLine" d=""/>
+        <!-- Last dot -->
+        <g id="pfLastDot"></g>
+      </svg>
+    </div>
+
+    <!-- Empty state (before connect) -->
+    <div class="pf-graph-container pf-empty" id="pfGraphEmpty" style="display:none; margin-bottom:var(--space-12);" data-od-id="growth-empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg>
+      <h3>No growth data yet</h3>
+      <p>Connect your Instagram to start tracking follower growth over time.</p>
+    </div>
+
+    <!-- 10.3 Recent & Top Posts -->
+    <div class="pf-posts-section" data-od-id="posts-section">
+      <h2 class="pf-section-heading">Recent Posts</h2>
+      <p class="pf-section-sub">Your latest content performance.</p>
+      <div class="pf-tab-bar" data-od-id="posts-tab-bar">
+        <button class="pf-tab active" onclick="switchPostsTab('recent', this)" data-od-id="tab-recent">Recent Posts</button>
+        <button class="pf-tab" onclick="switchPostsTab('top', this)" data-od-id="tab-top">Top Posts</button>
+      </div>
+
+      <div class="pf-card" id="pfRecentPosts" data-od-id="recent-posts-table">
+        <div class="pf-table-header">
+          <span></span><span>Post</span><span>Views</span><span>Likes</span><span>Comments</span><span>Date</span>
+        </div>
+        <div class="pf-table-row">
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">Behind the scenes of today's shoot</div>
+          <div class="pf-table-cell-muted">8,421</div>
+          <div class="pf-table-cell-muted">1,234</div>
+          <div class="pf-table-cell-muted">89</div>
+          <div class="pf-table-cell-muted">Oct 7</div>
+        </div>
+        <div class="pf-table-row">
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">Morning routine — 5 tips that changed my workflow</div>
+          <div class="pf-table-cell-muted">12,103</div>
+          <div class="pf-table-cell-muted">2,056</div>
+          <div class="pf-table-cell-muted">142</div>
+          <div class="pf-table-cell-muted">Oct 5</div>
+        </div>
+        <div class="pf-table-row">
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">New reel — watch till the end</div>
+          <div class="pf-table-cell-muted">6,780</div>
+          <div class="pf-table-cell-muted">987</div>
+          <div class="pf-table-cell-muted">56</div>
+          <div class="pf-table-cell-muted">Oct 3</div>
+        </div>
+        <div class="pf-table-row">
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">Q&A: Answering your top questions</div>
+          <div class="pf-table-cell-muted">9,345</div>
+          <div class="pf-table-cell-muted">1,567</div>
+          <div class="pf-table-cell-muted">103</div>
+          <div class="pf-table-cell-muted">Oct 1</div>
+        </div>
+        <div class="pf-table-row">
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">The gear I use for content creation</div>
+          <div class="pf-table-cell-muted">15,220</div>
+          <div class="pf-table-cell-muted">3,102</div>
+          <div class="pf-table-cell-muted">198</div>
+          <div class="pf-table-cell-muted">Sep 28</div>
+        </div>
+      </div>
+
+      <div class="pf-card" id="pfTopPosts" style="display:none;" data-od-id="top-posts-table">
+        <div class="pf-table-header top-posts">
+          <span>#</span><span></span><span>Post</span><span>Views</span><span>Likes</span><span>Comments</span>
+        </div>
+        <div class="pf-table-row top-posts">
+          <span class="pf-rank top">1</span>
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">The gear I use for content creation</div>
+          <div class="pf-table-cell-muted">15,220</div>
+          <div class="pf-table-cell-muted">3,102</div>
+          <div class="pf-table-cell-muted">198</div>
+        </div>
+        <div class="pf-table-row top-posts">
+          <span class="pf-rank top">2</span>
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">Morning routine — 5 tips that changed my workflow</div>
+          <div class="pf-table-cell-muted">12,103</div>
+          <div class="pf-table-cell-muted">2,056</div>
+          <div class="pf-table-cell-muted">142</div>
+        </div>
+        <div class="pf-table-row top-posts">
+          <span class="pf-rank top">3</span>
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">Q&A: Answering your top questions</div>
+          <div class="pf-table-cell-muted">9,345</div>
+          <div class="pf-table-cell-muted">1,567</div>
+          <div class="pf-table-cell-muted">103</div>
+        </div>
+        <div class="pf-table-row top-posts">
+          <span class="pf-rank">4</span>
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">Behind the scenes of today's shoot</div>
+          <div class="pf-table-cell-muted">8,421</div>
+          <div class="pf-table-cell-muted">1,234</div>
+          <div class="pf-table-cell-muted">89</div>
+        </div>
+        <div class="pf-table-row top-posts">
+          <span class="pf-rank">5</span>
+          <div class="pf-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="pf-table-cell">New reel — watch till the end</div>
+          <div class="pf-table-cell-muted">6,780</div>
+          <div class="pf-table-cell-muted">987</div>
+          <div class="pf-table-cell-muted">56</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- No posts yet state -->
+    <div class="pf-card pf-empty" id="pfNoPosts" style="display:none; margin-bottom:var(--space-12);" data-od-id="no-posts-empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <h3>No posts yet</h3>
+      <p>Post performance data will appear here once you start publishing.</p>
+    </div>
+
+    <!-- 10.4 Tier Gating -->
+    <h2 class="pf-section-heading" style="margin-top:var(--space-4);" data-od-id="tier-heading">Your Plan</h2>
+    <p class="pf-section-sub">Compare what's included at each tier.</p>
+
+    <div class="pf-tier-grid" data-od-id="tier-grid">
+      <div class="pf-tier-card" data-od-id="tier-free">
+        <span class="pf-tier-badge free">Free</span>
+        <div class="pf-tier-name">Free</div>
+        <div class="pf-tier-price"><strong>$0</strong> / month</div>
+        <div class="pf-tier-features">
+          <div class="pf-tier-feature included"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Follower count</div>
+          <div class="pf-tier-feature included"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Top 3 posts (by views)</div>
+          <div class="pf-tier-feature included"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Weekly growth snapshot</div>
+          <div class="pf-tier-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg> Growth graph (7-day only)</div>
+          <div class="pf-tier-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg> Full recent-post performance</div>
+          <div class="pf-tier-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg> 90-day history</div>
+        </div>
+        <button class="pf-btn-primary" style="width:100%;" data-od-id="upgrade-btn-free">Upgrade to Creator</button>
+      </div>
+      <div class="pf-tier-card" style="position:relative;" data-od-id="tier-creator">
+        <span class="pf-tier-badge creator">Creator</span>
+        <div class="pf-tier-name">Creator</div>
+        <div class="pf-tier-price"><strong>$12</strong> / month</div>
+        <div class="pf-tier-features">
+          <div class="pf-tier-feature included"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Follower count + all metrics</div>
+          <div class="pf-tier-feature included"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Top & recent posts (full list)</div>
+          <div class="pf-tier-feature included"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Weekly & monthly growth</div>
+          <div class="pf-tier-feature included"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Growth graph (7 / 30 / 90-day)</div>
+          <div class="pf-tier-feature included"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Full recent-post performance</div>
+          <div class="pf-tier-feature included"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> 90-day history</div>
+        </div>
+        <button class="pf-btn-primary" style="width:100%;" data-od-id="upgrade-btn-creator">Upgrade to Pro</button>
+      </div>
+    </div>
+
+    <!-- Upgrade affordance banner -->
+    <div class="pf-upgrade-card" data-od-id="upgrade-banner">
+      <div>
+        <h3>Unlock the full picture</h3>
+        <p>Upgrade to Creator or Pro for 90-day growth graphs, full post analytics, and deeper insights.</p>
+      </div>
+      <button class="pf-btn-primary" data-od-id="upgrade-banner-btn">Compare plans</button>
+    </div>
+  </div>
+</div>
+</main>
+
+<script>
+/* ─── Theme ─── */
+function getTheme() { return localStorage.getItem('cee-theme') || 'light'; }
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  var moonSVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  var sunSVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';
+  var isDark = theme === 'dark';
+  var icon = document.getElementById('themeIcon');
+  var label = document.getElementById('themeLabel');
+  if (icon) icon.innerHTML = isDark ? sunSVG : moonSVG;
+  if (label) label.textContent = isDark ? 'Light mode' : 'Dark mode';
+}
+function toggleTheme() {
+  var current = getTheme();
+  var next = current === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('cee-theme', next);
+  applyTheme(next);
+}
+applyTheme(getTheme());
+
+/* ─── Growth Graph ─── */
+var chartData = {
+  7: [
+    { day: 'Oct 1', val: 11500 }, { day: 'Oct 2', val: 11620 },
+    { day: 'Oct 3', val: 11780 }, { day: 'Oct 4', val: 11950 },
+    { day: 'Oct 5', val: 12100 }, { day: 'Oct 6', val: 12430 },
+    { day: 'Oct 7', val: 12847 }
+  ],
+  30: [
+    { day: 'Sep 8', val: 10200 }, { day: 'Sep 11', val: 10350 },
+    { day: 'Sep 14', val: 10580 }, { day: 'Sep 17', val: 10720 },
+    { day: 'Sep 20', val: 10950 }, { day: 'Sep 23', val: 11200 },
+    { day: 'Sep 26', val: 11450 }, { day: 'Sep 29', val: 11730 },
+    { day: 'Oct 2', val: 11980 }, { day: 'Oct 5', val: 12350 },
+    { day: 'Oct 7', val: 12847 }
+  ],
+  90: [
+    { day: 'Jul 12', val: 8600 }, { day: 'Jul 22', val: 8950 },
+    { day: 'Aug 1', val: 9200 }, { day: 'Aug 11', val: 9480 },
+    { day: 'Aug 21', val: 9750 }, { day: 'Sep 1', val: 10100 },
+    { day: 'Sep 11', val: 10450 }, { day: 'Sep 21', val: 10900 },
+    { day: 'Oct 1', val: 11500 }, { day: 'Oct 7', val: 12847 }
+  ]
+};
+
+var currentWindow = 30;
+
+function renderChart(days) {
+  var data = chartData[days];
+  var minVal = data[0].val * 0.95;
+  var maxVal = data[data.length - 1].val * 1.05;
+  var range = maxVal - minVal;
+  var chartW = 720, chartH = 240, padL = 60, padR = 20, padT = 20, padB = 40;
+  var plotW = chartW - padL - padR;
+  var plotH = chartH - padT - padB;
+
+  function x(i) { return padL + (i / (data.length - 1)) * plotW; }
+  function y(v) { return padT + plotH - ((v - minVal) / range) * plotH; }
+
+  var lineD = data.map(function(p, i) { return (i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ',' + y(p.val).toFixed(1); }).join(' ');
+  var areaD = lineD + ' L' + x(data.length - 1).toFixed(1) + ',' + (padT + plotH) + ' L' + x(0).toFixed(1) + ',' + (padT + plotH) + ' Z';
+
+  var line = document.getElementById('pfLine');
+  var area = document.getElementById('pfArea');
+  var lastDot = document.getElementById('pfLastDot');
+  if (line) line.setAttribute('d', lineD);
+  if (area) area.setAttribute('d', areaD);
+
+  var last = data[data.length - 1];
+  if (lastDot) {
+    lastDot.innerHTML = '<circle cx="' + x(data.length - 1).toFixed(1) + '" cy="' + y(last.val).toFixed(1) + '" r="4" class="dot"/>' +
+      '<text x="' + (x(data.length - 1) + 6).toFixed(1) + '" y="' + (y(last.val) - 8).toFixed(1) + '" class="dot-label">' + last.val.toLocaleString() + '</text>';
+  }
+
+  var change = last.val - data[0].val;
+  var changeEl = document.getElementById('pfGraphChange');
+  if (changeEl) {
+    if (change > 0) {
+      changeEl.textContent = '+' + change.toLocaleString() + ' followers in this window';
+      changeEl.className = 'pf-graph-change up';
+    } else if (change < 0) {
+      changeEl.textContent = change.toLocaleString() + ' followers in this window';
+      changeEl.className = 'pf-graph-change down';
+    } else {
+      changeEl.textContent = 'No change in this window';
+      changeEl.className = 'pf-graph-change';
+    }
+  }
+}
+
+function switchWindow(days, el) {
+  currentWindow = days;
+  document.querySelectorAll('.pf-pill').forEach(function(p) { p.classList.remove('active'); });
+  el.classList.add('active');
+  renderChart(days);
+}
+
+renderChart(30);
+
+/* ─── Posts Tabs ─── */
+function switchPostsTab(tab, el) {
+  document.querySelectorAll('.pf-tab').forEach(function(t) { t.classList.remove('active'); });
+  el.classList.add('active');
+  document.getElementById('pfRecentPosts').style.display = tab === 'recent' ? 'block' : 'none';
+  document.getElementById('pfTopPosts').style.display = tab === 'top' ? 'block' : 'none';
+}
+</script>
+</body>
+</html>

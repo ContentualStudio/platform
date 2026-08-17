@@ -29,6 +29,7 @@ import type {
 import { RuleEvaluatorService } from "./rule-evaluator.service";
 import { RuleFiringService } from "./rule-firing.service";
 import { UserAttributeReaderFactory } from "./user-attribute.reader";
+import { noopProductAnalytics } from "../observability/product-analytics.port";
 
 // These prove the composition a fake repository cannot: real rule selection
 // against real rows, a real ledger reservation taken before the effect and
@@ -222,6 +223,7 @@ function buildHarness(
     dispatcher: new ContentEventDispatcher(
       dataSource.getRepository(ContentEngineEventEntity),
       evaluator,
+      noopProductAnalytics,
     ),
     dispatchedRuleIds,
     summaries,
