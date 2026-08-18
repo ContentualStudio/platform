@@ -76,3 +76,44 @@ export function captureServerError(
     // Nothing useful to do: the reporting channel is the thing that failed.
   }
 }
+
+/**
+ * Where a server-side product event happened, in the same closed shape as
+ * error context: operation, source, limiter name. Not a free-form bag — the
+ * identifier that was limited (an IP or a user id) is deliberately absent, so
+ * a spike in blocked requests is visible without putting client IPs on the
+ * analytics pipeline.
+ */
+export interface ServerEventContext {
+  readonly operation: string;
+  readonly source?: string;
+  readonly limiter?: string;
+  readonly userId?: string;
+}
+
+/**
+ * Reports a server-side product event, and swallows its own failures.
+ *
+ * Used for things that are working as designed — a rate-limit refusal above
+ * all — so they show up as events to query, not as exceptions to page on.
+ * `$ip: null` for the same reason as errors: this process's address is not
+ * the user's, and is not useful.
+ */
+export function captureServerEvent(
+  event: string,
+  context: ServerEventContext,
+): void {
+  if (!client) {
+    return;
+  }
+
+  try {
+    client.capture({
+      distinctId: context.userId ?? ANONYMOUS_ERROR_DISTINCT_ID,
+      event,
+      properties: { ...context, $ip: null },
+    });
+  } catch {
+    // Nothing useful to do: the reporting channel is the thing that failed.
+  }
+}

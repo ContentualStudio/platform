@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useState } from "react";
 import { AlertCircle, LineChart as LineChartIcon } from "lucide-react";
 import { AnalyticsMessage } from "@/components/analytics/analytics-message";
 import { ConnectInstagramCard } from "@/components/analytics/connect-instagram-card";
@@ -10,10 +10,8 @@ import { WindowSelector } from "@/components/analytics/window-selector";
 import { cn } from "@/lib/utils";
 import {
   defaultWindowForPlan,
-  formatCount,
-  formatPercent,
+  growthSummaryLabel,
   PLAN_ENTITLEMENTS,
-  trendOf,
   type GrowthPoint,
   type GrowthWindow,
   type Plan,
@@ -34,27 +32,21 @@ interface GrowthSectionProps {
 }
 
 function GrowthShell({ children }: { children: React.ReactNode }) {
-  return <div className="mb-12 rounded-3xl bg-surface p-8">{children}</div>;
+  return <div className="mb-16 rounded-3xl bg-surface p-7">{children}</div>;
 }
 
-export const GrowthSection = React.forwardRef<
-  HTMLElement,
-  GrowthSectionProps
->(function GrowthSection(
-  {
-    plan,
-    growth,
-    connected,
-    loading,
-    error,
-    onConnect,
-    connecting,
-    onRetry,
-    onUpgrade,
-  },
-  ref,
-) {
-  const [selectedWindow, setSelectedWindow] = React.useState<GrowthWindow>(() =>
+export function GrowthSection({
+  plan,
+  growth,
+  connected,
+  loading,
+  error,
+  onConnect,
+  connecting,
+  onRetry,
+  onUpgrade,
+}: GrowthSectionProps) {
+  const [selectedWindow, setSelectedWindow] = useState<GrowthWindow>(() =>
     defaultWindowForPlan(plan),
   );
 
@@ -70,15 +62,10 @@ export const GrowthSection = React.forwardRef<
   const last = points[points.length - 1]?.value ?? 0;
   const change = last - first;
   const percent = first ? (change / first) * 100 : 0;
-  const trend = trendOf(change);
-
-  const summaryLabel =
-    trend === "flat"
-      ? "No change in this window"
-      : `${change > 0 ? "+" : ""}${formatCount(change)} (${change > 0 ? "+" : ""}${formatPercent(percent)}) in this window`;
+  const summaryLabel = growthSummaryLabel(change, percent, windowSize);
 
   return (
-    <section aria-labelledby="growth-heading" ref={ref} tabIndex={-1}>
+    <section aria-labelledby="growth-heading">
       {!connected ? (
         <ConnectInstagramCard
           connecting={connecting}
@@ -107,10 +94,10 @@ export const GrowthSection = React.forwardRef<
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
               <h3
-                className="text-xl font-bold text-foreground"
+                className="text-2xl font-semibold tracking-tight text-foreground"
                 id="growth-heading"
               >
-                Follower Growth
+                Growth Graph
               </h3>
               {loading ? (
                 <span className="text-sm text-muted">Loading…</span>
@@ -129,7 +116,7 @@ export const GrowthSection = React.forwardRef<
           {loading ? (
             <div
               aria-hidden
-              className="h-[260px] w-full animate-pulse rounded-4xl bg-foreground/5"
+              className="h-65 w-full animate-pulse rounded-4xl bg-foreground/5"
             />
           ) : points.length < MIN_POINTS ? (
             <div className={cn("flex flex-col items-center gap-3 py-14 text-center")}>
@@ -139,8 +126,8 @@ export const GrowthSection = React.forwardRef<
                   Not enough history yet
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Keep posting — your growth trend appears once there&apos;s more
-                  data.
+                  We&apos;re collecting more data. Growth trends will appear as
+                  more follower history becomes available.
                 </p>
               </div>
             </div>
@@ -151,4 +138,4 @@ export const GrowthSection = React.forwardRef<
       )}
     </section>
   );
-});
+}

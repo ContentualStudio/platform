@@ -4,8 +4,8 @@ import { ProtectedShell } from "@/components/dashboard/protected-shell";
 import { HeaderSkeleton } from "@/components/dashboard/shell-skeletons";
 import { HeaderRetryBoundary } from "@/components/error/header-retry-boundary";
 
-// Routes with the persistent header (home, challenge, community, analytics,
-// platforms). The frame prerenders; only the header streams at request time.
+// Routes with the persistent header (home, programs, analytics, planning,
+// studio). The frame prerenders; only the header streams at request time.
 export default function AppShellLayout({
   children,
 }: {

@@ -1,20 +1,26 @@
 "use client";
 
-import * as React from "react";
-import { FileText, Flag, Home, LineChart, Moon, Sun, Video } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  AnalyticsNavIcon,
+  HomeNavIcon,
+  PlanningNavIcon,
+  ProgramsNavIcon,
+  StudioNavIcon,
+} from "@/components/dashboard/nav-icons";
 import { useTheme } from "@/components/theme/theme-provider";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/dashboard", icon: Home, label: "Home" },
-  { href: "/challenge", icon: Flag, label: "Programs" },
-  { href: "/analytics", icon: LineChart, label: "Analytics" },
-  { href: "/planning", icon: FileText, label: "Planning" },
-  { href: "/studio", icon: Video, label: "Studio" },
+  { href: "/dashboard", icon: HomeNavIcon, label: "Home" },
+  { href: "/programs", icon: ProgramsNavIcon, label: "Programs" },
+  { href: "/analytics", icon: AnalyticsNavIcon, label: "Analytics" },
+  { href: "/planning", icon: PlanningNavIcon, label: "Planning" },
+  { href: "/studio", icon: StudioNavIcon, label: "Studio" },
 ];
 
 export function DashboardSidebar() {
@@ -50,13 +56,13 @@ export function DashboardSidebar() {
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-left text-base transition-colors",
                 active
-                  ? "font-semibold text-accent"
-                  : "text-muted hover:bg-foreground/5 hover:text-foreground",
+                  ? "font-extrabold text-foreground"
+                  : "font-medium text-muted hover:bg-foreground/5 hover:text-foreground",
               )}
               href={item.href}
               key={item.label}
             >
-              <item.icon className="size-5" />
+              <item.icon active={active} />
               {item.label}
             </Link>
           );

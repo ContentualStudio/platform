@@ -1,4 +1,7 @@
+import { headers } from "next/headers";
 import type { ZodType } from "zod";
+import { applyNamedRateLimit } from "../rate-limit";
+import type { RateLimitName } from "../rate-limit/limits";
 import { captureServerError } from "../telemetry/server";
 import {
   failed,
@@ -19,6 +22,11 @@ interface ServerActionDefinition<Input, Data> {
    * calls it — so its argument is untrusted input and is parsed, never cast.
    */
   readonly input?: ZodType<Input>;
+  /**
+   * Named limiter from `lib/rate-limit`. Applied before the handler, so an
+   * over-limit call never reaches the side effect. Omit for reads.
+   */
+  readonly rateLimit?: RateLimitName;
   /** The message shown when the action fails unexpectedly. */
   readonly failureMessage: string;
   readonly handler: (input: Input) => Promise<Data>;
@@ -27,7 +35,7 @@ interface ServerActionDefinition<Input, Data> {
 /**
  * Wraps a Server Action so every one behaves the same way.
  *
- * Three things every action needs and none should restate:
+ * Four things every action needs and none should restate:
  *
  * - **Validation.** The input is parsed with a shared schema, so the handler's
  *   `Input` type is something the runtime actually checked rather than a claim.
@@ -38,6 +46,8 @@ interface ServerActionDefinition<Input, Data> {
  *   with a generic message. Before this existed, actions caught everything in a
  *   bare `catch {}` and returned a friendly string, which is why nothing was ever
  *   known to be broken.
+ * - **Rate limiting.** A named limiter, when set, runs before validation and
+ *   before the handler, so a blocked caller never triggers a side effect.
  *
  * Note what is *not* here: the error itself, its message, and the action's input
  * never reach the caller. A thrown value can carry an upstream response body or a
@@ -48,26 +58,35 @@ export function defineServerAction<Data, Input = void>(
   definition: ServerActionDefinition<Input, Data>,
 ): (input: Input) => Promise<ActionResult<Data>> {
   return async (input: Input) => {
-    let parsed = input;
-
-    if (definition.input) {
-      const result = definition.input.safeParse(input);
-
-      if (!result.success) {
-        return failed<Data>(
-          sharedFailureCodes.invalidInput,
-          definition.failureMessage,
-        );
+    try {
+      if (definition.rateLimit) {
+        await applyNamedRateLimit({
+          name: definition.rateLimit,
+          operation: definition.name,
+          source: "action",
+          headers: await headers(),
+        });
       }
 
-      parsed = result.data;
-    }
+      let parsed = input;
 
-    try {
+      if (definition.input) {
+        const result = definition.input.safeParse(input);
+
+        if (!result.success) {
+          return failed<Data>(
+            sharedFailureCodes.invalidInput,
+            definition.failureMessage,
+          );
+        }
+
+        parsed = result.data;
+      }
+
       return ok(await definition.handler(parsed));
     } catch (error) {
       // A named failure is the action working: answered as it asked, not
-      // reported as a bug.
+      // reported as a bug. Rate-limit refusals take this path too.
       if (isNamedFailure(error)) {
         return failed<Data>(error.code, error.message);
       }

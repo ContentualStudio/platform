@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Repeat } from "lucide-react";
+import { Flame } from "lucide-react";
 import { DashboardAnalyticsSnapshot } from "@/components/dashboard/analytics-snapshot";
 import { ChallengeCalendar } from "@/components/dashboard/challenge-calendar";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ interface ActiveChallengeProps {
 // The export's card button is black in light and accent in dark, which no
 // existing Button variant covers.
 const cardButtonClass =
-  "bg-primary text-primary-foreground dark:bg-accent dark:text-accent-foreground";
+  "min-w-40 bg-primary text-primary-foreground dark:bg-accent dark:text-accent-foreground";
 
 export function ActiveChallenge({
   programmeTitle,
@@ -25,38 +25,46 @@ export function ActiveChallenge({
   progress,
   startsOnLabel,
 }: ActiveChallengeProps) {
-  const dayLabel = `Day ${String(progress.currentDay).padStart(2, "0")}/${progress.totalDays}`;
+  const dayNumber = String(progress.currentDay).padStart(2, "0");
+  const totalDays = String(progress.totalDays).padStart(2, "0");
 
   return (
     <main className="w-full">
-      <Divider />
       <ChallengeCalendar days={progress.days} />
-      <Divider className="mt-0" />
 
       <SectionHeading
         subtitle="Your current challenges and tasks:"
         title="See Your Active Challenge"
       />
 
-      <div className="mb-12 grid grid-cols-1 gap-6 min-[920px]:grid-cols-2">
+      <div className="mb-16 grid grid-cols-1 gap-16 md:grid-cols-2">
         <Card>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
             {programmeTitle}
           </p>
-          <p className="mb-2 text-3xl font-extrabold leading-snug tracking-tight text-foreground">
-            {progress.hasStarted ? dayLabel : "Starting soon"}
-          </p>
-          <p className="mb-6 text-base text-muted-foreground">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-5xl font-black leading-none tracking-tight text-foreground">
+              {progress.hasStarted ? (
+                <>
+                  Day {dayNumber}
+                  <span className="text-muted">/{totalDays}</span>
+                </>
+              ) : (
+                "Starting soon"
+              )}
+            </p>
+            <Button asChild className={cardButtonClass} size="sm">
+              <Link href="/programs?tab=tasks">View Daily Tasks</Link>
+            </Button>
+          </div>
+          <p className="text-base text-muted">
             {progress.hasStarted
               ? programmeDescription
               : `Your first task unlocks on ${startsOnLabel}.`}
           </p>
-          <Button asChild className={cardButtonClass}>
-            <Link href="/challenge">View Daily Tasks</Link>
-          </Button>
         </Card>
 
-        <DashboardAnalyticsSnapshot />
+        <DashboardAnalyticsSnapshot variant="challenge" />
       </div>
 
       <SectionHeading
@@ -64,29 +72,36 @@ export function ActiveChallenge({
         title="See Your Progress"
       />
 
-      <div className="mb-12 grid grid-cols-1 gap-6 min-[920px]:grid-cols-2">
-        <Card className="text-center">
-          <span className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-accent-soft">
-            <Repeat aria-hidden className="size-6 text-accent" />
-          </span>
-          <p className="mb-2 text-xl font-bold text-foreground">
-            {progress.hasStarted
-              ? "Congrats! You're On A Roll!"
-              : "You're All Set!"}
-          </p>
-          <p className="text-sm leading-loose text-muted-foreground">
-            {progress.hasStarted
-              ? "Keep completing daily challenges to build your streak. You're making great progress — stay consistent!"
-              : `Your programme is ready to go. Day 1 opens on ${startsOnLabel}.`}
-          </p>
+      <div className="mb-16 grid grid-cols-1 gap-16 md:grid-cols-2">
+        <Card className="flex flex-col items-start justify-center gap-3">
+          <div className="flex items-center gap-1">
+            <span className="text-5xl font-black leading-none text-foreground">
+              {progress.hasStarted ? progress.currentDay : 0}
+            </span>
+            <Flame aria-hidden className="size-9 text-accent" strokeWidth={2} />
+          </div>
+          <div>
+            <p className="text-sm text-muted">
+              {progress.hasStarted
+                ? "Congrats! You're on a roll!"
+                : "You're All Set!"}
+            </p>
+            <p className="text-2xl font-semibold text-foreground">
+              {progress.hasStarted
+                ? "Challenges Completion Streak"
+                : `Day 1 opens on ${startsOnLabel}.`}
+            </p>
+          </div>
         </Card>
 
-        <Card className="text-center">
+        <Card className="flex items-center gap-2">
           <ProgressRing percent={progress.progressPercent} />
-          <p className="mb-2 text-sm text-muted">Current Progress</p>
-          <p className="text-sm text-muted">
-            Keep going — you&apos;re building momentum!
-          </p>
+          <div>
+            <p className="mb-2 text-sm text-muted">You&apos;re Making Progress!</p>
+            <p className="text-2xl font-semibold text-foreground">
+              Current Challenge Completion
+            </p>
+          </div>
         </Card>
       </div>
     </main>
@@ -103,7 +118,7 @@ function ProgressRing({ percent }: { percent: number }) {
   return (
     <svg
       aria-label={`${percent}% complete`}
-      className="mx-auto mb-4 size-[100px] -rotate-90"
+      className="size-[100px] shrink-0 -rotate-90"
       role="img"
       viewBox="0 0 100 100"
     >
@@ -151,7 +166,7 @@ function SectionHeading({
 }) {
   return (
     <>
-      <h2 className="mb-1 text-2xl font-extrabold tracking-tight text-foreground">
+      <h2 className="mb-1 text-4xl font-extrabold tracking-tight text-foreground">
         {title}
       </h2>
       <p className="mb-6 text-base text-muted">{subtitle}</p>
@@ -167,12 +182,8 @@ function Card({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-3xl bg-surface p-8", className)}>
+    <div className={cn("rounded-3xl bg-surface px-8 py-15", className)}>
       {children}
     </div>
   );
-}
-
-function Divider({ className }: { className?: string }) {
-  return <div className={cn("my-4 h-px w-full bg-border", className)} />;
 }

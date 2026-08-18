@@ -35,7 +35,7 @@ export const SCREENS: Screen[] = [
   { id: "dashboard", name: "Dashboard", path: "/dashboard", persona: "active" },
   { id: "cee-ai", name: "Cee AI", path: "/dashboard/cee-ai", persona: "active" },
   { id: "analytics", name: "Analytics", path: "/analytics", persona: "active" },
-  { id: "challenge", name: "Challenge", path: "/challenge", persona: "active" },
+  { id: "programs", name: "Programs", path: "/programs", persona: "active" },
   { id: "planning", name: "Planning", path: "/planning", persona: "active" },
   { id: "platforms", name: "Platforms", path: "/platforms", persona: "active" },
   { id: "studio", name: "Studio", path: "/studio", persona: "active" },

@@ -11,6 +11,7 @@ import {
 
 export const completeStage2Action = defineServerAction<ChallengeSetupStatus>({
   name: "completeStage2",
+  rateLimit: "mutation",
   failureMessage:
     "We couldn't match your programme. Your answers are saved; try again.",
   handler: async () => {

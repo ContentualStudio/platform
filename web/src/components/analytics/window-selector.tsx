@@ -6,9 +6,9 @@ import {
 } from "@/components/analytics/data";
 
 const ALL_WINDOWS: { value: GrowthWindow; label: string }[] = [
-  { value: 7, label: "7 days" },
-  { value: 30, label: "30 days" },
-  { value: 90, label: "90 days" },
+  { value: 7, label: "7 Days" },
+  { value: 30, label: "30 Days" },
+  { value: 90, label: "90 Days" },
 ];
 
 /**
@@ -41,9 +41,9 @@ export function WindowSelector({
               "rounded-full px-5 py-2 text-sm font-semibold transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               active
-                ? "bg-foreground text-background"
-                : "bg-control text-muted-foreground hover:bg-control-hover",
-              !permitted && "cursor-not-allowed opacity-40 hover:bg-control",
+                ? "bg-foreground text-background dark:bg-accent dark:text-accent-foreground"
+                : "bg-background text-muted-foreground hover:bg-control-hover",
+              !permitted && "cursor-not-allowed opacity-40 hover:bg-background",
             )}
             key={option.value}
             onClick={() => (permitted ? onChange(option.value) : onUpgrade())}

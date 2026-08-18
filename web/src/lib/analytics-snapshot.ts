@@ -47,3 +47,31 @@ export function formatFollowerDelta(delta: number): string {
 
   return `${delta > 0 ? "+" : ""}${delta.toLocaleString("en-US")} this week`;
 }
+
+/** Signed week change for the active-challenge followers card, e.g. "+200". */
+export function formatFollowerHero(
+  delta: number | null,
+  followers: number,
+): string {
+  if (delta === null) {
+    return followers.toLocaleString("en-US");
+  }
+
+  if (delta === 0) {
+    return "0";
+  }
+
+  return `${delta > 0 ? "+" : ""}${delta.toLocaleString("en-US")}`;
+}
+
+/** How much of the current count the week-on-week change represents, 0–100. */
+export function followerDeltaShare(
+  delta: number | null,
+  followers: number,
+): number {
+  if (delta === null || followers <= 0) {
+    return 0;
+  }
+
+  return Math.min(100, Math.round((Math.abs(delta) / followers) * 100));
+}
