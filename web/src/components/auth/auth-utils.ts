@@ -34,6 +34,8 @@ export function getAuthErrorMessage(error: unknown, fallback: string) {
         return "We couldn't find an account for that email. Sign up to create one.";
       case "AUTH_ACCOUNT_EXISTS":
         return "An account already exists for that email. Log in instead.";
+      case "RATE_LIMITED":
+        return error.message || "Too many requests. Please try again shortly.";
       default:
         break;
     }

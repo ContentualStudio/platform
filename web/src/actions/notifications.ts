@@ -59,6 +59,7 @@ export const setNotificationPreferenceAction = defineServerAction<
   NotificationPreferenceUpdate
 >({
   name: "setNotificationPreference",
+  rateLimit: "mutation",
   input: notificationPreferenceUpdateSchema,
   failureMessage: saveFailureMessage,
   handler: (input) =>

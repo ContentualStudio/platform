@@ -52,14 +52,43 @@ async function postAuth(path: string, body: Record<string, unknown>) {
   return authResponseSchema.parse(rawPayload);
 }
 
+async function postWebAuth(path: string, body: Record<string, unknown>) {
+  const distinctId = telemetryDistinctId();
+
+  // Same-origin Route Handlers, not the api origin: that is how the named
+  // auth limiter actually sees these calls. A rewrite to the api would skip
+  // the wrappers, and locally NEXT_PUBLIC_API_URL points at the api directly.
+  const response = await fetch(path, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(distinctId ? { [POSTHOG_DISTINCT_ID_HEADER]: distinctId } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+
+  const rawPayload = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const payload = authErrorResponseSchema.parse(rawPayload);
+    throw new AuthServiceError(
+      payload.message ?? payload.code ?? "Auth request failed.",
+      payload.code ?? "AUTH_REQUEST_FAILED",
+    );
+  }
+
+  return authResponseSchema.parse(rawPayload);
+}
+
 export async function sendEmailCode(input: SendCodeRequest) {
   const payload = sendCodeRequestSchema.parse(input);
-  return postAuth("/auth/email/send-code", payload);
+  return postWebAuth("/api/auth/email/send-code", payload);
 }
 
 export async function verifyEmailCode(input: VerifyCodeRequest) {
   const payload = verifyCodeRequestSchema.parse(input);
-  return postAuth("/auth/email/verify-code", payload);
+  return postWebAuth("/api/auth/email/verify-code", payload);
 }
 
 export async function signOut() {

@@ -28,12 +28,14 @@ export function failed<Data = never>(
 /**
  * Failure codes owned by the wrappers themselves.
  *
- * Features supply their own codes for their own failures; these two are the ones
- * no feature should have to invent.
+ * Features supply their own codes for their own failures; these three are the
+ * ones no feature should have to invent.
  */
 export const sharedFailureCodes = {
   /** The input did not match the action's schema. */
   invalidInput: "INVALID_INPUT",
+  /** The named limiter refused this call before the handler ran. */
+  rateLimited: "RATE_LIMITED",
   /** Something threw that the action did not anticipate. */
   unexpected: "UNEXPECTED_ERROR",
 } as const;
@@ -49,6 +51,7 @@ export class ActionFailure extends Error {
   constructor(
     readonly code: string,
     message: string,
+    readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = "ActionFailure";

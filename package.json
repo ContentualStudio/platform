@@ -30,7 +30,8 @@
     "lint": "yarn workspace @contentual/content-engine-vocabulary lint && yarn workspace @contentual/web lint && yarn workspace @contentual/api lint && yarn workspace @contentual/cms lint && yarn workspace @contentual/design-check lint",
     "design:check": "yarn workspace @contentual/design-check check",
     "design:report": "yarn workspace @contentual/design-check report",
-    "design:visual": "yarn workspace @contentual/design-check visual"
+    "design:visual": "yarn workspace @contentual/design-check visual",
+    "demo:rate-limit": "yarn workspace @contentual/web demo:rate-limit"
   },
   "packageManager": "yarn@4.17.0",
   "devDependencies": {
