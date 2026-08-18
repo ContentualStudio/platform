@@ -32,7 +32,7 @@ export function TopPostsTable({ posts }: { posts: PostRow[] }) {
             {index + 1}
           </span>
           <PostThumb />
-          <span className="truncate text-sm font-medium text-foreground">
+          <span className="truncate text-sm font-semibold text-foreground">
             {post.title}
           </span>
           <span className="text-sm text-muted-foreground">

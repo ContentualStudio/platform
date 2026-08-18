@@ -36,6 +36,31 @@ export interface ChallengeProgress {
   hasStarted: boolean;
 }
 
+/** The design export's day strip is a single week, not the full programme. */
+export const CALENDAR_WINDOW_DAYS = 7;
+
+/**
+ * The week of programme days that contains `currentDay`, always `CALENDAR_WINDOW_DAYS`
+ * long when the programme is longer than a week. The last week slides back so
+ * a 15- or 30-day programme still fills the strip on its final day.
+ */
+export function calendarWindow(
+  days: ChallengeDay[],
+  currentDay: number,
+): ChallengeDay[] {
+  if (days.length <= CALENDAR_WINDOW_DAYS) {
+    return days;
+  }
+
+  const currentIndex =
+    currentDay <= 0 ? 0 : Math.min(currentDay - 1, days.length - 1);
+  const weekStart =
+    Math.floor(currentIndex / CALENDAR_WINDOW_DAYS) * CALENDAR_WINDOW_DAYS;
+  const start = Math.min(weekStart, days.length - CALENDAR_WINDOW_DAYS);
+
+  return days.slice(start, start + CALENDAR_WINDOW_DAYS);
+}
+
 interface DateParts {
   year: number;
   month: number;

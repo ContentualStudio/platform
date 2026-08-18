@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { UserMenu } from "@/components/dashboard/user-menu";
+import { InstagramIcon } from "@/components/settings/platform-icons";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
 interface DashboardHeaderProps {
@@ -13,6 +14,7 @@ interface DashboardHeaderProps {
 const TITLE_OVERRIDES: Record<string, string> = {
   "cee-ai": "Cee AI",
   "challenge-setup": "Challenge Setup",
+  programs: "Active Program",
 };
 
 function firstNameFromProfile(profile: ProfileResponse) {
@@ -24,14 +26,14 @@ function timeGreeting() {
   const hour = new Date().getHours();
 
   if (hour < 12) {
-    return "Good morning";
+    return "Good Morning";
   }
 
   if (hour < 18) {
-    return "Good afternoon";
+    return "Good Afternoon";
   }
 
-  return "Good evening";
+  return "Good Evening";
 }
 
 function prettifySegment(segment: string) {
@@ -72,20 +74,24 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
   return (
     <header className="mb-8 flex items-start justify-between gap-6">
       <div className="min-w-0">
-        <p className="mb-1 text-sm font-medium text-muted">
-          Today - {formattedDate}
+        <p className="mb-1 text-base font-semibold text-muted">
+          <span className="text-foreground">Today</span> {formattedDate}
         </p>
         {pageTitle ? (
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
+          <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
             {pageTitle}
           </h1>
         ) : (
-          <>
-            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-              {timeGreeting()}, {firstNameFromProfile(profile)}
-            </h1>
-          </>
+          <h1 className="text-5xl font-extrabold tracking-tight text-foreground">
+            {timeGreeting()}, {firstNameFromProfile(profile)}
+          </h1>
         )}
+        {pathname === "/analytics" ? (
+          <p className="mt-2 flex items-center gap-1.5 text-base text-muted">
+            <InstagramIcon className="size-4" />
+            Instagram Channel Performance
+          </p>
+        ) : null}
       </div>
       <div className="flex flex-shrink-0 items-center gap-3">
         <NotificationBell />

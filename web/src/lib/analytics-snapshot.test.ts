@@ -1,7 +1,9 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  followerDeltaShare,
   formatFollowerDelta,
+  formatFollowerHero,
   toDashboardAnalyticsState,
 } from "./analytics-snapshot";
 
@@ -44,4 +46,18 @@ test("follower delta formatting communicates positive, negative, and flat trends
   assert.equal(formatFollowerDelta(250), "+250 this week");
   assert.equal(formatFollowerDelta(-25), "-25 this week");
   assert.equal(formatFollowerDelta(0), "No change this week");
+});
+
+test("the challenge followers card shows a signed hero number", () => {
+  assert.equal(formatFollowerHero(200, 1200), "+200");
+  assert.equal(formatFollowerHero(-25, 975), "-25");
+  assert.equal(formatFollowerHero(0, 1000), "0");
+  assert.equal(formatFollowerHero(null, 1200), "1,200");
+});
+
+test("week-on-week change is a share of the current follower count", () => {
+  assert.equal(followerDeltaShare(200, 1000), 20);
+  assert.equal(followerDeltaShare(-25, 1000), 3);
+  assert.equal(followerDeltaShare(null, 1000), 0);
+  assert.equal(followerDeltaShare(50, 0), 0);
 });

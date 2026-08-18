@@ -1,6 +1,9 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import { deriveChallengeProgress } from "./challenge-progress";
+import {
+  calendarWindow,
+  deriveChallengeProgress,
+} from "./challenge-progress";
 
 // Day 1 anchored to midnight 01 Oct 2025 in London (BST, UTC+1).
 const day1London = "2025-09-30T23:00:00.000Z";
@@ -57,6 +60,68 @@ test("the strip spans the full duration and labels real calendar dates", () => {
   });
   assert.equal(progress?.days[14].date, "2025-10-15");
   assert.equal(progress?.days[14].dayOfMonth, "15");
+});
+
+test("the dashboard calendar shows one week of a longer programme", () => {
+  const progress = deriveChallengeProgress({
+    day1ScheduledFor: day1London,
+    durationDays: 30,
+    timezone: "Europe/London",
+    now: new Date("2025-10-02T08:00:00.000Z"),
+  });
+
+  const visible = calendarWindow(progress?.days ?? [], progress?.currentDay ?? 0);
+
+  assert.equal(progress?.days.length, 30);
+  assert.equal(visible.length, 7);
+  assert.equal(visible[0]?.dayOfMonth, "01");
+  assert.equal(visible[0]?.weekdayLabel, "Wed");
+  assert.equal(visible[1]?.state, "active");
+  assert.equal(visible[6]?.dayOfMonth, "07");
+});
+
+test("the calendar window advances by programme week and fills the last week", () => {
+  const weekThree = deriveChallengeProgress({
+    day1ScheduledFor: day1London,
+    durationDays: 30,
+    timezone: "Europe/London",
+    now: new Date("2025-10-16T08:00:00.000Z"),
+  });
+  const lastDay = deriveChallengeProgress({
+    day1ScheduledFor: day1London,
+    durationDays: 30,
+    timezone: "Europe/London",
+    now: new Date("2025-10-30T08:00:00.000Z"),
+  });
+  const notStarted = deriveChallengeProgress({
+    day1ScheduledFor: day1London,
+    durationDays: 30,
+    timezone: "Europe/London",
+    now: new Date("2025-09-30T20:00:00.000Z"),
+  });
+
+  const weekThreeDays = calendarWindow(
+    weekThree?.days ?? [],
+    weekThree?.currentDay ?? 0,
+  );
+  const lastWeek = calendarWindow(lastDay?.days ?? [], lastDay?.currentDay ?? 0);
+  const firstWeek = calendarWindow(
+    notStarted?.days ?? [],
+    notStarted?.currentDay ?? 0,
+  );
+
+  assert.deepEqual(
+    weekThreeDays.map((day) => day.dayNumber),
+    [15, 16, 17, 18, 19, 20, 21],
+  );
+  assert.deepEqual(
+    lastWeek.map((day) => day.dayNumber),
+    [24, 25, 26, 27, 28, 29, 30],
+  );
+  assert.deepEqual(
+    firstWeek.map((day) => day.dayNumber),
+    [1, 2, 3, 4, 5, 6, 7],
+  );
 });
 
 test("elapsed days never claim completion — no source records it yet", () => {

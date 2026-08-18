@@ -17,17 +17,24 @@ import {
 } from "@/components/analytics/data";
 import { Button } from "@/components/ui/button";
 import {
+  followerDeltaShare,
   formatFollowerDelta,
+  formatFollowerHero,
   toDashboardAnalyticsState,
   type DashboardAnalyticsState,
 } from "@/lib/analytics-snapshot";
 import { fetchAnalyticsSnapshot } from "@/services/analytics-snapshot.service";
 import { cn } from "@/lib/utils";
 
+type SnapshotVariant = "default" | "challenge";
+
 type LoadState =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; state: DashboardAnalyticsState };
+
+const challengeCtaClass =
+  "min-w-40 shrink-0 bg-primary text-primary-foreground dark:bg-accent dark:text-accent-foreground";
 
 const TREND_ICON: Record<Trend, typeof ArrowUp> = {
   up: ArrowUp,
@@ -41,7 +48,11 @@ const TREND_CLASS: Record<Trend, string> = {
   flat: "text-muted-foreground",
 };
 
-export function DashboardAnalyticsSnapshot() {
+export function DashboardAnalyticsSnapshot({
+  variant = "default",
+}: {
+  variant?: SnapshotVariant;
+} = {}) {
   const [attempt, setAttempt] = React.useState(0);
   const [loadState, setLoadState] = React.useState<LoadState>({
     status: "loading",
@@ -72,14 +83,23 @@ export function DashboardAnalyticsSnapshot() {
   }, [attempt]);
 
   if (loadState.status === "loading") {
-    return <SnapshotSkeleton />;
+    return variant === "challenge" ? (
+      <ChallengeSnapshotSkeleton />
+    ) : (
+      <SnapshotSkeleton />
+    );
   }
 
   if (loadState.status === "error") {
-    return <SnapshotError onRetry={() => retry(setAttempt, setLoadState)} />;
+    return (
+      <SnapshotError
+        onRetry={() => retry(setAttempt, setLoadState)}
+        variant={variant}
+      />
+    );
   }
 
-  return <SnapshotState state={loadState.state} />;
+  return <SnapshotState state={loadState.state} variant={variant} />;
 }
 
 function retry(
@@ -114,11 +134,21 @@ function SnapshotSkeleton() {
   );
 }
 
-function SnapshotError({ onRetry }: { onRetry: () => void }) {
+function SnapshotError({
+  onRetry,
+  variant,
+}: {
+  onRetry: () => void;
+  variant: SnapshotVariant;
+}) {
   return (
     <section
       aria-labelledby="dashboard-analytics-snapshot-heading"
-      className="flex min-h-[280px] flex-col items-start justify-center rounded-3xl bg-surface p-8"
+      className={
+        variant === "challenge"
+          ? "flex flex-col items-start justify-center rounded-3xl bg-surface px-8 py-15"
+          : "flex min-h-[280px] flex-col items-start justify-center rounded-3xl bg-surface p-8"
+      }
       role="alert"
     >
       <AlertCircle aria-hidden className="mb-4 size-8 text-destructive" />
@@ -142,7 +172,17 @@ function SnapshotError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function SnapshotState({ state }: { state: DashboardAnalyticsState }) {
+function SnapshotState({
+  state,
+  variant,
+}: {
+  state: DashboardAnalyticsState;
+  variant: SnapshotVariant;
+}) {
+  if (variant === "challenge") {
+    return <ChallengeSnapshot state={state} />;
+  }
+
   if (state.kind === "disconnected") {
     return (
       <section
@@ -255,6 +295,97 @@ function SnapshotDelta({ delta }: { delta: number }) {
       <Icon aria-hidden className="size-4" />
       {formatFollowerDelta(delta)}
     </p>
+  );
+}
+
+function ChallengeSnapshot({ state }: { state: DashboardAnalyticsState }) {
+  if (state.kind === "disconnected") {
+    return (
+      <section
+        aria-labelledby="dashboard-analytics-snapshot-heading"
+        className="rounded-3xl bg-surface px-8 py-15"
+      >
+        <p
+          className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted"
+          id="dashboard-analytics-snapshot-heading"
+        >
+          Followers
+        </p>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-5xl font-black leading-none tracking-tight text-foreground">
+            —
+          </p>
+          <Button asChild className={challengeCtaClass} size="sm">
+            <Link href="/platforms">Connect</Link>
+          </Button>
+        </div>
+        <p className="mb-6 text-base text-muted">
+          Link Instagram to see weekly follower change here.
+        </p>
+        <ProgressTrack fill={0} />
+      </section>
+    );
+  }
+
+  const delta =
+    state.kind === "ready" ? state.snapshot.followerDeltaWeek : null;
+  const followers = state.kind === "ready" ? state.snapshot.followers : 0;
+
+  return (
+    <section
+      aria-labelledby="dashboard-analytics-snapshot-heading"
+      className="rounded-3xl bg-surface px-8 py-15"
+    >
+      <p
+        className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted"
+        id="dashboard-analytics-snapshot-heading"
+      >
+        Followers
+      </p>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-5xl font-black leading-none tracking-tight text-foreground">
+          {state.kind === "no-history"
+            ? "—"
+            : formatFollowerHero(delta, followers)}
+        </p>
+        <Button asChild className={challengeCtaClass} size="sm">
+          <Link href="/analytics">See Insights</Link>
+        </Button>
+      </div>
+      <ProgressTrack fill={followerDeltaShare(delta, followers)} />
+    </section>
+  );
+}
+
+function ChallengeSnapshotSkeleton() {
+  return (
+    <section
+      aria-busy="true"
+      aria-labelledby="dashboard-analytics-snapshot-heading"
+      className="rounded-3xl bg-surface px-8 py-15"
+    >
+      <p
+        className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted"
+        id="dashboard-analytics-snapshot-heading"
+      >
+        Followers
+      </p>
+      <div aria-hidden className="animate-pulse space-y-4">
+        <div className="h-10 w-32 rounded bg-foreground/10" />
+        <div className="h-1.5 w-full rounded-full bg-foreground/10" />
+      </div>
+    </section>
+  );
+}
+
+function ProgressTrack({ fill }: { fill: number }) {
+  return (
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+      <div
+        className="h-full rounded-full bg-accent"
+        style={{ width: `${fill}%` }}
+      />
+    </div>
   );
 }
 

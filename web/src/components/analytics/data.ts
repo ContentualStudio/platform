@@ -180,6 +180,91 @@ export function formatPercent(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
+/** Signed percent for KPI deltas, e.g. "+15.3%" / "-8.2%". */
+export function formatSignedPercent(value: number): string {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(1)}%`;
+}
+
+/**
+ * Period-over-period change as a percent of the previous value. `null` when
+ * there is no previous baseline to divide by.
+ */
+export function periodChangePercent(
+  delta: number,
+  current: number,
+): number | null {
+  const previous = current - delta;
+  if (previous === 0) {
+    return null;
+  }
+  return (delta / previous) * 100;
+}
+
+export type SnapshotKpiId =
+  | "impressions"
+  | "profileVisits"
+  | "engagementRate"
+  | "followers";
+
+export interface SnapshotKpi {
+  id: SnapshotKpiId;
+  title: string;
+  value: string;
+  changePercent: number | null;
+  gated: boolean;
+}
+
+/** Four snapshot tiles, in the design's left-to-right order. */
+export function snapshotKpis(snapshot: SnapshotData): SnapshotKpi[] {
+  return [
+    {
+      id: "impressions",
+      title: "Total Impressions",
+      value: formatCompact(snapshot.impressions),
+      changePercent: null,
+      gated: true,
+    },
+    {
+      id: "profileVisits",
+      title: "Profile Visits",
+      value: formatCompact(snapshot.profileVisits),
+      changePercent: null,
+      gated: true,
+    },
+    {
+      id: "engagementRate",
+      title: "Engagement Rate",
+      value: formatPercent(snapshot.engagementRate),
+      changePercent: null,
+      gated: true,
+    },
+    {
+      id: "followers",
+      title: "Followers",
+      value: formatCompact(snapshot.followers),
+      changePercent: periodChangePercent(
+        snapshot.followerDeltaWeek,
+        snapshot.followers,
+      ),
+      gated: false,
+    },
+  ];
+}
+
+export function growthSummaryLabel(
+  change: number,
+  percent: number,
+  windowSize: GrowthWindow,
+): string {
+  if (change === 0) {
+    return `No change in the last ${windowSize} days`;
+  }
+
+  const signedCount = `${change > 0 ? "+" : ""}${formatCount(change)}`;
+  return `${signedCount} followers in the last ${windowSize} days (${formatSignedPercent(percent)})`;
+}
+
 export type Trend = "up" | "down" | "flat";
 
 export function trendOf(delta: number): Trend {
