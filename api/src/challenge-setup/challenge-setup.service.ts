@@ -13,6 +13,7 @@ import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
 import { contentEventIds } from "../content-engine/event-ids";
 import { UserProfileEntity } from "../profile/entities/user-profile.entity";
+import { stage1AnswersSchema } from "../profile/profile.schemas";
 import {
   stage2AnswersSchema,
   Stage2PartialAnswersInput,
@@ -71,8 +72,32 @@ export class ChallengeSetupService {
       return this.toStatus(setup);
     }
 
-    if (!setup || !profile) {
+    if (!profile) {
+      throw this.incompleteStage1Error();
+    }
+
+    if (!setup) {
       throw this.incompleteStage2Error();
+    }
+
+    // Both stages are re-validated from storage before matching. The database
+    // columns are all nullable — a half-finished or since-emptied answer set
+    // must never reach the matcher as a silently widened `string | null`.
+    const stage1 = stage1AnswersSchema.safeParse({
+      // Stage 1 persists the name on the account, not the profile row.
+      name: user.name,
+      userType: profile.userType,
+      region: profile.region,
+      timezone: profile.timezone,
+      platforms: profile.platforms,
+      experienceLevel: profile.experienceLevel,
+      postingFrequency: profile.postingFrequency,
+      mainGoal: profile.mainGoal,
+      biggestChallenge: profile.biggestChallenge,
+    });
+
+    if (!stage1.success) {
+      throw this.incompleteStage1Error();
     }
 
     const parsed = stage2AnswersSchema.safeParse({
@@ -90,23 +115,14 @@ export class ChallengeSetupService {
       throw this.incompleteStage2Error();
     }
 
-    const programme = this.matcher.match({
-      stage1: {
-        userType: profile.userType,
-        region: profile.region,
-        timezone: profile.timezone,
-        platforms: profile.platforms,
-        experienceLevel: profile.experienceLevel,
-        postingFrequency: profile.postingFrequency,
-        mainGoal: profile.mainGoal,
-        biggestChallenge: profile.biggestChallenge,
-      },
+    const result = this.matcher.match({
+      stage1: stage1.data,
       stage2: parsed.data,
     });
     const completedAt = new Date();
     const completion = {
       setupCompletedAt: completedAt,
-      assignedProgrammeId: programme.id,
+      assignedProgrammeId: result.programmeSlug,
       programmeAssignedAt: completedAt,
     };
 
@@ -268,6 +284,13 @@ export class ChallengeSetupService {
         milestone: setup?.milestone ?? null,
       },
     };
+  }
+
+  private incompleteStage1Error() {
+    return new BadRequestException({
+      code: "INCOMPLETE_STAGE1",
+      message: "Finish your profile before matching.",
+    });
   }
 
   private incompleteStage2Error() {

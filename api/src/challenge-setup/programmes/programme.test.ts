@@ -1,36 +1,219 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import { matchProgramme } from "./programme-matcher";
+import { followerRangeOptions } from "../challenge-setup.schemas";
+import type { ProgrammeMatchInput } from "./programme-matching.types";
+import { matchProgramme, ProgrammeMatcher } from "./programme-matcher";
 import { scheduleDayOne } from "./schedule";
 
-test("matcher steers low-commitment beginners to the jumpstart", () => {
-  const programme = matchProgramme({
-    weeklyCommitment: 3,
-    followerRange: "0–100",
-    nicheDefined: "Not yet",
-  });
+// `phase-1-v1` ships one leaf, so the interesting assertion is not "which
+// programme" but "every complete, schema-valid profile lands on the same
+// explicit catch-all". These fixtures deliberately spread across user types,
+// platform mixes, both weeklyCommitment extremes and every follower range so a
+// future conditional branch cannot be added without one of them turning red.
+const expected = {
+  programmeSlug: "first-take",
+  algorithmVersion: "phase-1-v1",
+  leafId: "first-take-catch-all",
+};
 
-  assert.equal(programme.id, "15-day-jumpstart");
+const fixtures: Array<{ id: string; input: ProgrammeMatchInput }> = [
+  {
+    id: "independent creator, just getting started, smallest audience",
+    input: {
+      stage1: {
+        name: "Ada",
+        userType: "Independent Creator",
+        region: "Nigeria",
+        timezone: "Africa/Lagos",
+        platforms: ["Instagram"],
+        experienceLevel: "Just getting started (0 to 3 months)",
+        postingFrequency: "Rarely",
+        mainGoal: "Be more consistent",
+        biggestChallenge: "Staying consistent",
+      },
+      stage2: {
+        platforms: ["Instagram"],
+        postingGoal: "Just getting started",
+        weeklyCommitment: 1,
+        nicheDefined: "Not yet",
+        contentType: "Personal Brand",
+        followerRange: "0–100",
+        instagramConnected: false,
+        milestone: "",
+      },
+    },
+  },
+  {
+    id: "experienced business owner with a large following",
+    input: {
+      stage1: {
+        name: "Bruno",
+        userType: "Business Owner",
+        region: "Germany",
+        timezone: "Europe/Berlin",
+        platforms: ["Instagram", "YouTube", "LinkedIn"],
+        experienceLevel: "Experienced 2+ years",
+        postingFrequency: "Daily",
+        mainGoal: "Build my business",
+        biggestChallenge: "Finding time",
+      },
+      stage2: {
+        platforms: ["YouTube", "LinkedIn"],
+        postingGoal: "Daily",
+        weeklyCommitment: 7,
+        nicheDefined: "Yes",
+        contentType: "Business",
+        followerRange: "10,000+",
+        instagramConnected: true,
+        milestone: "Ten thousand qualified leads",
+      },
+    },
+  },
+  {
+    id: "marketing manager across several Stage 1 and Stage 2 platforms",
+    input: {
+      stage1: {
+        name: "Chidi",
+        userType: "Marketing Manager",
+        region: "United Kingdom",
+        timezone: "Europe/London",
+        platforms: ["TikTok", "Facebook", "X / Twitter", "LinkedIn"],
+        experienceLevel: "Intermediate (6 to 18 months)",
+        postingFrequency: "A few times a week",
+        mainGoal: "Increase engagement",
+        biggestChallenge: "Running out of ideas",
+      },
+      stage2: {
+        platforms: ["X (Twitter)", "Pinterest"],
+        postingGoal: "3–4 times per week",
+        weeklyCommitment: 4,
+        nicheDefined: "Partially",
+        contentType: "Educational",
+        followerRange: "1,001–5,000",
+        instagramConnected: false,
+        milestone: "Grow the brand channel",
+      },
+    },
+  },
+  {
+    id: "on-and-off creator, mid-low follower range",
+    input: {
+      stage1: {
+        name: "Dami",
+        userType: "Independent Creator",
+        region: "Canada",
+        timezone: "America/Toronto",
+        platforms: ["YouTube"],
+        experienceLevel: "On-and-off",
+        postingFrequency: "A few times a month",
+        mainGoal: "Grow my audience",
+        biggestChallenge: "Editing content",
+      },
+      stage2: {
+        platforms: ["YouTube", "Other"],
+        postingGoal: "1–2 times per week",
+        weeklyCommitment: 2,
+        nicheDefined: "Partially",
+        contentType: "Vlogs",
+        followerRange: "101–500",
+        instagramConnected: false,
+        milestone: "Publish twice a week without burning out",
+      },
+    },
+  },
+  {
+    id: "consistent beginner approaching the first thousand",
+    input: {
+      stage1: {
+        name: "Esi",
+        userType: "Independent Creator",
+        region: "Ghana",
+        timezone: "Africa/Accra",
+        platforms: ["Instagram", "TikTok"],
+        experienceLevel: "Consistent Beginner (3 to 6 months)",
+        postingFrequency: "Weekly",
+        mainGoal: "Improve my content",
+        biggestChallenge: "Growing an audience",
+      },
+      stage2: {
+        platforms: ["TikTok"],
+        postingGoal: "5 times per week",
+        weeklyCommitment: 5,
+        nicheDefined: "Yes",
+        contentType: "Tutorials",
+        followerRange: "501–1,000",
+        instagramConnected: true,
+        milestone: "Cross one thousand followers",
+      },
+    },
+  },
+  {
+    id: "business owner in the top band below ten thousand",
+    input: {
+      stage1: {
+        name: "Farrah",
+        userType: "Business Owner",
+        region: "Australia",
+        timezone: "Australia/Sydney",
+        platforms: ["Facebook", "Instagram"],
+        experienceLevel: "Intermediate (6 to 18 months)",
+        postingFrequency: "Daily",
+        mainGoal: "Increase engagement",
+        biggestChallenge: "Running out of ideas",
+      },
+      stage2: {
+        platforms: ["Facebook", "Instagram"],
+        postingGoal: "Daily",
+        weeklyCommitment: 6,
+        nicheDefined: "Yes",
+        contentType: "Product Reviews",
+        followerRange: "5,001–10,000",
+        instagramConnected: true,
+        milestone: "Convert followers into repeat customers",
+      },
+    },
+  },
+];
+
+for (const fixture of fixtures) {
+  test(`every launch profile matches First Take: ${fixture.id}`, () => {
+    assert.deepEqual(matchProgramme(fixture.input), expected);
+  });
+}
+
+test("the fixture table covers every Stage 2 follower range", () => {
+  const covered = new Set(
+    fixtures.map((fixture) => fixture.input.stage2.followerRange),
+  );
+
+  assert.deepEqual([...covered].sort(), [...followerRangeOptions].sort());
 });
 
-test("matcher steers high-commitment large accounts to growth", () => {
-  const programme = matchProgramme({
-    weeklyCommitment: 7,
-    followerRange: "10,000+",
-    nicheDefined: "Yes",
-  });
+test("the fixture table covers both weeklyCommitment extremes", () => {
+  const commitments = fixtures.map(
+    (fixture) => fixture.input.stage2.weeklyCommitment,
+  );
 
-  assert.equal(programme.id, "30-day-growth");
+  assert.ok(commitments.includes(1), "minimum weekly commitment is covered");
+  assert.ok(commitments.includes(7), "maximum weekly commitment is covered");
 });
 
-test("matcher always returns a programme (never fails to assign)", () => {
-  const programme = matchProgramme({
-    weeklyCommitment: 1,
-    followerRange: "not-a-real-range",
-    nicheDefined: "???",
-  });
+test("matching is deterministic and never mutates its input", () => {
+  const input = fixtures[0].input;
+  const before = JSON.stringify(input);
 
-  assert.ok(programme.id);
+  const first = matchProgramme(input);
+  const second = matchProgramme(input);
+
+  assert.deepEqual(first, second);
+  assert.deepEqual(first, expected);
+  assert.equal(JSON.stringify(input), before);
+});
+
+test("the injectable matcher returns the same result as the pure function", () => {
+  const input = fixtures[1].input;
+
+  assert.deepEqual(new ProgrammeMatcher().match(input), matchProgramme(input));
 });
 
 test("Day 1 is anchored to the start of the user's next local day", () => {

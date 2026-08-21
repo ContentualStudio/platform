@@ -10,7 +10,6 @@ import {
 } from "../content-engine/testing/content-event-fakes";
 import { ChallengeSetupService } from "./challenge-setup.service";
 import type { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
-import { programmeContent } from "./programmes/programme-content";
 
 const user: AuthenticatedUser = {
   id: "user-1",
@@ -94,7 +93,7 @@ function beginProgrammeService(harness: ReturnType<typeof transactionHarness>) {
   return new ChallengeSetupService(
     {} as never,
     {} as never,
-    { match: () => programmeContent[0] } as never,
+    { match: () => firstTakeMatch } as never,
     harness.dataSource as never,
     harness.emitter as never,
     harness.dispatcher as never,
@@ -110,6 +109,29 @@ function unusedEventDependencies(): [never, never, never] {
     { dispatch: unreachable("eventDispatcher.dispatch") },
   ] as unknown as [never, never, never];
 }
+
+// A schema-valid Stage 1 profile row. `name` lives on the account, not the
+// profile, so it is supplied from the authenticated user.
+function completeProfile(overrides: Record<string, unknown> = {}) {
+  return {
+    userId: user.id,
+    userType: "Independent Creator",
+    region: "Nigeria",
+    timezone: "Africa/Lagos",
+    platforms: ["Instagram"],
+    experienceLevel: "Intermediate (6 to 18 months)",
+    postingFrequency: "A few times a week",
+    mainGoal: "Grow my audience",
+    biggestChallenge: "Staying consistent",
+    ...overrides,
+  };
+}
+
+const firstTakeMatch = {
+  programmeSlug: "first-take",
+  algorithmVersion: "phase-1-v1",
+  leafId: "first-take-catch-all",
+};
 
 function completeAnswers(): ChallengeSetupEntity {
   return {
@@ -145,7 +167,7 @@ test("saving an individual Stage 2 answer never completes or assigns", async () 
   const service = new ChallengeSetupService(
     setupRepository as never,
     {} as never,
-    { match: () => programmeContent[0] } as never,
+    { match: () => firstTakeMatch } as never,
     ...unusedEventDependencies(),
   );
 
@@ -160,17 +182,7 @@ test("saving an individual Stage 2 answer never completes or assigns", async () 
 
 test("final submission matches with combined Stage 1 and Stage 2 answers", async () => {
   const setup = completeAnswers();
-  const profile = {
-    userId: user.id,
-    userType: "Creator",
-    region: "Nigeria",
-    timezone: "Africa/Lagos",
-    platforms: ["Instagram"],
-    experienceLevel: "Intermediate",
-    postingFrequency: "A few times a week",
-    mainGoal: "Grow an audience",
-    biggestChallenge: "Consistency",
-  };
+  const profile = completeProfile();
   let matcherInput: unknown;
   let completionWrite: Record<string, unknown> | undefined;
   const setupRepository = {
@@ -184,7 +196,7 @@ test("final submission matches with combined Stage 1 and Stage 2 answers", async
   const matcher = {
     match: (input: unknown) => {
       matcherInput = input;
-      return programmeContent[1];
+      return firstTakeMatch;
     },
   };
   const service = new ChallengeSetupService(
@@ -198,14 +210,15 @@ test("final submission matches with combined Stage 1 and Stage 2 answers", async
 
   assert.deepEqual(matcherInput, {
     stage1: {
-      userType: "Creator",
+      name: "Creator",
+      userType: "Independent Creator",
       region: "Nigeria",
       timezone: "Africa/Lagos",
       platforms: ["Instagram"],
-      experienceLevel: "Intermediate",
+      experienceLevel: "Intermediate (6 to 18 months)",
       postingFrequency: "A few times a week",
-      mainGoal: "Grow an audience",
-      biggestChallenge: "Consistency",
+      mainGoal: "Grow my audience",
+      biggestChallenge: "Staying consistent",
     },
     stage2: {
       platforms: ["Instagram"],
@@ -220,9 +233,8 @@ test("final submission matches with combined Stage 1 and Stage 2 answers", async
   });
   assert.ok(completionWrite?.setupCompletedAt instanceof Date);
   assert.ok(completionWrite?.programmeAssignedAt instanceof Date);
-  assert.equal(completionWrite?.assignedProgrammeId, "30-day-foundation");
+  assert.equal(completionWrite?.assignedProgrammeId, "first-take");
   assert.equal(status.setupCompleted, true);
-  assert.equal(status.assignedProgramme?.id, "30-day-foundation");
 });
 
 test("failed matching preserves answers without recording completion", async () => {
@@ -236,17 +248,7 @@ test("failed matching preserves answers without recording completion", async () 
       },
     } as never,
     {
-      findOneBy: async () => ({
-        userId: user.id,
-        userType: "Creator",
-        region: "Nigeria",
-        timezone: "Africa/Lagos",
-        platforms: ["Instagram"],
-        experienceLevel: "Intermediate",
-        postingFrequency: "Daily",
-        mainGoal: "Grow",
-        biggestChallenge: "Consistency",
-      }),
+      findOneBy: async () => completeProfile(),
     } as never,
     {
       match: () => {
@@ -395,7 +397,7 @@ test("saving the Stage 2 Instagram mock never emits a Content Engine event", asy
       findOneBy: async () => ({ ...setup, instagramConnected: true }),
     } as never,
     {} as never,
-    { match: () => programmeContent[0] } as never,
+    { match: () => firstTakeMatch } as never,
     harness.dataSource as never,
     harness.emitter as never,
     harness.dispatcher as never,
