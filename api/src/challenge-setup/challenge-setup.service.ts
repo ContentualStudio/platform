@@ -1,6 +1,8 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
 } from "@nestjs/common";
@@ -20,8 +22,14 @@ import {
 } from "./challenge-setup.schemas";
 import { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
 import { findProgramme, type Programme } from "./programmes/programme-content";
+import {
+  PROGRAMME_AVAILABILITY,
+  type ProgrammeAvailability,
+  type ProgrammeContentQueryable,
+} from "./programmes/programme-availability.repository";
 import { scheduleDayOne } from "./programmes/schedule";
 import { ProgrammeMatcher } from "./programmes/programme-matcher";
+import type { ProgrammeMatchResult } from "./programmes/programme-matching.types";
 
 export interface ChallengeSetupStatus {
   setupCompleted: boolean;
@@ -55,6 +63,8 @@ export class ChallengeSetupService {
     private readonly dataSource: DataSource,
     private readonly eventEmitter: ContentEventEmitter,
     private readonly eventDispatcher: ContentEventDispatcher,
+    @Inject(PROGRAMME_AVAILABILITY)
+    private readonly availability: ProgrammeAvailability,
   ) {}
 
   async getStatus(user: AuthenticatedUser): Promise<ChallengeSetupStatus> {
@@ -119,6 +129,9 @@ export class ChallengeSetupService {
       stage1: stage1.data,
       stage2: parsed.data,
     });
+
+    await this.requirePublished(result);
+
     const completedAt = new Date();
     const completion = {
       setupCompletedAt: completedAt,
@@ -284,6 +297,33 @@ export class ChallengeSetupService {
         milestone: setup?.milestone ?? null,
       },
     };
+  }
+
+  // A configured slug with no published mirror row is a deployment or content
+  // defect, never a user-facing condition: the user answered everything
+  // correctly. Failing here — before any completion state is written — is what
+  // keeps a stored assignment a promise the app can actually keep.
+  private async requirePublished(
+    result: ProgrammeMatchResult,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<void> {
+    const published = await this.availability.findPublishedBySlug(
+      result.programmeSlug,
+      queryable,
+    );
+
+    if (published) {
+      return;
+    }
+
+    this.logger.error(
+      `Matched programme is not published: slug=${result.programmeSlug} algorithmVersion=${result.algorithmVersion} leafId=${result.leafId}`,
+    );
+
+    throw new InternalServerErrorException({
+      code: "PROGRAMME_CONTENT_UNAVAILABLE",
+      message: "The assigned programme is not available.",
+    });
   }
 
   private incompleteStage1Error() {

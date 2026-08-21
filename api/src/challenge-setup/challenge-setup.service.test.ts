@@ -10,6 +10,7 @@ import {
 } from "../content-engine/testing/content-event-fakes";
 import { ChallengeSetupService } from "./challenge-setup.service";
 import type { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
+import { InMemoryProgrammeAvailability } from "./programmes/programme-availability.repository.testing";
 
 const user: AuthenticatedUser = {
   id: "user-1",
@@ -89,25 +90,44 @@ function transactionHarness(options: HarnessOptions) {
   };
 }
 
-function beginProgrammeService(harness: ReturnType<typeof transactionHarness>) {
+interface ServiceParts {
+  setupRepository?: unknown;
+  profileRepository?: unknown;
+  matcher?: unknown;
+  dataSource?: unknown;
+  emitter?: unknown;
+  dispatcher?: unknown;
+  availability?: unknown;
+}
+
+// Single construction site so the constructor's shape is stated once. Anything
+// a given test has no business reaching gets a dependency that throws.
+function buildService(parts: ServiceParts) {
   return new ChallengeSetupService(
-    {} as never,
-    {} as never,
-    { match: () => firstTakeMatch } as never,
-    harness.dataSource as never,
-    harness.emitter as never,
-    harness.dispatcher as never,
+    (parts.setupRepository ?? {}) as never,
+    (parts.profileRepository ?? {}) as never,
+    (parts.matcher ?? {
+      match: unreachable("matcher.match"),
+    }) as never,
+    (parts.dataSource ?? {
+      transaction: unreachable("dataSource.transaction"),
+    }) as never,
+    (parts.emitter ?? { emit: unreachable("eventEmitter.emit") }) as never,
+    (parts.dispatcher ?? {
+      dispatch: unreachable("eventDispatcher.dispatch"),
+    }) as never,
+    (parts.availability ??
+      new InMemoryProgrammeAvailability(["first-take"])) as never,
   );
 }
 
-// Stage 2 saving and matching emit no events, so these paths get dependencies
-// that fail loudly if they are ever reached.
-function unusedEventDependencies(): [never, never, never] {
-  return [
-    { transaction: unreachable("dataSource.transaction") },
-    { emit: unreachable("eventEmitter.emit") },
-    { dispatch: unreachable("eventDispatcher.dispatch") },
-  ] as unknown as [never, never, never];
+function beginProgrammeService(harness: ReturnType<typeof transactionHarness>) {
+  return buildService({
+    matcher: { match: () => firstTakeMatch },
+    dataSource: harness.dataSource,
+    emitter: harness.emitter,
+    dispatcher: harness.dispatcher,
+  });
 }
 
 // A schema-valid Stage 1 profile row. `name` lives on the account, not the
@@ -164,12 +184,7 @@ test("saving an individual Stage 2 answer never completes or assigns", async () 
     },
   };
 
-  const service = new ChallengeSetupService(
-    setupRepository as never,
-    {} as never,
-    { match: () => firstTakeMatch } as never,
-    ...unusedEventDependencies(),
-  );
+  const service = buildService({ setupRepository });
 
   const status = await service.saveStage2Answers(user, {
     followerRange: setup.followerRange as "1,001–5,000",
@@ -199,12 +214,7 @@ test("final submission matches with combined Stage 1 and Stage 2 answers", async
       return firstTakeMatch;
     },
   };
-  const service = new ChallengeSetupService(
-    setupRepository as never,
-    profileRepository as never,
-    matcher as never,
-    ...unusedEventDependencies(),
-  );
+  const service = buildService({ setupRepository, profileRepository, matcher });
 
   const status = await service.completeStage2(user);
 
@@ -240,23 +250,20 @@ test("final submission matches with combined Stage 1 and Stage 2 answers", async
 test("failed matching preserves answers without recording completion", async () => {
   const setup = completeAnswers();
   let completionWrites = 0;
-  const service = new ChallengeSetupService(
-    {
+  const service = buildService({
+    setupRepository: {
       findOneBy: async () => setup,
       update: async () => {
         completionWrites += 1;
       },
-    } as never,
-    {
-      findOneBy: async () => completeProfile(),
-    } as never,
-    {
+    },
+    profileRepository: { findOneBy: async () => completeProfile() },
+    matcher: {
       match: () => {
         throw new Error("matcher unavailable");
       },
-    } as never,
-    ...unusedEventDependencies(),
-  );
+    },
+  });
 
   await assert.rejects(
     () => service.completeStage2(user),
@@ -391,17 +398,16 @@ test("a failed dispatch leaves the committed start reported as successful", asyn
 test("saving the Stage 2 Instagram mock never emits a Content Engine event", async () => {
   const setup = completeAnswers();
   const harness = transactionHarness({ setup });
-  const service = new ChallengeSetupService(
-    {
+  const service = buildService({
+    setupRepository: {
       upsert: async () => undefined,
       findOneBy: async () => ({ ...setup, instagramConnected: true }),
-    } as never,
-    {} as never,
-    { match: () => firstTakeMatch } as never,
-    harness.dataSource as never,
-    harness.emitter as never,
-    harness.dispatcher as never,
-  );
+    },
+    matcher: { match: () => firstTakeMatch },
+    dataSource: harness.dataSource,
+    emitter: harness.emitter,
+    dispatcher: harness.dispatcher,
+  });
 
   const status = await service.saveStage2Answers(user, {
     instagramConnected: true,
@@ -412,4 +418,125 @@ test("saving the Stage 2 Instagram mock never emits a Content Engine event", asy
   assert.equal(status.answers.instagramConnected, true);
   assert.deepEqual(harness.emitted, []);
   assert.deepEqual(harness.dispatched, []);
+});
+
+// ── Both-stage validation before matching ──
+//
+// Every column feeding the matcher is nullable, and Stage 1 lives on a
+// different table than Stage 2. A profile that was complete when Stage 2 was
+// answered can be emptied afterwards, so completion re-validates both stages
+// from storage. The point of these tests is the *ordering* guarantee: nothing
+// downstream of validation — not the matcher, not the content reader — is
+// reached with data that does not parse.
+
+interface ValidationCase {
+  name: string;
+  setup: ChallengeSetupEntity | null;
+  profile: Record<string, unknown> | null;
+  user?: AuthenticatedUser;
+  code: "INCOMPLETE_STAGE1" | "INCOMPLETE_STAGE2";
+}
+
+const validationCases: ValidationCase[] = [
+  {
+    name: "a user with no profile row at all",
+    setup: completeAnswers(),
+    profile: null,
+    code: "INCOMPLETE_STAGE1",
+  },
+  {
+    name: "a profile whose platforms were emptied after Stage 2",
+    setup: completeAnswers(),
+    profile: completeProfile({ platforms: null }),
+    code: "INCOMPLETE_STAGE1",
+  },
+  {
+    name: "a profile carrying a value the Stage 1 schema rejects",
+    setup: completeAnswers(),
+    profile: completeProfile({ userType: "Hobbyist" }),
+    code: "INCOMPLETE_STAGE1",
+  },
+  {
+    name: "an account with no name",
+    setup: completeAnswers(),
+    profile: completeProfile(),
+    user: { ...user, name: "" },
+    code: "INCOMPLETE_STAGE1",
+  },
+  {
+    name: "a user with no challenge setup row at all",
+    setup: null,
+    profile: completeProfile(),
+    code: "INCOMPLETE_STAGE2",
+  },
+  {
+    name: "a setup whose follower range is still unanswered",
+    setup: { ...completeAnswers(), followerRange: null } as ChallengeSetupEntity,
+    profile: completeProfile(),
+    code: "INCOMPLETE_STAGE2",
+  },
+  {
+    name: "a setup carrying a weekly commitment outside the allowed range",
+    setup: { ...completeAnswers(), weeklyCommitment: 9 } as ChallengeSetupEntity,
+    profile: completeProfile(),
+    code: "INCOMPLETE_STAGE2",
+  },
+];
+
+for (const validationCase of validationCases) {
+  test(`completion rejects ${validationCase.name} with ${validationCase.code}`, async () => {
+    let matcherCalls = 0;
+    const availability = new InMemoryProgrammeAvailability(["first-take"]);
+    let completionWrites = 0;
+    const service = buildService({
+      setupRepository: {
+        findOneBy: async () => validationCase.setup,
+        update: async () => {
+          completionWrites += 1;
+        },
+      },
+      profileRepository: { findOneBy: async () => validationCase.profile },
+      matcher: {
+        match: () => {
+          matcherCalls += 1;
+          return firstTakeMatch;
+        },
+      },
+      availability,
+    });
+
+    await assert.rejects(
+      () => service.completeStage2(validationCase.user ?? user),
+      (error: { status?: number; response?: { code?: string } }) => {
+        assert.equal(error.status, 400);
+        assert.equal(error.response?.code, validationCase.code);
+        return true;
+      },
+    );
+
+    assert.equal(matcherCalls, 0, "the matcher must not see unparsed answers");
+    assert.deepEqual(
+      availability.lookups,
+      [],
+      "content availability must not be consulted after a validation failure",
+    );
+    assert.equal(completionWrites, 0);
+  });
+}
+
+test("a partial Stage 2 save is never completeness-checked", async () => {
+  const setup = { ...completeAnswers(), followerRange: null } as ChallengeSetupEntity;
+  const service = buildService({
+    setupRepository: {
+      upsert: async () => undefined,
+      findOneBy: async () => setup,
+    },
+  });
+
+  // Half-answered data is a legitimate saved state; only completeStage2
+  // decides whether the questionnaire is finished.
+  const status = await service.saveStage2Answers(user, { weeklyCommitment: 4 });
+
+  assert.equal(status.setupCompleted, false);
+  assert.equal(status.answers.followerRange, null);
 });
