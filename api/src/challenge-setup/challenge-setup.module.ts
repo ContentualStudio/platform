@@ -6,6 +6,10 @@ import { UserProfileEntity } from "../profile/entities/user-profile.entity";
 import { ChallengeSetupController } from "./challenge-setup.controller";
 import { ChallengeSetupService } from "./challenge-setup.service";
 import { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
+import {
+  PROGRAMME_AVAILABILITY,
+  ProgrammeAvailabilityRepository,
+} from "./programmes/programme-availability.repository";
 import { ProgrammeMatcher } from "./programmes/programme-matcher";
 
 @Module({
@@ -18,6 +22,16 @@ import { ProgrammeMatcher } from "./programmes/programme-matcher";
     TypeOrmModule.forFeature([ChallengeSetupEntity, UserProfileEntity]),
   ],
   controllers: [ChallengeSetupController],
-  providers: [ChallengeSetupService, ProgrammeMatcher],
+  providers: [
+    ChallengeSetupService,
+    ProgrammeMatcher,
+    // Assignment resolves the matched slug against published content before it
+    // commits, so the reader is a module-level dependency rather than
+    // something the service reaches for.
+    {
+      provide: PROGRAMME_AVAILABILITY,
+      useClass: ProgrammeAvailabilityRepository,
+    },
+  ],
 })
 export class ChallengeSetupModule {}
