@@ -1,11 +1,8 @@
-import type {
-  ProgrammeAvailability,
-  ProgrammeContentQueryable,
-} from "./programme-availability.repository";
+import type { ProgrammeAvailability } from "./programme-availability.repository";
 
 // Deterministic stand-in for service tests: a fixed set of published slugs and
-// no database. It ignores the queryable on purpose — callers still pass the
-// transaction's manager through, and the double must not care which one it is.
+// no database. The queryable an interface caller passes is simply not part of
+// this implementation's signature — there is no transaction for it to join.
 export class InMemoryProgrammeAvailability implements ProgrammeAvailability {
   readonly lookups: string[] = [];
 
@@ -15,11 +12,7 @@ export class InMemoryProgrammeAvailability implements ProgrammeAvailability {
     this.published = new Set(published);
   }
 
-  async findPublishedBySlug(
-    slug: string,
-    _queryable?: ProgrammeContentQueryable,
-  ): Promise<{ slug: string } | undefined> {
-    void _queryable;
+  async findPublishedBySlug(slug: string): Promise<{ slug: string } | undefined> {
     this.lookups.push(slug);
 
     return this.published.has(slug) ? { slug } : undefined;

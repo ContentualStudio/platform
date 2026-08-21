@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import type { QueryRunner } from "typeorm";
 import { ProgrammeMatchAudit1784880000000 } from "./migrations/1784880000000-ProgrammeMatchAudit";
+import { recordingQueryRunner } from "./testing/recording-query-runner";
 
 // The stored assignment is immutable, so the version and leaf that produced it
 // are the only way to explain a past match once the tree has moved on. These
@@ -12,18 +12,6 @@ import { ProgrammeMatchAudit1784880000000 } from "./migrations/1784880000000-Pro
 // This file lives beside the migrations directory rather than inside it
 // because the data source globs `migrations/*.ts` — a test file in there would
 // be loaded as a migration by `migration:run`.
-function recordingQueryRunner(): { runner: QueryRunner; sql: string[] } {
-  const sql: string[] = [];
-  const runner = {
-    query: async (statement: string) => {
-      sql.push(statement);
-      return [];
-    },
-  } as unknown as QueryRunner;
-
-  return { runner, sql };
-}
-
 const auditColumns = ["matchAlgorithmVersion", "matchLeafId"];
 
 test("up adds both audit columns to challenge_setup as nullable text", async () => {

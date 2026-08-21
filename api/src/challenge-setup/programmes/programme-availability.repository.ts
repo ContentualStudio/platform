@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import { returnedRows } from "../../content-engine/returned-rows";
 
 // The *minimum* content dependency matching has: "is this slug published?".
 // It is deliberately separate from the richer Welcome Page content contract —
@@ -41,11 +42,9 @@ export class ProgrammeAvailabilityRepository implements ProgrammeAvailability {
     slug: string,
     queryable: ProgrammeContentQueryable = this.dataSource,
   ): Promise<{ slug: string } | undefined> {
-    const rows = (await queryable.query(FIND_PUBLISHED_PROGRAMME_SQL, [
-      slug,
-    ])) as Array<{ slug: string }>;
-
-    const [row] = rows ?? [];
+    const [row] = returnedRows<{ slug: string }>(
+      await queryable.query(FIND_PUBLISHED_PROGRAMME_SQL, [slug]),
+    );
 
     return row ? { slug: row.slug } : undefined;
   }

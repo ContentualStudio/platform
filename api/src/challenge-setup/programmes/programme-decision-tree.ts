@@ -33,15 +33,18 @@ export interface DecisionTree<TInput> {
   readonly branches: readonly DecisionBranch<TInput>[];
   readonly catchAll: DecisionLeaf;
   evaluate(input: TInput): ProgrammeMatchResult;
-  // Every slug the configuration can ever return, in evaluation order. The
-  // pre-deploy verifier uses this to prove each one is published content.
-  reachableSlugs(): string[];
 }
 
 export function createDecisionTree<TInput>(
   config: DecisionTreeConfig<TInput>,
 ): DecisionTree<TInput> {
-  if (config.version.trim() === "") {
+  // Read off config once: the returned tree must not close over the caller's
+  // config object, which would keep the original (unfrozen) branch objects
+  // reachable for as long as the tree lives — and the tree is a module-level
+  // singleton.
+  const version = config.version;
+
+  if (version.trim() === "") {
     throw new Error("A decision tree requires a non-empty version.");
   }
 
@@ -70,26 +73,17 @@ export function createDecisionTree<TInput>(
   }
 
   return Object.freeze({
-    version: config.version,
+    version,
     branches,
     catchAll,
     evaluate(input: TInput): ProgrammeMatchResult {
       for (const branch of branches) {
         if (branch.matches(input)) {
-          return result(branch, config.version);
+          return result(branch, version);
         }
       }
 
-      return result(catchAll, config.version);
-    },
-    reachableSlugs(): string[] {
-      const slugs = new Set<string>();
-
-      for (const leaf of [...branches, catchAll]) {
-        slugs.add(leaf.programmeSlug);
-      }
-
-      return [...slugs];
+      return result(catchAll, version);
     },
   });
 }

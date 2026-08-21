@@ -430,7 +430,6 @@ test("the setup row is locked for update before completion is decided", async ()
 
 test("matching receives the narrowed Stage 1 and Stage 2 answers", async () => {
   let matcherInput: unknown;
-  const harness = completionHarness();
   const service = buildService({
     dataSource: {
       transaction: async (work: (manager: unknown) => Promise<unknown>) =>
@@ -456,7 +455,6 @@ test("matching receives the narrowed Stage 1 and Stage 2 answers", async () => {
   });
 
   await service.completeStage2(user);
-  void harness;
 
   assert.deepEqual(matcherInput, {
     stage1: {

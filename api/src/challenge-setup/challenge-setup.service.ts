@@ -204,6 +204,13 @@ export class ChallengeSetupService {
 
   // The authored content for the user's assigned programme, for the Welcome
   // Page. Resolved by id from the content mirror — no name is ever hardcoded.
+  //
+  // Known temporary gap: the matcher now assigns published *slugs* (currently
+  // "first-take"), which the in-memory catalogue below does not contain, so
+  // this throws until the mirror-backed content reader lands. The assignment
+  // itself is valid; only its presentation is pending. Hardcoding a
+  // "first-take" entry into the catalogue would be the wrong fix — see
+  // docs/superpowers/plans/2026-08-21-one-programme-matching.md, Task 8.
   async getWelcomeContent(user: AuthenticatedUser): Promise<Programme> {
     const setup = await this.setupRepository.findOneBy({ userId: user.id });
     const programme = setup?.assignedProgrammeId
@@ -312,6 +319,8 @@ export class ChallengeSetupService {
   }
 
   private toStatus(setup: ChallengeSetupEntity | null): ChallengeSetupStatus {
+    // assignedProgramme stays null for slugs the in-memory catalogue does not
+    // know — see getWelcomeContent for why that is expected right now.
     const programme = setup?.assignedProgrammeId
       ? (findProgramme(setup.assignedProgrammeId) ?? null)
       : null;
@@ -342,7 +351,9 @@ export class ChallengeSetupService {
   // keeps a stored assignment a promise the app can actually keep.
   private async requirePublished(
     result: ProgrammeMatchResult,
-    queryable?: ProgrammeContentQueryable,
+    // Required, not optional: omitting it would silently read outside the
+    // caller's transaction.
+    queryable: ProgrammeContentQueryable,
   ): Promise<void> {
     const published = await this.availability.findPublishedBySlug(
       result.programmeSlug,
