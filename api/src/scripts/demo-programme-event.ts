@@ -3,6 +3,7 @@ import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import { ChallengeSetupService } from "../challenge-setup/challenge-setup.service";
+import { ProgrammeAvailabilityRepository } from "../challenge-setup/programmes/programme-availability.repository";
 import { ContentEngineEventEntity } from "../content-engine/entities/content-engine-event.entity";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
@@ -82,6 +83,7 @@ function buildService(emitter: ContentEventEmitter = new ContentEventEmitter()) 
       dataSource,
       emitter,
       dispatcher,
+      new ProgrammeAvailabilityRepository(dataSource),
     ),
   };
 }

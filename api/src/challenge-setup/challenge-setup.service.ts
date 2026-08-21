@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -72,15 +73,40 @@ export class ChallengeSetupService {
     return this.toStatus(setup);
   }
 
+  // Completion is the only moment matching runs, and it runs exactly once per
+  // user. Everything it depends on — the locked setup row, the profile, the
+  // published-content check and the write — happens inside one transaction, so
+  // there is no window in which a user is "completed" without an assignment,
+  // or assigned to a programme whose content does not exist.
   async completeStage2(user: AuthenticatedUser): Promise<ChallengeSetupStatus> {
-    const [setup, profile] = await Promise.all([
-      this.setupRepository.findOneBy({ userId: user.id }),
-      this.profileRepository.findOneBy({ userId: user.id }),
-    ]);
+    const setup = await this.dataSource.transaction((manager) =>
+      this.assignProgramme(manager, user),
+    );
+
+    return this.toStatus(setup);
+  }
+
+  private async assignProgramme(
+    manager: EntityManager,
+    user: AuthenticatedUser,
+  ): Promise<ChallengeSetupEntity> {
+    // The lock is taken before the completion check, not after: two concurrent
+    // submissions must not both read "not yet completed" and both match.
+    const setup = await manager.findOne(ChallengeSetupEntity, {
+      where: { userId: user.id },
+      lock: { mode: "pessimistic_write" },
+    });
 
     if (setup?.setupCompletedAt && setup.assignedProgrammeId) {
-      return this.toStatus(setup);
+      // The initial assignment is immutable. It is deliberately *not* compared
+      // against the current configuration — a tree released since then would
+      // otherwise silently rewrite a user's programme.
+      return setup;
     }
+
+    const profile = await manager.findOneBy(UserProfileEntity, {
+      userId: user.id,
+    });
 
     if (!profile) {
       throw this.incompleteStage1Error();
@@ -110,7 +136,7 @@ export class ChallengeSetupService {
       throw this.incompleteStage1Error();
     }
 
-    const parsed = stage2AnswersSchema.safeParse({
+    const stage2 = stage2AnswersSchema.safeParse({
       platforms: setup.platforms,
       postingGoal: setup.postingGoal,
       weeklyCommitment: setup.weeklyCommitment,
@@ -121,30 +147,27 @@ export class ChallengeSetupService {
       milestone: setup.milestone ?? "",
     });
 
-    if (!parsed.success) {
+    if (!stage2.success) {
       throw this.incompleteStage2Error();
     }
 
     const result = this.matcher.match({
       stage1: stage1.data,
-      stage2: parsed.data,
+      stage2: stage2.data,
     });
 
-    await this.requirePublished(result);
+    // Reads through the transaction's manager so the availability check and the
+    // assignment observe the same snapshot.
+    await this.requirePublished(result, manager);
 
     const completedAt = new Date();
-    const completion = {
-      setupCompletedAt: completedAt,
-      assignedProgrammeId: result.programmeSlug,
-      programmeAssignedAt: completedAt,
-    };
+    setup.setupCompletedAt = completedAt;
+    setup.assignedProgrammeId = result.programmeSlug;
+    setup.programmeAssignedAt = completedAt;
+    setup.matchAlgorithmVersion = result.algorithmVersion;
+    setup.matchLeafId = result.leafId;
 
-    // Completion and the single active assignment are one SQL update, so a
-    // failed matcher or write cannot leave a partial completion milestone.
-    await this.setupRepository.update({ userId: user.id }, completion);
-    Object.assign(setup, completion);
-
-    return this.toStatus(setup);
+    return manager.save(setup);
   }
 
   // A step is saved on its own so an abandoned session keeps its progress.
@@ -154,11 +177,25 @@ export class ChallengeSetupService {
     user: AuthenticatedUser,
     input: Stage2PartialAnswersInput,
   ): Promise<ChallengeSetupStatus> {
-    if (Object.keys(input).length > 0) {
-      await this.setupRepository.upsert({ userId: user.id, ...input }, [
-        "userId",
-      ]);
+    const existing = await this.setupRepository.findOneBy({ userId: user.id });
+
+    if (Object.keys(input).length === 0) {
+      return this.toStatus(existing);
     }
+
+    // The assignment is immutable, so the answers behind it are too: letting a
+    // late edit through would leave the stored matching inputs describing a
+    // decision that was never made from them.
+    if (existing?.setupCompletedAt) {
+      throw new ConflictException({
+        code: "SETUP_ALREADY_COMPLETED",
+        message: "Setup is already complete and can no longer be changed.",
+      });
+    }
+
+    await this.setupRepository.upsert({ userId: user.id, ...input }, [
+      "userId",
+    ]);
 
     const setup = await this.setupRepository.findOneBy({ userId: user.id });
 
