@@ -33,6 +33,9 @@ export interface DecisionTree<TInput> {
   readonly branches: readonly DecisionBranch<TInput>[];
   readonly catchAll: DecisionLeaf;
   evaluate(input: TInput): ProgrammeMatchResult;
+  // Every slug the configuration can return. The pre-deploy verifier uses this
+  // to prove each one exists as published content before a release ships.
+  reachableSlugs(): string[];
 }
 
 export function createDecisionTree<TInput>(
@@ -48,9 +51,14 @@ export function createDecisionTree<TInput>(
     throw new Error("A decision tree requires a non-empty version.");
   }
 
-  // Copied, then frozen: a caller mutating the array it passed in must not be
-  // able to re-order matching for users who are already being assigned.
-  const branches = Object.freeze([...config.branches]);
+  // Copied, then frozen, one level down: freezing only the array would still
+  // let a caller reach through it and swap a branch's `matches`, `leafId` or
+  // `programmeSlug` — changing who gets assigned what without changing the
+  // algorithm version that claims to describe it. Copies are frozen rather
+  // than the caller's own objects, which stay theirs to mutate harmlessly.
+  const branches = Object.freeze(
+    config.branches.map((branch) => Object.freeze({ ...branch })),
+  );
   const catchAll = Object.freeze({ ...config.catchAll });
   const seen = new Set<string>();
 
@@ -84,6 +92,9 @@ export function createDecisionTree<TInput>(
       }
 
       return result(catchAll, version);
+    },
+    reachableSlugs(): string[] {
+      return [...new Set([...branches, catchAll].map((l) => l.programmeSlug))];
     },
   });
 }

@@ -118,8 +118,9 @@ function buildService(parts: ServiceParts) {
 // that see whatever the previous transaction committed.
 //
 // It cannot model a rollback — the service throws before it ever calls save(),
-// which is the property these tests actually assert. Real rollback is proved
-// against Postgres in programme-matching.integration.test.ts.
+// which is the property these tests actually assert. Real rollback, real row
+// locking and the real mirror lookup are proved against Postgres in
+// programme-matching.integration.test.ts.
 interface CompletionHarnessOptions {
   stored?: ChallengeSetupEntity | null;
   profile?: Record<string, unknown> | null;
@@ -135,6 +136,7 @@ function completionHarness(options: CompletionHarnessOptions = {}) {
   );
   const lockModes: string[] = [];
   const saves: ChallengeSetupEntity[] = [];
+  const upserts: Partial<ChallengeSetupEntity>[] = [];
   let matcherCalls = 0;
   // Models the pessimistic row lock: one completion transaction at a time,
   // and the next one reads what the previous one committed.
@@ -171,6 +173,14 @@ function completionHarness(options: CompletionHarnessOptions = {}) {
       stored = { ...entity };
       return stored;
     },
+    upsert: async (
+      _entity: unknown,
+      values: Partial<ChallengeSetupEntity>,
+    ) => {
+      upserts.push({ ...values });
+      stored = { ...(stored ?? completeAnswers()), ...values };
+      return { identifiers: [] };
+    },
     query: async () => [],
   };
 
@@ -202,9 +212,6 @@ function completionHarness(options: CompletionHarnessOptions = {}) {
     },
     setupRepository: {
       findOneBy: async () => (stored ? { ...stored } : null),
-      upsert: async (values: Partial<ChallengeSetupEntity>) => {
-        stored = { ...(stored ?? completeAnswers()), ...values };
-      },
     },
   });
 
@@ -213,6 +220,7 @@ function completionHarness(options: CompletionHarnessOptions = {}) {
     availability,
     lockModes,
     saves,
+    upserts,
     get matcherCalls() {
       return matcherCalls;
     },
@@ -225,82 +233,91 @@ function completionHarness(options: CompletionHarnessOptions = {}) {
 // ── Stage 2 partial saves ──
 
 test("saving an individual Stage 2 answer never completes or assigns", async () => {
-  const setup = completeAnswers();
-  let assignmentWrites = 0;
-  const service = buildService({
-    setupRepository: {
-      upsert: async () => undefined,
-      findOneBy: async () => setup,
-      update: async () => {
-        assignmentWrites += 1;
-      },
-    },
+  const harness = completionHarness();
+
+  const status = await harness.service.saveStage2Answers(user, {
+    followerRange: "1,001–5,000",
   });
 
-  const status = await service.saveStage2Answers(user, {
-    followerRange: setup.followerRange as "1,001–5,000",
-  });
-
-  assert.equal(assignmentWrites, 0);
+  assert.deepEqual(harness.saves, [], "a partial save never writes assignment");
+  assert.equal(harness.matcherCalls, 0);
   assert.equal(status.setupCompleted, false);
   assert.equal(status.assignedProgramme, null);
 });
 
 test("a partial Stage 2 save is never completeness-checked", async () => {
-  const setup = completeAnswers({ followerRange: null });
-  const service = buildService({
-    setupRepository: {
-      upsert: async () => undefined,
-      findOneBy: async () => setup,
-    },
+  const harness = completionHarness({
+    stored: completeAnswers({ followerRange: null }),
   });
 
   // Half-answered data is a legitimate saved state; only completeStage2
   // decides whether the questionnaire is finished.
-  const status = await service.saveStage2Answers(user, { weeklyCommitment: 4 });
+  const status = await harness.service.saveStage2Answers(user, {
+    weeklyCommitment: 4,
+  });
 
   assert.equal(status.setupCompleted, false);
   assert.equal(status.answers.followerRange, null);
 });
 
+test("a partial save takes the same row lock completion takes", async () => {
+  const harness = completionHarness();
+
+  await harness.service.saveStage2Answers(user, { weeklyCommitment: 4 });
+
+  // Without the lock, the completion check below and the write that follows it
+  // could straddle a concurrent completion.
+  assert.deepEqual(harness.lockModes, ["pessimistic_write"]);
+});
+
 test("editing answers after completion is rejected as a conflict", async () => {
-  let writes = 0;
-  const service = buildService({
-    setupRepository: {
-      findOneBy: async () => assignedSetup(),
-      upsert: async () => {
-        writes += 1;
-      },
-    },
-  });
+  const harness = completionHarness({ stored: assignedSetup() });
 
   // The assignment is immutable, so the answers it was derived from cannot be
   // allowed to drift away from it after the fact.
   await assert.rejects(
-    () => service.saveStage2Answers(user, { weeklyCommitment: 2 }),
+    () => harness.service.saveStage2Answers(user, { weeklyCommitment: 2 }),
     (error: { status?: number; response?: { code?: string } }) => {
       assert.equal(error.status, 409);
       assert.equal(error.response?.code, "SETUP_ALREADY_COMPLETED");
       return true;
     },
   );
-  assert.equal(writes, 0);
+  assert.deepEqual(harness.upserts, []);
+  assert.equal(harness.stored?.weeklyCommitment, 5, "answers are untouched");
+});
+
+test("a save racing a completion cannot overwrite the matched answers", async () => {
+  const harness = completionHarness();
+
+  // Both run against one serialized row lock. Whichever order they land in,
+  // the invariant is the same: answers behind a stored assignment never change.
+  const [completion, save] = await Promise.allSettled([
+    harness.service.completeStage2(user),
+    harness.service.saveStage2Answers(user, { weeklyCommitment: 1 }),
+  ]);
+
+  assert.equal(completion.status, "fulfilled");
+  assert.equal(harness.stored?.assignedProgrammeId, "first-take");
+
+  if (save.status === "rejected") {
+    // Completion won the lock; the late save was refused outright.
+    assert.equal(save.reason.response?.code, "SETUP_ALREADY_COMPLETED");
+    assert.equal(harness.stored?.weeklyCommitment, 5);
+  } else {
+    // The save won the lock and committed before matching even read the row,
+    // so the assignment was derived from the value that is stored.
+    assert.equal(harness.stored?.weeklyCommitment, 1);
+  }
 });
 
 test("an empty save after completion stays a harmless status read", async () => {
-  let writes = 0;
-  const service = buildService({
-    setupRepository: {
-      findOneBy: async () => assignedSetup(),
-      upsert: async () => {
-        writes += 1;
-      },
-    },
-  });
+  const harness = completionHarness({ stored: assignedSetup() });
 
-  const status = await service.saveStage2Answers(user, {});
+  const status = await harness.service.saveStage2Answers(user, {});
 
-  assert.equal(writes, 0);
+  assert.deepEqual(harness.upserts, []);
+  assert.deepEqual(harness.lockModes, [], "a read takes no write lock");
   assert.equal(status.setupCompleted, true);
   assert.equal(status.programmeAssignedAt, "2026-07-01T00:00:00.000Z");
 });
@@ -734,25 +751,16 @@ test("a failed dispatch leaves the committed start reported as successful", asyn
 });
 
 test("saving the Stage 2 Instagram mock never emits a Content Engine event", async () => {
-  const setup = completeAnswers();
-  const harness = transactionHarness({ setup });
-  const service = buildService({
-    setupRepository: {
-      upsert: async () => undefined,
-      findOneBy: async () => ({ ...setup, instagramConnected: true }),
-    },
-    dataSource: harness.dataSource,
-    emitter: harness.emitter,
-    dispatcher: harness.dispatcher,
-  });
+  const harness = completionHarness();
 
-  const status = await service.saveStage2Answers(user, {
+  const status = await harness.service.saveStage2Answers(user, {
     instagramConnected: true,
   });
 
   // instagramConnected is a questionnaire answer, not a platform connection.
   // platform.connected belongs to the Instagram integration's own write path.
+  // The emitter and dispatcher are `unreachable()` on this service, so
+  // reaching either would have thrown rather than quietly passing.
   assert.equal(status.answers.instagramConnected, true);
-  assert.deepEqual(harness.emitted, []);
-  assert.deepEqual(harness.dispatched, []);
+  assert.deepEqual(harness.saves, []);
 });

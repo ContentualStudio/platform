@@ -177,29 +177,51 @@ export class ChallengeSetupService {
     user: AuthenticatedUser,
     input: Stage2PartialAnswersInput,
   ): Promise<ChallengeSetupStatus> {
-    const existing = await this.setupRepository.findOneBy({ userId: user.id });
-
     if (Object.keys(input).length === 0) {
-      return this.toStatus(existing);
+      // Nothing to write, so nothing to serialize against: an empty save is a
+      // status read.
+      return this.toStatus(
+        await this.setupRepository.findOneBy({ userId: user.id }),
+      );
     }
 
-    // The assignment is immutable, so the answers behind it are too: letting a
-    // late edit through would leave the stored matching inputs describing a
-    // decision that was never made from them.
-    if (existing?.setupCompletedAt) {
+    const setup = await this.dataSource.transaction((manager) =>
+      this.writeStage2Answers(manager, user, input),
+    );
+
+    return this.toStatus(setup);
+  }
+
+  // Takes the same row lock completion takes, for the same reason. Checking
+  // `setupCompletedAt` and then writing as two unsynchronized statements would
+  // leave a window where a completion commits in between, and the write lands
+  // on answers that an immutable assignment was already derived from.
+  private async writeStage2Answers(
+    manager: EntityManager,
+    user: AuthenticatedUser,
+    input: Stage2PartialAnswersInput,
+  ): Promise<ChallengeSetupEntity | null> {
+    const locked = await manager.findOne(ChallengeSetupEntity, {
+      where: { userId: user.id },
+      lock: { mode: "pessimistic_write" },
+    });
+
+    if (locked?.setupCompletedAt) {
       throw new ConflictException({
         code: "SETUP_ALREADY_COMPLETED",
         message: "Setup is already complete and can no longer be changed.",
       });
     }
 
-    await this.setupRepository.upsert({ userId: user.id, ...input }, [
-      "userId",
-    ]);
+    // No row yet means no assignment can exist either — completion refuses a
+    // missing setup — so the first save is free to insert.
+    await manager.upsert(
+      ChallengeSetupEntity,
+      { userId: user.id, ...input },
+      ["userId"],
+    );
 
-    const setup = await this.setupRepository.findOneBy({ userId: user.id });
-
-    return this.toStatus(setup);
+    return manager.findOneBy(ChallengeSetupEntity, { userId: user.id });
   }
 
   // The authored content for the user's assigned programme, for the Welcome

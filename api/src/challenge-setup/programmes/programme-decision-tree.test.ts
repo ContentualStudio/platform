@@ -171,3 +171,77 @@ test("the configured branch order is immutable once the tree is built", () => {
 
   assert.equal(built.evaluate({ tier: "premium" }).leafId, "premium");
 });
+
+test("a branch cannot be rewritten after the tree is built", () => {
+  const branch = {
+    leafId: "premium",
+    programmeSlug: "test-programme-b",
+    matches: (signal: Signal) => signal.tier === "premium",
+  };
+  const built = createDecisionTree<Signal>({
+    version: "test-v1",
+    branches: [branch],
+    catchAll,
+  });
+
+  // Reaching through the frozen array to swap a leaf's slug, id or predicate
+  // would change who gets assigned what while the version string still claims
+  // to describe the old behaviour.
+  const [live] = built.branches;
+  assert.throws(() => {
+    (live as { programmeSlug: string }).programmeSlug = "test-programme-a";
+  }, /read only|not extensible|Cannot assign/i);
+  assert.throws(() => {
+    (live as { leafId: string }).leafId = "hijacked";
+  }, /read only|not extensible|Cannot assign/i);
+  assert.throws(() => {
+    (live as { matches: unknown }).matches = () => false;
+  }, /read only|not extensible|Cannot assign/i);
+
+  // The caller's own object stays theirs, and mutating it changes nothing.
+  branch.programmeSlug = "test-programme-a";
+  branch.matches = () => false;
+
+  assert.deepEqual(built.evaluate({ tier: "premium" }), {
+    programmeSlug: "test-programme-b",
+    algorithmVersion: "test-v1",
+    leafId: "premium",
+  });
+});
+
+test("the catch-all cannot be rewritten after the tree is built", () => {
+  const built = createDecisionTree<Signal>({
+    version: "test-v1",
+    branches: [],
+    catchAll: { ...catchAll },
+  });
+
+  assert.throws(() => {
+    (built.catchAll as { programmeSlug: string }).programmeSlug = "hijacked";
+  }, /read only|not extensible|Cannot assign/i);
+});
+
+test("reachable slugs list every leaf the configuration can return, deduped", () => {
+  const built = createDecisionTree<Signal>({
+    version: "test-v1",
+    branches: [
+      {
+        leafId: "premium",
+        programmeSlug: "test-programme-b",
+        matches: () => false,
+      },
+      {
+        // Two leaves may legitimately share one programme.
+        leafId: "trial",
+        programmeSlug: "test-programme-b",
+        matches: () => false,
+      },
+    ],
+    catchAll,
+  });
+
+  assert.deepEqual(built.reachableSlugs().sort(), [
+    "test-programme-a",
+    "test-programme-b",
+  ]);
+});
