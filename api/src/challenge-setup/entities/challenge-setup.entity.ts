@@ -62,13 +62,24 @@ export class ChallengeSetupEntity {
   @Column("timestamptz", { name: "setupCompletedAt", nullable: true })
   setupCompletedAt!: Date | null;
 
-  // Stores the matched programme slug. Runtime content resolves it against the
-  // published `programme` mirror row; the matcher remains server-side.
+  // The immutable programme slug the matcher selected, already resolved
+  // against published content: completion is only ever written after the slug
+  // was found in the published programme mirror. Never rematched.
   @Column("text", { name: "assignedProgrammeId", nullable: true })
   assignedProgrammeId!: string | null;
 
   @Column("timestamptz", { name: "programmeAssignedAt", nullable: true })
   programmeAssignedAt!: Date | null;
+
+  // Audit trail for the assignment above: the released algorithm version that
+  // ran and the leaf of its tree that answered. Nullable because rows assigned
+  // before the versioned tree shipped have no honest value — see
+  // migrations/1784880000000-ProgrammeMatchAudit.
+  @Column("text", { name: "matchAlgorithmVersion", nullable: true })
+  matchAlgorithmVersion!: string | null;
+
+  @Column("text", { name: "matchLeafId", nullable: true })
+  matchLeafId!: string | null;
 
   // ── Begin Programme (the Welcome Page gate) ──
   // programmeStartedAt is the single source of truth for "programme begun":

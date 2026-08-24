@@ -20,6 +20,10 @@ import { ProgrammeContentModule } from "./programmes/programme-content.module";
     TypeOrmModule.forFeature([ChallengeSetupEntity, UserProfileEntity]),
   ],
   controllers: [ChallengeSetupController],
+  // Assignment resolves the matched slug against published content before it
+  // commits, and the Welcome Page reads the authored programme back through
+  // the same reader, so ProgrammeContentModule is imported above rather than
+  // the service reaching for a second content dependency.
   providers: [ChallengeSetupService, ProgrammeMatcher],
 })
 export class ChallengeSetupModule {}

@@ -7,6 +7,7 @@ import {
   tasksForProgramme,
   tasksForWeek,
 } from "./programme-task-content";
+import type { Programme } from "./programme-content";
 import type { ProgrammeContentReader } from "./programme-content.repository";
 
 // Unit and event tests deliberately keep the old deterministic catalogue as a
@@ -33,3 +34,55 @@ export const staticProgrammeContentReader: ProgrammeContentReader = {
 };
 
 export { programmeContent };
+
+// Service tests need to control which slugs are published and to assert that
+// the publication gate was (or was not) consulted. Everything other than
+// findProgramme delegates to the static reader above, because the assignment
+// path never reads tasks, modules or lessons.
+export class RecordingProgrammeContentReader implements ProgrammeContentReader {
+  readonly lookups: string[] = [];
+
+  // The publication gate is the only caller that passes the caller's
+  // transaction, so the presence of a queryable separates "assignment checked
+  // this slug before committing" from the Welcome/status read of the same
+  // slug afterwards. Tests about the gate assert on this list.
+  readonly transactionalLookups: string[] = [];
+
+  private readonly published: Set<string>;
+
+  constructor(published: readonly string[] = []) {
+    this.published = new Set(published);
+  }
+
+  async findProgramme(
+    key: string,
+    queryable?: unknown,
+  ): Promise<Programme | undefined> {
+    this.lookups.push(key);
+
+    if (queryable !== undefined) {
+      this.transactionalLookups.push(key);
+    }
+
+    if (!this.published.has(key)) {
+      return undefined;
+    }
+
+    const programme = findProgramme(key);
+
+    if (!programme) {
+      throw new Error(
+        `Test fixture error: "${key}" was declared published but is not in the catalogue.`,
+      );
+    }
+
+    return programme;
+  }
+
+  tasksForProgramme = staticProgrammeContentReader.tasksForProgramme;
+  findProgrammeTask = staticProgrammeContentReader.findProgrammeTask;
+  tasksForWeek = staticProgrammeContentReader.tasksForWeek;
+  modulesForProgramme = staticProgrammeContentReader.modulesForProgramme;
+  lessonsForModule = staticProgrammeContentReader.lessonsForModule;
+  contentForProgramme = staticProgrammeContentReader.contentForProgramme;
+}

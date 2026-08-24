@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import type { QueryRunner } from "typeorm";
 import { ContentEngineEvents1784690000000 } from "./migrations/1784690000000-ContentEngineEvents";
+import { recordingQueryRunner } from "./testing/recording-query-runner";
 
 // The outbox is the durability guarantee for every Content Engine event: a fact
 // commits with its event or neither commits. These assertions pin the column
@@ -10,18 +10,6 @@ import { ContentEngineEvents1784690000000 } from "./migrations/1784690000000-Con
 // cannot quietly drop one. The real schema is exercised against Postgres in
 // content-engine/programme-start-event.integration.test.ts; this file is the
 // cheap check that runs with no database.
-function recordingQueryRunner(): { runner: QueryRunner; sql: string[] } {
-  const sql: string[] = [];
-  const runner = {
-    query: async (statement: string) => {
-      sql.push(statement);
-      return [];
-    },
-  } as unknown as QueryRunner;
-
-  return { runner, sql };
-}
-
 const requiredFragments = [
   `CREATE TABLE`,
   `"content_engine_events"`,
