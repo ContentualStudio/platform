@@ -1,8 +1,11 @@
-// Stable programme presentation contract shared by the matcher, the mirror
-// reader, and the test fixture. Production Welcome content is read from the
-// published Payload -> app-Postgres mirror by ProgrammeContentRepository.
-// The catalogue below remains the server-side matcher input; it is not used as
-// authored runtime content after a programme has been assigned.
+// Stable programme presentation contract shared by the mirror reader and the
+// test fixture. Production Welcome content is read from the published
+// Payload -> app-Postgres mirror by ProgrammeContentRepository.
+//
+// Matching no longer reads this file at all: the decision tree selects a slug
+// from the validated onboarding answers and the slug is resolved against the
+// mirror. The catalogue below is a deterministic fixture for unit and event
+// tests, which is why it carries no matcher metadata.
 //
 // Optional authored fields (founderVideo, expectations, any snapshot item)
 // may be absent; the Welcome Page omits whatever is missing rather than
@@ -50,13 +53,6 @@ export interface Programme {
   track?: string;
   milestones?: unknown[];
   insightMoments?: unknown[];
-
-  // Matcher inputs (see programme-matcher.ts).
-  suitedFor: {
-    maxWeeklyCommitment: number;
-    followerRanges: string[];
-    nicheDefined: Array<"Yes" | "Partially" | "Not yet">;
-  };
 }
 
 export const programmeContent: Programme[] = [
@@ -86,11 +82,6 @@ export const programmeContent: Programme[] = [
       title: "What to honestly expect",
       body: "This is a sprint, not a miracle. Show up for a few minutes each day, expect a couple of awkward posts early on, and trust the streak. Results compound — most creators feel the shift by the second week.",
     },
-    suitedFor: {
-      maxWeeklyCommitment: 4,
-      followerRanges: ["0–100", "101–500", "501–1,000"],
-      nicheDefined: ["Not yet", "Partially"],
-    },
   },
   {
     id: "30-day-foundation",
@@ -115,11 +106,6 @@ export const programmeContent: Programme[] = [
       title: "What to honestly expect",
       body: "Real systems take real reps. You'll batch, ship, and review every week — some weeks will feel like a grind. Stick with it and you'll leave with a content engine you can run on autopilot.",
     },
-    suitedFor: {
-      maxWeeklyCommitment: 5,
-      followerRanges: ["501–1,000", "1,001–5,000", "5,001–10,000"],
-      nicheDefined: ["Partially", "Yes"],
-    },
   },
   {
     id: "30-day-growth",
@@ -141,11 +127,6 @@ export const programmeContent: Programme[] = [
       { label: "Cadence", value: "Daily" },
       { label: "Focus", value: "Scaling what works" },
     ],
-    suitedFor: {
-      maxWeeklyCommitment: 7,
-      followerRanges: ["5,001–10,000", "10,000+"],
-      nicheDefined: ["Yes"],
-    },
   },
   {
     id: "first-take",
@@ -175,11 +156,6 @@ export const programmeContent: Programme[] = [
     // authored programme copy and schedule are resolved from Payload after
     // assignment. Complete beginners are selected explicitly in the matcher
     // rather than competing with the legacy score-based catalogue.
-    suitedFor: {
-      maxWeeklyCommitment: 7,
-      followerRanges: ["0–100", "101–500"],
-      nicheDefined: ["Not yet", "Partially"],
-    },
   },
 ];
 

@@ -347,11 +347,6 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
       track: row.track ?? undefined,
       milestones: arrayValue(row.milestones),
       insightMoments: arrayValue(row.insightMoments),
-      suitedFor: {
-        maxWeeklyCommitment: 7,
-        followerRanges: [],
-        nicheDefined: [],
-      },
     };
   }
 
