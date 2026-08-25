@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sign in — Cee</title>
+<title>Sign in — Contentual.ai</title>
+<link rel="icon" type="image/png" href="assets/tristan/contentual-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -56,11 +57,12 @@ body {
 .auth-screen:not(.hidden) { animation: fadeSlideIn 300ms ease; }
 
 .auth-logo {
-  width: 48px; height: 48px; border-radius: 50%; background: #111;
+  width: 48px; height: 48px; border-radius: 50%; background: transparent; overflow:hidden;
   display: flex; align-items: center; justify-content: center;
   color: #fff; font-family: 'Inter', -apple-system, sans-serif;
   font-weight: 700; font-size: 20px; letter-spacing: -0.02em; margin-bottom: var(--space-6);
 }
+.auth-logo img { width:100%; height:100%; object-fit:contain; }
 
 .auth-heading {
   font-family: 'Inter', -apple-system, sans-serif; font-weight: 800;
@@ -148,8 +150,8 @@ body {
   <div class="auth-card" data-od-id="auth-card">
 
     <div class="auth-screen" data-od-id="login-screen" id="loginScreen">
-      <div class="auth-logo" data-od-id="login-logo">C</div>
-      <h1 class="auth-heading" data-od-id="login-heading">Sign in to Cee</h1>
+      <div class="auth-logo" data-od-id="login-logo"><img src="assets/tristan/contentual-favicon.png" alt="Contentual.ai"></div>
+      <h1 class="auth-heading" data-od-id="login-heading">Sign in to Contentual.ai</h1>
       <p class="auth-sub" data-od-id="login-sub">Enter your email to continue</p>
 
       <form class="auth-form" data-od-id="login-form" id="loginForm" novalidate>
@@ -166,7 +168,7 @@ body {
     </div>
 
     <div class="auth-screen hidden" data-od-id="verify-screen" id="verifyScreen">
-      <div class="auth-logo" data-od-id="verify-logo">C</div>
+      <div class="auth-logo" data-od-id="verify-logo"><img src="assets/tristan/contentual-favicon.png" alt="Contentual.ai"></div>
       <h1 class="auth-heading" data-od-id="verify-heading">Check your email</h1>
       <p class="auth-sub" data-od-id="verify-sub">We sent a 6-digit code to <strong id="maskedEmail">—</strong></p>
 

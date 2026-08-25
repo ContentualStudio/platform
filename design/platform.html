@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Analytics — Cee</title>
+<title>Analytics — Contentual.ai</title>
+<link rel="icon" type="image/png" href="assets/tristan/contentual-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -71,14 +72,16 @@ body {
 .sidebar {
   width: 240px; min-width: 240px; background: var(--surface);
   display: flex; flex-direction: column; padding: 36px var(--space-6);
-  position: relative; z-index: 10;
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; height: 100dvh;
+  overflow-y: auto; overscroll-behavior: contain; z-index: 10;
 }
 .sidebar-logo {
-  width: 48px; height: 48px; border-radius: 50%; background: #111;
+  width: 48px; height: 48px; border-radius: 50%; background: transparent; overflow:hidden;
   display: flex; align-items: center; justify-content: center;
   color: #fff; font-weight: 700; font-size: 20px; letter-spacing: -0.02em;
   margin-bottom: var(--space-12); text-decoration: none; cursor: pointer;
 }
+.sidebar-logo img { width:100%; height:100%; object-fit:contain; }
 .sidebar-nav { display: flex; flex-direction: column; gap: 20px; flex: 1; }
 .nav-item {
   display: flex; align-items: center; gap: var(--space-3);
@@ -242,7 +245,7 @@ body {
 <main>
 <div class="app-layout" data-od-id="app-layout">
   <aside class="sidebar" data-od-id="sidebar">
-    <a class="sidebar-logo" data-od-id="sidebar-logo" href="index.html">C</a>
+    <a class="sidebar-logo" data-od-id="sidebar-logo" href="index.html"><img src="assets/tristan/contentual-favicon.png" alt="Contentual.ai"></a>
     <nav class="sidebar-nav" data-od-id="sidebar-nav">
       <a class="nav-item" data-od-id="nav-home" href="index.html#home"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"></path><path d="M9 21V12h6v9"></path></svg></span> Home</a>
       <a class="nav-item" data-od-id="nav-challenge" href="index.html#challenge"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1v12z"></path><path d="M4 22v-7"></path></svg></span> Challenge</a>

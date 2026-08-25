@@ -2,6 +2,20 @@
 
 This archive is the source of truth for turning the design into production code. Start from `index.html`, then preserve the visual system, responsive behavior, and interactions found in the exported files.
 
+## Tristan feedback incorporated — 25 August 2026
+
+- Login and sign-up use the approved creator imagery, approved quote copy and six-second diagonal tile-flip reference motion.
+- Contentual.ai naming and the supplied favicon replace the old app title and round placeholder marks.
+- The supplied welcome video appears after programme matching and before the dashboard, with Skip and Continue actions.
+- Dark-mode selection, focus and toggle states use the orange accent consistently.
+- Studio renders programme content as video, reading and downloadable-resource lessons.
+- Cee is a passive animated “coming later” placeholder only. No Cee AI functionality is in the V1 prototype.
+- Badge designs and badge logic were intentionally left unchanged for this feedback pass.
+
+New client assets are under `assets/tristan/`; the approved Cee Lottie handoff is under `assets/cee/`.
+
+Preview through a local HTTP server rather than opening `index.html` directly, because browsers block Lottie JSON/module loading on `file://`. For example, run `python3 -m http.server 4173` from the `design` folder and open `http://localhost:4173`.
+
 ## Implementation target
 - Build production UI from the exported design, not a loose reinterpretation.
 - Preserve typography scale, spacing rhythm, color tokens, border radii, shadows, motion timing, and component states.
