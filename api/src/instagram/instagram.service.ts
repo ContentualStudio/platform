@@ -37,9 +37,14 @@ const INSERT_CONNECTION_SQL = `
   RETURNING "connectionOrdinal"
 `;
 
+// `status` moves with `disconnectedAt` in the same statement, because a CHECK
+// constraint pins the two together — they are one fact with two readers, and
+// setting either alone is rejected by the database rather than left to drift.
 const DISCONNECT_SQL = `
   UPDATE "platform_connection"
-     SET "disconnectedAt" = now()
+     SET "disconnectedAt" = now(),
+         "status" = 'disconnected',
+         "dataConsent" = false
    WHERE "userId" = $1 AND "platform" = $2 AND "disconnectedAt" IS NULL
   RETURNING "id"
 `;

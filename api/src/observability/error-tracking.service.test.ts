@@ -46,7 +46,11 @@ test("captures the failure against the authenticated user", () => {
   });
 
   assert.equal(captures.length, 1);
-  assert.equal(captures[0].error, failure);
+  // Not the same object: the exception is scrubbed on the way out, which means
+  // a copy. The message and name are what a diagnosis actually reads.
+  const captured = captures[0].error as Error;
+  assert.equal(captured.message, "boom");
+  assert.equal(captured.name, "Error");
   assert.equal(captures[0].distinctId, "user-1");
   assert.equal(captures[0].properties?.operation, "POST /challenge-setup/complete");
   assert.equal(captures[0].properties?.statusCode, 500);
@@ -90,4 +94,22 @@ test("an absent client captures nothing and does not throw", () => {
   assert.doesNotThrow(() =>
     service.captureException(new Error("boom"), { operation: "GET /health" }),
   );
+});
+
+// The context bag was always structurally safe — it is a fixed, narrow shape.
+// The exception itself was not: a failed Graph call puts the request url, and
+// any token that leaked into it, straight into the error it throws.
+test("a token inside the exception never reaches the capture", () => {
+  const { service, captures } = tracking();
+  const token = "IGQVJYaGxsdGVzdHRva2VuZm9yc2NydWJiaW5n";
+
+  service.captureException(new Error(`exchange failed: access_token=${token}`), {
+    operation: "InstagramTokenService.refresh",
+    userId: "user-1",
+  });
+
+  const captured = captures[0].error as Error;
+
+  assert.ok(!captured.message.includes(token));
+  assert.ok(!String(captured.stack ?? "").includes(token));
 });

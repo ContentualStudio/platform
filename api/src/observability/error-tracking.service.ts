@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { PostHogClientProvider } from "./posthog-client.provider";
 import { redactProperties } from "./redact";
+import { scrubError } from "./scrub-secrets";
 
 /**
  * Where an unexpected failure happened, in terms a diagnosis can start from.
@@ -53,7 +54,10 @@ export class PostHogErrorTracking {
     }
 
     try {
-      client.captureException(error, context.userId ?? ANONYMOUS_ERROR_DISTINCT_ID, {
+      // The message and stack are scrubbed too, not just the context: a failed
+      // Graph call puts the request url — and with it any token that leaked
+      // into a query string — straight into the error it throws.
+      client.captureException(scrubError(error), context.userId ?? ANONYMOUS_ERROR_DISTINCT_ID, {
         ...redactProperties({ ...context }),
         $ip: null,
       });

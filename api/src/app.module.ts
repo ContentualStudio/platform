@@ -7,6 +7,7 @@ import authConfig from "./config/auth.config";
 import contentEngineAdminConfig from "./config/content-engine-admin.config";
 import databaseConfig from "./config/database.config";
 import emailConfig from "./config/email.config";
+import instagramConfig from "./config/instagram.config";
 import posthogConfig from "./config/posthog.config";
 import { AuthModule } from "./auth/auth.module";
 import { ChallengeSetupModule } from "./challenge-setup/challenge-setup.module";
@@ -32,6 +33,7 @@ import { StorageModule } from "./storage/storage.module";
         contentEngineAdminConfig,
         databaseConfig,
         emailConfig,
+        instagramConfig,
         posthogConfig,
       ],
       isGlobal: true,

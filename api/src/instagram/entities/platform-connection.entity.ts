@@ -23,6 +23,20 @@ import { BetterAuthUserEntity } from "../../auth/entities";
   where: `"disconnectedAt" IS NULL`,
 })
 @Check("CHK_platform_connection_ordinal", `"connectionOrdinal" > 0`)
+@Check(
+  "CHK_platform_connection_status",
+  `"status" IN ('connected', 'reconnect_required', 'disconnected')`,
+)
+@Check(
+  "CHK_platform_connection_account_type",
+  `"accountType" IS NULL OR "accountType" IN ('professional', 'personal')`,
+)
+// One fact, two readers. The partial unique index above gates the event; the
+// status column drives the UI. This keeps them from ever disagreeing.
+@Check(
+  "CHK_platform_connection_status_matches_disconnect",
+  `("status" = 'disconnected') = ("disconnectedAt" IS NOT NULL)`,
+)
 export class PlatformConnectionEntity {
   @PrimaryGeneratedColumn("increment", { type: "bigint" })
   id!: string;
@@ -56,4 +70,22 @@ export class PlatformConnectionEntity {
 
   @Column("timestamptz", { name: "disconnectedAt", nullable: true })
   disconnectedAt!: Date | null;
+
+  // NULL until the first account read resolves it.
+  @Column("text", { name: "accountType", nullable: true })
+  accountType!: "professional" | "personal" | null;
+
+  // Defaults to not-granted. Nothing is pulled, exchanged or refreshed for a
+  // user whose consent is false.
+  @Column("boolean", { name: "dataConsent", default: false })
+  dataConsent!: boolean;
+
+  @Column("timestamptz", { name: "consentGrantedAt", nullable: true })
+  consentGrantedAt!: Date | null;
+
+  @Column("text", { name: "status", default: "connected" })
+  status!: "connected" | "reconnect_required" | "disconnected";
+
+  @Column("timestamptz", { name: "lastAccountTypeCheckAt", nullable: true })
+  lastAccountTypeCheckAt!: Date | null;
 }

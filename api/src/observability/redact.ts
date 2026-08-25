@@ -1,4 +1,6 @@
-export const REDACTED = "[redacted]";
+import { REDACTED, scrubText } from "./scrub-secrets";
+
+export { REDACTED };
 
 // Longest string kept on a property. Analytics properties are for slicing, not
 // for storing bodies: a stack trace or a serialised payload that arrives here by
@@ -79,10 +81,17 @@ function redactValue(value: unknown, depth: number, seen: WeakSet<object>): unkn
   }
 
   switch (typeof value) {
-    case "string":
-      return value.length > maxPropertyStringLength
-        ? `${value.slice(0, maxPropertyStringLength)}…`
-        : value;
+    case "string": {
+      // Key-based redaction cannot see a secret that arrived under an innocent
+      // key — a token interpolated into a url or an error message. Scrubbing by
+      // shape first is what closes that gap, and doing it here means it holds
+      // for every capture path rather than for the call sites that remembered.
+      const scrubbed = scrubText(value);
+
+      return scrubbed.length > maxPropertyStringLength
+        ? `${scrubbed.slice(0, maxPropertyStringLength)}…`
+        : scrubbed;
+    }
     case "number":
       // NaN and ±Infinity do not survive JSON, so they would reach PostHog as
       // null and read as "no value" rather than "bad value".

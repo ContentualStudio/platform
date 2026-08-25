@@ -7,6 +7,7 @@ import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import databaseConfig from "../config/database.config";
 import appDataSource from "../database/data-source";
 import { PlatformConnections1784730000000 } from "../database/migrations/1784730000000-PlatformConnections";
+import { InstagramTokenStore1784890000000 } from "../database/migrations/1784890000000-InstagramTokenStore";
 import { assertDisposableTestDatabase } from "../database/test-database-guard";
 import { ContentEngineEventEntity } from "../content-engine/entities/content-engine-event.entity";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
@@ -211,17 +212,26 @@ test(
   { skip },
   async () => {
     const migration = new PlatformConnections1784730000000();
+    // The credential store has a foreign key onto `platform_connection`, so it
+    // has to come down first and go back up last. Reverting migrations in
+    // reverse order is what `migration:revert` does anyway; doing it by hand
+    // here keeps the round-trip honest rather than dropping the dependent table
+    // with a CASCADE that would hide the coupling.
+    const dependent = new InstagramTokenStore1784890000000();
     const runner = dataSource.createQueryRunner();
     await runner.connect();
 
     try {
+      await dependent.down(runner);
       await migration.down(runner);
       assert.equal(await runner.hasTable("follower_milestone"), false);
       assert.equal(await runner.hasTable("follower_snapshot"), false);
       assert.equal(await runner.hasTable("platform_connection"), false);
 
       await migration.up(runner);
+      await dependent.up(runner);
       assert.equal(await runner.hasTable("platform_connection"), true);
+      assert.equal(await runner.hasTable("platform_connection_credential"), true);
       assert.equal(await runner.hasTable("follower_snapshot"), true);
       assert.equal(await runner.hasTable("follower_milestone"), true);
 
