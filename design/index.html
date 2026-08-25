@@ -2,7 +2,8 @@
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cee</title>
+<title>Contentual.ai</title>
+<link rel="icon" type="image/png" href="assets/tristan/contentual-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
@@ -74,7 +75,7 @@
 [data-theme="dark"] .region-option:hover { background: #333; }
 [data-theme="dark"] .option-row.selected { background: var(--accent); box-shadow: none; color: #fff; }
 [data-theme="dark"] .option-row:hover { background: #444; }
-[data-theme="dark"] .region-option.selected { background: transparent; box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+[data-theme="dark"] .region-option.selected { background: var(--accent); box-shadow: none; color: #fff; }
 [data-theme="dark"] .hero-card-secondary p, [data-theme="dark"] .hero-card-secondary h2 { color: var(--fg); }
   [data-theme="dark"] .hero-card-secondary h2 span { color: #FF5A1F; }
   [data-theme="dark"] #s2_5 { background: transparent !important; }
@@ -519,11 +520,11 @@ main {
 .sidebar {
   width: 240px; min-width: 240px; background: var(--surface);
   display: flex; flex-direction: column; padding: 36px var(--space-6);
-  position: relative; z-index: 10;
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; height: 100dvh;
+  overflow-y: auto; overscroll-behavior: contain; z-index: 10;
 }
 .sidebar-logo {
   width: 54px; display: block; text-decoration: none; cursor: pointer; margin-bottom: var(--space-12);
-}
 }
 .sidebar-nav { display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .nav-item {
@@ -1236,6 +1237,98 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 #tabTasks h3 ~ div > div > div:first-child > div:nth-child(5) { font-size: 17px !important; }
 #tabTasks h3 ~ div > div > div:first-child > div:nth-child(6) { font-size: 16px !important; }
 #tabTasks h3 ~ div > div > div:first-child > div:nth-child(6) button { font-size: 16px !important; }
+
+/* Tristan feedback — approved auth motion, stronger dark-mode states, Studio and V1 Cee placeholder */
+.auth-logo-mark { width: 52px; height: 52px; margin-bottom: 40px; }
+.auth-logo-mark img { width: 100%; height: 100%; object-fit: contain; }
+.auth-collage-fallback { position:absolute; inset:auto 28px 28px auto; z-index:2; width:min(260px,calc(100% - 56px)); padding:24px; border-radius:28px; background:var(--accent); color:#fff; }
+.auth-collage-fallback p { margin:0; font-size:16px; line-height:1.45; }
+.auth-collage-fallback strong { font-weight:800; }
+.auth-collage { background:#0a0a0a; }
+.acf-grid { position:absolute; display:grid; perspective:1600px; }
+.acf-tile { position:relative; }
+.acf-face { position:absolute; inset:0; border-radius:var(--acf-radius,40px); overflow:hidden; background-repeat:no-repeat; will-change:transform,opacity; }
+@keyframes acf-out { from { transform:rotateY(0); opacity:1; } to { transform:rotateY(90deg); opacity:0; } }
+@keyframes acf-in { from { transform:rotateY(-90deg); opacity:0; } to { transform:rotateY(0); opacity:1; } }
+.acf-face.acf-out { animation:acf-out var(--acf-half,550ms) cubic-bezier(.32,0,.67,0) both; }
+.acf-face.acf-in { animation:acf-in var(--acf-half,550ms) cubic-bezier(.33,1,.68,1) both; }
+.acf-face.acf-quote { background:var(--accent); display:flex; align-items:center; color:#fff; font-family:'Inter','Metropolis',sans-serif; }
+.acf-quote p { margin:0; font-weight:400; }
+.acf-quote strong { font-weight:800; }
+
+[data-theme="dark"] .input-field:focus,
+[data-theme="dark"] .otp-input:focus,
+[data-theme="dark"] .timezone-input:focus,
+[data-theme="dark"] .region-search:focus,
+[data-theme="dark"] .textarea-input:focus,
+[data-theme="dark"] .st-field-input:focus { border-color:var(--accent) !important; box-shadow:0 0 0 3px rgba(249,86,22,.2); background:#2a2a2a; }
+.st-toggle.on, [data-theme="dark"] .st-toggle.on { background:var(--accent); }
+
+.studio-pg,.cee-pg { display:none; width:100%; min-height:100%; padding:48px 50px 80px; }
+.studio-pg.active,.cee-pg.active { display:block; }
+.studio-header { display:flex; justify-content:space-between; gap:24px; align-items:flex-end; margin-bottom:36px; }
+.studio-title { font-size:40px; line-height:1.05; letter-spacing:-.03em; color:var(--fg); }
+.studio-sub { margin-top:10px; color:var(--muted); max-width:620px; }
+.studio-filter { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:28px; }
+.studio-filter button { border:0; border-radius:999px; padding:9px 18px; background:var(--surface); color:var(--muted); font:600 14px inherit; cursor:pointer; }
+.studio-filter button.active { background:var(--accent); color:#fff; }
+.studio-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
+.studio-card { border:1px solid var(--border-soft); border-radius:28px; overflow:hidden; background:var(--bg); cursor:pointer; transition:transform .2s ease,border-color .2s ease; }
+.studio-card:hover { transform:translateY(-3px); border-color:var(--accent); }
+.studio-thumb { aspect-ratio:16/9; background-size:cover; background-position:center; position:relative; }
+.studio-type { position:absolute; left:14px; top:14px; padding:6px 10px; border-radius:999px; background:rgba(0,0,0,.72); color:#fff; font-size:12px; font-weight:700; }
+.studio-card-body { padding:20px; }
+.studio-card h3 { color:var(--fg); font-size:19px; line-height:1.25; margin-bottom:8px; }
+.studio-card p { color:var(--muted); font-size:14px; line-height:1.5; }
+.studio-meta { display:flex; justify-content:space-between; margin-top:18px; color:var(--muted); font-size:12px; }
+.lesson-dialog { position:fixed; inset:0; z-index:150; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.62); }
+.lesson-dialog.active { display:flex; }
+.lesson-dialog-card { width:min(760px,100%); max-height:88vh; overflow:auto; border-radius:30px; padding:32px; background:var(--bg); color:var(--fg); box-shadow:0 24px 80px rgba(0,0,0,.25); }
+.lesson-dialog-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+.dialog-close { width:36px; height:36px; border-radius:50%; border:1px solid var(--border-soft); background:var(--surface); color:var(--fg); cursor:pointer; }
+.lesson-media { margin:24px 0; border-radius:22px; min-height:240px; display:flex; align-items:center; justify-content:center; background:#111; color:#fff; overflow:hidden; }
+.lesson-media.text { display:block; background:var(--surface); color:var(--fg); padding:28px; line-height:1.7; }
+.lesson-media.download { min-height:180px; flex-direction:column; gap:14px; background:#fff3ed; color:var(--fg); }
+
+.cee-pg { text-align:center; background:radial-gradient(circle at 50% 32%,rgba(249,86,22,.14),transparent 30%); }
+.cee-inner { min-height:calc(100vh - 96px); display:flex; flex-direction:column; align-items:center; justify-content:center; max-width:720px; margin:auto; }
+#ceeLottie { margin-bottom:26px; }
+.cee-kicker { color:var(--accent); font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.cee-pg h1 { margin:12px 0 16px; font-size:clamp(38px,6vw,70px); line-height:1; letter-spacing:-.04em; }
+.cee-pg p { color:var(--muted); max-width:580px; font-size:18px; }
+.cee-scope-note { margin-top:26px; padding:12px 18px; border-radius:999px; background:var(--surface); font-size:13px !important; }
+
+.welcome-video { position:fixed; inset:0; z-index:140; display:none; align-items:center; justify-content:center; padding:32px; background:rgba(0,0,0,.8); }
+.welcome-video.active { display:flex; }
+.welcome-card { width:min(980px,100%); border-radius:30px; background:var(--bg); overflow:hidden; box-shadow:0 30px 90px rgba(0,0,0,.35); }
+.welcome-copy { padding:26px 30px 22px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+.welcome-copy h2 { color:var(--fg); font-size:28px; }
+.welcome-copy p { color:var(--muted); margin-top:6px; }
+.welcome-actions { display:flex; gap:10px; flex-shrink:0; }
+.welcome-actions button { border-radius:999px; padding:11px 20px; font-weight:700; cursor:pointer; }
+.welcome-skip { border:1px solid var(--border-soft); background:transparent; color:var(--fg); }
+.welcome-continue { border:0; background:var(--accent); color:#fff; }
+.welcome-frame { width:100%; aspect-ratio:16/9; border:0; display:block; background:#111; }
+
+@media (prefers-reduced-motion:reduce) { .acf-face.acf-out,.acf-face.acf-in { animation:none !important; } }
+@media (max-width:920px) {
+  .auth-card { width:100%; }
+  .auth-collage { display:none; }
+  .studio-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .studio-pg,.cee-pg { padding:32px 24px 60px; }
+}
+@media (max-width:600px) {
+  #landingScreen > div:nth-child(2) { padding:32px !important; max-width:100% !important; }
+  #landingScreen h1 { font-size:30px !important; line-height:1.3 !important; white-space:normal !important; }
+  #landingScreen > div:nth-child(2) > div:last-child { flex-wrap:wrap; gap:12px !important; }
+  .studio-header { align-items:flex-start; flex-direction:column; }
+  .studio-grid { grid-template-columns:1fr; }
+  .studio-title { font-size:32px; }
+  .welcome-video { padding:12px; }
+  .welcome-copy { align-items:flex-start; flex-direction:column; padding:20px; }
+  .welcome-actions { width:100%; }
+  .welcome-actions button { flex:1; }
+}
 </style>
 </head>
 <body data-v="4">
@@ -1245,7 +1338,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
   <div id="landingScreen" style="position:fixed;inset:0;z-index:100;display:flex;align-items:center;background:url('landing_page_background.png') center/cover no-repeat;">
     <div style="position:absolute;inset:0;background:rgba(0,0,0,0.45);"></div>
     <div style="position:relative;z-index:1;padding-left:300px;max-width:760px;">
-      <div style="margin-bottom:var(--space-12);"><img src="login_logo.png" alt="Cee" style="width:180px;"></div>
+        <div style="margin-bottom:var(--space-12);"><img src="login_logo.png" alt="Contentual.ai" style="width:180px;"></div>
       <h1 style="font-size:48px;font-weight:500;color:#fff;line-height:1.25;font-family:'Inter','Metropolis',sans-serif;letter-spacing:-0.02em;margin-bottom:var(--space-8);white-space:nowrap;">
         Join a community of<br>creators, better your<br>content and challenge<br>your creativity.
       </h1>
@@ -1258,7 +1351,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
   <div class="auth-wrapper" id="loginWrapper" style="display:none;">
     <div class="auth-card">
       <div class="auth-screen active" id="loginScreen">
-        <div class="auth-logo"><img src="light_theme_logo.png" alt="Cee" class="logo-light"><img src="dark_theme_logo.png" alt="Cee" class="logo-dark"></div>
+        <div class="auth-logo auth-logo-mark"><img src="assets/tristan/contentual-favicon.png" alt="Contentual.ai"></div>
         <h1 class="auth-heading">Log In to your Account</h1>
         <p class="auth-sub">Enter your email to continue</p>
         <div class="input-group">
@@ -1286,7 +1379,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         </div>
       </div>
       <div class="auth-screen" id="verifyScreen">
-        <div class="auth-logo"><img src="light_theme_logo.png" alt="Cee" class="logo-light"><img src="dark_theme_logo.png" alt="Cee" class="logo-dark"></div>
+        <div class="auth-logo auth-logo-mark"><img src="assets/tristan/contentual-favicon.png" alt="Contentual.ai"></div>
         <h1 class="auth-heading">Check your email</h1>
         <p class="auth-sub">We sent a 6-digit code to <strong id="maskedEmail">—</strong></p>
         <div class="otp-row" id="otpRow">
@@ -1321,14 +1414,12 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         </button>
 </div>
 </div>
-    <div class="auth-collage" data-od-id="auth-collage"><img class="ac-img" src="login_bgv2.png" alt="" onerror="this.style.display='none'"><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:32px;width:160px;"><p style="color:#fff;font-family:'Inter','Metropolis',sans-serif;font-size:13px;font-weight:400;line-height:1.2;text-align:center;margin:0;">Lorem ipsum dolor sit<br>amet, consectetur<br>adipiscing elit, sed do<br>eiusmod tempor incididunt<br>ut labore et dolore magna<br>aliqua.</p></div></div>
+    <div class="auth-collage" data-od-id="auth-collage"><img class="ac-img" src="assets/tristan/auth-creator-skate.jpg" alt="Creator filming a skateboard video"><div class="auth-collage-fallback"><p><strong>Formats can be copied.</strong> Trends can be copied. Your unique point of view can’t.</p></div></div>
   </div>
   <div class="auth-wrapper" id="signupWrapper" style="display:none;">
     <div class="auth-card">
       <div class="auth-screen active" id="signupScreen">
-        <div class="auth-logo" style="width:48px;height:48px;border-radius:50%;background:#000;display:flex;align-items:center;justify-content:center;margin-bottom:40px;">
-          <span style="color:#fff;font-size:22px;font-weight:700;font-family:'Inter','Metropolis',sans-serif;line-height:1;">C&#x2022;</span>
-        </div>
+        <div class="auth-logo auth-logo-mark"><img src="assets/tristan/contentual-favicon.png" alt="Contentual.ai"></div>
         <h1 class="auth-heading" style="margin-bottom:32px;">Sign Up to create your account.</h1>
         <div style="display:flex;flex-direction:column;gap:12px;width:352px;max-width:100%;margin-bottom:24px;">
           <button class="btn-social">
@@ -1362,7 +1453,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         <button class="change-email" onclick="showLoginFromSignup()" style="margin-top:16px;">Already have an account? Log in</button>
       </div>
     </div>
-    <div class="auth-collage" data-od-id="auth-collage"><img class="ac-img" src="login_bgv2.png" alt="" onerror="this.style.display='none'"><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:32px;width:160px;"><p style="color:#fff;font-family:'Inter','Metropolis',sans-serif;font-size:13px;font-weight:400;line-height:1.2;text-align:center;margin:0;">Lorem ipsum dolor sit<br>amet, consectetur<br>adipiscing elit, sed do<br>eiusmod tempor incididunt<br>ut labore et dolore magna<br>aliqua.</p></div></div>
+    <div class="auth-collage" data-od-id="auth-collage"><img class="ac-img" src="assets/tristan/auth-creator-phone.jpg" alt="Creator recording a video"><div class="auth-collage-fallback"><p><strong>Getting discovered is only the beginning.</strong> Give people a reason to keep coming back.</p></div></div>
   </div>
 
   <div style="position:fixed;bottom:24px;left:24px;z-index:10;">
@@ -1569,7 +1660,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         <p class="cl-welcome-name" id="clWelcomeName">James!</p>
         <h1 class="cl-title">The 15 Day<br>Jumpstart</h1>
         <p class="cl-desc">This challenge is broken down into daily tasks designed to help you see results!</p>
-        <button class="cl-btn" onclick="showDashboard()">Get Started</button>
+        <button class="cl-btn" onclick="showWelcomeVideo()">Get Started</button>
       </div>
     </div>
 
@@ -1641,19 +1732,19 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
   <!-- ─── Home ─── -->
   <div class="app-layout" id="appLayout" style="display:none;">
     <aside class="sidebar" data-od-id="sidebar">
-      <a class="sidebar-logo" data-od-id="sidebar-logo" onclick="showLogin()" style="cursor:pointer"><img src="light_theme_logo.png" alt="Cee" class="logo-light" style="width:54px;"><img src="dark_theme_logo.png" alt="Cee" class="logo-dark" style="width:54px;"></a>
+      <a class="sidebar-logo" data-od-id="sidebar-logo" onclick="showLogin()" style="cursor:pointer"><img src="assets/tristan/contentual-favicon.png" alt="Contentual.ai" style="width:54px;height:54px;object-fit:contain;"></a>
       <nav class="sidebar-nav" data-od-id="sidebar-nav">
         <button class="nav-item active" data-od-id="nav-home" onclick="showHome()"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><line x1="16" y1="216" x2="240" y2="216"/><polyline points="152 216 152 152 104 152 104 216"/><line x1="40" y1="116.69" x2="40" y2="216"/><line x1="216" y1="216" x2="216" y2="116.69"/><path d="M24,132.69l98.34-98.35a8,8,0,0,1,11.32,0L232,132.69"/></svg></span> Home</button>
         <button class="nav-item" data-od-id="nav-challenge" onclick="showChallengePage()"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><polyline points="152 224 232 56 40 56 88 104 40 152 186.29 152"/></svg></span> Programs</button>
         <button class="nav-item" data-od-id="nav-platforms" onclick="showAnalytics()"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><polyline points="224 208 32 208 32 48"/><polyline points="224 96 160 152 96 104 32 160"/></svg></span> Analytics</button>
         <button class="nav-item" data-od-id="nav-planning" onclick="showPlanning()"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><path d="M200,224H56a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h96l56,56V216A8,8,0,0,1,200,224Z"/><polyline points="148 32 148 92 208 92"/><line x1="104" y1="152" x2="152" y2="152"/></svg></span> Planning</button>
-        <button class="nav-item" data-od-id="nav-studio"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><rect x="32" y="48" width="192" height="140" rx="16" transform="translate(256 236) rotate(180)"/><line x1="160" y1="224" x2="96" y2="224"/><line x1="32" y1="148" x2="224" y2="148"/><line x1="128" y1="192" x2="128" y2="224"/></svg></span> Studio</button>
+        <button class="nav-item" data-od-id="nav-studio" onclick="showStudio()"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><rect x="32" y="48" width="192" height="140" rx="16" transform="translate(256 236) rotate(180)"/><line x1="160" y1="224" x2="96" y2="224"/><line x1="32" y1="148" x2="224" y2="148"/><line x1="128" y1="192" x2="128" y2="224"/></svg></span> Studio</button>
       </nav>
       <button class="theme-toggle" data-od-id="theme-toggle" id="themeToggle" onclick="toggleTheme()" style="margin-top:auto;">
         <span class="theme-icon" id="themeIcon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
         <span id="themeLabel">Dark mode</span>
       </button>
-      <button class="nav-item" data-od-id="nav-cee" style="color:var(--accent); font-weight:600; font-size:16px;"><span class="nav-icon" style="opacity:1;"><img src="characterv2.png" alt="" style="width:20px;height:20px;"></span> Cee AI</button>
+      <button class="nav-item" data-od-id="nav-cee" onclick="showCeePlaceholder()" style="color:var(--accent); font-weight:600; font-size:16px;"><span class="nav-icon" style="opacity:1;"><img src="characterv2.png" alt="" style="width:20px;height:20px;"></span> Cee AI <span class="coming-soon" style="margin-left:auto;">Later</span></button>
     </aside>
     <div class="home-content">
       <section class="home-screen active" id="screenHome">
@@ -2187,6 +2278,34 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         </div>
         </div>
       </section>
+
+      <!-- Studio: the programme content model supports video, reading and downloadable resources. -->
+      <section class="studio-pg" id="studioScreen" data-od-id="studio-screen">
+        <div class="studio-header">
+          <div><div class="home-date">Creator learning library</div><h1 class="studio-title">Studio</h1><p class="studio-sub">Short, practical lessons for building your voice, planning stronger content and growing an audience that comes back.</p></div>
+          <button class="cta-button" onclick="filterStudio('all',document.querySelector('.studio-filter button'))">Browse all</button>
+        </div>
+        <div class="studio-filter" aria-label="Filter lessons by content type">
+          <button class="active" onclick="filterStudio('all',this)">All</button>
+          <button onclick="filterStudio('video',this)">Video</button>
+          <button onclick="filterStudio('reading',this)">Reading</button>
+          <button onclick="filterStudio('download',this)">Downloads</button>
+        </div>
+        <div class="studio-grid">
+          <article class="studio-card" data-type="video" onclick="openLesson('video','Finding your point of view')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-phone.jpg')"><span class="studio-type">▶ Video</span></div><div class="studio-card-body"><h3>Finding your point of view</h3><p>Turn lived experience into a perspective people can recognise and remember.</p><div class="studio-meta"><span>8 min</span><span>Foundation</span></div></div></article>
+          <article class="studio-card" data-type="reading" onclick="openLesson('reading','Build content people return to')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-skate.jpg')"><span class="studio-type">Aa Reading</span></div><div class="studio-card-body"><h3>Build content people return to</h3><p>Move beyond discovery and give your community a reason to keep coming back.</p><div class="studio-meta"><span>6 min read</span><span>Strategy</span></div></div></article>
+          <article class="studio-card" data-type="download" onclick="openLesson('download','Weekly content planner')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-camera.jpg')"><span class="studio-type">↓ Download</span></div><div class="studio-card-body"><h3>Weekly content planner</h3><p>A reusable worksheet for turning one strong idea into a sustainable week of content.</p><div class="studio-meta"><span>PDF worksheet</span><span>Planning</span></div></div></article>
+          <article class="studio-card" data-type="video" onclick="openLesson('video','Hooks without hype')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-camera.jpg')"><span class="studio-type">▶ Video</span></div><div class="studio-card-body"><h3>Hooks without hype</h3><p>Open with clarity and curiosity without losing your voice to trends.</p><div class="studio-meta"><span>11 min</span><span>Craft</span></div></div></article>
+          <article class="studio-card" data-type="reading" onclick="openLesson('reading','From followers to community')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-phone.jpg')"><span class="studio-type">Aa Reading</span></div><div class="studio-card-body"><h3>From followers to community</h3><p>Design simple rituals that turn passive attention into active participation.</p><div class="studio-meta"><span>7 min read</span><span>Community</span></div></div></article>
+          <article class="studio-card" data-type="download" onclick="openLesson('download','Content compass template')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-skate.jpg')"><span class="studio-type">↓ Download</span></div><div class="studio-card-body"><h3>Content compass template</h3><p>Define your audience, themes, boundaries and creative direction in one place.</p><div class="studio-meta"><span>Editable PDF</span><span>Foundation</span></div></div></article>
+        </div>
+      </section>
+
+      <!-- Cee is intentionally a V1 placeholder. No AI workflow is exposed. -->
+      <section class="cee-pg" id="ceeScreen" data-od-id="cee-placeholder-screen">
+        <div class="cee-inner"><div id="ceeLottie" aria-label="Cee mascot"></div><div class="cee-kicker">Coming later</div><h1>Meet Cee.</h1><p>Your AI creative coach is being shaped for a later release. V1 stays focused on programmes, planning, learning and creator analytics.</p><p class="cee-scope-note">Preview only — no AI features are included in V1</p></div>
+      </section>
+
       <section class="settings-pg" id="settingsScreen" data-od-id="settings-screen">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:var(--space-2);">
           <div><div style="font-size:14px;color:var(--muted);font-weight:500;margin-bottom:0;">Settings</div><h1 class="pf-section-heading" style="font-size:32px;margin-top:0;margin-bottom:0;">Profile</h1></div>
@@ -2588,6 +2707,31 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         </section>
       </section>
 
+      <div class="lesson-dialog" id="lessonDialog" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" onclick="if(event.target===this)closeLesson()">
+        <div class="lesson-dialog-card"><div class="lesson-dialog-head"><div><div class="cee-kicker" id="lessonType">Lesson</div><h2 id="lessonTitle" style="font-size:32px;margin-top:8px;">Lesson title</h2></div><button class="dialog-close" onclick="closeLesson()" aria-label="Close">×</button></div><div class="lesson-media" id="lessonMedia"></div><p style="color:var(--muted);line-height:1.7;">This Studio preview demonstrates how Tristan’s programme content can render consistently across video, written lessons and downloadable resources.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="welcome-video" id="welcomeVideo" role="dialog" aria-modal="true" aria-labelledby="welcomeVideoTitle">
+    <div class="welcome-card"><iframe class="welcome-frame" id="welcomeFrame" title="Contentual.ai welcome video" allow="autoplay; fullscreen" loading="lazy"></iframe><div class="welcome-copy"><div><h2 id="welcomeVideoTitle">Welcome to Contentual.ai</h2><p>A quick introduction before you start your first programme.</p></div><div class="welcome-actions"><button class="welcome-skip" onclick="finishWelcomeVideo()">Skip</button><button class="welcome-continue" onclick="finishWelcomeVideo()">Continue to dashboard</button></div></div></div>
+  </div>
+
+<script src="assets/cee/lottie.min.js"></script>
+<script type="module">
+import { mountCee } from './assets/cee/cee.js';
+window.mountCeePlaceholder = function () {
+  var host = document.getElementById('ceeLottie');
+  if (!host || host.dataset.mounted) return;
+  host.dataset.mounted = 'true';
+  var cee = mountCee(host, { size: 170, basePath: './assets/cee', idle: 'looking' });
+  window.ceePlaceholderAnimation = cee;
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.setTimeout(function () { cee.play('yes'); }, 1200);
+    window.setInterval(function () { cee.play('yes'); }, 9000);
+  }
+};
+</script>
 <script>
 /* ─── Auth ─── */
 var loginWrapper = document.getElementById('loginWrapper');
@@ -3001,12 +3145,14 @@ function switchHistTab(tab, el) {
   document.getElementById('histCompleted').style.display = tab === 'completed' ? 'block' : 'none';
 }
 
+function hideAppScreens() {
+  ['screenHome','dashboardScreen','challengePage','analyticsScreen','settingsScreen','planningScreen','studioScreen','ceeScreen'].forEach(function(id) {
+    var screen = document.getElementById(id); if (screen) screen.classList.remove('active');
+  });
+}
+
 function showHome() {
-  document.getElementById('screenHome').classList.remove('active');
-  document.getElementById('challengePage').classList.remove('active');
-  document.getElementById('analyticsScreen').classList.remove('active');
-  document.getElementById('settingsScreen').classList.remove('active');
-  document.getElementById('planningScreen').classList.remove('active');
+  hideAppScreens();
   document.getElementById('dashboardScreen').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
   document.querySelector('[data-od-id="nav-home"]').classList.add('active');
@@ -3014,11 +3160,7 @@ function showHome() {
 }
 
 function showChallengePage() {
-  document.getElementById('screenHome').classList.remove('active');
-  document.getElementById('dashboardScreen').classList.remove('active');
-  document.getElementById('analyticsScreen').classList.remove('active');
-  document.getElementById('settingsScreen').classList.remove('active');
-  document.getElementById('planningScreen').classList.remove('active');
+  hideAppScreens();
   document.getElementById('challengePage').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
   document.querySelector('[data-od-id="nav-challenge"]').classList.add('active');
@@ -3038,15 +3180,59 @@ function switchPlatformTab(tab, el) {
 }
 
 function showAnalytics() {
-  document.getElementById('screenHome').classList.remove('active');
-  document.getElementById('dashboardScreen').classList.remove('active');
-  document.getElementById('challengePage').classList.remove('active');
-  document.getElementById('settingsScreen').classList.remove('active');
-  document.getElementById('planningScreen').classList.remove('active');
+  hideAppScreens();
   document.getElementById('analyticsScreen').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
   document.querySelector('[data-od-id="nav-platforms"]').classList.add('active');
   renderGGChart(ggWindow);
+}
+
+function showStudio() {
+  hideAppScreens();
+  document.getElementById('studioScreen').classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+  document.querySelector('[data-od-id="nav-studio"]').classList.add('active');
+}
+
+function showCeePlaceholder() {
+  hideAppScreens();
+  document.getElementById('ceeScreen').classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+  document.querySelector('[data-od-id="nav-cee"]').classList.add('active');
+  if (window.mountCeePlaceholder) window.mountCeePlaceholder();
+}
+
+function filterStudio(type, button) {
+  document.querySelectorAll('.studio-filter button').forEach(function(b) { b.classList.remove('active'); });
+  if (button) button.classList.add('active');
+  document.querySelectorAll('.studio-card').forEach(function(card) {
+    card.style.display = type === 'all' || card.dataset.type === type ? 'block' : 'none';
+  });
+}
+
+function openLesson(type, title) {
+  var media = document.getElementById('lessonMedia');
+  document.getElementById('lessonType').textContent = type === 'reading' ? 'Reading lesson' : type === 'download' ? 'Downloadable resource' : 'Video lesson';
+  document.getElementById('lessonTitle').textContent = title;
+  media.className = 'lesson-media ' + (type === 'reading' ? 'text' : type === 'download' ? 'download' : '');
+  if (type === 'reading') media.innerHTML = '<p><strong>Creators don’t just collect followers.</strong> They build communities people choose to come back to. Start by identifying the promise your content makes, then repeat the formats that deliver that promise without repeating the same idea.</p>';
+  else if (type === 'download') media.innerHTML = '<div style="font-size:42px">↓</div><strong>Your resource is ready</strong><button class="welcome-continue" style="border:0;border-radius:999px;padding:10px 20px;cursor:pointer">Download preview</button>';
+  else media.innerHTML = '<button class="cl-video-play" aria-label="Play lesson"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>';
+  document.getElementById('lessonDialog').classList.add('active');
+}
+
+function closeLesson() { document.getElementById('lessonDialog').classList.remove('active'); }
+
+function showWelcomeVideo() {
+  document.getElementById('challengeLanding').classList.remove('active');
+  document.getElementById('welcomeFrame').src = 'https://drive.google.com/file/d/1Rfk_BAGFSsJtqvUDgXbMPCZXUIbiR6I1/preview';
+  document.getElementById('welcomeVideo').classList.add('active');
+}
+
+function finishWelcomeVideo() {
+  document.getElementById('welcomeVideo').classList.remove('active');
+  document.getElementById('welcomeFrame').src = '';
+  showDashboard();
 }
 
 function toggleNewIdea() {
@@ -3464,11 +3650,7 @@ function toggleAvatarDropdown(e) {
 
 function showSettings() {
   document.getElementById('avDropdown').classList.remove('active');
-  document.getElementById('screenHome').classList.remove('active');
-  document.getElementById('dashboardScreen').classList.remove('active');
-  document.getElementById('challengePage').classList.remove('active');
-  document.getElementById('analyticsScreen').classList.remove('active');
-  document.getElementById('planningScreen').classList.remove('active');
+  hideAppScreens();
   document.getElementById('settingsScreen').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
 }
@@ -3496,6 +3678,8 @@ function doLogout() {
   document.getElementById('dashboardScreen').classList.remove('active');
   document.getElementById('challengePage').classList.remove('active');
   document.getElementById('analyticsScreen').classList.remove('active');
+  document.getElementById('studioScreen').classList.remove('active');
+  document.getElementById('ceeScreen').classList.remove('active');
   loginWrapper.style.display = 'none';
   signupWrapper.style.display = 'none';
   document.getElementById('landingScreen').style.display = 'flex';
@@ -3509,11 +3693,7 @@ document.addEventListener('click', function() {
 
 /* ─── Planning ─── */
 function showPlanning() {
-  document.getElementById('screenHome').classList.remove('active');
-  document.getElementById('dashboardScreen').classList.remove('active');
-  document.getElementById('challengePage').classList.remove('active');
-  document.getElementById('analyticsScreen').classList.remove('active');
-  document.getElementById('settingsScreen').classList.remove('active');
+  hideAppScreens();
   document.getElementById('planningScreen').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
   document.querySelector('[data-od-id="nav-planning"]').classList.add('active');
@@ -3525,7 +3705,7 @@ function showPlanning() {
 var taskOutputs = [
   { id: 'cc', name: 'Content Compass Card', icon: 'north_east', color: '#e8f0fe', type: 'template', task: 'Brand Discovery', date: 'Oct 5', lastModified: 'Oct 5, 2025', status: 'final', tags: ['brand'], favorite: false, preview: 'Your brand direction: bold, creator-first, orange-accented.' },
   { id: 'pb', name: 'Pillars Board', icon: 'view_quilt', color: '#fce8e6', type: 'board', task: 'Brand Discovery', date: 'Oct 5', lastModified: 'Oct 6, 2025', status: 'final', tags: ['content'], favorite: false, preview: '3 content pillars: Tutorials, Behind-the-scenes, Industry commentary.' },
-  { id: 'pt', name: 'Practice Tape', icon: 'mic', color: '#e6f4ea', type: 'recording', task: 'Speaking Practice', date: 'Oct 6', lastModified: 'Oct 6, 2025', status: 'draft', tags: ['practice'], favorite: true, preview: '2:14 recording — reviewed by Cee AI.' },
+  { id: 'pt', name: 'Practice Tape', icon: 'mic', color: '#e6f4ea', type: 'recording', task: 'Speaking Practice', date: 'Oct 6', lastModified: 'Oct 6, 2025', status: 'draft', tags: ['practice'], favorite: true, preview: '2:14 recording — ready for your self-review.' },
   { id: 'ss', name: 'Script Skeleton', icon: 'description', color: '#fff3e0', type: 'template', task: 'Content Creation', date: 'Oct 7', lastModified: 'Oct 8, 2025', status: 'draft', tags: ['scripts'], favorite: false, preview: 'Hook → Problem → Solution → CTA structure for 60s reels.' },
   { id: 'ws', name: 'Weekly Content System', icon: 'calendar_view_week', color: '#e8eaf6', type: 'plan', task: 'Content Creation', date: 'Oct 7', lastModified: 'Oct 7, 2025', status: 'final', tags: ['planning'], favorite: true, preview: 'Mon/Thu posting schedule with batch-production workflow.' },
   { id: 'dp', name: '30-Day Plan', icon: 'map', color: '#f3e5f5', type: 'plan', task: 'Strategy Workshop', date: 'Oct 8', lastModified: 'Oct 9, 2025', status: 'draft', tags: ['planning'], favorite: false, preview: 'Day-by-day content calendar with growth milestones.' }
@@ -4042,5 +4222,115 @@ if (location.hash === '#preview-step5') {
   <button class="av-dropdown-item" onclick="showSettings()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Profile</button>
   <button class="av-dropdown-item" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg> Logout</button>
 </div>
+
+<script id="auth-collage-animation">
+(function () {
+  'use strict';
+  var INTERVAL = 6000, GAP = 14, FLIP_MS = 1100, WAVE_SPAN = 1500, JITTER = 900;
+  var IMAGES = [
+    'assets/tristan/auth-creator-skate.jpg',
+    'assets/tristan/auth-creator-phone.jpg',
+    'assets/tristan/auth-creator-camera.jpg'
+  ];
+  var QUOTES = [
+    { lead:'Formats can be copied.', rest:' Trends can be copied. Your unique point of view can’t.' },
+    { lead:'Getting discovered is only the beginning.', rest:' Give people a reason to keep coming back.' },
+    { lead:'Creators don’t just collect followers.', rest:' They build communities people choose to come back to.' },
+    { lead:'As content gets easier to automate,', rest:' being unmistakably human becomes more valuable.' },
+    { lead:'Going viral gets attention.', rest:' Building trust gives that attention somewhere to go.' }
+  ];
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var loaded = {};
+  IMAGES.forEach(function (src) { var image = new Image(); image.onload = function () { loaded[src] = true; }; image.src = src; });
+  document.querySelectorAll('.auth-collage').forEach(initCollage);
+
+  function initCollage(root) {
+    var state = { built:false, generation:0, image:0, quote:0, tiles:[], quoteId:-1, timer:null, lastFlip:0 };
+    if ('ResizeObserver' in window) new ResizeObserver(maybeBuild).observe(root);
+    window.addEventListener('resize', debounce(function () { state.built = false; maybeBuild(); }, 200));
+    maybeBuild();
+
+    function maybeBuild() {
+      var width = root.clientWidth, height = root.clientHeight;
+      if (state.built || width < 50 || height < 50) return;
+      state.built = true; build(width, height);
+      clearInterval(state.timer); state.timer = setInterval(flip, INTERVAL);
+    }
+
+    function build(width, height) {
+      var tileSize = Math.max(170, Math.min(320, height / 3.4));
+      var cols = Math.ceil(width / (tileSize + GAP)) + 1;
+      var rows = Math.ceil(height / (tileSize + GAP)) + 1;
+      var gridWidth = cols * tileSize + (cols - 1) * GAP;
+      var gridHeight = rows * tileSize + (rows - 1) * GAP;
+      var left = (width - gridWidth) / 2, top = (height - gridHeight) / 2;
+      state.generation++; root.innerHTML = '';
+      var grid = document.createElement('div'); grid.className = 'acf-grid';
+      grid.style.cssText = 'left:'+left+'px;top:'+top+'px;width:'+gridWidth+'px;height:'+gridHeight+'px;grid-template-columns:repeat('+cols+','+tileSize+'px);grid-template-rows:repeat('+rows+','+tileSize+'px);gap:'+GAP+'px;';
+      grid.style.setProperty('--acf-radius',(tileSize*.14).toFixed(1)+'px');
+      grid.style.setProperty('--acf-half',(FLIP_MS/2)+'ms'); root.appendChild(grid);
+      state.tiles = []; state.geo = { tileSize:tileSize, cols:cols, rows:rows, gridWidth:gridWidth, gridHeight:gridHeight, left:left, top:top, width:width, height:height };
+      for (var row=0; row<rows; row++) for (var col=0; col<cols; col++) {
+        var tile=document.createElement('div'), face=document.createElement('div');
+        tile.className='acf-tile'; face.className='acf-face'; tile.appendChild(face); grid.appendChild(tile);
+        state.tiles.push({ element:face, col:col, row:row });
+      }
+      state.quoteId = pickQuoteCell();
+      state.tiles.forEach(function (tile,index) { paint(tile,index===state.quoteId ? QUOTES[state.quote] : null); });
+    }
+
+    function pickQuoteCell() {
+      var geo=state.geo, options=[];
+      state.tiles.forEach(function (tile,index) {
+        var x=geo.left+tile.col*(geo.tileSize+GAP), y=geo.top+tile.row*(geo.tileSize+GAP);
+        if (x>=0 && y>=0 && x+geo.tileSize<=geo.width && y+geo.tileSize<=geo.height && index!==state.quoteId) options.push(index);
+      });
+      return options.length ? options[Math.floor(Math.random()*options.length)] : Math.floor(state.tiles.length/2);
+    }
+
+    function paint(tile, quote) {
+      var geo=state.geo, face=tile.element;
+      if (quote) {
+        face.classList.add('acf-quote'); face.style.backgroundImage=''; face.style.padding=(geo.tileSize*.13).toFixed(0)+'px';
+        face.innerHTML='<p style="font-size:'+(geo.tileSize*.083).toFixed(1)+'px;line-height:1.45"><strong></strong><span></span></p>';
+        face.querySelector('strong').textContent=quote.lead; face.querySelector('span').textContent=quote.rest;
+      } else {
+        face.classList.remove('acf-quote'); face.innerHTML=''; face.style.padding='0';
+        var x=tile.col*(geo.tileSize+GAP), y=tile.row*(geo.tileSize+GAP);
+        face.style.backgroundImage='url("'+IMAGES[state.image%IMAGES.length]+'")';
+        face.style.backgroundSize=geo.gridWidth+'px '+geo.gridHeight+'px'; face.style.backgroundPosition='-'+x+'px -'+y+'px';
+      }
+    }
+
+    function flip() {
+      if (!state.tiles.length) return;
+      var now=Date.now(), next=(state.image+1)%IMAGES.length;
+      if (now-state.lastFlip<INTERVAL-500 || !loaded[IMAGES[next]]) return;
+      state.lastFlip=now; state.image=next; state.quote=(state.quote+1)%QUOTES.length;
+      var previousQuote=state.quoteId; state.quoteId=pickQuoteCell();
+      if (reduced) { state.tiles.forEach(function (tile,index) { paint(tile,index===state.quoteId?QUOTES[state.quote]:null); }); return; }
+      var generation=state.generation, maxDiagonal=(state.geo.cols-1)+(state.geo.rows-1)||1;
+      state.tiles.forEach(function (tile) {
+        tile.delay=Math.round(((tile.col+tile.row)/maxDiagonal)*WAVE_SPAN+Math.random()*JITTER);
+        tile.element.classList.remove('acf-out','acf-in'); tile.element.style.animationDelay='';
+      });
+      if (previousQuote>=0 && state.tiles[previousQuote] && state.tiles[state.quoteId]) state.tiles[state.quoteId].delay=state.tiles[previousQuote].delay+200;
+      void state.tiles[0].element.offsetWidth;
+      state.tiles.forEach(function (tile,index) {
+        var swapped=false;
+        function turnBack() {
+          if (swapped) return; swapped=true; if (generation!==state.generation) return;
+          paint(tile,index===state.quoteId?QUOTES[state.quote]:null);
+          tile.element.classList.remove('acf-out'); tile.element.style.animationDelay=''; tile.element.classList.add('acf-in');
+        }
+        tile.element.addEventListener('animationend',turnBack,{once:true});
+        setTimeout(turnBack,tile.delay+FLIP_MS/2+400);
+        tile.element.style.animationDelay=tile.delay+'ms'; tile.element.classList.add('acf-out');
+      });
+    }
+  }
+  function debounce(fn,ms) { var timeout; return function () { clearTimeout(timeout); timeout=setTimeout(fn,ms); }; }
+})();
+</script>
 
 </body></html>
