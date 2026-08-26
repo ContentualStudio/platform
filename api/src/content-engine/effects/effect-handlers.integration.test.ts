@@ -223,6 +223,10 @@ beforeEach(async () => {
     "engine_call_prompt",
     "engine_in_app_message",
     "in_app_notification",
+    // The opt-out test inserts a preference row for this user. Without it here
+    // the suite passes once and fails on every run after, because the insert
+    // has no ON CONFLICT and the row survives.
+    "notification_preference",
     "user_achievement",
     "badge_cooldown_queue",
     "programme",

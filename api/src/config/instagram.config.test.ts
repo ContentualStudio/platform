@@ -7,7 +7,7 @@ const validKey = Buffer.alloc(32, 7).toString("base64");
 
 function clearInstagramEnv() {
   for (const key of Object.keys(process.env)) {
-    if (key.startsWith("INSTAGRAM_")) {
+    if (key.startsWith("INSTAGRAM_") || key.startsWith("DAILY_LOCAL_SWEEP_")) {
       delete process.env[key];
     }
   }
@@ -75,9 +75,24 @@ test("redirect uri falls back to the better-auth url locally", () => {
 });
 
 test("daily pull is off unless explicitly enabled", () => {
-  assert.equal(instagramConfig().instagram.dailyPull.enabled, false);
+  assert.equal(instagramConfig().scheduling.enabled, false);
 
-  process.env.INSTAGRAM_DAILY_PULL_ENABLED = "true";
+  process.env.DAILY_LOCAL_SWEEP_ENABLED = "true";
 
-  assert.equal(instagramConfig().instagram.dailyPull.enabled, true);
+  assert.equal(instagramConfig().scheduling.enabled, true);
+});
+
+test("the sweep hour accepts midnight and rejects nonsense", () => {
+  assert.equal(instagramConfig().scheduling.localHour, 7);
+
+  process.env.DAILY_LOCAL_SWEEP_HOUR = "0";
+  assert.equal(instagramConfig().scheduling.localHour, 0);
+
+  process.env.DAILY_LOCAL_SWEEP_HOUR = "23";
+  assert.equal(instagramConfig().scheduling.localHour, 23);
+
+  for (const bad of ["24", "-1", "seven", ""]) {
+    process.env.DAILY_LOCAL_SWEEP_HOUR = bad;
+    assert.equal(instagramConfig().scheduling.localHour, 7, `rejected: ${bad}`);
+  }
 });

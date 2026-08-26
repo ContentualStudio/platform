@@ -31,6 +31,10 @@ interface ScrubRule {
   readonly replace: (match: string, ...groups: string[]) => string;
 }
 
+// The query/body parameters whose value is always a secret. Shared with the
+// pre-test below so the two cannot disagree about what is worth looking for.
+const secretParams = "access_token|client_secret|refresh_token|signed_request|code";
+
 const rules: readonly ScrubRule[] = [
   // Instagram long-lived and Facebook user tokens.
   { pattern: /\bIG[A-Za-z0-9_-]{20,}/g, replace: () => REDACTED },
@@ -39,8 +43,7 @@ const rules: readonly ScrubRule[] = [
   // The parameter name is kept so a scrubbed line still says which secret was
   // there; only the value goes.
   {
-    pattern:
-      /\b(access_token|client_secret|refresh_token|signed_request|code)=([^&\s"']+)/gi,
+    pattern: new RegExp(`\\b(${secretParams})=([^&\\s"']+)`, "gi"),
     replace: (_match, name) => `${name}=${REDACTED}`,
   },
   // Authorization headers, however they were stringified.
@@ -59,6 +62,15 @@ const rules: readonly ScrubRule[] = [
   },
 ];
 
+// A cheap pre-test that must match a superset of every rule above.
+// `ScrubbingLogger` puts this on every log line and every stack trace in the
+// process, and an ordinary line matches none of the five rules — so it pays one
+// pass to prove that rather than five.
+const possiblySecret = new RegExp(
+  `[A-Za-z0-9_-]{20,}|bearer\\s|(?:${secretParams})=`,
+  "i",
+);
+
 /**
  * Replaces anything token-shaped in `text` with the redaction marker.
  *
@@ -67,6 +79,10 @@ const rules: readonly ScrubRule[] = [
  * catches what escapes anyway.
  */
 export function scrubText(text: string): string {
+  if (!possiblySecret.test(text)) {
+    return text;
+  }
+
   let output = text;
 
   for (const rule of rules) {

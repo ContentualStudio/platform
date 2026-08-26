@@ -5,7 +5,6 @@ import {
   followerMilestoneTiers,
   type FollowerMilestoneTier,
 } from "@contentual/content-engine-vocabulary";
-import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import { localDateFor } from "../common/timezone";
 import { ContentEventBatch, dispatchAfterCommit } from "../content-engine/event-batch";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
@@ -15,6 +14,7 @@ import { returnedRows } from "../content-engine/returned-rows";
 import { UserProfileEntity } from "../profile/entities/user-profile.entity";
 import {
   INSTAGRAM_GRAPH,
+  type InstagramGraphAccount,
   type InstagramGraphPort,
 } from "./instagram-graph.port";
 
@@ -102,6 +102,18 @@ const INSERT_MILESTONES_SQL = `
   RETURNING "tier"
 `;
 
+/**
+ * Where the account facts come from.
+ *
+ * A caller that has already read the account — the OAuth callback, the daily
+ * pull — hands it over rather than paying for a second `/me` round trip. The
+ * `credential` arm is the stub descriptor the local harness and the demo
+ * script use, and is the only place a caller-supplied secret can enter.
+ */
+export type InstagramAccountSource =
+  | { readonly account: InstagramGraphAccount }
+  | { readonly credential: string };
+
 export interface ConnectInstagramResult {
   readonly connected: boolean;
 }
@@ -135,23 +147,20 @@ export class InstagramService {
   ) {}
 
   async connect(
-    user: AuthenticatedUser,
-    credential: string,
+    userId: string,
+    source: InstagramAccountSource,
   ): Promise<ConnectInstagramResult> {
     // A network call in the real adapter — must not hold the fact
     // transaction open while it runs, the same reasoning the evaluator's
     // post-commit dispatch follows.
-    const account = await this.graph.fetchAccount({
-      userId: user.id,
-      credential,
-    });
+    const account = await this.resolveAccount(userId, source);
 
     const batch = new ContentEventBatch();
 
     const connected = await this.dataSource.transaction(async (manager) => {
       const [inserted] = returnedRows<{ connectionOrdinal: number }>(
         await manager.query(INSERT_CONNECTION_SQL, [
-          user.id,
+          userId,
           PLATFORM,
           account.externalAccountId,
           account.username,
@@ -161,12 +170,12 @@ export class InstagramService {
       if (inserted) {
         const connectedEvent = await this.eventEmitter.emit(manager, {
           eventId: contentEventIds.platformConnected({
-            userId: user.id,
+            userId: userId,
             platform: PLATFORM,
             connectionOrdinal: inserted.connectionOrdinal,
           }),
           eventName: eventNameTokens.platformConnected,
-          payload: { userId: user.id, platform: PLATFORM },
+          payload: { userId: userId, platform: PLATFORM },
         });
         batch.add(connectedEvent.id);
       }
@@ -178,8 +187,8 @@ export class InstagramService {
       await this.recordFollowerSync(
         manager,
         batch,
-        user.id,
-        await this.localDateForUser(manager, user.id),
+        userId,
+        await this.localDateForUser(manager, userId),
         account.followerCount,
       );
 
@@ -194,17 +203,17 @@ export class InstagramService {
   // No event: the vocabulary has no platform.disconnected. This exists so
   // connectionOrdinal stays meaningful and a reconnect legitimately re-emits
   // platform.connected.
-  async disconnect(user: AuthenticatedUser): Promise<DisconnectInstagramResult> {
+  async disconnect(userId: string): Promise<DisconnectInstagramResult> {
     const disconnected = returnedRows<{ id: string }>(
-      await this.dataSource.query(DISCONNECT_SQL, [user.id, PLATFORM]),
+      await this.dataSource.query(DISCONNECT_SQL, [userId, PLATFORM]),
     );
 
     return { disconnected: disconnected.length > 0 };
   }
 
   async syncFollowers(
-    user: AuthenticatedUser,
-    credential: string,
+    userId: string,
+    source: InstagramAccountSource,
   ): Promise<SyncFollowersResult> {
     // An early, best-effort check so a plainly-disconnected caller fails
     // before paying for the network call below; the check that actually
@@ -212,7 +221,7 @@ export class InstagramService {
     // disconnect landing between this check and the write would otherwise
     // let a snapshot be written for a dead connection.
     const [live] = (await this.dataSource.query(HAS_LIVE_CONNECTION_SQL, [
-      user.id,
+      userId,
       PLATFORM,
     ])) as unknown[];
 
@@ -223,17 +232,14 @@ export class InstagramService {
       });
     }
 
-    const account = await this.graph.fetchAccount({
-      userId: user.id,
-      credential,
-    });
+    const account = await this.resolveAccount(userId, source);
 
     const batch = new ContentEventBatch();
     let reachedTiers: readonly number[] = [];
 
     await this.dataSource.transaction(async (manager) => {
       const [stillLive] = (await manager.query(HAS_LIVE_CONNECTION_SQL, [
-        user.id,
+        userId,
         PLATFORM,
       ])) as unknown[];
 
@@ -247,8 +253,8 @@ export class InstagramService {
       reachedTiers = await this.recordFollowerSync(
         manager,
         batch,
-        user.id,
-        await this.localDateForUser(manager, user.id),
+        userId,
+        await this.localDateForUser(manager, userId),
         account.followerCount,
       );
     });
@@ -258,12 +264,21 @@ export class InstagramService {
     return { reachedTiers };
   }
 
+  private async resolveAccount(
+    userId: string,
+    source: InstagramAccountSource,
+  ): Promise<InstagramGraphAccount> {
+    return "account" in source
+      ? source.account
+      : this.graph.fetchAccount({ userId, credential: source.credential });
+  }
+
   async getAnalyticsSnapshot(
-    user: AuthenticatedUser,
+    userId: string,
   ): Promise<AnalyticsSnapshotResult> {
     const [connection] = returnedRows<{ connectedAt: Date | string }>(
       await this.dataSource.query(GET_LIVE_CONNECTION_FOR_ANALYTICS_SQL, [
-        user.id,
+        userId,
         PLATFORM,
       ]),
     );
@@ -277,7 +292,7 @@ export class InstagramService {
       followerCount: number;
     }>(
       await this.dataSource.query(GET_LATEST_SNAPSHOT_SQL, [
-        user.id,
+        userId,
         PLATFORM,
       ]),
     );
@@ -288,7 +303,7 @@ export class InstagramService {
 
     const [previousWeek] = returnedRows<{ followerCount: number }>(
       await this.dataSource.query(GET_PREVIOUS_WEEK_SNAPSHOT_SQL, [
-        user.id,
+        userId,
         PLATFORM,
         latest.localDate,
       ]),

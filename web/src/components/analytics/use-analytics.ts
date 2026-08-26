@@ -1,10 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  connectInstagram,
-  fetchAnalytics,
-} from "@/components/analytics/analytics-service";
+import { fetchAnalytics } from "@/components/analytics/analytics-service";
 import type { AnalyticsData, Plan } from "@/components/analytics/data";
 
 export type ConnectionStatus =
@@ -24,8 +21,13 @@ export interface AnalyticsState {
 }
 
 /**
- * Owns the connection state machine and the (mock) analytics data. Kept in a
- * hook so the view and its sections stay presentational.
+ * Owns the analytics view's loading state.
+ *
+ * Connecting is no longer part of it: there is one real connect surface now
+ * (/platforms), and a second in-page connect that only pretended would be a
+ * worse answer than a link to the real one. `connect` therefore navigates.
+ *
+ * The data itself is still a fixture — see analytics-service.ts for why.
  */
 export function useAnalytics(initialPlan: Plan = "free"): AnalyticsState {
   const [status, setStatus] = React.useState<ConnectionStatus>("disconnected");
@@ -43,15 +45,10 @@ export function useAnalytics(initialPlan: Plan = "free"): AnalyticsState {
     }
   }, []);
 
-  const connect = React.useCallback(async () => {
+  const connect = React.useCallback(() => {
     setStatus("connecting");
-    try {
-      await connectInstagram();
-      await load();
-    } catch {
-      setStatus("error");
-    }
-  }, [load]);
+    window.location.assign("/platforms");
+  }, []);
 
   const retry = React.useCallback(() => {
     void load();
@@ -66,7 +63,7 @@ export function useAnalytics(initialPlan: Plan = "free"): AnalyticsState {
     status,
     data,
     plan,
-    connect: () => void connect(),
+    connect,
     retry,
     upgrade,
   };

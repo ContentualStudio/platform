@@ -3,30 +3,29 @@
 // test suites never need real credentials. `configured` is the single flag the
 // rest of the integration reads to decide which world it is in.
 
-function readOptional(value?: string) {
-  const trimmed = value?.trim();
+import {
+  apiPublicUrl,
+  parseBoolean,
+  parsePositiveInt,
+  readOptional,
+} from "./env";
 
-  return trimmed ? trimmed : undefined;
-}
+// Hours are 0-23, and 0 is a legitimate value — `parsePositiveInt` would
+// reject midnight and silently serve everyone at 7am instead.
+function parseHour(value: string | undefined, fallback: number) {
+  // `Number("")` is 0, which is a valid hour — so an unset variable would read
+  // as midnight rather than as absent.
+  const raw = readOptional(value);
 
-function parsePositiveInt(value: string | undefined, fallback: number) {
-  const parsed = Number(value);
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
-}
-
-function parseBoolean(value: string | undefined, fallback: boolean) {
-  const normalised = value?.trim().toLowerCase();
-
-  if (normalised === "true" || normalised === "1") {
-    return true;
+  if (raw === undefined) {
+    return fallback;
   }
 
-  if (normalised === "false" || normalised === "0") {
-    return false;
-  }
+  const parsed = Number(raw);
 
-  return fallback;
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 23
+    ? parsed
+    : fallback;
 }
 
 // AES-256 needs exactly 32 bytes. A short key is a configuration mistake that
@@ -46,20 +45,26 @@ export function parseEncryptionKey(value?: string): Buffer | undefined {
 }
 
 export default () => {
-  // Where the browser reaches this api — the same derivation auth.config.ts
-  // uses, because the Instagram redirect uri has to survive the same
-  // /api-proxy prefix the Google one does.
-  const publicUrl = (
-    readOptional(process.env.API_PUBLIC_URL) ??
-    readOptional(process.env.BETTER_AUTH_URL) ??
-    "http://localhost:3001"
-  ).replace(/\/$/, "");
+  // Shared with auth.config.ts, because the Instagram redirect uri has to
+  // survive the same /api-proxy prefix the Google callback does.
+  const publicUrl = apiPublicUrl();
 
   const appId = readOptional(process.env.INSTAGRAM_APP_ID);
   const appSecret = readOptional(process.env.INSTAGRAM_APP_SECRET);
   const tokenKey = parseEncryptionKey(process.env.INSTAGRAM_TOKEN_ENCRYPTION_KEY);
 
   return {
+    // Not nested under `instagram`: the sweep is a platform capability whose
+    // first consumer happens to be Instagram. The 7am notification job will
+    // register alongside it rather than growing a second scheduler.
+    scheduling: {
+      // The sweep's on/off switch belongs here, not under `instagram`. Reading
+      // it from a feature namespace would mean turning Instagram off silently
+      // disables the 7am notification job that registers alongside it.
+      enabled: parseBoolean(process.env.DAILY_LOCAL_SWEEP_ENABLED, false),
+      pollMs: parsePositiveInt(process.env.DAILY_LOCAL_SWEEP_POLL_MS, 60_000),
+      localHour: parseHour(process.env.DAILY_LOCAL_SWEEP_HOUR, 7),
+    },
     instagram: {
       appId,
       appSecret,
@@ -87,10 +92,6 @@ export default () => {
         10 * 60_000,
       ),
       deletionSlaDays: parsePositiveInt(process.env.INSTAGRAM_DELETION_SLA_DAYS, 7),
-      dailyPull: {
-        enabled: parseBoolean(process.env.INSTAGRAM_DAILY_PULL_ENABLED, false),
-        pollMs: parsePositiveInt(process.env.INSTAGRAM_DAILY_PULL_POLL_MS, 60_000),
-      },
     },
   };
 };

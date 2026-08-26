@@ -40,9 +40,4 @@ export class FollowerSnapshotEntity {
 
   @Column("timestamptz", { name: "recordedAt", default: () => "now()" })
   recordedAt!: Date;
-
-  // When the reading was taken. The row is keyed by day and upserted, so this
-  // is what says which pull it came from.
-  @Column("timestamptz", { name: "pulledAt", nullable: true })
-  pulledAt!: Date | null;
 }

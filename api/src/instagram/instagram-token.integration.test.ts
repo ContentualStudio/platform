@@ -2,10 +2,11 @@ import "reflect-metadata";
 import * as assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { DataSource } from "typeorm";
+import {
+  openTestDataSource,
+  skipWithoutDatabase as skip,
+} from "../database/testing/test-data-source";
 import type { ConfigService } from "@nestjs/config";
-import databaseConfig from "../config/database.config";
-import appDataSource from "../database/data-source";
-import { assertDisposableTestDatabase } from "../database/test-database-guard";
 import {
   ConsentRequiredError,
   InstagramTokenService,
@@ -15,8 +16,6 @@ import {
 // What the unit tests cannot prove: that the bytes on disk are ciphertext, that
 // the database constraints hold, and that one user's credential is unreachable
 // from another user's session. All three are properties of the real schema.
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
-const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
 
 const OWNER = "instagram-token-owner";
 const OTHER = "instagram-token-other";
@@ -58,15 +57,7 @@ before(async () => {
     return;
   }
 
-  assertDisposableTestDatabase(testDatabaseUrl, databaseConfig().database.url);
-
-  dataSource = new DataSource({
-    ...appDataSource.options,
-    url: testDatabaseUrl,
-  } as typeof appDataSource.options);
-
-  await dataSource.initialize();
-  await dataSource.runMigrations();
+  dataSource = await openTestDataSource();
 });
 
 async function reset() {
@@ -227,7 +218,7 @@ test("deleting the credential leaves the connection row intact", { skip }, async
     scopes: ["instagram_business_basic"],
   });
 
-  assert.equal(await service.deleteCredential(OWNER), true);
+  assert.equal(await service.deleteCredential(OWNER), 1);
 
   const credentials = (await dataSource.query(
     `SELECT 1 FROM "platform_connection_credential" WHERE "userId" = $1`,

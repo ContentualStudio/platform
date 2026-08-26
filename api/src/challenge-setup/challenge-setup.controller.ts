@@ -74,9 +74,11 @@ export class ChallengeSetupController {
 
   // "Begin Programme". Idempotent: safe to call more than once.
   //
-  // TODO(instagram-oauth): the Stage 2 "Connect Instagram" step currently
-  // just flags instagramConnected via /stage2. Replace with a real OAuth
-  // callback that verifies the connection before setting the flag.
+  // `instagramConnected` stays a questionnaire answer here, deliberately: it
+  // feeds programme matching, and is not the same fact as a live platform
+  // connection, which the Instagram module owns end to end. The Stage 2 step no
+  // longer sets it on the user's say-so, though — it authorises for real and
+  // records the answer only on a successful return.
   @Post("begin")
   async begin(@CurrentUser() user: AuthenticatedUser) {
     return this.setupService.beginProgramme(user);

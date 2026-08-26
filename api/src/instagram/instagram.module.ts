@@ -7,9 +7,12 @@ import { INSTAGRAM_API, type InstagramApiPort } from "./instagram-api.port";
 import { INSTAGRAM_GRAPH } from "./instagram-graph.port";
 import { InstagramTokenService } from "./instagram-token.service";
 import { InstagramConnectService } from "./instagram-connect.service";
+import { InstagramDailyPullJob } from "./instagram-daily-pull.job";
 import { InstagramDataPurgeService } from "./instagram-data-purge.service";
 import { InstagramOauthController } from "./instagram-oauth.controller";
 import { InstagramOauthService } from "./instagram-oauth.service";
+import { MetaDeletionController } from "./meta-deletion.controller";
+import { MetaDeletionService } from "./meta-deletion.service";
 import { InstagramController } from "./instagram.controller";
 import { InstagramService } from "./instagram.service";
 import { StubInstagramApi } from "./stub-instagram-api";
@@ -45,13 +48,19 @@ export function selectInstagramGraph(
 // the token it was granted.
 @Module({
   imports: [AuthModule, ContentEngineModule],
-  controllers: [InstagramController, InstagramOauthController],
+  controllers: [
+    InstagramController,
+    InstagramOauthController,
+    MetaDeletionController,
+  ],
   providers: [
     InstagramService,
     InstagramTokenService,
     InstagramOauthService,
     InstagramConnectService,
     InstagramDataPurgeService,
+    MetaDeletionService,
+    InstagramDailyPullJob,
     StubInstagramGraph,
     StubInstagramApi,
     GraphInstagramApi,
@@ -72,6 +81,8 @@ export function selectInstagramGraph(
     InstagramTokenService,
     InstagramConnectService,
     InstagramDataPurgeService,
+    MetaDeletionService,
+    InstagramDailyPullJob,
   ],
 })
 export class InstagramModule {}

@@ -1,5 +1,12 @@
-// Mock async data source standing in for the real Instagram analytics API.
-// Swap these functions for real fetch calls; the shapes already match.
+// The analytics *view* still reads a fixture. The Instagram integration now
+// stores real follower snapshots, account metrics and per-post metrics, but the
+// endpoints that shape them into this screen's growth graph, top posts and
+// plan-gated tiers belong to the Analytics UI tickets, which are not built yet.
+//
+// The dashboard snapshot widget is already real — see
+// services/analytics-snapshot.service.ts — and connecting is real too, which is
+// why `connectInstagram` has moved out of this file: there is one connect
+// surface now, and it is /platforms.
 
 import { ANALYTICS_FIXTURE, type AnalyticsData } from "@/components/analytics/data";
 
@@ -14,13 +21,6 @@ function shouldForceError() {
     return false;
   }
   return window.localStorage.getItem("analytics-force-error") === "1";
-}
-
-export async function connectInstagram(): Promise<void> {
-  await delay(900);
-  if (shouldForceError()) {
-    throw new Error("Instagram connection failed");
-  }
 }
 
 export async function fetchAnalytics(): Promise<AnalyticsData> {

@@ -113,30 +113,32 @@ export class GraphInstagramApi implements InstagramApiPort {
       return apiFailure("invalid", "Instagram is not configured.");
     }
 
-    const url = this.graphUrl("/access_token", {
+    return this.tokenGrant("/access_token", shortLivedToken, {
       grant_type: "ig_exchange_token",
       client_secret: appSecret,
     });
-
-    return this.toToken(
-      await instagramRequest<TokenResponse>(
-        { url, accessToken: shortLivedToken, timeoutMs: this.timeoutMs() },
-        this.fetchImpl,
-      ),
-      60 * 24 * 3_600,
-    );
   }
 
   async refreshToken(
     longLivedToken: string,
   ): Promise<InstagramResult<InstagramAccessToken>> {
-    const url = this.graphUrl("/refresh_access_token", {
+    return this.tokenGrant("/refresh_access_token", longLivedToken, {
       grant_type: "ig_refresh_token",
     });
+  }
 
+  /**
+   * The two 60-day grants. Same call, same expiry default; they differ only in
+   * path and in whether the app secret rides along.
+   */
+  private async tokenGrant(
+    path: string,
+    accessToken: string,
+    params: Record<string, string>,
+  ): Promise<InstagramResult<InstagramAccessToken>> {
     return this.toToken(
       await instagramRequest<TokenResponse>(
-        { url, accessToken: longLivedToken, timeoutMs: this.timeoutMs() },
+        { url: this.graphUrl(path, params), accessToken, timeoutMs: this.timeoutMs() },
         this.fetchImpl,
       ),
       60 * 24 * 3_600,

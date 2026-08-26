@@ -139,12 +139,10 @@ export class InstagramDataPurgeService {
 
     const rowsDeleted = await this.dataSource.transaction(async (manager) => {
       // First, and inside the transaction: after this statement commits there
-      // is no key to the user's account left, whatever happens next.
-      let deleted = await this.run(
-        manager,
-        `DELETE FROM "platform_connection_credential" WHERE "userId" = $1`,
-        [userId],
-      );
+      // is no key to the user's account left, whatever happens next. Delegated
+      // rather than hand-written, so the token service stays the only owner of
+      // the credential table.
+      let deleted = await this.tokens.deleteCredential(userId, manager);
 
       deleted += await this.run(manager, DELETE_POST_METRICS_SQL, [userId]);
       deleted += await this.run(manager, DELETE_ACCOUNT_METRICS_SQL, [userId]);

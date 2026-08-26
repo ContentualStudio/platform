@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { DataSource } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
 import { returnedRows } from "../content-engine/returned-rows";
 import {
   decryptToken,
@@ -92,7 +92,6 @@ const GET_LIVE_CONNECTION_SQL = `
          c."dataConsent"       AS "dataConsent",
          c."connectedAt"       AS "connectedAt",
          cred."scopes"          AS "scopes",
-         cred."issuedAt"        AS "issuedAt",
          cred."expiresAt"       AS "expiresAt",
          cred."lastRefreshedAt" AS "lastRefreshedAt",
          cred."lastUsedAt"      AS "lastUsedAt"
@@ -156,8 +155,16 @@ const SET_STATUS_SQL = `
   RETURNING "id"
 `;
 
+// Scoped by connection, not by user. The credential table is keyed on
+// `connectionId` and is deliberately platform-agnostic, so a user-only
+// predicate would destroy every other platform's token the day a second one
+// lands — silently, with nothing to catch it.
 const DELETE_CREDENTIAL_SQL = `
-  DELETE FROM "platform_connection_credential" WHERE "userId" = $1
+  DELETE FROM "platform_connection_credential"
+   WHERE "connectionId" IN (
+     SELECT "id" FROM "platform_connection"
+      WHERE "userId" = $1 AND "platform" = $2
+   )
   RETURNING "connectionId"
 `;
 
@@ -324,12 +331,18 @@ export class InstagramTokenService {
    * Separate from the wider purge cascade and called first by it: after this
    * returns there is no usable credential, whatever else fails afterwards.
    */
-  async deleteCredential(userId: string): Promise<boolean> {
+  async deleteCredential(
+    userId: string,
+    manager?: EntityManager,
+  ): Promise<number> {
     const rows = returnedRows<{ connectionId: string }>(
-      await this.dataSource.query(DELETE_CREDENTIAL_SQL, [userId]),
+      await (manager ?? this.dataSource).query(DELETE_CREDENTIAL_SQL, [
+        userId,
+        PLATFORM,
+      ]),
     );
 
-    return rows.length > 0;
+    return rows.length;
   }
 
   private async readCredential(userId: string): Promise<CredentialRow> {

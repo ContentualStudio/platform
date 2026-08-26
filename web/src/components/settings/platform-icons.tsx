@@ -1,3 +1,5 @@
+import * as React from "react";
+import { cn } from "@/lib/utils";
 // lucide-react dropped its brand marks in v1, so the platform glyphs are
 // inline SVGs — same approach as GoogleIcon in components/auth. They paint in
 // `currentColor` so the caller tints them with a design token.
@@ -43,5 +45,31 @@ export function TikTokIcon({ className }: PlatformIconProps) {
     <svg aria-hidden="true" className={className} fill="currentColor" viewBox="0 0 24 24">
       <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5 2.59 2.59 0 1 1 .77-5.06V9.68a5.67 5.67 0 0 0-.77-.05A5.68 5.68 0 1 0 15.54 15.3V8.9a7.34 7.34 0 0 0 4.29 1.38V7.19a4.29 4.29 0 0 1-3.23-1.37z" />
     </svg>
+  );
+}
+
+/**
+ * The rounded tile a platform glyph sits in.
+ *
+ * Shared by the settings cards and the platforms screen: the two had drifted a
+ * corner radius and a glyph size apart while showing the same thing.
+ */
+export function PlatformIcon({
+  icon: Icon,
+  tone,
+}: {
+  icon: (props: { className?: string }) => React.ReactElement;
+  tone: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-md",
+        tone,
+      )}
+    >
+      <Icon className="size-5.5" />
+    </span>
   );
 }

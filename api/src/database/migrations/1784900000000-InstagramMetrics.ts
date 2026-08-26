@@ -12,7 +12,8 @@ import { MigrationInterface, QueryRunner } from "typeorm";
 // (The Instagram Integration ticket asks for append-only rows. This is the
 // conscious deviation: `pulledAt` records when the authoritative reading was
 // taken, which is the property the ticket actually needs, and one reading per
-// day is what the growth surfaces consume.)
+// day is what the growth surfaces consume. `follower_snapshot` needs no such
+// column — its upsert already moves `recordedAt` to now().)
 //
 // Every metric column is nullable, because absence is a normal outcome rather
 // than a failure: a personal account serves no insights at all, an account
@@ -92,19 +93,9 @@ export class InstagramMetrics1784900000000 implements MigrationInterface {
       CREATE INDEX IF NOT EXISTS "IDX_instagram_post_metric_recent"
       ON "instagram_post_metric" ("userId", "localDate" DESC, "postedAt" DESC)
     `);
-
-    // Records when a follower reading was taken, which the ticket asks for and
-    // the day-keyed row cannot otherwise say.
-    await queryRunner.query(`
-      ALTER TABLE "follower_snapshot"
-        ADD COLUMN IF NOT EXISTS "pulledAt" TIMESTAMP WITH TIME ZONE
-    `);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`
-      ALTER TABLE "follower_snapshot" DROP COLUMN IF EXISTS "pulledAt"
-    `);
     await queryRunner.query(`DROP TABLE IF EXISTS "instagram_post_metric"`);
     await queryRunner.query(`DROP TABLE IF EXISTS "instagram_account_metric"`);
   }

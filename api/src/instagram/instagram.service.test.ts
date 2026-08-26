@@ -144,7 +144,7 @@ test("analytics snapshot reports a disconnected user without reading snapshots",
     liveConnection: null,
   });
 
-  assert.deepEqual(await service.getAnalyticsSnapshot(user), {
+  assert.deepEqual(await service.getAnalyticsSnapshot(user.id), {
     connected: false,
     snapshot: null,
   });
@@ -160,7 +160,7 @@ test("analytics snapshot returns the current followers and signed week delta", a
     previousWeekFollowerCount: 1_000,
   });
 
-  assert.deepEqual(await service.getAnalyticsSnapshot(user), {
+  assert.deepEqual(await service.getAnalyticsSnapshot(user.id), {
     connected: true,
     snapshot: {
       followers: 1_250,
@@ -177,7 +177,7 @@ test("analytics snapshot keeps the current value but shows a neutral state witho
     previousWeekFollowerCount: null,
   });
 
-  assert.deepEqual(await service.getAnalyticsSnapshot(user), {
+  assert.deepEqual(await service.getAnalyticsSnapshot(user.id), {
     connected: true,
     snapshot: {
       followers: 250,
@@ -193,7 +193,7 @@ test("analytics snapshot reports a live connection with no follower history", as
     latestSnapshot: null,
   });
 
-  assert.deepEqual(await service.getAnalyticsSnapshot(user), {
+  assert.deepEqual(await service.getAnalyticsSnapshot(user.id), {
     connected: true,
     snapshot: null,
   });
@@ -202,7 +202,7 @@ test("analytics snapshot reports a live connection with no follower history", as
 test("connecting with a follower count under every tier emits only platform.connected", async () => {
   const { service, emitter, dispatcher } = buildService({}, 42);
 
-  const result = await service.connect(user, "handle");
+  const result = await service.connect(user.id, { credential: "handle" });
 
   assert.equal(result.connected, true);
   assert.deepEqual(
@@ -219,7 +219,7 @@ test("connecting with a follower count under every tier emits only platform.conn
 test("connecting with a follower count already past a tier also emits follower.milestone in the same commit", async () => {
   const { service, emitter } = buildService({ milestoneRows: [100] }, 250);
 
-  const result = await service.connect(user, "handle");
+  const result = await service.connect(user.id, { credential: "handle" });
 
   assert.equal(result.connected, true);
   assert.deepEqual(
@@ -236,7 +236,7 @@ test("connecting with a follower count already past a tier also emits follower.m
 test("losing the connection gate emits no platform.connected", async () => {
   const { service, emitter } = buildService({ connectionInserted: false }, 42);
 
-  const result = await service.connect(user, "handle");
+  const result = await service.connect(user.id, { credential: "handle" });
 
   assert.equal(result.connected, false);
   assert.deepEqual(
@@ -254,7 +254,7 @@ test("connecting while already connected still refreshes followers", async () =>
     250,
   );
 
-  const result = await service.connect(user, "handle:250");
+  const result = await service.connect(user.id, { credential: "handle:250" });
 
   assert.equal(result.connected, false, "no new connection was made");
   assert.deepEqual(
@@ -266,7 +266,7 @@ test("connecting while already connected still refreshes followers", async () =>
 test("a reconnect uses the new connectionOrdinal in its stable ID", async () => {
   const { service, emitter } = buildService({ connectionOrdinal: 2 }, 0);
 
-  await service.connect(user, "handle");
+  await service.connect(user.id, { credential: "handle" });
 
   assert.equal(
     emitter.emitted[0]?.eventId,
@@ -276,10 +276,10 @@ test("a reconnect uses the new connectionOrdinal in its stable ID", async () => 
 
 test("disconnect reports whether a live connection was actually closed", async () => {
   const connected = buildService({ disconnectAffected: true }, 0);
-  assert.deepEqual(await connected.service.disconnect(user), { disconnected: true });
+  assert.deepEqual(await connected.service.disconnect(user.id), { disconnected: true });
 
   const alreadyGone = buildService({ disconnectAffected: false }, 0);
-  assert.deepEqual(await alreadyGone.service.disconnect(user), {
+  assert.deepEqual(await alreadyGone.service.disconnect(user.id), {
     disconnected: false,
   });
 });
@@ -288,7 +288,7 @@ test("syncing followers without a live connection throws PLATFORM_NOT_CONNECTED"
   const { service } = buildService({ hasLiveConnection: false }, 12000);
 
   await assert.rejects(
-    () => service.syncFollowers(user, "handle"),
+    () => service.syncFollowers(user.id, { credential: "handle" }),
     /PLATFORM_NOT_CONNECTED|Connect Instagram/,
   );
 });
@@ -299,7 +299,7 @@ test("a large jump emits every newly crossed tier ascending, and a re-sync emits
     12000,
   );
 
-  const result = await service.syncFollowers(user, "handle");
+  const result = await service.syncFollowers(user.id, { credential: "handle" });
 
   assert.deepEqual(result.reachedTiers, [100, 1000, 10000]);
   assert.deepEqual(
@@ -312,7 +312,7 @@ test("a large jump emits every newly crossed tier ascending, and a re-sync emits
   );
 
   const reSync = buildService({ hasLiveConnection: true, milestoneRows: [] }, 12000);
-  const reSyncResult = await reSync.service.syncFollowers(user, "handle");
+  const reSyncResult = await reSync.service.syncFollowers(user.id, { credential: "handle" });
   assert.deepEqual(reSyncResult.reachedTiers, []);
   assert.deepEqual(reSync.emitter.emitted, []);
 });

@@ -49,7 +49,7 @@ export class InstagramController {
 
     this.assertHarnessAvailable();
 
-    return this.instagram.connect(user, credential);
+    return this.instagram.connect(user.id, { credential });
   }
 
   // Disconnecting deletes, it does not merely unlink: the growth history, the
@@ -77,7 +77,7 @@ export class InstagramController {
 
     this.assertHarnessAvailable();
 
-    return this.instagram.syncFollowers(user, credential);
+    return this.instagram.syncFollowers(user.id, { credential });
   }
 
   private assertHarnessAvailable(): void {
@@ -91,6 +91,6 @@ export class InstagramController {
 
   @Get("analytics/snapshot")
   async getAnalyticsSnapshot(@CurrentUser() user: AuthenticatedUser) {
-    return this.instagram.getAnalyticsSnapshot(user);
+    return this.instagram.getAnalyticsSnapshot(user.id);
   }
 }

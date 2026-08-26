@@ -6,6 +6,7 @@ import { SettingsShell } from "@/components/settings/settings-shell";
 import { getAnalyticsSnapshotServer } from "@/lib/server-analytics-snapshot";
 import { getChallengeSetupServer } from "@/lib/server-challenge-setup";
 import { getNotificationPreferencesServer } from "@/lib/server-notifications";
+import { getInstagramConnectionServer } from "@/lib/server-instagram-connection";
 import { getProfileServer } from "@/lib/server-profile";
 import { parseSettingsSection } from "@/lib/settings";
 
@@ -31,12 +32,14 @@ async function SettingsSectionContent({
     notFound();
   }
 
-  const [profile, setup, notifications, analytics] = await Promise.all([
-    getProfileServer(),
-    getChallengeSetupServer(),
-    getNotificationPreferencesServer(),
-    getAnalyticsSnapshotServer(),
-  ]);
+  const [profile, setup, notifications, analytics, connection] =
+    await Promise.all([
+      getProfileServer(),
+      getChallengeSetupServer(),
+      getNotificationPreferencesServer(),
+      getAnalyticsSnapshotServer(),
+      getInstagramConnectionServer(),
+    ]);
 
   if (!profile) {
     redirect("/auth/sign");
@@ -45,6 +48,7 @@ async function SettingsSectionContent({
   return (
     <SettingsShell
       analytics={analytics}
+      connection={connection}
       notifications={notifications}
       profile={profile}
       section={section}

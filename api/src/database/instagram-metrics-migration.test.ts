@@ -62,11 +62,13 @@ test("every metric column is nullable so absence survives", async () => {
   }
 });
 
-test("follower snapshots record when the reading was taken", async () => {
-  assert.ok((await migrationSql()).includes(`ADD COLUMN IF NOT EXISTS "pulledAt"`));
+test("follower_snapshot is left alone", async () => {
+  // Its upsert already moves `recordedAt` to now(), so the day-keyed row
+  // already says when the reading was taken.
+  assert.ok(!(await migrationSql()).includes(`ALTER TABLE "follower_snapshot"`));
 });
 
-test("down removes both tables and the added column", async () => {
+test("down removes both tables", async () => {
   const { runner, sql } = recordingQueryRunner();
 
   await new InstagramMetrics1784900000000().down(runner);
@@ -75,5 +77,4 @@ test("down removes both tables and the added column", async () => {
 
   assert.ok(combined.includes(`DROP TABLE IF EXISTS "instagram_post_metric"`));
   assert.ok(combined.includes(`DROP TABLE IF EXISTS "instagram_account_metric"`));
-  assert.ok(combined.includes(`DROP COLUMN IF EXISTS "pulledAt"`));
 });

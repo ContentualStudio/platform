@@ -2,13 +2,14 @@ import "reflect-metadata";
 import * as assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { DataSource } from "typeorm";
+import {
+  openTestDataSource,
+  skipWithoutDatabase as skip,
+} from "../database/testing/test-data-source";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
-import databaseConfig from "../config/database.config";
-import appDataSource from "../database/data-source";
 import { PlatformConnections1784730000000 } from "../database/migrations/1784730000000-PlatformConnections";
 import { InstagramTokenStore1784890000000 } from "../database/migrations/1784890000000-InstagramTokenStore";
-import { assertDisposableTestDatabase } from "../database/test-database-guard";
 import { ContentEngineEventEntity } from "../content-engine/entities/content-engine-event.entity";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
@@ -17,8 +18,6 @@ import type { InstagramGraphAccount } from "./instagram-graph.port";
 import { InstagramService } from "./instagram.service";
 import { noopProductAnalytics } from "../observability/product-analytics.port";
 
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
-const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
 
 const USER_ID = "instagram-event-user";
 
@@ -82,15 +81,7 @@ before(async () => {
     return;
   }
 
-  assertDisposableTestDatabase(testDatabaseUrl, databaseConfig().database.url);
-
-  dataSource = new DataSource({
-    ...appDataSource.options,
-    url: testDatabaseUrl,
-  } as typeof appDataSource.options);
-
-  await dataSource.initialize();
-  await dataSource.runMigrations();
+  dataSource = await openTestDataSource();
 });
 
 beforeEach(async () => {
@@ -136,7 +127,7 @@ test(
   async () => {
     const { service } = buildService(12000);
 
-    const connectResult = await service.connect(user, "handle:12000");
+    const connectResult = await service.connect(user.id, { credential: "handle:12000" });
     assert.equal(connectResult.connected, true);
 
     // Compared as a set: all four are emitted in one transaction, so the outbox
@@ -172,14 +163,14 @@ test(
     assert.equal(connections[0]?.connectionOrdinal, 1);
 
     const eventsBeforeResync = (await outboxEventNames()).length;
-    const reSyncResult = await service.syncFollowers(user, "handle:12000");
+    const reSyncResult = await service.syncFollowers(user.id, { credential: "handle:12000" });
     assert.deepEqual(reSyncResult.reachedTiers, []);
     assert.equal((await outboxEventNames()).length, eventsBeforeResync);
 
-    const disconnectResult = await service.disconnect(user);
+    const disconnectResult = await service.disconnect(user.id);
     assert.equal(disconnectResult.disconnected, true);
 
-    const reconnectResult = await service.connect(user, "handle:12000");
+    const reconnectResult = await service.connect(user.id, { credential: "handle:12000" });
     assert.equal(reconnectResult.connected, true);
 
     const reconnectEvents = await outboxEventNames();

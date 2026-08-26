@@ -219,8 +219,11 @@ function renderStep(flow: ReturnType<typeof useChallengeSetupFlow>) {
       );
     case "instagramConnected":
       return (
+        // The step leaves for Instagram and reports back on return, so the
+        // recorded answer follows a real connection rather than the user's
+        // word for it.
         <ConnectInstagramStep
-          onConnect={() => {
+          onConnected={() => {
             flow.setAnswer("instagramConnected", true);
             void flow.continueFlow({ instagramConnected: true });
           }}

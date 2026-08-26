@@ -15,6 +15,32 @@ export const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL;
  */
 export const serverApiBaseUrl = process.env.API_ORIGIN ?? apiBaseUrl;
 
+/**
+ * A server-side read of the api as the signed-in user.
+ *
+ * Forwards the request's cookies, returns null rather than throwing when the
+ * api refuses, and validates the body. Server components each wrap this in
+ * React's `cache()` so a layout and the page it renders share one request.
+ */
+export async function serverApiGet<T>(
+  path: string,
+  schema: { parse: (value: unknown) => T },
+): Promise<T | null> {
+  const { cookies } = await import("next/headers");
+  const cookieHeader = (await cookies()).toString();
+
+  const response = await fetch(`${serverApiBaseUrl}${path}`, {
+    headers: cookieHeader ? { Cookie: cookieHeader } : undefined,
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  return schema.parse(await response.json());
+}
+
 export async function apiFetch(path: string, init?: RequestInit) {
   const response = await fetch(`${apiBaseUrl}${path}`, {
     credentials: "include",

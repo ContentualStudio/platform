@@ -1,7 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
-import { returnedRows } from "../content-engine/returned-rows";
-import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import { INSTAGRAM_API, type InstagramApiPort } from "./instagram-api.port";
 import { InstagramOauthService } from "./instagram-oauth.service";
 import { InstagramTokenService, PLATFORM } from "./instagram-token.service";
@@ -108,18 +106,12 @@ export class InstagramConnectService {
       return { ok: false, reason: "account_unreadable" };
     }
 
-    const user: AuthenticatedUser = {
-      id: consumed.userId,
-      email: "",
-      image: null,
-      name: "",
-      onboardingCompleted: true,
-    };
-
     // Creates the connection row (or reuses the live one), emits
     // platform.connected exactly once per connection, and records the day's
-    // follower snapshot with its milestones.
-    await this.instagram.connect(user, exchanged.accessToken);
+    // follower snapshot with its milestones. The account read above is handed
+    // over rather than repeated — the same `/me` twice is a wasted round trip
+    // on a callback the user is waiting on.
+    await this.instagram.connect(consumed.userId, { account: account.value });
 
     const connection = await this.tokens.getConnection(consumed.userId);
 

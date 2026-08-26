@@ -1,29 +1,106 @@
 "use client";
 
+import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { readCallbackResult } from "@/lib/instagram-connection";
+import {
+  InstagramServiceError,
+  startInstagramConnect,
+} from "@/services/instagram.service";
 
 interface ConnectInstagramStepProps {
-  onConnect: () => void;
+  /** Called once, when the user returns from a successful authorization. */
+  onConnected: () => void;
   onSkip: () => void;
   value?: boolean;
 }
 
-// Mock for now: both actions just advance the flow (recording the flag via the
-// step save). Real Instagram OAuth will replace onConnect later — see the
-// TODO(instagram-oauth) in the API controller.
+/**
+ * The onboarding connect step.
+ *
+ * "Connect" leaves the app for Instagram's authorization page and returns to
+ * this flow, so the step does not advance itself — the answer is recorded from
+ * the real connection when the user comes back. "Skip for now" always works and
+ * always advances: onboarding is never blocked on connecting an account.
+ */
 export function ConnectInstagramStep({
-  onConnect,
+  onConnected,
   onSkip,
   value,
 }: ConnectInstagramStepProps) {
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+
+  // Instagram redirects back here with the outcome in the query string. Reading
+  // it is what makes the recorded answer true only when a connection actually
+  // happened — previously the step simply took the user's word for it.
+  //
+  // Read from `window.location` rather than `useSearchParams`, which suspends
+  // while prerendering and would pull this subtree out of the route's shell.
+  React.useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    // The same reader /platforms uses, so the callback contract the api mints
+    // has one consumer in web rather than two that must agree.
+    const result = readCallbackResult(
+      new URLSearchParams(window.location.search),
+    );
+
+    // A personal account authorised too — it just cannot serve insights yet,
+    // which is the platforms screen's prompt to make, not this step's.
+    if (result.kind !== "connected" && result.kind !== "personal") {
+      return;
+    }
+
+    // Clear it first, so a refresh or a back-navigation cannot replay the
+    // advance against a step the user has already moved past.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("instagram");
+    url.searchParams.delete("username");
+    url.searchParams.delete("accountType");
+    url.searchParams.delete("limited");
+    window.history.replaceState(null, "", url.toString());
+
+    onConnected();
+  }, [onConnected]);
+
+  async function connect() {
+    setBusy(true);
+    setError("");
+
+    try {
+      // Returning here rather than to /platforms, so the user lands back in the
+      // flow they were part-way through.
+      window.location.assign(
+        await startInstagramConnect({
+          // The paragraph above is the disclosure; there is no separate
+          // checkbox here, unlike the platforms screen.
+          consent: true,
+          returnPath: "/challenge-setup",
+        }),
+      );
+    } catch (caught) {
+      setError(
+        caught instanceof InstagramServiceError
+          ? caught.message
+          : "We couldn't start the Instagram connection. You can skip this and connect later.",
+      );
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="flex w-full flex-col items-start">
       <h2 className="mb-4 text-2xl font-semibold tracking-tight text-foreground md:text-4xl">
         <span className="text-accent">Connect</span> Your Instagram
       </h2>
       <p className="mb-10 max-w-[520px] text-base text-muted-foreground">
-        Connect your Instagram account to personalize your experience and unlock
-        future insights. You can always do this later.
+        Connecting lets Contentual track your follower growth alongside the work
+        you put in. We only ever read your profile and insights, and you can
+        disconnect at any time. You can always do this later.
       </p>
       {value !== undefined ? (
         <div
@@ -40,11 +117,22 @@ export function ConnectInstagramStep({
           </p>
         </div>
       ) : null}
+      {error ? (
+        <p className="mb-6 text-sm font-semibold text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
       <div className="flex w-full items-center justify-between">
-        <Button onClick={onSkip} variant="outline">
+        <Button disabled={busy} onClick={onSkip} variant="outline">
           Skip for now
         </Button>
-        <Button className="min-w-[240px]" onClick={onConnect} variant="accent">
+        <Button
+          className="min-w-[240px]"
+          disabled={busy}
+          onClick={() => void connect()}
+          variant="accent"
+        >
+          {busy ? <Spinner className="size-4" /> : null}
           Connect Instagram
         </Button>
       </div>

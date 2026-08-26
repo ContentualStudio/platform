@@ -2,10 +2,11 @@ import "reflect-metadata";
 import * as assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { DataSource } from "typeorm";
+import {
+  openTestDataSource,
+  skipWithoutDatabase as skip,
+} from "../database/testing/test-data-source";
 import type { ConfigService } from "@nestjs/config";
-import databaseConfig from "../config/database.config";
-import appDataSource from "../database/data-source";
-import { assertDisposableTestDatabase } from "../database/test-database-guard";
 import type { InstagramApiPort } from "./instagram-api.port";
 import { InstagramOauthService } from "./instagram-oauth.service";
 import type { InstagramTokenService } from "./instagram-token.service";
@@ -14,8 +15,6 @@ import type { InstagramTokenService } from "./instagram-token.service";
 // the consume statement is an UPDATE guarded on `consumedAt IS NULL` and
 // `expiresAt > now()`, and only a real database can show that two concurrent
 // callbacks cannot both redeem the same state.
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
-const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
 
 const USER = "instagram-oauth-user";
 
@@ -48,15 +47,7 @@ before(async () => {
     return;
   }
 
-  assertDisposableTestDatabase(testDatabaseUrl, databaseConfig().database.url);
-
-  dataSource = new DataSource({
-    ...appDataSource.options,
-    url: testDatabaseUrl,
-  } as typeof appDataSource.options);
-
-  await dataSource.initialize();
-  await dataSource.runMigrations();
+  dataSource = await openTestDataSource();
 });
 
 beforeEach(async () => {

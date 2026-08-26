@@ -113,7 +113,7 @@ async function main(): Promise<void> {
 
   scene("1. Connect — a real Graph API call, then platform.connected");
   step('creator connects "creator_handle" with 12,000 followers:');
-  await instagram.connect(user, "creator_handle:12000");
+  await instagram.connect(user.id, { credential: "creator_handle:12000" });
   await showOutbox();
   console.log("      ↑ platform.connected, plus three follower.milestone events —");
   console.log("        the connect carried a count high enough to cross all three tiers.");
@@ -121,7 +121,7 @@ async function main(): Promise<void> {
 
   scene("2. A same-day re-sync crosses no new tiers");
   step("creator's follower count is re-synced at the same value:");
-  const reSync = await instagram.syncFollowers(user, "creator_handle:12000");
+  const reSync = await instagram.syncFollowers(user.id, { credential: "creator_handle:12000" });
   console.log(`      🔁  tiers newly reached: [${reSync.reachedTiers.join(", ") || "none"}]`);
   await showOutbox();
   console.log("      ↑ unchanged — every tier was already crossed, so nothing re-fires.");
@@ -129,8 +129,8 @@ async function main(): Promise<void> {
 
   scene("3. Disconnect, then reconnect — a legitimate second platform.connected");
   step("creator disconnects, then reconnects the same account:");
-  await instagram.disconnect(user);
-  await instagram.connect(user, "creator_handle:12000");
+  await instagram.disconnect(user.id);
+  await instagram.connect(user.id, { credential: "creator_handle:12000" });
   await showOutbox();
   console.log("      ↑ a second platform.connected, with a new connectionOrdinal.");
   console.log("        No new follower.milestone rows: every tier was already crossed.");

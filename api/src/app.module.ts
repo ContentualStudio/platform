@@ -21,6 +21,8 @@ import { ObservabilityModule } from "./observability/observability.module";
 import { ProfileModule } from "./profile/profile.module";
 import { ProgrammeTasksModule } from "./programme-tasks/programme-tasks.module";
 import { ProgressionModule } from "./progression/progression.module";
+import { SchedulingModule } from "./scheduling/scheduling.module";
+import { InstagramDailyPullJob } from "./instagram/instagram-daily-pull.job";
 import { StorageModule } from "./storage/storage.module";
 
 @Module({
@@ -51,6 +53,12 @@ import { StorageModule } from "./storage/storage.module";
     NotificationsModule,
     ProgrammeTasksModule,
     ProgressionModule,
+    // The generic 7am-local dispatcher. Feature modules contribute the jobs;
+    // the scheduler itself knows about none of them.
+    SchedulingModule.forRoot({
+      imports: [InstagramModule],
+      inject: [InstagramDailyPullJob],
+    }),
     StorageModule,
     EmailModule,
   ],
