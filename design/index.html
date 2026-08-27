@@ -73,7 +73,7 @@
 [data-theme="dark"] .onboard-back:hover { background: #333; }
 [data-theme="dark"] .region-dropdown { background: var(--surface); border-color: var(--border-soft); }
 [data-theme="dark"] .region-option:hover { background: #333; }
-[data-theme="dark"] .option-row.selected { background: var(--accent); box-shadow: none; color: #fff; }
+[data-theme="dark"] .option-row.selected { background: var(--accent) !important; box-shadow: none; color: #fff; }
 [data-theme="dark"] .option-row:hover { background: #444; }
 [data-theme="dark"] .region-option.selected { background: var(--accent); box-shadow: none; color: #fff; }
 [data-theme="dark"] .hero-card-secondary p, [data-theme="dark"] .hero-card-secondary h2 { color: var(--fg); }
@@ -87,7 +87,6 @@
 [data-theme="dark"] .textarea-input:focus { background: #2a2a2a; }
 [data-theme="dark"] .secondary-cta { border-color: var(--border-soft); color: var(--muted); }
 [data-theme="dark"] .secondary-cta:hover { color: var(--fg); border-color: var(--fg); }
-[data-theme="dark"] .loading-spinner { border-color: var(--border-soft); border-top-color: var(--accent); }
 [data-theme="dark"] .ch-pg-card { background: var(--surface) !important; }
 [data-theme="dark"] .ch-pg-card-title { color: var(--fg) !important; }
 [data-theme="dark"] .ch-pg-card-desc { color: var(--muted) !important; }
@@ -181,6 +180,7 @@ main {
 .onboard-progress .seg { flex: 1; height: 100%; border-radius: 2px; background: rgba(128,128,128,0.15); transition: background 300ms ease; }
 .onboard-progress .seg.filled { background: var(--accent); }
 .onboard-progress .seg.current { background: var(--accent); opacity: 0.4; }
+.onboard-cee { position: absolute; top: 0; left: 50%; width: 80px; height: 80px; transform: translateX(-50%); pointer-events: none; }
 
 .onboard-screen { display: none; flex-direction: column; align-items: flex-start; width: 800px; max-width: 100%; animation: fadeSlideIn 300ms ease; }
 .onboard-screen.active { display: flex; }
@@ -210,7 +210,7 @@ main {
 #stage2Container:has(#s2_5.active) #s2StepLabel,
 #stage2Container:has(#s2_5.active) #stage2Progress { display: none !important; }
 #stage2Container:has(#s2_5.active) > div:first-child { position: relative; margin-bottom: 24px; padding-top: 0; }
-#stage2Container:has(#s2_5.active) > div:first-child > img { position: static; transform: none; width: 80px; height: auto; margin: 0 auto; display: block; }
+#stage2Container:has(#s2_5.active) > div:first-child > .onboard-cee { position: static; transform: none; margin: 0 auto; display: block; }
 #s2_5.active .onboard-back { display: none !important; }
 #s2_5.active { align-items: center; text-align: center; }
 #s2_5.active .nav-row { justify-content: center; }
@@ -233,9 +233,27 @@ main {
 .textarea-input:focus { border-color: var(--fg); background: #ffffff; }
 .textarea-input::placeholder { color: var(--muted); }
 
-/* ─── Loading ─── */
-.loading-spinner { width: 48px; height: 48px; border: 3px solid var(--border-soft); border-top-color: var(--fg); border-radius: 50%; animation: spin 600ms linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* ─── Programme matching ─── */
+.matching-screen { display:none; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; min-height:100dvh; width:100%; max-width:680px; padding:48px 24px; text-align:center; }
+.match-cee-stage { position:relative; width:160px; height:160px; margin-bottom:30px; }
+.match-cee-host { width:128px; height:128px; position:absolute; inset:16px; }
+.match-bulb { position:absolute; z-index:3; top:-2px; right:-5px; display:grid; place-items:center; width:58px; height:58px; border-radius:20px; background:#fff7cf; color:#d88400; box-shadow:0 12px 28px rgba(172,103,0,.2); opacity:0; transform:translateY(12px) scale(.65) rotate(8deg); transition:opacity .35s ease,transform .55s cubic-bezier(.18,.9,.28,1.35); }
+.match-bulb svg { width:30px; height:30px; }
+.matching-screen.is-found .match-bulb,.recommendation-cee-stage .match-bulb { opacity:1; transform:translateY(0) scale(1) rotate(0); }
+.match-kicker { margin-bottom:10px; color:var(--accent); font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+.match-title { max-width:520px; margin:0; color:var(--fg); font-size:32px; line-height:1.15; letter-spacing:-.025em; }
+.match-body { max-width:540px; margin:12px 0 0; color:var(--muted); font-size:15px; line-height:1.6; }
+.match-steps { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:30px; color:var(--muted); font-size:12px; font-weight:700; }
+.match-step { display:flex; align-items:center; gap:7px; }
+.match-step::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--border-soft); }
+.match-step.active::before { background:var(--accent); box-shadow:0 0 0 5px rgba(249,86,22,.12); animation:matchPulse 1.2s ease-in-out infinite; }
+.match-step.complete::before { background:#2f9d68; box-shadow:none; animation:none; }
+.match-step-divider { width:28px; height:1px; background:var(--border-soft); }
+.recommendation-cee-stage { position:relative; width:112px; height:112px; margin:0 auto 14px; }
+.recommendation-cee-stage .match-cee-host { width:88px; height:88px; inset:12px; }
+.recommendation-cee-stage .match-bulb { top:-5px; right:-12px; width:44px; height:44px; border-radius:15px; }
+.recommendation-cee-stage .match-bulb svg { width:23px; height:23px; }
+@keyframes matchPulse { 50% { transform:scale(.72); opacity:.55; } }
 
 /* ─── Challenge Card ─── */
 .ch-bg-dark { display: none; }
@@ -337,10 +355,25 @@ main {
 .db-day { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: 50%; background: var(--surface); flex-shrink: 0; gap: 0; }
 .db-day.active { background: #FF5A1F; color: #fff; }
 .db-day.completed { background: var(--surface); }
+.db-day.missed,.db-day.at-risk { position:relative; border:2px solid; }
+.db-day.missed { border-color:#d58a13; background:#fff8e7; color:var(--fg); }
+.db-day.at-risk { border-color:#d58a13; border-style:dashed; background:var(--bg); color:var(--fg); }
 .db-day-label { font-size: 11px; font-weight: 600; text-transform: uppercase; }
 .db-day-num { font-size: 28px; font-weight: 600; }
 .db-day-check { width: 12px; height: 12px; }
 .db-day.completed .db-day-check { color: #4CAF50; }
+.db-day-status { display:flex; align-items:center; gap:3px; min-height:12px; margin-top:1px; font-size:9px; font-weight:800; line-height:1; letter-spacing:.02em; text-transform:uppercase; color:#9a5a00; }
+.db-day-status svg { width:10px; height:10px; }
+.db-calendar-legend { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; margin:-2px 0 22px; color:var(--muted); font-size:12px; }
+.db-calendar-legend span { display:inline-flex; align-items:center; gap:7px; }
+.db-calendar-legend i { width:9px; height:9px; border-radius:50%; background:#4CAF50; }
+.db-calendar-legend .legend-today i { background:var(--accent); }
+.db-calendar-legend .legend-risk i { border:2px solid #d58a13; background:#fff8e7; }
+.db-schedule-note { display:inline-flex; align-items:center; gap:7px; padding:7px 11px; border-radius:999px; background:var(--surface); color:var(--muted); font-size:11px; font-weight:700; }
+.db-schedule-note svg { width:13px; height:13px; color:#9a5a00; }
+[data-theme="dark"] .db-day.missed { background:#332918; border-color:#b87816; }
+[data-theme="dark"] .db-day.at-risk { background:#222; border-color:#b87816; }
+[data-theme="dark"] .db-day-status,[data-theme="dark"] .db-schedule-note svg { color:#e6a640; }
 .db-cal-arrow { width: 40px; height: 96px; border-radius: 20px; background: var(--surface); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; color: var(--muted); transition: background 200ms ease; }
 .db-cal-arrow:hover { background: var(--surface); }
 .db-section-heading { font-size: 36px; font-weight: 800; color: var(--fg); letter-spacing: -0.02em; margin-bottom: 0; font-family: 'Inter', 'Metropolis', -apple-system, sans-serif; }
@@ -373,6 +406,10 @@ main {
 @media (max-width: 768px) {
   .db-challenge-row, .db-progress-cards { grid-template-columns: 1fr; }
   .db-hero { height: 200px; }
+  .db-calendar { flex-wrap:nowrap; gap:10px; overflow-x:auto; overscroll-behavior-inline:contain; scrollbar-width:none; }
+  .db-calendar::-webkit-scrollbar { display:none; }
+  .db-day { width:86px; height:86px; }
+  .db-day-num { font-size:25px; }
 }
 
 /* ─── Challenge Page ─── */
@@ -478,14 +515,14 @@ main {
 .home-greeting { font-size: 40px; font-weight: 800; color: var(--fg); line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 8px; font-family: 'Inter', 'Metropolis', -apple-system, sans-serif; }
 .home-avatar { width: 44px; height: 44px; border-radius: 50%; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 17px; flex-shrink: 0; overflow: hidden; }
 .av-img { width: 100%; height: 100%; object-fit: cover; }
-.home-hero { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 40px; margin-bottom: var(--space-6); }
-.hero-card-primary { background: #FF5A1F; border-radius: 32px; padding: 60px var(--space-12); display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: 280px; color: #fff; }
+.home-hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 40px; margin-bottom: var(--space-6); }
+.hero-card-primary { min-width: 0; background: #FF5A1F; border-radius: 32px; padding: 60px var(--space-12); display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: 280px; color: #fff; }
 .hero-card-primary h2 { font-size: clamp(32px, 4vw, 44px); font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; margin: 0; }
 .hero-card-primary p { font-size: 15px; color: rgba(255,255,255,0.85); line-height: 1.4; margin: var(--space-2) 0 0; }
 .hero-card-primary .hero-card-btn { flex-shrink: 0; }
 .btn-white-pill { display: inline-flex; align-items: center; gap: var(--space-2); padding: 14px 36px; border-radius: 9999px; background: var(--bg); color: var(--fg); font-size: 16px; font-weight: 600; border: none; cursor: pointer; transition: transform 200ms ease, box-shadow 200ms ease; box-shadow: 0 4px 16px rgba(0,0,0,0.06); font-family: 'Inter', 'Impact', -apple-system, sans-serif; }
 .btn-white-pill:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
-.hero-card-secondary { background: var(--surface); border-radius: 32px; padding: 60px var(--space-12); display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: 280px; }
+.hero-card-secondary { min-width: 0; background: var(--surface); border-radius: 32px; padding: 60px var(--space-12); display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: 280px; }
 .hero-card-secondary h2 { font-size: clamp(28px, 3.5vw, 36px); font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; color: var(--fg); margin: 0; }
 .hero-card-secondary h2 span { color: #FF5A1F; }
 .hero-card-secondary p { font-size: 15px; color: var(--muted); line-height: 1.4; margin: var(--space-2) 0 0; }
@@ -520,7 +557,7 @@ main {
 .sidebar {
   width: 240px; min-width: 240px; background: var(--surface);
   display: flex; flex-direction: column; padding: 36px var(--space-6);
-  position: sticky; top: 0; align-self: flex-start; height: 100vh; height: 100dvh;
+  position: fixed; top: 0; bottom: 0; left: 0; height: 100vh; height: 100dvh;
   overflow-y: auto; overscroll-behavior: contain; z-index: 10;
 }
 .sidebar-logo {
@@ -549,13 +586,59 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 .theme-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; opacity: 0.4; }
 .theme-toggle:hover .theme-icon { opacity: 1; }
 
-.home-content { flex: 1; overflow-y: auto; padding: 0; }
+.home-content { flex: 1; min-width: 0; overflow-y: auto; padding: 0; margin-left: 240px; }
+
+@media (min-width: 1421px) and (max-width: 1550px) {
+  .home-inner { padding: 50px 40px 0; }
+  .home-hero { gap: 24px; }
+  .hero-card-primary, .hero-card-secondary {
+    gap: 20px;
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+  .challenge-grid { gap: 24px; }
+}
+
+@media (min-width: 921px) and (max-width: 1420px) {
+  .home-inner { padding: 50px 40px 0; }
+  .home-hero { gap: 24px; }
+  .hero-card-primary, .hero-card-secondary {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 40px 32px;
+  }
+  .hero-card-primary .hero-card-btn,
+  .hero-card-secondary .hero-card-btn { width: 100%; }
+  .challenge-grid { gap: 24px; }
+  .challenge-card-home { padding-right: 20px; padding-left: 20px; }
+}
+
+@media (min-width: 921px) and (max-width: 1080px) {
+  .home-hero { grid-template-columns: 1fr; }
+  .challenge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (max-width: 920px) {
   .sidebar { display: none; }
-  .home-hero { grid-template-columns: 1fr; }
-  .home-hero { grid-template-columns: 1fr; }
-  .hero-card-primary, .hero-card-secondary { min-height: auto; }
+  .home-content { margin-left: 0; }
+  .home-inner { padding: 32px 24px 96px; }
+  .home-header { padding-top: 0; }
+  .home-hero { grid-template-columns: 1fr; gap: 20px; }
+  .hero-card-primary, .hero-card-secondary {
+    min-height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    padding: 32px 24px;
+  }
+  .hero-card-primary .hero-card-btn,
+  .hero-card-secondary .hero-card-btn,
+  .hero-card-primary .hero-card-btn button,
+  .hero-card-secondary .hero-card-btn button { width: 100%; }
+  .hero-card-primary .hero-card-btn button,
+  .hero-card-secondary .hero-card-btn button { justify-content: center; }
   .challenge-grid { grid-template-columns: 1fr; }
   .home-greeting { font-size: 26px; }
 }
@@ -730,8 +813,15 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 /* ─── Outputs ─── */
 .pln-output-toolbar { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); flex-wrap: wrap; }
 .pln-output-filters { display: flex; align-items: center; gap: var(--space-2); }
-.pln-output-select { padding: 6px 12px; border: 1px solid var(--border-soft); border-radius: 20px; font-size: 13px; font-family: inherit; color: var(--fg); background: var(--bg); outline: none; cursor: pointer; transition: border-color var(--transition-base); }
-.pln-output-select:focus { border-color: var(--fg); }
+.pln-output-select { padding: 6px 12px; border: 1px solid var(--border-soft); border-radius: 20px; font-size: 13px; font-family: inherit; color: var(--fg); background: var(--bg); outline: none; cursor: pointer; transition: border-color var(--transition-base), background var(--transition-base), color var(--transition-base); }
+.pln-output-select:focus { border-color: var(--accent); }
+.pln-output-select.has-value { border-color: var(--accent); background: #fff1eb; color: var(--accent); font-weight: 600; }
+.pln-output-select option { background: var(--bg); color: var(--fg); font-weight: 400; }
+.pln-output-select option:checked { background: var(--accent); color: #fff; }
+[data-theme="dark"] .pln-output-select { color-scheme: dark; }
+[data-theme="dark"] .pln-output-select.has-value { background: #321b13; color: #ff865a; }
+[data-theme="dark"] .pln-output-select option { background: #121212; color: var(--fg); }
+[data-theme="dark"] .pln-output-select option:checked { background: var(--accent); color: #fff; }
 .pln-output-fav-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-soft); background: var(--bg); color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all var(--transition-base); }
 .pln-output-fav-btn:hover { border-color: var(--fg); color: var(--fg); }
 .pln-output-fav-btn.active { background: var(--accent); color: var(--accent-on); border-color: var(--fg); }
@@ -748,15 +838,15 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 .pln-oc-name { font-size: 14px; font-weight: 600; color: var(--fg); }
 .pln-oc-type { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg); }
 .pln-oc-body { flex: 1; }
-.pln-oc-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
-.pln-oc-foot-left { display: flex; align-items: center; gap: var(--space-2); }
+.pln-oc-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: auto; }
+.pln-oc-foot-left { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; }
 .pln-oc-date { font-size: 13px; color: var(--muted); }
-.pln-oc-status { font-size: 10px; font-weight: 600; padding: 1px 8px; border-radius: 10px; }
+.pln-oc-status { font-size: 10px; font-weight: 600; padding: 1px 8px; border-radius: 10px; flex-shrink: 0; }
 .pln-oc-status.draft { background: #fff3e0; color: #e65100; }
 .pln-oc-status.final { background: #e8f5e9; color: #2e7d32; }
 [data-theme="dark"] .pln-oc-status.draft { background: #3e2723; color: #ffb74d; }
 [data-theme="dark"] .pln-oc-status.final { background: #1b5e20; color: #81c784; }
-.pln-oc-actions { display: flex; gap: var(--space-1); }
+.pln-oc-actions { display: flex; gap: var(--space-1); flex-shrink: 0; }
 .pln-oc-fav { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 4px; transition: all var(--transition-base); position: absolute; top: var(--space-3); right: var(--space-3); }
 .pln-oc-fav:hover { color: #f59e0b; }
 .pln-oc-fav.active { color: #f59e0b; }
@@ -1264,31 +1354,161 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 [data-theme="dark"] .st-field-input:focus { border-color:var(--accent) !important; box-shadow:0 0 0 3px rgba(249,86,22,.2); background:#2a2a2a; }
 .st-toggle.on, [data-theme="dark"] .st-toggle.on { background:var(--accent); }
 
-.studio-pg,.cee-pg { display:none; width:100%; min-height:100%; padding:48px 50px 80px; }
+.studio-pg,.cee-pg { display:none; width:100%; min-height:100%; padding:48px 50px 96px; }
 .studio-pg.active,.cee-pg.active { display:block; }
-.studio-header { display:flex; justify-content:space-between; gap:24px; align-items:flex-end; margin-bottom:36px; }
-.studio-title { font-size:40px; line-height:1.05; letter-spacing:-.03em; color:var(--fg); }
-.studio-sub { margin-top:10px; color:var(--muted); max-width:620px; }
-.studio-filter { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:28px; }
-.studio-filter button { border:0; border-radius:999px; padding:9px 18px; background:var(--surface); color:var(--muted); font:600 14px inherit; cursor:pointer; }
-.studio-filter button.active { background:var(--accent); color:#fff; }
+.studio-shell { width:min(1180px,100%); margin:0 auto; }
+.studio-view[hidden] { display:none !important; }
+.studio-header { display:flex; justify-content:space-between; gap:28px; align-items:flex-end; margin-bottom:38px; }
+.studio-eyebrow { color:var(--accent); font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; margin-bottom:10px; }
+.studio-title { font-size:44px; line-height:1.02; letter-spacing:-.04em; color:var(--fg); }
+.studio-sub { margin-top:12px; color:var(--muted); max-width:660px; font-size:16px; line-height:1.65; }
+.studio-primary,.studio-secondary,.studio-link-btn { min-height:42px; border-radius:999px; padding:0 20px; font:700 14px/1 'Inter','Metropolis',sans-serif; cursor:pointer; transition:transform .18s ease,background .18s ease,border-color .18s ease; }
+.studio-primary { border:0; background:var(--accent); color:#fff; box-shadow:0 8px 20px rgba(249,86,22,.18); }
+.studio-primary:hover { transform:translateY(-1px); background:#e9470b; }
+.studio-secondary { border:1px solid var(--border-soft); background:var(--bg); color:var(--fg); }
+.studio-secondary:hover { border-color:var(--fg); }
+.studio-link-btn { min-height:auto; padding:0; border:0; background:transparent; color:var(--fg); text-decoration:underline; text-underline-offset:4px; }
+.studio-primary:focus-visible,.studio-secondary:focus-visible,.studio-link-btn:focus-visible,.studio-card:focus-visible,.studio-filter-select:focus-visible,.mobile-nav-item:focus-visible { outline:3px solid rgba(249,86,22,.3); outline-offset:3px; }
+
+.studio-context { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(260px,.6fr); gap:32px; align-items:center; padding:30px 32px; border-radius:30px; background:linear-gradient(135deg,#fff0e9 0%,#fff8f4 58%,#fff 100%); margin-bottom:42px; }
+.studio-context::after { content:''; position:absolute; right:-84px; top:-112px; width:300px; height:300px; border-radius:50%; background:rgba(249,86,22,.09); }
+.studio-context-copy,.studio-context-aside { position:relative; z-index:1; }
+.studio-context-label { display:flex; align-items:center; gap:8px; margin-bottom:12px; color:#ad1d07; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.studio-context-label::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+.studio-variant-chip { display:inline-flex; align-items:center; gap:7px; margin-bottom:12px; padding:7px 10px; border-radius:999px; background:#fff; color:#8d2d0e; font-size:11px; font-weight:800; box-shadow:0 5px 16px rgba(124,48,15,.08); }
+.studio-variant-chip svg { width:13px; height:13px; color:var(--accent); }
+.studio-context h2 { color:#111; font-size:28px; line-height:1.18; letter-spacing:-.025em; max-width:620px; }
+.studio-context p { color:#6f5146; margin-top:10px; line-height:1.6; max-width:650px; }
+.studio-context-aside { justify-self:end; width:100%; max-width:270px; padding:20px; border-radius:22px; background:rgba(255,255,255,.78); box-shadow:0 12px 34px rgba(124,48,15,.08); backdrop-filter:blur(10px); }
+.studio-context-day { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; color:#8f6657; }
+.studio-context-day strong { color:#111; }
+.studio-context-progress { height:6px; margin:14px 0 12px; border-radius:999px; background:#f3d7ca; overflow:hidden; }
+.studio-context-progress span { display:block; width:47%; height:100%; border-radius:inherit; background:var(--accent); }
+
+[data-theme="dark"] .studio-context { background:linear-gradient(135deg,#3d1b0f,#271713 68%,#202020); }
+[data-theme="dark"] .studio-context h2,[data-theme="dark"] .studio-context-aside strong { color:#fff; }
+[data-theme="dark"] .studio-context p,[data-theme="dark"] .studio-context-day { color:#c4a79c; }
+[data-theme="dark"] .studio-context-aside { background:rgba(255,255,255,.07); }
+[data-theme="dark"] .studio-context-progress { background:#5c3427; }
+
+.studio-section { margin-top:40px; }
+.studio-section-head { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:20px; }
+.studio-section-head h2 { color:var(--fg); font-size:28px; line-height:1.15; letter-spacing:-.025em; }
+.studio-section-head p { color:var(--muted); margin-top:7px; font-size:14px; line-height:1.5; }
 .studio-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
-.studio-card { border:1px solid var(--border-soft); border-radius:28px; overflow:hidden; background:var(--bg); cursor:pointer; transition:transform .2s ease,border-color .2s ease; }
-.studio-card:hover { transform:translateY(-3px); border-color:var(--accent); }
-.studio-thumb { aspect-ratio:16/9; background-size:cover; background-position:center; position:relative; }
-.studio-type { position:absolute; left:14px; top:14px; padding:6px 10px; border-radius:999px; background:rgba(0,0,0,.72); color:#fff; font-size:12px; font-weight:700; }
-.studio-card-body { padding:20px; }
-.studio-card h3 { color:var(--fg); font-size:19px; line-height:1.25; margin-bottom:8px; }
-.studio-card p { color:var(--muted); font-size:14px; line-height:1.5; }
-.studio-meta { display:flex; justify-content:space-between; margin-top:18px; color:var(--muted); font-size:12px; }
-.lesson-dialog { position:fixed; inset:0; z-index:150; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.62); }
+.studio-card { position:relative; display:flex; flex-direction:column; width:100%; padding:0; overflow:hidden; border:0; border-radius:26px; background:var(--bg); color:inherit; text-align:left; cursor:pointer; box-shadow:0 0 0 1px var(--border-soft),0 12px 36px rgba(20,20,20,.045); transition:transform .2s ease,box-shadow .2s ease; }
+.studio-card:hover { transform:translateY(-4px); box-shadow:0 0 0 1px rgba(249,86,22,.5),0 18px 42px rgba(20,20,20,.09); }
+.studio-thumb { aspect-ratio:16/9; width:100%; background-size:cover; background-position:center; position:relative; }
+.studio-thumb::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,.22),transparent 45%,rgba(0,0,0,.08)); }
+.studio-type,.studio-paid { position:absolute; z-index:1; top:14px; display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border-radius:999px; color:#fff; font-size:11px; font-weight:800; letter-spacing:.01em; }
+.studio-type { left:14px; background:rgba(18,18,18,.78); backdrop-filter:blur(8px); }
+.studio-paid { right:14px; background:var(--accent); }
+.studio-paid svg { width:12px; height:12px; }
+.studio-card-body { display:flex; flex:1; flex-direction:column; padding:20px; }
+.studio-card h3 { color:var(--fg); font-size:19px; line-height:1.25; letter-spacing:-.015em; margin-bottom:8px; }
+.studio-card p { color:var(--muted); font-size:13px; line-height:1.55; }
+.studio-card-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:18px; }
+.studio-tag { padding:6px 9px; border-radius:999px; background:var(--surface); color:var(--muted); font-size:11px; font-weight:700; }
+.studio-tag.platform { color:#ad1d07; background:#fff0e9; }
+.studio-tag.matched { color:#216a49; background:#e8f7ef; }
+[data-theme="dark"] .studio-tag.platform { color:#ffad86; background:#4a2114; }
+[data-theme="dark"] .studio-tag.matched { color:#89ddb3; background:#173a29; }
+[data-theme="dark"] .studio-variant-chip { color:#ffbf9e; background:rgba(255,255,255,.08); }
+.studio-meta { display:flex; justify-content:space-between; gap:12px; margin-top:auto; padding-top:18px; color:var(--muted); font-size:11px; font-weight:600; }
+
+.studio-nudge { display:flex; align-items:center; gap:18px; margin-top:30px; padding:20px 22px; border-radius:24px; background:var(--surface); }
+.studio-nudge-icon { display:grid; place-items:center; width:48px; height:48px; flex:0 0 auto; border-radius:16px; background:#fff0e9; color:var(--accent); }
+.studio-nudge-copy { flex:1; }
+.studio-nudge-copy strong { display:block; color:var(--fg); font-size:15px; margin-bottom:4px; }
+.studio-nudge-copy span { color:var(--muted); font-size:13px; line-height:1.45; }
+.studio-nudge-actions { display:flex; gap:10px; }
+
+.studio-back { display:inline-flex; align-items:center; gap:8px; margin-bottom:28px; padding:0; border:0; background:none; color:var(--muted); font:700 13px 'Inter','Metropolis',sans-serif; cursor:pointer; }
+.studio-back:hover { color:var(--fg); }
+.studio-browse-head { display:flex; justify-content:space-between; gap:20px; align-items:flex-end; margin-bottom:28px; }
+.studio-browse-head h1 { color:var(--fg); font-size:36px; line-height:1.05; letter-spacing:-.035em; }
+.studio-browse-head p { color:var(--muted); margin-top:9px; }
+.studio-result-count { color:var(--muted); font-size:13px; font-weight:700; }
+.studio-filter-bar { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) auto; gap:12px; align-items:end; padding:18px; border-radius:22px; background:var(--surface); margin-bottom:28px; }
+.studio-filter-field { min-width:0; }
+.studio-filter-field label { display:block; margin:0 0 7px 2px; color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+.studio-select-control { position:relative; min-width:0; height:44px; border:1px solid var(--border-soft); border-radius:12px; background:var(--bg); transition:border-color .18s ease,box-shadow .18s ease,background .18s ease; }
+.studio-select-control:hover { border-color:color-mix(in srgb,var(--fg) 30%,var(--border-soft)); }
+.studio-select-control:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px rgba(249,86,22,.14); }
+.studio-select-control.has-value { border-color:rgba(249,86,22,.58); background:color-mix(in srgb,var(--accent) 4%,var(--bg)); }
+.studio-filter-select { appearance:none; -webkit-appearance:none; width:100%; height:100%; min-width:0; padding:0 40px 0 13px; border:0; border-radius:inherit; outline:0; background:transparent; color:var(--fg); font:700 13px 'Inter','Metropolis',sans-serif; cursor:pointer; text-overflow:ellipsis; }
+.studio-filter-select option { background:var(--bg); color:var(--fg); font:600 14px 'Inter','Metropolis',sans-serif; }
+.studio-select-chevron { position:absolute; top:50%; right:13px; width:16px; height:16px; pointer-events:none; color:var(--muted); transform:translateY(-50%); transition:transform .18s ease,color .18s ease; }
+.studio-select-control:focus-within .studio-select-chevron { color:var(--accent); }
+[data-theme="dark"] .studio-filter-select { color-scheme:dark; }
+.studio-clear { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:44px; padding:0 14px; border:0; border-radius:12px; background:transparent; color:var(--muted); font:700 12px 'Inter','Metropolis',sans-serif; cursor:pointer; transition:background .18s ease,color .18s ease; white-space:nowrap; }
+.studio-clear svg { width:14px; height:14px; }
+.studio-clear:not(:disabled):hover { background:var(--bg); color:var(--fg); }
+.studio-clear:not(:disabled):focus-visible { outline:3px solid rgba(249,86,22,.22); outline-offset:2px; }
+.studio-clear:disabled { opacity:.42; cursor:not-allowed; }
+.studio-clear.active { color:var(--accent); }
+.studio-empty,.studio-error { display:none; max-width:560px; margin:52px auto; padding:42px 30px; text-align:center; }
+.studio-empty.active,.studio-error.active { display:block; }
+.studio-state-icon { display:grid; place-items:center; width:64px; height:64px; margin:0 auto 18px; border-radius:22px; background:#fff0e9; color:var(--accent); }
+.studio-empty h3,.studio-error h3 { color:var(--fg); font-size:22px; margin-bottom:8px; }
+.studio-empty p,.studio-error p { color:var(--muted); line-height:1.55; margin-bottom:20px; }
+.studio-loading { display:none; }
+.studio-loading.active { display:block; }
+.studio-skeleton-hero { height:210px; border-radius:30px; background:var(--surface); animation:pulse 1.4s ease-in-out infinite; }
+.studio-skeleton-row { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; margin-top:28px; }
+.studio-skeleton-card { height:330px; border-radius:26px; background:var(--surface); animation:pulse 1.4s ease-in-out infinite; }
+
+.lesson-dialog { position:fixed; inset:0; z-index:150; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(12,12,12,.7); backdrop-filter:blur(4px); }
 .lesson-dialog.active { display:flex; }
-.lesson-dialog-card { width:min(760px,100%); max-height:88vh; overflow:auto; border-radius:30px; padding:32px; background:var(--bg); color:var(--fg); box-shadow:0 24px 80px rgba(0,0,0,.25); }
-.lesson-dialog-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
-.dialog-close { width:36px; height:36px; border-radius:50%; border:1px solid var(--border-soft); background:var(--surface); color:var(--fg); cursor:pointer; }
-.lesson-media { margin:24px 0; border-radius:22px; min-height:240px; display:flex; align-items:center; justify-content:center; background:#111; color:#fff; overflow:hidden; }
-.lesson-media.text { display:block; background:var(--surface); color:var(--fg); padding:28px; line-height:1.7; }
-.lesson-media.download { min-height:180px; flex-direction:column; gap:14px; background:#fff3ed; color:var(--fg); }
+.lesson-dialog-card { width:min(900px,100%); max-height:90vh; overflow:auto; border-radius:30px; background:var(--bg); color:var(--fg); box-shadow:0 30px 100px rgba(0,0,0,.34); }
+.lesson-dialog-head { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; padding:30px 32px 22px; border-bottom:1px solid var(--border-soft); }
+.lesson-dialog-heading { min-width:0; }
+.lesson-dialog-title { margin-top:8px; color:var(--fg); font-size:32px; line-height:1.12; letter-spacing:-.03em; }
+.lesson-dialog-meta { display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; }
+.lesson-dialog-meta .studio-tag { background:var(--surface); }
+.dialog-close { width:38px; height:38px; flex:0 0 auto; border-radius:50%; border:0; background:var(--surface); color:var(--fg); cursor:pointer; font-size:20px; }
+.dialog-close:hover { background:var(--border-soft); }
+.lesson-body { padding:28px 32px 34px; }
+.lesson-media { position:relative; margin:0 0 24px; border-radius:22px; min-height:340px; display:flex; align-items:center; justify-content:center; background:#111; color:#fff; overflow:hidden; }
+.lesson-media .cl-video-play { position:relative; inset:auto; transform:none; }
+.lesson-article { max-width:680px; margin:0 auto; color:var(--fg); font-size:16px; line-height:1.75; }
+.lesson-article .lesson-lead { color:var(--muted); font-size:18px; margin-bottom:24px; }
+.lesson-article h3 { margin:28px 0 8px; font-size:21px; }
+.lesson-article ol { padding-left:22px; }
+.lesson-article li { margin:9px 0; padding-left:5px; }
+.lesson-template { display:grid; grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr); gap:28px; align-items:center; padding:28px; border-radius:24px; background:var(--surface); }
+.lesson-template-preview { aspect-ratio:4/5; padding:24px; border-radius:10px; background:#fff; color:#111; box-shadow:0 18px 44px rgba(0,0,0,.13); }
+.lesson-template-preview div { height:8px; margin-bottom:11px; border-radius:999px; background:#eee; }
+.lesson-template-preview div:first-child { width:58%; height:14px; background:#111; }
+.lesson-template-copy h3 { color:var(--fg); font-size:24px; margin-bottom:10px; }
+.lesson-template-copy p { color:var(--muted); line-height:1.6; margin-bottom:20px; }
+.lesson-gate { position:relative; overflow:hidden; padding:42px; border-radius:26px; background:linear-gradient(145deg,#22130e,#111); color:#fff; }
+.lesson-gate::after { content:''; position:absolute; right:-80px; top:-100px; width:300px; height:300px; border-radius:50%; background:rgba(249,86,22,.22); }
+.lesson-gate-content { position:relative; z-index:1; max-width:600px; }
+.lesson-gate-icon { display:grid; place-items:center; width:54px; height:54px; margin-bottom:24px; border-radius:18px; background:rgba(249,86,22,.2); color:#ff9466; }
+.lesson-gate h3 { font-size:28px; margin-bottom:10px; }
+.lesson-gate p { color:#cabdb8; line-height:1.6; margin-bottom:22px; }
+.lesson-gate .studio-primary { box-shadow:none; }
+.lesson-loading { padding:24px 32px 36px; }
+.lesson-loading div { height:16px; margin:13px 0; border-radius:999px; background:var(--surface); animation:pulse 1.4s infinite; }
+.lesson-loading div:first-child { height:300px; border-radius:22px; }
+.lesson-loading div:nth-child(2) { width:78%; }
+.lesson-loading div:nth-child(3) { width:55%; }
+
+.studio-task-nudge { position:fixed; right:24px; bottom:24px; z-index:145; display:none; width:min(420px,calc(100vw - 32px)); padding:20px; border-radius:24px; background:var(--bg); box-shadow:0 20px 70px rgba(0,0,0,.22),0 0 0 1px var(--border-soft); }
+.studio-task-nudge.active { display:block; animation:fadeSlideIn .25s ease both; }
+.studio-task-nudge-top { display:flex; gap:14px; align-items:flex-start; }
+.studio-task-nudge .studio-nudge-icon { width:44px; height:44px; border-radius:14px; }
+.studio-task-nudge h3 { color:var(--fg); font-size:17px; margin-bottom:6px; }
+.studio-task-nudge p { color:var(--muted); font-size:13px; line-height:1.5; }
+.studio-task-nudge-actions { display:flex; gap:9px; margin:18px 0 0 58px; }
+.studio-toast { position:fixed; left:50%; bottom:28px; z-index:170; display:none; transform:translateX(-50%); padding:12px 18px; border-radius:999px; background:#171717; color:#fff; font-size:13px; font-weight:700; box-shadow:0 10px 35px rgba(0,0,0,.25); }
+.studio-toast.active { display:block; animation:fadeSlideIn .2s ease both; }
+
+.mobile-app-nav { display:none; }
+.task-complete-button { width:34px; height:34px; display:grid; place-items:center; flex:0 0 auto; margin-top:2px; border:2px solid var(--border-soft); border-radius:50%; background:transparent; color:#fff; cursor:pointer; transition:background .2s ease,border-color .2s ease,transform .2s ease; }
+.task-complete-button:hover { border-color:var(--accent); transform:scale(1.04); }
+.task-complete-button.completed { border-color:var(--accent-green); background:var(--accent-green); }
 
 .cee-pg { text-align:center; background:radial-gradient(circle at 50% 32%,rgba(249,86,22,.14),transparent 30%); }
 .cee-inner { min-height:calc(100vh - 96px); display:flex; flex-direction:column; align-items:center; justify-content:center; max-width:720px; margin:auto; }
@@ -1315,7 +1535,19 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
   .auth-card { width:100%; }
   .auth-collage { display:none; }
   .studio-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .studio-pg,.cee-pg { padding:32px 24px 60px; }
+  .studio-pg,.cee-pg { padding:32px 24px 108px; }
+  .studio-context { grid-template-columns:1fr; }
+  .studio-context-aside { justify-self:start; max-width:100%; }
+  .studio-filter-bar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .studio-filter-bar .studio-clear { grid-column:1/-1; justify-self:start; }
+  .home-content { padding-bottom:76px; }
+  .mobile-app-nav { position:fixed; left:12px; right:12px; bottom:10px; z-index:120; display:grid; grid-template-columns:repeat(5,1fr); padding:7px; border-radius:22px; background:rgba(255,255,255,.94); box-shadow:0 14px 50px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06); backdrop-filter:blur(18px); }
+  [data-theme="dark"] .mobile-app-nav { background:rgba(31,31,31,.94); box-shadow:0 14px 50px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.07); }
+  .mobile-nav-item { display:flex; min-width:0; flex-direction:column; align-items:center; gap:4px; padding:8px 3px; border:0; border-radius:15px; background:transparent; color:var(--muted); font:700 9px/1 'Inter','Metropolis',sans-serif; cursor:pointer; }
+  .mobile-nav-item svg { width:20px; height:20px; }
+  .mobile-nav-item.active { background:#fff0e9; color:var(--accent); }
+  [data-theme="dark"] .mobile-nav-item.active { background:#4a2114; }
+  .studio-task-nudge { bottom:92px; }
 }
 @media (max-width:600px) {
   #landingScreen > div:nth-child(2) { padding:32px !important; max-width:100% !important; }
@@ -1324,6 +1556,26 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
   .studio-header { align-items:flex-start; flex-direction:column; }
   .studio-grid { grid-template-columns:1fr; }
   .studio-title { font-size:32px; }
+  .studio-context { padding:24px; border-radius:24px; }
+  .studio-context h2 { font-size:23px; }
+  .studio-section-head,.studio-browse-head { align-items:flex-start; flex-direction:column; }
+  .studio-section-head .studio-link-btn { align-self:flex-start; }
+  .studio-filter-bar { grid-template-columns:1fr; padding:15px; }
+  .studio-filter-bar .studio-clear { grid-column:auto; width:100%; }
+  .studio-nudge { align-items:flex-start; flex-wrap:wrap; }
+  .studio-nudge-copy { min-width:calc(100% - 70px); }
+  .studio-nudge-actions { width:100%; padding-left:66px; }
+  .lesson-dialog { align-items:flex-end; padding:0; }
+  .lesson-dialog-card { max-height:94vh; border-radius:26px 26px 0 0; }
+  .lesson-dialog-head { padding:24px 20px 18px; }
+  .lesson-dialog-title { font-size:26px; }
+  .lesson-body { padding:22px 20px 30px; }
+  .lesson-media { min-height:230px; }
+  .lesson-template { grid-template-columns:1fr; }
+  .lesson-template-preview { width:min(260px,100%); margin:0 auto; }
+  .lesson-gate { padding:30px 24px; }
+  .lesson-loading { padding:20px; }
+  .studio-task-nudge-actions { margin-left:0; }
   .welcome-video { padding:12px; }
   .welcome-copy { align-items:flex-start; flex-direction:column; padding:20px; }
   .welcome-actions { width:100%; }
@@ -1431,7 +1683,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
             Continue with Facebook
           </button>
           <button class="btn-social">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="#000"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83zM13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83zM13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
             Continue with Apple
           </button>
         </div>
@@ -1468,7 +1720,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
     <div style="position:relative;margin-bottom:50px;padding-top:110px;display:flex;flex-direction:column;align-items:center;gap:var(--space-3);">
       <div style="font-size:13px;color:var(--muted);font-weight:500;text-align:center;" id="obStepLabel">Step 1 of 9</div>
       <div class="onboard-progress" id="onboardProgress" style="width:800px;max-width:100%;align-self:center;margin:0 auto;"></div>
-      <img src="characterv2.png" alt="" style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:80px;height:auto;pointer-events:none;">
+      <div class="onboard-cee" role="img" aria-label="Cee mascot"><div id="onboardingCeeLottie"></div></div>
     </div>
     <section class="onboard-screen active" data-ob="1" id="ob1">
       <h2 class="onboard-heading">What's your <span style="color:var(--accent);">name</span>?</h2>
@@ -1533,7 +1785,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
     <div style="position:relative;margin-bottom:50px;padding-top:110px;display:flex;flex-direction:column;align-items:center;gap:var(--space-3);">
       <div style="font-size:13px;color:var(--muted);font-weight:500;text-align:center;" id="s2StepLabel">Step 1 of 9</div>
       <div class="onboard-progress" id="stage2Progress" style="width:800px;max-width:100%;align-self:center;margin:0 auto;"></div>
-      <img src="characterv2.png" alt="" style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:80px;height:auto;pointer-events:none;">
+      <div class="onboard-cee" role="img" aria-label="Cee mascot"><div id="challengeCeeLottie"></div></div>
     </div>
     <section class="onboard-screen active" data-s2="1" id="s2_1">
       <h2 class="onboard-heading">Which <span style="color:var(--accent);">platform(s)</span> do you focus on?</h2>
@@ -1608,15 +1860,23 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
     </section>
   </div>
 
-  <!-- ─── Loading Screen ─── -->
-  <div id="loadingScreen" style="display:none; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; min-height:100dvh; width:100%; max-width:600px; text-align:center; gap:var(--space-8);">
-    <h2 style="font-weight:700;font-size:28px;color:#111;line-height:1.3;">Thanks for completing our assessment, James!</h2>
-    <p style="font-size:16px;color:var(--muted);line-height:1.5;">We are compiling, analyzing and customizing a plan for you!</p>
-    <div class="loading-spinner"></div>
+  <!-- ─── Programme Matching Screen ─── -->
+  <div id="loadingScreen" class="matching-screen" role="status" aria-live="polite">
+    <div class="match-cee-stage" aria-hidden="true">
+      <div class="match-cee-host" id="matchingCeeLottie"></div>
+      <div class="match-bulb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M8.5 14.5A7 7 0 1 1 15.5 14.5C14.5 15.3 14 16 14 17h-4c0-1-.5-1.7-1.5-2.5Z"/><path d="M12 2V.5M4.9 4.9 3.8 3.8M19.1 4.9l1.1-1.1"/></svg></div>
+    </div>
+    <div class="match-kicker" id="matchKicker">Cee is looking</div>
+    <h2 class="match-title" id="matchTitle">Finding the right programme for you</h2>
+    <p class="match-body" id="matchBody">Comparing your goals, experience, available time and Instagram focus with the programmes most likely to help you build momentum.</p>
+    <div class="match-steps" aria-label="Programme matching progress">
+      <span class="match-step complete" id="matchStepProfile">Profile understood</span><span class="match-step-divider"></span><span class="match-step active" id="matchStepProgramme">Matching programme</span>
+    </div>
   </div>
 
   <!-- ─── Challenge Recommendation ─── -->
   <div id="recommendationScreen" style="display:none; flex-direction:column; align-items:center; width:100%; padding:40px 0;">
+    <div class="recommendation-cee-stage" aria-label="Cee found your programme match"><div class="match-cee-host" id="recommendationCeeLottie"></div><div class="match-bulb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M8.5 14.5A7 7 0 1 1 15.5 14.5C14.5 15.3 14 16 14 17h-4c0-1-.5-1.7-1.5-2.5Z"/></svg></div></div>
     <h2 style="font-weight:900;font-size:24px;color:var(--fg);text-align:center;margin-bottom:2px;">Here are some custom challenges</h2>
     <p style="font-style:italic;font-size:20px;color:var(--fg);text-align:center;margin-bottom:64px;">based on your results!</p>
     <div class="challenge-card" style="position:relative;">
@@ -1746,6 +2006,13 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
       </button>
       <button class="nav-item" data-od-id="nav-cee" onclick="showCeePlaceholder()" style="color:var(--accent); font-weight:600; font-size:16px;"><span class="nav-icon" style="opacity:1;"><img src="characterv2.png" alt="" style="width:20px;height:20px;"></span> Cee AI <span class="coming-soon" style="margin-left:auto;">Later</span></button>
     </aside>
+    <nav class="mobile-app-nav" aria-label="Mobile app navigation">
+      <button class="mobile-nav-item active" data-mobile-nav="home" onclick="showHome()" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></svg><span>Home</span></button>
+      <button class="mobile-nav-item" data-mobile-nav="programs" onclick="showChallengePage()" aria-label="Programs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-4 6 4 6H7l-3 2V5Z"/></svg><span>Programs</span></button>
+      <button class="mobile-nav-item" data-mobile-nav="analytics" onclick="showAnalytics()" aria-label="Analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 2 5-6"/></svg><span>Analytics</span></button>
+      <button class="mobile-nav-item" data-mobile-nav="planning" onclick="showPlanning()" aria-label="Planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Planning</span></button>
+      <button class="mobile-nav-item" data-mobile-nav="studio" onclick="showStudio()" aria-label="Studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8M12 18v4M3 14h18"/></svg><span>Studio</span></button>
+    </nav>
     <div class="home-content">
       <section class="home-screen active" id="screenHome">
     <div class="home-inner">
@@ -1809,15 +2076,16 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
           </div>
         </div>
         <div class="db-content" >
-          <div class="db-calendar">
-            <div class="db-day completed" style="color:var(--muted);"><span class="db-day-label">Wed</span><span class="db-day-num">01</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
-            <div class="db-day active"><span class="db-day-label">Thu</span><span class="db-day-num">02</span></div>
-            <div class="db-day completed"><span class="db-day-label">Fri</span><span class="db-day-num">03</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
-            <div class="db-day completed"><span class="db-day-label">Sat</span><span class="db-day-num">04</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
-            <div class="db-day completed"><span class="db-day-label">Sun</span><span class="db-day-num">05</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
-            <div class="db-day completed"><span class="db-day-label">Mon</span><span class="db-day-num">06</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
-            <div class="db-day completed"><span class="db-day-label">Tue</span><span class="db-day-num">07</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+          <div class="db-calendar" aria-label="Programme calendar">
+            <div class="db-day completed" style="color:var(--muted);" aria-label="Thursday 2 October, completed"><span class="db-day-label">Thu</span><span class="db-day-num">02</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="db-day completed" aria-label="Friday 3 October, completed"><span class="db-day-label">Fri</span><span class="db-day-num">03</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="db-day completed" aria-label="Saturday 4 October, completed"><span class="db-day-label">Sat</span><span class="db-day-num">04</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="db-day missed" aria-label="Sunday 5 October, missed"><span class="db-day-label">Sun</span><span class="db-day-num">05</span><span class="db-day-status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>Missed</span></div>
+            <div class="db-day completed" aria-label="Monday 6 October, completed"><span class="db-day-label">Mon</span><span class="db-day-num">06</span><svg class="db-day-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="db-day at-risk" aria-label="Tuesday 7 October, at risk"><span class="db-day-label">Tue</span><span class="db-day-num">07</span><span class="db-day-status"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/></svg>At risk</span></div>
+            <div class="db-day active" aria-label="Wednesday 8 October, today"><span class="db-day-label">Wed</span><span class="db-day-num">08</span><span class="db-day-status" style="color:inherit;">Today</span></div>
           </div>
+          <div class="db-calendar-legend" aria-label="Calendar status legend"><span><i></i>Completed</span><span class="legend-today"><i></i>Today</span><span class="legend-risk"><i></i>Missed or at risk</span><span class="db-schedule-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Your programme still finishes on schedule</span></div>
           <h2 class="db-section-heading" style="margin-top:var(--space-4);">See Your Active Challenge</h2>
           <p class="db-section-sub" style="margin-bottom:24px;">Your current challenges and tasks:</p>
           <div class="db-challenge-row">
@@ -1949,7 +2217,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
             <div style="font-size:44px;font-weight:800;line-height:1;">13</div>
             <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:var(--space-2);opacity:0.8;">Fri</div>
             <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:2px;opacity:0.7;">Task 01</div>
-            <div style="font-size:14px;opacity:0.9;margin-bottom:var(--space-4);">Lorem Ipsum Dolor Sit Amet.</div>
+            <div style="font-size:14px;opacity:0.9;margin-bottom:var(--space-4);">Set Your Intentions</div>
             <div style="width:100%;height:4px;background:rgba(255,255,255,0.3);border-radius:2px;margin-bottom:var(--space-2);overflow:hidden;">
               <div style="width:100%;height:100%;background:#fff;border-radius:2px;"></div>
             </div>
@@ -1960,7 +2228,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
             <div style="font-size:44px;font-weight:800;line-height:1;color:var(--fg);">14</div>
             <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:var(--space-2);">Sat</div>
             <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--fg);margin-bottom:2px;">Task 02</div>
-            <div style="font-size:14px;color:var(--muted);margin-bottom:var(--space-4);">Lorem Ipsum Dolor Sit Amet.</div>
+            <div style="font-size:14px;color:var(--muted);margin-bottom:var(--space-4);">Define Your Core Themes</div>
             <div style="width:100%;height:4px;background:var(--border-soft);border-radius:2px;margin-bottom:var(--space-2);overflow:hidden;">
               <div style="width:0%;height:100%;background:var(--accent);border-radius:2px;"></div>
             </div>
@@ -1971,7 +2239,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
             <div style="font-size:44px;font-weight:800;line-height:1;color:var(--fg);">15</div>
             <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:var(--space-2);">Sun</div>
             <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--fg);margin-bottom:2px;">Task 03</div>
-            <div style="font-size:14px;color:var(--muted);margin-bottom:var(--space-4);">Lorem Ipsum Dolor Sit Amet.</div>
+            <div style="font-size:14px;color:var(--muted);margin-bottom:var(--space-4);">Write Three Strong Hooks</div>
             <div style="width:100%;height:4px;background:var(--border-soft);border-radius:2px;margin-bottom:var(--space-2);overflow:hidden;">
               <div style="width:0%;height:100%;background:var(--accent);border-radius:2px;"></div>
             </div>
@@ -1982,7 +2250,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
             <div style="font-size:44px;font-weight:800;line-height:1;color:var(--fg);">16</div>
             <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:var(--space-2);">Mon</div>
             <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--fg);margin-bottom:2px;">Task 04</div>
-            <div style="font-size:14px;color:var(--muted);margin-bottom:var(--space-4);">Lorem Ipsum Dolor Sit Amet.</div>
+            <div style="font-size:14px;color:var(--muted);margin-bottom:var(--space-4);">Publish Your First Post</div>
             <div style="width:100%;height:4px;background:var(--border-soft);border-radius:2px;margin-bottom:var(--space-2);overflow:hidden;">
               <div style="width:0%;height:100%;background:var(--accent);border-radius:2px;"></div>
             </div>
@@ -2020,7 +2288,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
                 <button style="padding:9px 16px;background:transparent;color:var(--fg);border:1px solid var(--border-soft);border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;">See Examples here</button>
               </div>
             </div>
-            <div style="width:32px;height:32px;border-radius:50%;border:2px solid var(--border-soft);flex-shrink:0;margin-top:2px;"></div>
+            <button class="task-complete-button" onclick="completeTaskWithLessonNudge(this)" aria-label="Mark Define Your Core Themes complete"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></button>
           </div>
 
           <div style="background:var(--surface);border-radius:24px;padding:var(--space-6);display:flex;gap:var(--space-5);align-items:flex-start;">
@@ -2279,25 +2547,60 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         </div>
       </section>
 
-      <!-- Studio: the programme content model supports video, reading and downloadable resources. -->
-      <section class="studio-pg" id="studioScreen" data-od-id="studio-screen">
-        <div class="studio-header">
-          <div><div class="home-date">Creator learning library</div><h1 class="studio-title">Studio</h1><p class="studio-sub">Short, practical lessons for building your voice, planning stronger content and growing an audience that comes back.</p></div>
-          <button class="cta-button" onclick="filterStudio('all',document.querySelector('.studio-filter button'))">Browse all</button>
-        </div>
-        <div class="studio-filter" aria-label="Filter lessons by content type">
-          <button class="active" onclick="filterStudio('all',this)">All</button>
-          <button onclick="filterStudio('video',this)">Video</button>
-          <button onclick="filterStudio('reading',this)">Reading</button>
-          <button onclick="filterStudio('download',this)">Downloads</button>
-        </div>
-        <div class="studio-grid">
-          <article class="studio-card" data-type="video" onclick="openLesson('video','Finding your point of view')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-phone.jpg')"><span class="studio-type">▶ Video</span></div><div class="studio-card-body"><h3>Finding your point of view</h3><p>Turn lived experience into a perspective people can recognise and remember.</p><div class="studio-meta"><span>8 min</span><span>Foundation</span></div></div></article>
-          <article class="studio-card" data-type="reading" onclick="openLesson('reading','Build content people return to')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-skate.jpg')"><span class="studio-type">Aa Reading</span></div><div class="studio-card-body"><h3>Build content people return to</h3><p>Move beyond discovery and give your community a reason to keep coming back.</p><div class="studio-meta"><span>6 min read</span><span>Strategy</span></div></div></article>
-          <article class="studio-card" data-type="download" onclick="openLesson('download','Weekly content planner')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-camera.jpg')"><span class="studio-type">↓ Download</span></div><div class="studio-card-body"><h3>Weekly content planner</h3><p>A reusable worksheet for turning one strong idea into a sustainable week of content.</p><div class="studio-meta"><span>PDF worksheet</span><span>Planning</span></div></div></article>
-          <article class="studio-card" data-type="video" onclick="openLesson('video','Hooks without hype')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-camera.jpg')"><span class="studio-type">▶ Video</span></div><div class="studio-card-body"><h3>Hooks without hype</h3><p>Open with clarity and curiosity without losing your voice to trends.</p><div class="studio-meta"><span>11 min</span><span>Craft</span></div></div></article>
-          <article class="studio-card" data-type="reading" onclick="openLesson('reading','From followers to community')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-phone.jpg')"><span class="studio-type">Aa Reading</span></div><div class="studio-card-body"><h3>From followers to community</h3><p>Design simple rituals that turn passive attention into active participation.</p><div class="studio-meta"><span>7 min read</span><span>Community</span></div></div></article>
-          <article class="studio-card" data-type="download" onclick="openLesson('download','Content compass template')"><div class="studio-thumb" style="background-image:url('assets/tristan/auth-creator-skate.jpg')"><span class="studio-type">↓ Download</span></div><div class="studio-card-body"><h3>Content compass template</h3><p>Define your audience, themes, boundaries and creative direction in one place.</p><div class="studio-meta"><span>Editable PDF</span><span>Foundation</span></div></div></article>
+      <!-- Studio: contextual learning home, browsable lesson library, and plan-aware lesson views. -->
+      <section class="studio-pg" id="studioScreen" data-od-id="studio-screen" aria-labelledby="studioTitle">
+        <div class="studio-shell">
+          <div class="studio-loading" id="studioLoading" aria-label="Loading Studio">
+            <div class="studio-skeleton-hero"></div>
+            <div class="studio-skeleton-row"><div class="studio-skeleton-card"></div><div class="studio-skeleton-card"></div><div class="studio-skeleton-card"></div></div>
+          </div>
+
+          <div class="studio-view" id="studioHomeView">
+            <header class="studio-header">
+              <div><div class="studio-eyebrow">Creator learning library</div><h1 class="studio-title" id="studioTitle">Studio</h1><p class="studio-sub">Learn what you need for the work in front of you, then return to the full library whenever you want to go deeper.</p></div>
+              <button class="studio-primary" onclick="openStudioBrowse()">Browse all lessons</button>
+            </header>
+
+            <section class="studio-context" aria-label="Current programme context">
+              <div class="studio-context-copy">
+                <div class="studio-context-label">Matched to your programme</div>
+                <div class="studio-variant-chip" id="studioMatchVariant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Instagram lesson variant selected</span></div>
+                <h2>Lessons for Day 7 of The Jump Start</h2>
+                <p id="studioMatchCopy">Today you are shaping and publishing your first hook. These lessons match your beginner level, active programme and Instagram focus.</p>
+              </div>
+              <div class="studio-context-aside">
+                <div class="studio-context-day"><span>Programme progress</span><strong>Day 7 of 15</strong></div>
+                <div class="studio-context-progress" aria-label="47 percent complete"><span></span></div>
+                <button class="studio-link-btn" onclick="showChallengePage()">View today’s tasks</button>
+              </div>
+            </section>
+
+            <section class="studio-section" aria-labelledby="studioForYouTitle">
+              <div class="studio-section-head"><div><h2 id="studioForYouTitle">For you</h2><p>Selected for your current task and experience level.</p></div><button class="studio-link-btn" onclick="openStudioBrowse()">See the full library →</button></div>
+              <div class="studio-grid" id="studioForYouGrid"></div>
+            </section>
+
+            <aside class="studio-nudge" id="studioInlineNudge" aria-label="Related lesson suggestion">
+              <div class="studio-nudge-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M8.5 14.5A7 7 0 1 1 15.5 14.5C14.5 15.3 14 16 14 17h-4c0-1-.5-1.7-1.5-2.5Z"/></svg></div>
+              <div class="studio-nudge-copy"><strong>Go deeper after today’s task</strong><span>Finished drafting your hook? See how to sharpen it without losing your voice.</span></div>
+              <div class="studio-nudge-actions"><button class="studio-primary" onclick="openLesson('hooks-without-hype')">Open lesson</button><button class="studio-secondary" onclick="dismissStudioInlineNudge()">Dismiss</button></div>
+            </aside>
+          </div>
+
+          <div class="studio-view" id="studioBrowseView" hidden>
+            <button class="studio-back" onclick="showStudioHome()" aria-label="Back to Studio home"><span aria-hidden="true">←</span> Studio home</button>
+            <div class="studio-browse-head"><div><div class="studio-eyebrow">Full library</div><h1>Browse lessons</h1><p>Explore every lesson. Premium lessons stay visible and unlock with a paid plan.</p></div><div class="studio-result-count" id="studioResultCount">0 lessons</div></div>
+            <div class="studio-filter-bar" aria-label="Filter Studio lessons">
+              <div class="studio-filter-field"><label for="studioLevelFilter">Skill level</label><div class="studio-select-control"><select class="studio-filter-select" id="studioLevelFilter" onchange="applyStudioFilters()"><option value="all">All levels</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><svg class="studio-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+              <div class="studio-filter-field"><label for="studioPlatformFilter">Platform</label><div class="studio-select-control"><select class="studio-filter-select" id="studioPlatformFilter" onchange="applyStudioFilters()"><option value="all">All platforms</option><option value="instagram">Instagram</option></select><svg class="studio-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+              <div class="studio-filter-field"><label for="studioTopicFilter">Topic</label><div class="studio-select-control"><select class="studio-filter-select" id="studioTopicFilter" onchange="applyStudioFilters()"><option value="all">All topics</option><option value="foundation">Foundation</option><option value="strategy">Strategy</option><option value="craft">Craft</option><option value="planning">Planning</option><option value="community">Community</option></select><svg class="studio-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+              <div class="studio-filter-field"><label for="studioFormatFilter">Format</label><div class="studio-select-control"><select class="studio-filter-select" id="studioFormatFilter" onchange="applyStudioFilters()"><option value="all">All formats</option><option value="article">Article</option><option value="video">Video</option><option value="masterclass">Masterclass</option><option value="template">Template</option></select><svg class="studio-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+              <button class="studio-clear" id="studioClearFilters" onclick="resetStudioFilters()" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Clear filters</button>
+            </div>
+            <div class="studio-grid" id="studioLibraryGrid"></div>
+            <div class="studio-empty" id="studioEmptyState"><div class="studio-state-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></div><h3>No lessons match those filters</h3><p>Try broadening your selection or reset the filters to see the complete Studio library.</p><button class="studio-primary" onclick="resetStudioFilters()">Reset filters</button></div>
+            <div class="studio-error" id="studioErrorState"><div class="studio-state-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.7 2.4 18a2 2 0 0 0 1.8 3h15.6a2 2 0 0 0 1.8-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/></svg></div><h3>Studio could not load</h3><p>Your lessons are still here. Check your connection and try loading the library again.</p><button class="studio-primary" onclick="retryStudioLibrary()">Try again</button></div>
+          </div>
         </div>
       </section>
 
@@ -2708,10 +3011,19 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
       </section>
 
       <div class="lesson-dialog" id="lessonDialog" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" onclick="if(event.target===this)closeLesson()">
-        <div class="lesson-dialog-card"><div class="lesson-dialog-head"><div><div class="cee-kicker" id="lessonType">Lesson</div><h2 id="lessonTitle" style="font-size:32px;margin-top:8px;">Lesson title</h2></div><button class="dialog-close" onclick="closeLesson()" aria-label="Close">×</button></div><div class="lesson-media" id="lessonMedia"></div><p style="color:var(--muted);line-height:1.7;">This Studio preview demonstrates how Tristan’s programme content can render consistently across video, written lessons and downloadable resources.</p></div>
+        <div class="lesson-dialog-card">
+          <div class="lesson-dialog-head"><div class="lesson-dialog-heading"><div class="studio-eyebrow" id="lessonType">Lesson</div><h2 class="lesson-dialog-title" id="lessonTitle">Lesson title</h2><div class="lesson-dialog-meta" id="lessonMeta"></div></div><button class="dialog-close" onclick="closeLesson()" aria-label="Close lesson">×</button></div>
+          <div id="lessonContent"></div>
+        </div>
       </div>
     </div>
   </div>
+
+  <aside class="studio-task-nudge" id="studioTaskNudge" role="status" aria-live="polite">
+    <div class="studio-task-nudge-top"><div class="studio-nudge-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M8.5 14.5A7 7 0 1 1 15.5 14.5C14.5 15.3 14 16 14 17h-4c0-1-.5-1.7-1.5-2.5Z"/></svg></div><div><h3>Task complete. Go a little deeper?</h3><p>“Hooks without hype” is matched to the task you just finished.</p></div></div>
+    <div class="studio-task-nudge-actions"><button class="studio-primary" onclick="openNudgedLesson()">Open lesson</button><button class="studio-secondary" onclick="dismissStudioTaskNudge()">Dismiss</button></div>
+  </aside>
+  <div class="studio-toast" id="studioToast" role="status" aria-live="polite"></div>
 
   <div class="welcome-video" id="welcomeVideo" role="dialog" aria-modal="true" aria-labelledby="welcomeVideoTitle">
     <div class="welcome-card"><iframe class="welcome-frame" id="welcomeFrame" title="Contentual.ai welcome video" allow="autoplay; fullscreen" loading="lazy"></iframe><div class="welcome-copy"><div><h2 id="welcomeVideoTitle">Welcome to Contentual.ai</h2><p>A quick introduction before you start your first programme.</p></div><div class="welcome-actions"><button class="welcome-skip" onclick="finishWelcomeVideo()">Skip</button><button class="welcome-continue" onclick="finishWelcomeVideo()">Continue to dashboard</button></div></div></div>
@@ -2720,16 +3032,41 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 <script src="assets/cee/lottie.min.js"></script>
 <script type="module">
 import { mountCee } from './assets/cee/cee.js';
+window.mountOnboardingCeeAnimations = function () {
+  [
+    ['onboardingCeeLottie', 'onboardingCeeAnimation'],
+    ['challengeCeeLottie', 'challengeCeeAnimation'],
+  ].forEach(function (entry) {
+    var host = document.getElementById(entry[0]);
+    if (!host || host.dataset.mounted) return;
+    host.dataset.mounted = 'true';
+    window[entry[1]] = mountCee(host, { size: 80, basePath: './assets/cee', idle: 'looking' });
+  });
+};
 window.mountCeePlaceholder = function () {
   var host = document.getElementById('ceeLottie');
   if (!host || host.dataset.mounted) return;
   host.dataset.mounted = 'true';
-  var cee = mountCee(host, { size: 170, basePath: './assets/cee', idle: 'looking' });
-  window.ceePlaceholderAnimation = cee;
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    window.setTimeout(function () { cee.play('yes'); }, 1200);
-    window.setInterval(function () { cee.play('yes'); }, 9000);
-  }
+  window.ceePlaceholderAnimation = mountCee(host, { size: 170, basePath: './assets/cee', idle: 'looking' });
+};
+window.startCeeMatchAnimation = function () {
+  var host = document.getElementById('matchingCeeLottie');
+  if (!host) return;
+  if (!host.dataset.mounted) {
+    host.dataset.mounted = 'true';
+    window.ceeMatchAnimation = mountCee(host, { size: 128, basePath: './assets/cee', idle: 'looking' });
+  } else if (window.ceeMatchAnimation) window.ceeMatchAnimation.play('looking');
+};
+window.revealCeeMatch = function () {
+  var screen = document.getElementById('loadingScreen');
+  if (screen) screen.classList.add('is-found');
+  if (window.ceeMatchAnimation) window.ceeMatchAnimation.play('idle');
+};
+window.mountRecommendationCee = function () {
+  var host = document.getElementById('recommendationCeeLottie');
+  if (!host || host.dataset.mounted) return;
+  host.dataset.mounted = 'true';
+  window.recommendationCeeAnimation = mountCee(host, { size: 88, basePath: './assets/cee', idle: 'idle' });
 };
 </script>
 <script>
@@ -2854,6 +3191,7 @@ function startOnboarding() {
   loginWrapper.style.display = 'none';
   signupWrapper.style.display = 'none';
   onboardContainer.style.display = 'flex';
+  if (window.mountOnboardingCeeAnimations) window.mountOnboardingCeeAnimations();
   showObScreen(1); validateOb(1); initTimezone();
 }
 
@@ -2950,6 +3288,7 @@ var s2Answers = {};
 var s2Screens = [];
 for (var i = 1; i <= s2Total; i++) s2Screens.push(document.getElementById('s2_' + i));
 var s2Days = 3;
+var ceeMatchFoundTimer = null, ceeRecommendationTimer = null;
 
 (function buildS2Progress() {
   var bar = document.getElementById('stage2Progress');
@@ -2990,6 +3329,7 @@ function startStage2() {
   stage2Container.style.minHeight = '100vh';
   stage2Container.style.padding = '30px';
   stage2Container.style.overflowY = 'auto';
+  if (window.mountOnboardingCeeAnimations) window.mountOnboardingCeeAnimations();
   s2ShowScreen(1);
 }
 
@@ -3001,11 +3341,31 @@ function s2Finish() {
   document.querySelector('main').style.display = '';
   document.querySelector('main').style.position = '';
   document.getElementById('appLayout').style.display = 'none';
-  document.getElementById('loadingScreen').style.display = 'flex';
-  setTimeout(function() {
-    document.getElementById('loadingScreen').style.display = 'none';
-    document.getElementById('recommendationScreen').style.display = 'flex';
-  }, 2000);
+  var loading = document.getElementById('loadingScreen');
+  var name = obAnswers[1] || 'James';
+  loading.classList.remove('is-found');
+  loading.style.display = 'flex';
+  document.getElementById('matchKicker').textContent = 'Cee is looking';
+  document.getElementById('matchTitle').textContent = 'Finding the right programme for you, ' + name;
+  document.getElementById('matchBody').textContent = 'Comparing your goals, experience, available time and Instagram focus with the programmes most likely to help you build momentum.';
+  document.getElementById('matchStepProgramme').classList.remove('complete');
+  document.getElementById('matchStepProgramme').classList.add('active');
+  if (window.startCeeMatchAnimation) window.startCeeMatchAnimation();
+  clearTimeout(ceeMatchFoundTimer); clearTimeout(ceeRecommendationTimer);
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ceeMatchFoundTimer = setTimeout(function() {
+    document.getElementById('matchKicker').textContent = 'Cee found your match';
+    document.getElementById('matchTitle').textContent = 'Your personalised programme is ready';
+    document.getElementById('matchBody').textContent = 'The Jump Start gives you the structure, pace and Instagram-specific guidance that best fits your answers.';
+    document.getElementById('matchStepProgramme').classList.remove('active');
+    document.getElementById('matchStepProgramme').classList.add('complete');
+    if (window.revealCeeMatch) window.revealCeeMatch();
+    ceeRecommendationTimer = setTimeout(function() {
+      loading.style.display = 'none';
+      document.getElementById('recommendationScreen').style.display = 'flex';
+      if (window.mountRecommendationCee) window.mountRecommendationCee();
+    }, reducedMotion ? 450 : 1100);
+  }, reducedMotion ? 650 : 1900);
 }
 
 function s2SelectSingle(el, sid) {
@@ -3106,6 +3466,7 @@ function showDashboard() {
   document.getElementById('settingsScreen').classList.remove('active');
   document.getElementById('planningScreen').classList.remove('active');
   document.getElementById('dashboardScreen').classList.add('active');
+  syncMobileNav('home');
 }
 
 /* ─── Theme ─── */
@@ -3151,11 +3512,16 @@ function hideAppScreens() {
   });
 }
 
+function syncMobileNav(active) {
+  document.querySelectorAll('.mobile-nav-item').forEach(function(item) { item.classList.toggle('active', item.dataset.mobileNav === active); });
+}
+
 function showHome() {
   hideAppScreens();
   document.getElementById('dashboardScreen').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
   document.querySelector('[data-od-id="nav-home"]').classList.add('active');
+  syncMobileNav('home');
   setTimeout(function() { showToast(); }, 600);
 }
 
@@ -3164,6 +3530,7 @@ function showChallengePage() {
   document.getElementById('challengePage').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
   document.querySelector('[data-od-id="nav-challenge"]').classList.add('active');
+  syncMobileNav('programs');
   switchPlatformTab('overview', document.querySelector('#challengePage .ch-tab'));
 }
 
@@ -3184,7 +3551,56 @@ function showAnalytics() {
   document.getElementById('analyticsScreen').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
   document.querySelector('[data-od-id="nav-platforms"]').classList.add('active');
+  syncMobileNav('analytics');
   renderGGChart(ggWindow);
+}
+
+var studioLessons = [
+  { id:'platform-literacy-instagram', title:'How Instagram actually works', description:'Understand what the platform rewards so you can make deliberate choices instead of chasing every trend.', format:'video', level:'beginner', platform:'instagram', topic:'foundation', duration:'9 min', paid:false, image:'assets/tristan/auth-creator-phone.jpg', forYou:true },
+  { id:'finding-your-point-of-view', title:'Finding your point of view', description:'Turn lived experience into a perspective people can recognise and remember.', format:'article', level:'beginner', platform:'instagram', topic:'strategy', duration:'6 min read', paid:false, image:'assets/tristan/auth-creator-skate.jpg', forYou:true },
+  { id:'hooks-without-hype', title:'Hooks without hype', description:'Open with clarity and curiosity without losing your voice to trends.', format:'video', level:'beginner', platform:'instagram', topic:'craft', duration:'11 min', paid:false, image:'assets/tristan/auth-creator-camera.jpg', forYou:true },
+  { id:'first-30-days-masterclass', title:'Your first 30 days of consistent publishing', description:'A practical masterclass for turning early momentum into a repeatable creator rhythm.', format:'masterclass', level:'intermediate', platform:'instagram', topic:'strategy', duration:'34 min', paid:true, image:'assets/tristan/auth-creator-phone.jpg' },
+  { id:'weekly-content-planner', title:'Weekly content planner', description:'Turn one strong idea into a realistic week of content without overloading your calendar.', format:'template', level:'beginner', platform:'instagram', topic:'planning', duration:'PDF template', paid:false, image:'assets/tristan/auth-creator-camera.jpg' },
+  { id:'content-compass-template', title:'Content compass template', description:'Define your audience, themes, boundaries and creative direction in one place.', format:'template', level:'beginner', platform:'instagram', topic:'foundation', duration:'PDF template', paid:true, image:'assets/tristan/auth-creator-skate.jpg' },
+  { id:'build-content-people-return-to', title:'Build content people return to', description:'Give your community a clear reason to come back beyond the first moment of discovery.', format:'article', level:'intermediate', platform:'instagram', topic:'community', duration:'7 min read', paid:false, image:'assets/tristan/auth-creator-skate.jpg' },
+  { id:'story-structure-short-form', title:'A story structure for short-form video', description:'Shape a complete narrative in under 60 seconds without making it feel compressed.', format:'video', level:'intermediate', platform:'instagram', topic:'craft', duration:'13 min', paid:false, image:'assets/tristan/auth-creator-camera.jpg' },
+  { id:'community-rituals', title:'Design rituals your community can join', description:'Turn passive followers into active participants through repeatable prompts and moments.', format:'article', level:'advanced', platform:'instagram', topic:'community', duration:'9 min read', paid:true, image:'assets/tristan/auth-creator-phone.jpg' },
+  { id:'analytics-without-spiral', title:'Use analytics without losing your voice', description:'Read the useful signals, ignore the noise and protect the point of view that makes your work yours.', format:'masterclass', level:'intermediate', platform:'instagram', topic:'strategy', duration:'28 min', paid:true, image:'assets/tristan/auth-creator-camera.jpg' }
+];
+var studioHasLoaded = false;
+var studioLessonTimer = null;
+
+function studioFormatLabel(format) {
+  return { article:'Aa Article', video:'▶ Video', masterclass:'▶ Masterclass', template:'↓ Template' }[format] || 'Lesson';
+}
+
+function studioPlatformLabel(platform) {
+  return { instagram:'Instagram', tiktok:'TikTok', youtube:'YouTube', linkedin:'LinkedIn' }[platform] || 'Instagram';
+}
+
+function syncStudioMatchState() {
+  var platform = 'Instagram';
+  var selected = (s2Answers[1] || obAnswers[5] || '').split(',').map(function(item) { return item.trim(); });
+  if (selected.indexOf('Instagram') !== -1) platform = 'Instagram';
+  var variant = document.querySelector('#studioMatchVariant span');
+  var copy = document.getElementById('studioMatchCopy');
+  if (variant) variant.textContent = platform + ' lesson variant selected';
+  if (copy) copy.textContent = 'Today you are shaping and publishing your first hook. These lessons match your beginner level, active programme and ' + platform + ' focus.';
+}
+
+function studioCardMarkup(lesson) {
+  var lock = lesson.paid ? '<span class="studio-paid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Premium</span>' : '';
+  var match = lesson.forYou ? '<span class="studio-tag matched">Matched variant</span>' : '';
+  return '<button class="studio-card" type="button" onclick="openLesson(\'' + lesson.id + '\')" aria-label="Open ' + lesson.title + '">' +
+    '<span class="studio-thumb" style="background-image:url(\'' + lesson.image + '\')"><span class="studio-type">' + studioFormatLabel(lesson.format) + '</span>' + lock + '</span>' +
+    '<span class="studio-card-body"><h3>' + lesson.title + '</h3><p>' + lesson.description + '</p>' +
+    '<span class="studio-card-tags"><span class="studio-tag platform">' + studioPlatformLabel(lesson.platform) + '</span>' + match + '<span class="studio-tag">' + lesson.level.charAt(0).toUpperCase() + lesson.level.slice(1) + '</span></span>' +
+    '<span class="studio-meta"><span>' + lesson.duration + '</span><span>' + lesson.topic.charAt(0).toUpperCase() + lesson.topic.slice(1) + '</span></span></span></button>';
+}
+
+function renderStudioHome() {
+  var grid = document.getElementById('studioForYouGrid');
+  if (grid) grid.innerHTML = studioLessons.filter(function(lesson) { return lesson.forYou; }).map(studioCardMarkup).join('');
 }
 
 function showStudio() {
@@ -3192,7 +3608,79 @@ function showStudio() {
   document.getElementById('studioScreen').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
   document.querySelector('[data-od-id="nav-studio"]').classList.add('active');
+  syncMobileNav('studio');
+  syncStudioMatchState();
+  showStudioHome();
+  window.scrollTo(0, 0);
+  var loading = document.getElementById('studioLoading');
+  var home = document.getElementById('studioHomeView');
+  if (!studioHasLoaded && loading && home) {
+    studioHasLoaded = true;
+    home.hidden = true;
+    loading.classList.add('active');
+    setTimeout(function() { loading.classList.remove('active'); home.hidden = false; renderStudioHome(); }, 420);
+  } else renderStudioHome();
 }
+
+function showStudioHome() {
+  var home = document.getElementById('studioHomeView');
+  var browse = document.getElementById('studioBrowseView');
+  if (home) home.hidden = false;
+  if (browse) browse.hidden = true;
+  var scroller = document.querySelector('.home-content'); if (scroller) scroller.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+
+function openStudioBrowse() {
+  document.getElementById('studioHomeView').hidden = true;
+  document.getElementById('studioBrowseView').hidden = false;
+  applyStudioFilters();
+  var scroller = document.querySelector('.home-content'); if (scroller) scroller.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+
+function applyStudioFilters() {
+  var level = document.getElementById('studioLevelFilter').value;
+  var platform = document.getElementById('studioPlatformFilter').value;
+  var topic = document.getElementById('studioTopicFilter').value;
+  var format = document.getElementById('studioFormatFilter').value;
+  var activeFilterCount = 0;
+  document.querySelectorAll('.studio-filter-select').forEach(function(select) {
+    var hasValue = select.value !== 'all';
+    if (hasValue) activeFilterCount++;
+    var control = select.closest('.studio-select-control');
+    if (control) control.classList.toggle('has-value', hasValue);
+  });
+  var clear = document.getElementById('studioClearFilters');
+  if (clear) {
+    clear.disabled = activeFilterCount === 0;
+    clear.classList.toggle('active', activeFilterCount > 0);
+    clear.setAttribute('aria-label', activeFilterCount ? 'Clear ' + activeFilterCount + (activeFilterCount === 1 ? ' active filter' : ' active filters') : 'No active filters');
+  }
+  var matches = studioLessons.filter(function(lesson) {
+    return (level === 'all' || lesson.level === level) && (platform === 'all' || lesson.platform === platform) && (topic === 'all' || lesson.topic === topic) && (format === 'all' || lesson.format === format);
+  });
+  var grid = document.getElementById('studioLibraryGrid');
+  var empty = document.getElementById('studioEmptyState');
+  var error = document.getElementById('studioErrorState');
+  error.classList.remove('active');
+  grid.style.display = matches.length ? 'grid' : 'none';
+  grid.innerHTML = matches.map(studioCardMarkup).join('');
+  empty.classList.toggle('active', matches.length === 0);
+  document.getElementById('studioResultCount').textContent = matches.length + (matches.length === 1 ? ' lesson' : ' lessons');
+}
+
+function resetStudioFilters() {
+  ['studioLevelFilter','studioPlatformFilter','studioTopicFilter','studioFormatFilter'].forEach(function(id) { document.getElementById(id).value = 'all'; });
+  applyStudioFilters();
+}
+
+function retryStudioLibrary() {
+  document.getElementById('studioErrorState').classList.remove('active');
+  applyStudioFilters();
+}
+
+function dismissStudioInlineNudge() { document.getElementById('studioInlineNudge').style.display = 'none'; }
 
 function showCeePlaceholder() {
   hideAppScreens();
@@ -3202,26 +3690,75 @@ function showCeePlaceholder() {
   if (window.mountCeePlaceholder) window.mountCeePlaceholder();
 }
 
-function filterStudio(type, button) {
-  document.querySelectorAll('.studio-filter button').forEach(function(b) { b.classList.remove('active'); });
-  if (button) button.classList.add('active');
-  document.querySelectorAll('.studio-card').forEach(function(card) {
-    card.style.display = type === 'all' || card.dataset.type === type ? 'block' : 'none';
-  });
-}
-
-function openLesson(type, title) {
-  var media = document.getElementById('lessonMedia');
-  document.getElementById('lessonType').textContent = type === 'reading' ? 'Reading lesson' : type === 'download' ? 'Downloadable resource' : 'Video lesson';
-  document.getElementById('lessonTitle').textContent = title;
-  media.className = 'lesson-media ' + (type === 'reading' ? 'text' : type === 'download' ? 'download' : '');
-  if (type === 'reading') media.innerHTML = '<p><strong>Creators don’t just collect followers.</strong> They build communities people choose to come back to. Start by identifying the promise your content makes, then repeat the formats that deliver that promise without repeating the same idea.</p>';
-  else if (type === 'download') media.innerHTML = '<div style="font-size:42px">↓</div><strong>Your resource is ready</strong><button class="welcome-continue" style="border:0;border-radius:999px;padding:10px 20px;cursor:pointer">Download preview</button>';
-  else media.innerHTML = '<button class="cl-video-play" aria-label="Play lesson"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>';
+function openLesson(id) {
+  if (studioLessonTimer) clearTimeout(studioLessonTimer);
+  document.getElementById('lessonType').textContent = 'Studio lesson';
+  document.getElementById('lessonTitle').textContent = 'Loading lesson…';
+  document.getElementById('lessonMeta').innerHTML = '';
+  document.getElementById('lessonContent').innerHTML = '<div class="lesson-loading"><div></div><div></div><div></div></div>';
   document.getElementById('lessonDialog').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  studioLessonTimer = setTimeout(function() { renderLesson(id); }, 280);
 }
 
-function closeLesson() { document.getElementById('lessonDialog').classList.remove('active'); }
+function renderLesson(id) {
+  var lesson = studioLessons.find(function(item) { return item.id === id; });
+  if (!lesson) {
+    document.getElementById('lessonType').textContent = 'Not found';
+    document.getElementById('lessonTitle').textContent = 'This lesson is no longer available';
+    document.getElementById('lessonContent').innerHTML = '<div class="lesson-body"><div class="studio-empty active"><div class="studio-state-icon">?</div><h3>Lesson not found</h3><p>It may have been unpublished or moved. Return to the library to choose another lesson.</p><button class="studio-primary" onclick="closeLesson()">Back to library</button></div></div>';
+    return;
+  }
+  document.getElementById('lessonType').textContent = studioFormatLabel(lesson.format).replace('▶ ','').replace('Aa ','').replace('↓ ','') + ' lesson';
+  document.getElementById('lessonTitle').textContent = lesson.title;
+  document.getElementById('lessonMeta').innerHTML = '<span class="studio-tag platform">' + studioPlatformLabel(lesson.platform) + '</span>' + (lesson.forYou ? '<span class="studio-tag matched">Matched variant</span>' : '') + '<span class="studio-tag">' + lesson.level.charAt(0).toUpperCase() + lesson.level.slice(1) + '</span><span class="studio-tag">' + lesson.topic.charAt(0).toUpperCase() + lesson.topic.slice(1) + '</span><span class="studio-tag">' + lesson.duration + '</span>' + (lesson.paid ? '<span class="studio-tag">Premium</span>' : '');
+  if (lesson.paid) {
+    document.getElementById('lessonContent').innerHTML = '<div class="lesson-body"><div class="lesson-gate"><div class="lesson-gate-content"><div class="lesson-gate-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><div class="studio-eyebrow">Creator lesson</div><h3>Unlock the full lesson</h3><p>You can see this lesson because the complete Studio library is open to browse. Upgrade to access premium masterclasses and templates.</p><button class="studio-primary" onclick="openStudioUpgrade()">View Creator plan</button></div></div></div>';
+    return;
+  }
+  if (lesson.format === 'article') {
+    document.getElementById('lessonContent').innerHTML = '<div class="lesson-body"><article class="lesson-article"><p class="lesson-lead">A clear point of view is not a hot take. It is a recognisable way of seeing the topic you return to.</p><h3>Start with what you have noticed</h3><p>Write down three moments from your own experience that changed how you approach your work. Look for the belief underneath each moment—not just what happened, but what it taught you.</p><h3>Turn the belief into a useful promise</h3><ol><li>Name the audience you understand.</li><li>Describe the problem differently from everyone else.</li><li>Offer one repeatable way forward.</li></ol><h3>Use repetition on purpose</h3><p>Your audience needs to encounter the same underlying belief more than once before it becomes associated with you. Repeat the perspective, not the exact post.</p></article></div>';
+  } else if (lesson.format === 'template') {
+    document.getElementById('lessonContent').innerHTML = '<div class="lesson-body"><div class="lesson-template"><div class="lesson-template-preview" aria-label="PDF template preview"><div></div><div></div><div></div><div style="width:72%"></div><div></div><div style="width:64%"></div><div></div><div style="width:82%"></div></div><div class="lesson-template-copy"><div class="studio-eyebrow">PDF template</div><h3>Ready to use in your next planning session</h3><p>Preview the structure here, then download a clean copy to complete at your own pace.</p><button class="studio-primary" onclick="downloadStudioTemplate(\'' + lesson.id + '\')">Download PDF</button></div></div></div>';
+  } else {
+    document.getElementById('lessonContent').innerHTML = '<div class="lesson-body"><div class="lesson-media" style="background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.55)),url(\'' + lesson.image + '\') center/cover"><button class="cl-video-play" aria-label="Play ' + lesson.title + '" onclick="playStudioVideo(event)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button></div><div class="lesson-article"><p class="lesson-lead">This lesson is hosted securely on Vimeo and opens here without taking you out of your programme.</p><p>' + lesson.description + '</p></div></div>';
+  }
+}
+
+function closeLesson() {
+  if (studioLessonTimer) clearTimeout(studioLessonTimer);
+  document.getElementById('lessonDialog').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function playStudioVideo(event) { event.stopPropagation(); showStudioActionToast('Video preview started'); }
+function downloadStudioTemplate() { showStudioActionToast('PDF download started'); }
+function openStudioUpgrade() {
+  closeLesson();
+  showSettings();
+  var tabs = Array.from(document.querySelectorAll('.st-tab'));
+  var account = tabs.find(function(tab) { return tab.textContent.trim() === 'Account'; });
+  if (account) switchSettingsTab('account', account);
+}
+
+function showStudioActionToast(message) {
+  var toast = document.getElementById('studioToast');
+  toast.textContent = message;
+  toast.classList.add('active');
+  setTimeout(function() { toast.classList.remove('active'); }, 1800);
+}
+
+function completeTaskWithLessonNudge(button) {
+  var completed = button.classList.toggle('completed');
+  button.setAttribute('aria-label', completed ? 'Define Your Core Themes completed' : 'Mark Define Your Core Themes complete');
+  if (completed) document.getElementById('studioTaskNudge').classList.add('active');
+  else dismissStudioTaskNudge();
+}
+
+function dismissStudioTaskNudge() { document.getElementById('studioTaskNudge').classList.remove('active'); }
+function openNudgedLesson() { dismissStudioTaskNudge(); showStudio(); setTimeout(function() { openLesson('hooks-without-hype'); }, 520); }
+
+document.addEventListener('keydown', function(event) { if (event.key === 'Escape') closeLesson(); });
 
 function showWelcomeVideo() {
   document.getElementById('challengeLanding').classList.remove('active');
@@ -3697,6 +4234,7 @@ function showPlanning() {
   document.getElementById('planningScreen').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
   document.querySelector('[data-od-id="nav-planning"]').classList.add('active');
+  syncMobileNav('planning');
   renderOutputs();
   renderStickyNotes();
 }
@@ -3732,8 +4270,12 @@ function toggleFavFilter() {
 function renderOutputList() {
   var el = document.getElementById('outputsList');
   var query = (document.getElementById('outputSearch').value || '').toLowerCase().trim();
-  var typeFilter = document.getElementById('outputTypeFilter').value;
-  var sort = document.getElementById('outputSort').value;
+  var typeSelect = document.getElementById('outputTypeFilter');
+  var sortSelect = document.getElementById('outputSort');
+  var typeFilter = typeSelect.value;
+  var sort = sortSelect.value;
+  typeSelect.classList.toggle('has-value', typeFilter !== 'all');
+  sortSelect.classList.toggle('has-value', sort !== 'newest');
 
   if (taskOutputs.length === 0) {
     el.innerHTML = '<div class="pln-empty"><div class="pln-empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><div class="pln-empty-title">Your library is empty</div><div class="pln-empty-desc">Generated outputs automatically appear here after you complete tasks. Start your first task to see your work.</div></div>';
