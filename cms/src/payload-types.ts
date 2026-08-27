@@ -76,6 +76,7 @@ export interface Config {
     'engine-badges': EngineBadge;
     'engine-call-types': EngineCallType;
     'engine-rules': EngineRule;
+    'matching-setups': MatchingSetup;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -93,6 +94,7 @@ export interface Config {
     'engine-badges': EngineBadgesSelect<false> | EngineBadgesSelect<true>;
     'engine-call-types': EngineCallTypesSelect<false> | EngineCallTypesSelect<true>;
     'engine-rules': EngineRulesSelect<false> | EngineRulesSelect<true>;
+    'matching-setups': MatchingSetupsSelect<false> | MatchingSetupsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -148,6 +150,10 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
+  /**
+   * Matching operators may publish and restore programme matching rules. Editors may author drafts only.
+   */
+  role: 'admin' | 'matching-operator' | 'editor';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -472,6 +478,38 @@ export interface EngineRule {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Rules that assign a programme when someone finishes onboarding. Saving or publishing this document does NOT change matching: nothing goes live until the setup is published to the app database through the Publish matching rules action, which validates it and activates it atomically. A rejected publication leaves the setup already running untouched.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matching-setups".
+ */
+export interface MatchingSetup {
+  id: number;
+  /**
+   * Names this setup in the published history, so versions can be told apart when one needs restoring.
+   */
+  label: string;
+  /**
+   * Why this setup exists. Recorded for whoever inherits it, not read by matching.
+   */
+  notes?: string | null;
+  /**
+   * Ordered matching rules. Higher priority is evaluated first; exactly one rule must be the fallback.
+   */
+  rules?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -622,6 +660,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'engine-rules';
         value: number | EngineRule;
+      } | null)
+    | ({
+        relationTo: 'matching-setups';
+        value: number | MatchingSetup;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -671,6 +713,7 @@ export interface PayloadMigration {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -838,6 +881,18 @@ export interface EngineRulesSelect<T extends boolean = true> {
   message?: T;
   dedupeScope?: T;
   active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matching-setups_select".
+ */
+export interface MatchingSetupsSelect<T extends boolean = true> {
+  label?: T;
+  notes?: T;
+  rules?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

@@ -1,20 +1,18 @@
-import type { Stage1AnswersInput } from "../../profile/profile.schemas";
-import type { Stage2AnswersInput } from "../challenge-setup.schemas";
+import type {
+  MatchingProfile,
+  MatchingTrace,
+} from "@contentual/programme-matching-vocabulary";
 
-// The matcher's input is the pair of *narrowed* onboarding answers. Nullable
-// database columns are never passed here: the service parses both stages
-// against their Zod schemas first, so the accepted values stay owned by those
-// schemas instead of being restated as string unions inside matching.
-export interface ProgrammeMatchInput {
-  stage1: Stage1AnswersInput;
-  stage2: Stage2AnswersInput;
-}
-
-// What matching commits to. The slug is the durable assignment; the version
-// and leaf are the audit trail that makes a past assignment explainable after
-// the tree has moved on.
+// What matching commits to.
+//
+// Deliberately just the two facts the assignment needs and nothing derived:
+// the trace already names the selected programme, its version, the winning
+// rule, the setup version and the fallback/overlap flags, so restating them
+// alongside it would be two names for every matching fact, kept in step by
+// hand. Callers read `trace.selected*`.
 export interface ProgrammeMatchResult {
-  programmeSlug: string;
-  algorithmVersion: string;
-  leafId: string;
+  // The structured answers the decision read — stored as the assignment's
+  // evidence, and the reason free text cannot reach it.
+  profile: MatchingProfile;
+  trace: MatchingTrace;
 }

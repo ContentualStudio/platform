@@ -1,22 +1,26 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
+import { matchingFields } from "@contentual/programme-matching-vocabulary";
 import { followerRangeOptions } from "../challenge-setup.schemas";
-import type { ProgrammeMatchInput } from "./programme-matching.types";
-import { matchProgramme, ProgrammeMatcher } from "./programme-matcher";
+import {
+  buildMatchingProfile,
+  type MatchingProfileSource,
+} from "./matching-profile";
+import { matchAgainstSetup } from "./programme-matcher";
+import {
+  FIRST_TAKE_FIXTURE_KEY,
+  firstTakeFallbackSetup,
+} from "./programme-matching.testing";
 import { scheduleDayOne } from "./schedule";
 
-// `phase-1-v1` ships one leaf, so the interesting assertion is not "which
-// programme" but "every complete, schema-valid profile lands on the same
-// explicit catch-all". These fixtures deliberately spread across user types,
-// platform mixes, both weeklyCommitment extremes and every follower range so a
-// future conditional branch cannot be added without one of them turning red.
-const expected = {
-  programmeSlug: "first-take",
-  algorithmVersion: "phase-1-v1",
-  leafId: "first-take-catch-all",
-};
-
-const fixtures: Array<{ id: string; input: ProgrammeMatchInput }> = [
+// The shadow-parity table. The released matcher put every complete,
+// schema-valid profile on First Take through an explicit catch-all; the first
+// CMS-authored setup does the same through an explicit fallback. These
+// fixtures deliberately spread across user types, platform mixes, both
+// weeklyCommitment extremes and every follower range, so the two matchers
+// cannot agree by accident — and so a future authored rule that starts
+// capturing one of them turns a named test red rather than passing silently.
+const fixtures: Array<{ id: string; input: MatchingProfileSource }> = [
   {
     id: "independent creator, just getting started, smallest audience",
     input: {
@@ -187,11 +191,79 @@ const fixtures: Array<{ id: string; input: ProgrammeMatchInput }> = [
   },
 ];
 
+function profileFor(input: MatchingProfileSource) {
+  const built = buildMatchingProfile(input);
+  assert.ok(built.valid, `expected a valid matching profile: ${JSON.stringify(built)}`);
+  return built.profile;
+}
+
 for (const fixture of fixtures) {
   test(`every launch profile matches First Take: ${fixture.id}`, () => {
-    assert.deepEqual(matchProgramme(fixture.input), expected);
+    const result = matchAgainstSetup(
+      profileFor(fixture.input),
+      firstTakeFallbackSetup(),
+    );
+
+    assert.equal(result.trace.selectedProgrammeKey, FIRST_TAKE_FIXTURE_KEY);
+    assert.equal(result.trace.selectedProgrammeVersionId, "first-take-v1");
+    assert.equal(result.trace.fallbackUsed, true);
+    assert.equal(result.trace.multipleRulesQualified, false);
+    assert.deepEqual(
+      result.trace.considered,
+      [],
+      "the first setup has no normal rules to consider",
+    );
   });
 }
+
+test("the matching profile carries only catalogue fields, never free text", () => {
+  for (const fixture of fixtures) {
+    const profile = profileFor(fixture.input);
+
+    assert.deepEqual(
+      Object.keys(profile).sort(),
+      [...matchingFields].sort(),
+      `${fixture.id}: the profile is exactly the authorable vocabulary`,
+    );
+    assert.ok(
+      !JSON.stringify(profile).includes(fixture.input.stage2.milestone) ||
+        fixture.input.stage2.milestone === "",
+      `${fixture.id}: the written milestone never reaches matching`,
+    );
+  }
+});
+
+test("a single selected platform is its own primary; two need an explicit choice", () => {
+  const single = profileFor(fixtures[0].input);
+  const pair = profileFor(fixtures[5].input);
+
+  assert.equal(single.selectedPlatforms.length, 1);
+  assert.equal(single.primaryPlatform, single.selectedPlatforms[0]);
+  assert.equal(pair.selectedPlatforms.length, 2);
+  assert.equal(
+    pair.primaryPlatform,
+    null,
+    "a legacy two-platform row has no primary until it is chosen or backfilled",
+  );
+});
+
+test("an explicitly chosen primary platform is honoured", () => {
+  const profile = profileFor({
+    ...fixtures[5].input,
+    primaryPlatform: "Instagram",
+  });
+
+  assert.equal(profile.primaryPlatform, "Instagram");
+});
+
+test("a primary platform the user did not select is refused, not trusted", () => {
+  const profile = profileFor({
+    ...fixtures[5].input,
+    primaryPlatform: "LinkedIn",
+  });
+
+  assert.equal(profile.primaryPlatform, null);
+});
 
 test("the fixture table covers every Stage 2 follower range", () => {
   const covered = new Set(
@@ -213,19 +285,13 @@ test("the fixture table covers both weeklyCommitment extremes", () => {
 test("matching is deterministic and never mutates its input", () => {
   const input = fixtures[0].input;
   const before = JSON.stringify(input);
+  const setup = firstTakeFallbackSetup();
 
-  const first = matchProgramme(input);
-  const second = matchProgramme(input);
+  const first = matchAgainstSetup(profileFor(input), setup);
+  const second = matchAgainstSetup(profileFor(input), setup);
 
   assert.deepEqual(first, second);
-  assert.deepEqual(first, expected);
   assert.equal(JSON.stringify(input), before);
-});
-
-test("the injectable matcher returns the same result as the pure function", () => {
-  const input = fixtures[1].input;
-
-  assert.deepEqual(new ProgrammeMatcher().match(input), matchProgramme(input));
 });
 
 test("Day 1 is anchored to the start of the user's next local day", () => {

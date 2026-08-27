@@ -1,25 +1,17 @@
 import { z } from "zod";
+import {
+  contentTypes,
+  followerRanges,
+  nicheStatuses,
+  postingGoals,
+  platforms,
+} from "@contentual/programme-matching-vocabulary";
 
-export const platformOptions = [
-  "Instagram",
-  "TikTok",
-  "YouTube",
-  "LinkedIn",
-  "Facebook",
-  "X (Twitter)",
-  "Pinterest",
-  "Other",
-] as const;
+export const platformOptions = platforms;
 
 export type PlatformOption = (typeof platformOptions)[number];
 
-export const postingGoalOptions = [
-  "Daily",
-  "5 times per week",
-  "3–4 times per week",
-  "1–2 times per week",
-  "Just getting started",
-] as const;
+export const postingGoalOptions = postingGoals;
 
 export const weekdayOptions = [
   "Monday",
@@ -33,34 +25,18 @@ export const weekdayOptions = [
 
 export type Weekday = (typeof weekdayOptions)[number];
 
-export const nicheOptions = ["Yes", "Partially", "Not yet"] as const;
+export const nicheOptions = nicheStatuses;
 
-export const contentTypeOptions = [
-  "Educational",
-  "Entertainment",
-  "Lifestyle",
-  "Business",
-  "Personal Brand",
-  "Product Reviews",
-  "Tutorials",
-  "Vlogs",
-  "Other",
-] as const;
+export const contentTypeOptions = contentTypes;
 
-export const followerRangeOptions = [
-  "0–100",
-  "101–500",
-  "501–1,000",
-  "1,001–5,000",
-  "5,001–10,000",
-  "10,000+",
-] as const;
+export const followerRangeOptions = followerRanges;
 
-export const stage2AnswersSchema = z.object({
+const stage2AnswersFields = {
   platforms: z
     .array(z.enum(platformOptions))
     .min(1, "Choose at least one.")
     .max(2, "Choose no more than two platforms."),
+  primaryPlatform: z.enum(platformOptions).nullable().default(null),
   postingGoal: z.enum(postingGoalOptions, { message: "Please choose one." }),
   weeklyCommitment: z.number().int().min(1).max(7),
   availableDays: z
@@ -74,13 +50,52 @@ export const stage2AnswersSchema = z.object({
   }),
   instagramConnected: z.boolean(),
   milestone: z.string().trim().max(500),
-});
+};
+
+export const stage2AnswersSchema = z
+  .object(stage2AnswersFields)
+  .superRefine((value, ctx) => {
+    if (
+      value.primaryPlatform !== null &&
+      !value.platforms.includes(value.primaryPlatform)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["primaryPlatform"],
+        message: "Choose one of the platforms you selected.",
+      });
+    }
+
+    if (value.platforms.length === 2 && value.primaryPlatform === null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["primaryPlatform"],
+        message: "Choose a primary platform when selecting two platforms.",
+      });
+    }
+  });
 
 export type Stage2Answers = z.infer<typeof stage2AnswersSchema>;
 
 // A step is saved on its own, so the outgoing payload only ever carries
 // whichever field the user just answered.
-export const stage2PartialAnswersSchema = stage2AnswersSchema.partial();
+export const stage2PartialAnswersSchema = z
+  .object(stage2AnswersFields)
+  .partial()
+  .superRefine((value, ctx) => {
+    if (
+      value.primaryPlatform !== undefined &&
+      value.primaryPlatform !== null &&
+      value.platforms !== undefined &&
+      !value.platforms.includes(value.primaryPlatform)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["primaryPlatform"],
+        message: "Choose one of the platforms you selected.",
+      });
+    }
+  });
 
 export type Stage2PartialAnswers = z.infer<typeof stage2PartialAnswersSchema>;
 
@@ -124,6 +139,7 @@ export const challengeSetupStatusSchema = z.object({
   assignedProgramme: programmeSchema.nullable(),
   answers: z.object({
     platforms: z.array(z.string()).nullable(),
+    primaryPlatform: z.string().nullable(),
     postingGoal: z.string().nullable(),
     weeklyCommitment: z.number().nullable(),
     availableDays: z.array(z.string()).nullable(),
@@ -149,6 +165,7 @@ export const emptyChallengeSetupStatus: ChallengeSetupStatus = {
   assignedProgramme: null,
   answers: {
     platforms: null,
+    primaryPlatform: null,
     postingGoal: null,
     weeklyCommitment: null,
     availableDays: null,

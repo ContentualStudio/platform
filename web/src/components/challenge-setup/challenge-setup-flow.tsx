@@ -18,6 +18,7 @@ import {
 import { ConnectInstagramStep } from "./connect-instagram-step";
 import { MilestoneStep } from "./milestone-step";
 import { MultiSelectStep } from "./multi-select-step";
+import { PrimaryPlatformStep } from "./primary-platform-step";
 import { NumberStepperStep } from "./number-stepper-step";
 import { TestimonialStep } from "./testimonial-step";
 import { WeekdayStep } from "./weekday-step";
@@ -156,6 +157,14 @@ function renderStep(flow: ReturnType<typeof useChallengeSetupFlow>) {
           onChange={(value) => flow.setAnswer("platforms", value)}
           options={platformOptions}
           value={flow.answers.platforms}
+        />
+      );
+    case "primaryPlatform":
+      return (
+        <PrimaryPlatformStep
+          onChange={(value) => flow.setAnswer("primaryPlatform", value)}
+          platforms={flow.answers.platforms ?? []}
+          value={flow.answers.primaryPlatform}
         />
       );
     case "postingGoal":

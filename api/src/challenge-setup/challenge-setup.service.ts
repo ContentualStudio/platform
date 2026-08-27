@@ -6,16 +6,19 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
+import type { MatchingProfile } from "@contentual/programme-matching-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import { ContentEventBatch, dispatchAfterCommit } from "../content-engine/event-batch";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
 import { contentEventIds } from "../content-engine/event-ids";
 import { UserProfileEntity } from "../profile/entities/user-profile.entity";
+import { BetterAuthUserEntity } from "../auth/entities";
 import { stage1AnswersSchema } from "../profile/profile.schemas";
 import {
   stage2AnswersSchema,
@@ -29,8 +32,15 @@ import {
   type ProgrammeContentReader,
 } from "./programmes/programme-content.repository";
 import { scheduleDayOne } from "./programmes/schedule";
+import { buildMatchingProfile } from "./programmes/matching-profile";
+import { ProgrammeAssignmentRepository } from "./programmes/programme-assignment.repository";
 import { ProgrammeMatcher } from "./programmes/programme-matcher";
+import { MatchingConfigurationError } from "./programmes/programme-matching.repository";
 import type { ProgrammeMatchResult } from "./programmes/programme-matching.types";
+import {
+  MATCHING_ROLLOUT,
+  MatchingRollout,
+} from "./programmes/matching-rollout";
 
 export interface ChallengeSetupStatus {
   setupCompleted: boolean;
@@ -41,6 +51,7 @@ export interface ChallengeSetupStatus {
   assignedProgramme: Programme | null;
   answers: {
     platforms: string[] | null;
+    primaryPlatform: string | null;
     postingGoal: string | null;
     weeklyCommitment: number | null;
     availableDays: string[] | null;
@@ -53,9 +64,88 @@ export interface ChallengeSetupStatus {
   };
 }
 
+export interface RematchProgrammeInput {
+  userId: string;
+  actor: string;
+  reason: string;
+  attemptId: string;
+}
+
+export interface RematchProgrammeResult {
+  status: ChallengeSetupStatus;
+  created: boolean;
+}
+
+// The answer shape a user who has never opened the questionnaire has. Named
+// once so `storedAnswers` can substitute it wholesale instead of coalescing
+// ten fields individually — the columns are already nullable, so a present row
+// needs no defaulting at all.
+const NO_STORED_ANSWERS: ChallengeSetupStatus["answers"] = {
+  platforms: null,
+  primaryPlatform: null,
+  postingGoal: null,
+  weeklyCommitment: null,
+  availableDays: null,
+  sawTestimonial: null,
+  nicheDefined: null,
+  contentType: null,
+  followerRange: null,
+  instagramConnected: null,
+  milestone: null,
+};
+
+// Echoes back the stored Stage 2 answers so a resumed session can rehydrate the
+// questionnaire.
+function storedAnswers(
+  setup: ChallengeSetupEntity | null,
+): ChallengeSetupStatus["answers"] {
+  if (!setup) {
+    return NO_STORED_ANSWERS;
+  }
+
+  return {
+    platforms: setup.platforms,
+    primaryPlatform: setup.primaryPlatform ?? null,
+    postingGoal: setup.postingGoal,
+    weeklyCommitment: setup.weeklyCommitment,
+    availableDays: setup.availableDays,
+    sawTestimonial: setup.sawTestimonial,
+    nicheDefined: setup.nicheDefined,
+    contentType: setup.contentType,
+    followerRange: setup.followerRange,
+    instagramConnected: setup.instagramConnected,
+    milestone: setup.milestone,
+  };
+}
+
+function toIsoString(value: Date | null): string | null {
+  return value?.toISOString() ?? null;
+}
+
+function normalizeRematchInput(
+  input: RematchProgrammeInput,
+): RematchProgrammeInput {
+  const normalized = {
+    userId: input.userId.trim(),
+    actor: input.actor.trim(),
+    reason: input.reason.trim(),
+    attemptId: input.attemptId.trim(),
+  };
+
+  if (Object.values(normalized).some((value) => value.length === 0)) {
+    throw new BadRequestException({
+      code: "INVALID_REMATCH_REQUEST",
+      message: "A user, actor, reason and attempt id are required.",
+    });
+  }
+
+  return normalized;
+}
+
 @Injectable()
 export class ChallengeSetupService {
   private readonly logger = new Logger(ChallengeSetupService.name);
+  private readonly rollout: MatchingRollout;
 
   constructor(
     @InjectRepository(ChallengeSetupEntity)
@@ -63,12 +153,18 @@ export class ChallengeSetupService {
     @InjectRepository(UserProfileEntity)
     private readonly profileRepository: Repository<UserProfileEntity>,
     private readonly matcher: ProgrammeMatcher,
+    private readonly assignments: ProgrammeAssignmentRepository,
     private readonly dataSource: DataSource,
     private readonly eventEmitter: ContentEventEmitter,
     private readonly eventDispatcher: ContentEventDispatcher,
     @Inject(PROGRAMME_CONTENT_READER)
     private readonly contentReader: ProgrammeContentReader,
-  ) {}
+    @Optional()
+    @Inject(MATCHING_ROLLOUT)
+    rollout?: MatchingRollout,
+  ) {
+    this.rollout = rollout ?? new MatchingRollout();
+  }
 
   async getStatus(user: AuthenticatedUser): Promise<ChallengeSetupStatus> {
     const setup = await this.setupRepository.findOneBy({ userId: user.id });
@@ -86,6 +182,115 @@ export class ChallengeSetupService {
     );
 
     return this.toStatus(setup);
+  }
+
+  /**
+   * Re-derives one user's assignment under an explicit operator attempt. The
+   * setup lock, matcher read, active-row close, replacement insert and setup
+   * update share one transaction; a failed match therefore leaves the old
+   * assignment and journey untouched.
+   */
+  async rematchProgramme(
+    input: RematchProgrammeInput,
+  ): Promise<RematchProgrammeResult> {
+    const result = await this.dataSource.transaction((manager) =>
+      this.rematchInTransaction(manager, input),
+    );
+
+    return {
+      status: await this.toStatus(result.setup),
+      created: result.created,
+    };
+  }
+
+  private async rematchInTransaction(
+    manager: EntityManager,
+    input: RematchProgrammeInput,
+  ): Promise<{ setup: ChallengeSetupEntity; created: boolean }> {
+    const request = normalizeRematchInput(input);
+
+    const setup = await manager.findOne(ChallengeSetupEntity, {
+      where: { userId: request.userId },
+      lock: { mode: "pessimistic_write" },
+    });
+
+    if (!setup?.assignedProgrammeId) {
+      throw new NotFoundException({
+        code: "NO_ASSIGNED_PROGRAMME",
+        message: "The user has no programme to rematch.",
+      });
+    }
+
+    const existing = await this.assignments.findByAttempt(
+      manager,
+      request.userId,
+      request.attemptId,
+    );
+
+    if (existing) {
+      return { setup, created: false };
+    }
+
+    const profile = await manager.findOneBy(UserProfileEntity, {
+      userId: request.userId,
+    });
+
+    if (!profile) {
+      throw this.incompleteStage1Error();
+    }
+
+    const account = await manager.findOneBy(BetterAuthUserEntity, {
+      id: request.userId,
+    });
+
+    if (!account) {
+      throw this.incompleteStage1Error();
+    }
+
+    const matchingProfile = this.readMatchingProfile(
+      {
+        id: request.userId,
+        email: account.email,
+        image: account.image,
+        name: account.name,
+        onboardingCompleted: true,
+      },
+      profile,
+      setup,
+    );
+    const result = await this.runMatching(
+      request.userId,
+      matchingProfile,
+      manager,
+    );
+
+    await this.requirePublished(result, manager);
+
+    const matchedAt = new Date();
+    const replacement = await this.assignments.rematch(manager, {
+      userId: request.userId,
+      matchedAt,
+      result,
+      actor: request.actor,
+      reason: request.reason,
+      attemptId: request.attemptId,
+      supersededAt: matchedAt,
+    });
+
+    if (!replacement.created) {
+      return { setup, created: false };
+    }
+
+    setup.assignedProgrammeId = result.trace.selectedProgrammeKey;
+    setup.assignedProgrammeVersionId = result.trace.selectedProgrammeVersionId;
+    setup.programmeAssignedAt = matchedAt;
+    setup.matchAlgorithmVersion = result.trace.setupVersionId;
+    setup.matchLeafId = result.trace.selectedRuleId;
+    setup.programmeStartedAt = null;
+    setup.day1ScheduledFor = null;
+    setup.programmeCompletedAt = null;
+
+    return { setup: await manager.save(setup), created: true };
   }
 
   private async assignProgramme(
@@ -118,9 +323,51 @@ export class ChallengeSetupService {
       throw this.incompleteStage2Error();
     }
 
-    // Both stages are re-validated from storage before matching. The database
-    // columns are all nullable — a half-finished or since-emptied answer set
-    // must never reach the matcher as a silently widened `string | null`.
+    const matchingProfile = this.readMatchingProfile(user, profile, setup);
+    const result = await this.runMatching(user.id, matchingProfile, manager);
+
+    // Reads through the transaction's manager so the availability check and the
+    // assignment observe the same snapshot.
+    await this.requirePublished(result, manager);
+
+    const completedAt = new Date();
+
+    // The assignment row is written before the completion flag, inside the same
+    // transaction. Its partial unique index on active rows is what makes two
+    // concurrent completions resolve to one assignment: the loser raises here
+    // and rolls back with no completion state written at all.
+    await this.assignments.record(manager, {
+      userId: user.id,
+      matchedAt: completedAt,
+      result,
+      attemptId: `initial:${user.id}`,
+      attemptActor: `user:${user.id}`,
+      attemptReason: "initial onboarding assignment",
+    });
+
+    setup.setupCompletedAt = completedAt;
+    setup.assignedProgrammeId = result.trace.selectedProgrammeKey;
+    setup.assignedProgrammeVersionId = result.trace.selectedProgrammeVersionId;
+    setup.programmeAssignedAt = completedAt;
+    // Transitional, and deliberately still written even though nothing reads
+    // these two columns any more: they are the pre-CMS audit trail, and keeping
+    // them populated means a rollback to the previous release finds the values
+    // it expects rather than nulls. They now carry the published setup version
+    // and the winning rule, and they are dropped once the cutover is settled.
+    setup.matchAlgorithmVersion = result.trace.setupVersionId;
+    setup.matchLeafId = result.trace.selectedRuleId;
+
+    return manager.save(setup);
+  }
+
+  // Both stages are re-validated from storage before matching. The database
+  // columns are all nullable — a half-finished or since-emptied answer set must
+  // never reach the evaluator as a silently widened `string | null`.
+  private readMatchingProfile(
+    user: AuthenticatedUser,
+    profile: UserProfileEntity,
+    setup: ChallengeSetupEntity,
+  ): MatchingProfile {
     const stage1 = stage1AnswersSchema.safeParse({
       // Stage 1 persists the name on the account, not the profile row.
       name: user.name,
@@ -140,6 +387,7 @@ export class ChallengeSetupService {
 
     const stage2 = stage2AnswersSchema.safeParse({
       platforms: setup.platforms,
+      primaryPlatform: setup.primaryPlatform ?? null,
       postingGoal: setup.postingGoal,
       weeklyCommitment: setup.weeklyCommitment,
       availableDays: setup.availableDays,
@@ -155,23 +403,49 @@ export class ChallengeSetupService {
       throw this.incompleteStage2Error();
     }
 
-    const result = this.matcher.match({
+    const matching = buildMatchingProfile({
       stage1: stage1.data,
       stage2: stage2.data,
+      primaryPlatform: stage2.data.primaryPlatform,
     });
 
-    // Reads through the transaction's manager so the availability check and the
-    // assignment observe the same snapshot.
-    await this.requirePublished(result, manager);
+    if (!matching.valid) {
+      throw this.incompleteStage2Error();
+    }
 
-    const completedAt = new Date();
-    setup.setupCompletedAt = completedAt;
-    setup.assignedProgrammeId = result.programmeSlug;
-    setup.programmeAssignedAt = completedAt;
-    setup.matchAlgorithmVersion = result.algorithmVersion;
-    setup.matchLeafId = result.leafId;
+    return matching.profile;
+  }
 
-    return manager.save(setup);
+  // A missing or unusable published setup is a configuration failure, not
+  // something the user did. It surfaces as a 500 and, crucially, aborts the
+  // transaction: the alternative — completing onboarding and assigning nobody —
+  // is the one state this flow must never produce.
+  private async runMatching(
+    userId: string,
+    profile: MatchingProfile,
+    manager: EntityManager,
+  ): Promise<ProgrammeMatchResult> {
+    try {
+      return await this.rollout.evaluate(
+        userId,
+        profile,
+        manager,
+        () => this.matcher.match(profile, manager),
+      );
+    } catch (error) {
+      if (!(error instanceof MatchingConfigurationError)) {
+        throw error;
+      }
+
+      this.logger.error(
+        `Programme matching is unavailable: reasonCode=${error.reasonCode} setupVersionId=${error.setupVersionId ?? "none"} ${error.message}`,
+      );
+
+      throw new InternalServerErrorException({
+        code: "MATCHING_UNAVAILABLE",
+        message: "Programme matching is temporarily unavailable.",
+      });
+    }
   }
 
   // A step is saved on its own so an abandoned session keeps its progress.
@@ -228,19 +502,14 @@ export class ChallengeSetupService {
     return manager.findOneBy(ChallengeSetupEntity, { userId: user.id });
   }
 
-  // The authored content for the user's assigned programme, for the Welcome
-  // Page. Resolved by id from the content mirror — no name is ever hardcoded.
-  //
-  // Known temporary gap: the matcher now assigns published *slugs* (currently
-  // "first-take"), which the in-memory catalogue below does not contain, so
-  // this throws until the mirror-backed content reader lands. The assignment
-  // itself is valid; only its presentation is pending. Hardcoding a
-  // "first-take" entry into the catalogue would be the wrong fix — see
-  // docs/superpowers/plans/2026-08-21-one-programme-matching.md, Task 8.
+  // Assignments resolve the Welcome content by immutable publication id. The
+  // cutover migration rejects any assigned row that cannot be pinned, so a
+  // missing version is an unavailable journey rather than an invitation to
+  // follow today's mutable slug.
   async getWelcomeContent(user: AuthenticatedUser): Promise<Programme> {
     const setup = await this.setupRepository.findOneBy({ userId: user.id });
-    const programme = setup?.assignedProgrammeId
-      ? await this.contentReader.findProgramme(setup.assignedProgrammeId)
+    const programme = setup?.assignedProgrammeVersionId
+      ? await this.findProgrammeVersion(setup.assignedProgrammeVersionId)
       : undefined;
 
     if (!programme) {
@@ -297,12 +566,7 @@ export class ChallengeSetupService {
       });
     }
 
-    if (
-      !(await this.contentReader.findProgramme(
-        setup.assignedProgrammeId,
-        manager,
-      ))
-    ) {
+    if (!(await this.findAssignedProgramme(setup, manager))) {
       throw new NotFoundException({
         code: "PROGRAMME_CONTENT_UNAVAILABLE",
         message: "The assigned programme is not currently published.",
@@ -359,34 +623,35 @@ export class ChallengeSetupService {
   private async toStatus(
     setup: ChallengeSetupEntity | null,
   ): Promise<ChallengeSetupStatus> {
-    const programme = setup?.assignedProgrammeId
-      ? ((await this.contentReader.findProgramme(setup.assignedProgrammeId)) ??
+    if (!setup) {
+      return {
+        setupCompleted: false,
+        programmeAssignedAt: null,
+        programmeStarted: false,
+        day1ScheduledFor: null,
+        programmeCompleted: false,
+        assignedProgramme: null,
+        answers: NO_STORED_ANSWERS,
+      };
+    }
+
+    const programme = setup.assignedProgrammeVersionId
+      ? ((await this.findProgrammeVersion(setup.assignedProgrammeVersionId)) ??
         null)
       : null;
 
     return {
-      setupCompleted: Boolean(setup?.setupCompletedAt),
-      programmeAssignedAt: setup?.programmeAssignedAt?.toISOString() ?? null,
-      programmeStarted: Boolean(setup?.programmeStartedAt),
-      day1ScheduledFor: setup?.day1ScheduledFor?.toISOString() ?? null,
-      programmeCompleted: Boolean(setup?.programmeCompletedAt),
+      setupCompleted: Boolean(setup.setupCompletedAt),
+      programmeAssignedAt: toIsoString(setup.programmeAssignedAt),
+      programmeStarted: Boolean(setup.programmeStartedAt),
+      day1ScheduledFor: toIsoString(setup.day1ScheduledFor),
+      programmeCompleted: Boolean(setup.programmeCompletedAt),
       assignedProgramme: programme,
-      answers: {
-        platforms: setup?.platforms ?? null,
-        postingGoal: setup?.postingGoal ?? null,
-        weeklyCommitment: setup?.weeklyCommitment ?? null,
-        availableDays: setup?.availableDays ?? null,
-        sawTestimonial: setup?.sawTestimonial ?? null,
-        nicheDefined: setup?.nicheDefined ?? null,
-        contentType: setup?.contentType ?? null,
-        followerRange: setup?.followerRange ?? null,
-        instagramConnected: setup?.instagramConnected ?? null,
-        milestone: setup?.milestone ?? null,
-      },
+      answers: storedAnswers(setup),
     };
   }
 
-  // A configured slug with no published mirror row is a deployment or content
+  // A rule targeting a programme with no published mirror row is a content
   // defect, never a user-facing condition: the user answered everything
   // correctly. Failing here — before any completion state is written — is what
   // keeps a stored assignment a promise the app can actually keep.
@@ -396,17 +661,20 @@ export class ChallengeSetupService {
     // caller's transaction.
     queryable: ProgrammeContentQueryable,
   ): Promise<void> {
-    const published = await this.contentReader.findProgramme(
-      result.programmeSlug,
-      queryable,
-    );
+    const { trace } = result;
+    const published = trace.selectedProgrammeVersionId
+      ? await this.contentReader.findProgrammeVersion(
+          trace.selectedProgrammeVersionId,
+          queryable,
+        )
+      : undefined;
 
     if (published) {
       return;
     }
 
     this.logger.error(
-      `Matched programme is not published: slug=${result.programmeSlug} algorithmVersion=${result.algorithmVersion} leafId=${result.leafId}`,
+      `Matched programme is not published: programmeKey=${trace.selectedProgrammeKey} programmeVersionId=${trace.selectedProgrammeVersionId} setupVersionId=${trace.setupVersionId} ruleId=${trace.selectedRuleId}`,
     );
 
     throw new InternalServerErrorException({
@@ -427,5 +695,26 @@ export class ChallengeSetupService {
       code: "INCOMPLETE_STAGE2",
       message: "Answer every required Stage 2 question before matching.",
     });
+  }
+
+  private async findProgrammeVersion(
+    programmeVersionId: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<Programme | undefined> {
+    return this.contentReader.findProgrammeVersion(programmeVersionId, queryable);
+  }
+
+  private async findAssignedProgramme(
+    setup: ChallengeSetupEntity,
+    queryable: ProgrammeContentQueryable,
+  ): Promise<Programme | undefined> {
+    if (setup.assignedProgrammeVersionId) {
+      return this.findProgrammeVersion(
+        setup.assignedProgrammeVersionId,
+        queryable,
+      );
+    }
+
+    return undefined;
   }
 }

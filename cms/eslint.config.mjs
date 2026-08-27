@@ -11,4 +11,21 @@ export default tseslint.config(
     // errors there would be undone on the next regeneration.
     ignores: [".next/**", "dist/**", "payload-types.ts", "src/migrations/**"],
   },
+  {
+    // Programme matching decides which programme a user is given, and a
+    // publication changes that for everyone matched afterwards. A ceiling is
+    // enforced on the authoring and publication path — and only there, so the
+    // rule lands on new code rather than destabilising modules it was never
+    // written against.
+    files: [
+      "src/matching/**/*.ts",
+      "src/collections/MatchingSetups.ts",
+      "src/endpoints/matching-publish.endpoint.ts",
+      "src/seed/first-take-matching-v1.ts",
+    ],
+    ignores: ["src/matching/**/*.test.ts"],
+    rules: {
+      complexity: ["error", 10],
+    },
+  },
 );

@@ -3,10 +3,11 @@ import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import { ChallengeSetupService } from "../challenge-setup/challenge-setup.service";
+import { ProgrammeAssignmentRepository } from "../challenge-setup/programmes/programme-assignment.repository";
 import { ContentEngineEventEntity } from "../content-engine/entities/content-engine-event.entity";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
-import { ProgrammeContentRepository } from "../challenge-setup/programmes/programme-content.repository";
+import { staticProgrammeContentReader } from "../challenge-setup/programmes/programme-content.testing";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import appDataSource from "../database/data-source";
 import { GamificationService } from "../gamification/gamification.service";
@@ -27,6 +28,7 @@ const DEMO_DATABASE_URL =
 
 const USER_ID = "demo-task-creator";
 const PROGRAMME_ID = "15-day-jumpstart";
+const PROGRAMME_VERSION_ID = `${PROGRAMME_ID}-v1`;
 const LAST_WEEK3_TASK_ID = `${PROGRAMME_ID}-day-15`; // the only task in week 3
 const FIRST_TASK_ID = `${PROGRAMME_ID}-day-1`;
 
@@ -70,25 +72,27 @@ function buildServices() {
     noopProductAnalytics,
   );
   const gamification = new GamificationService(emitter);
-  const contentReader = new ProgrammeContentRepository(dataSource);
-
   return {
     dispatcher,
     setupService: new ChallengeSetupService(
       dataSource.getRepository("ChallengeSetupEntity") as never,
       dataSource.getRepository("UserProfileEntity") as never,
+      // Matching never runs on these paths — the programme is assigned by the
+      // fixture, not by completion — so the matcher stays a refusing stub while
+      // the assignment repository is the real one.
       { match: () => undefined } as never,
+      new ProgrammeAssignmentRepository(),
       dataSource,
       emitter,
       dispatcher,
-      contentReader,
+      staticProgrammeContentReader,
     ),
     taskService: new ProgrammeTaskService(
       dataSource,
       emitter,
       dispatcher,
       gamification,
-      contentReader,
+      staticProgrammeContentReader,
     ),
   };
 }
@@ -131,10 +135,23 @@ async function resetUser(): Promise<void> {
     [USER_ID, "UTC"],
   );
   await dataSource.query(
+    `INSERT INTO "programme_content_versions"
+       ("programmeVersionId", "programmeKey", "sourceDocumentId",
+        "sourceUpdatedAt", "contentHash", "snapshot")
+     VALUES ($1, $2, $3, now(), $4, '{}'::jsonb)
+     ON CONFLICT ("programmeVersionId") DO NOTHING`,
+    [
+      PROGRAMME_VERSION_ID,
+      PROGRAMME_ID,
+      `demo-${PROGRAMME_ID}`,
+      `hash-${PROGRAMME_VERSION_ID}`,
+    ],
+  );
+  await dataSource.query(
     `INSERT INTO "challenge_setup"
-       ("userId","setupCompletedAt","assignedProgrammeId","programmeAssignedAt")
-     VALUES ($1, now(), $2, now())`,
-    [USER_ID, PROGRAMME_ID],
+       ("userId","setupCompletedAt","assignedProgrammeId","assignedProgrammeVersionId","programmeAssignedAt")
+     VALUES ($1, now(), $2, $3, now())`,
+    [USER_ID, PROGRAMME_ID, PROGRAMME_VERSION_ID],
   );
 }
 

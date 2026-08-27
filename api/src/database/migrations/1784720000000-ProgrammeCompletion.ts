@@ -19,6 +19,7 @@ export class ProgrammeCompletion1784720000000 implements MigrationInterface {
         "id" bigserial PRIMARY KEY,
         "userId" text NOT NULL,
         "programmeId" text NOT NULL,
+        "programmeVersionId" text,
         -- Lifetime ordinal per user, minted by the gating insert
         -- (COALESCE(MAX(...), 0) + 1). programme.count_reached reports this
         -- value directly.

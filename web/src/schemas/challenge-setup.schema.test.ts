@@ -1,6 +1,9 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import { stage2AnswersSchema } from "./challenge-setup.schema";
+import {
+  stage2AnswersSchema,
+  stage2PartialAnswersSchema,
+} from "./challenge-setup.schema";
 
 test("web validation rejects more than two focus platforms", () => {
   const result = stage2AnswersSchema.safeParse({
@@ -15,4 +18,13 @@ test("web validation rejects more than two focus platforms", () => {
   });
 
   assert.equal(result.success, false);
+});
+
+test("web can save two platforms before asking which one is primary", () => {
+  assert.equal(
+    stage2PartialAnswersSchema.safeParse({
+      platforms: ["Instagram", "TikTok"],
+    }).success,
+    true,
+  );
 });

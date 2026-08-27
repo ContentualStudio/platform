@@ -16,7 +16,9 @@ const STAGE_TABLE = "content_mirror_backfill_stage";
 
 let pool: Pool | undefined;
 
-function getPool(): Pool {
+// Exported so other writers into the app database — the matching publisher —
+// share one pool rather than opening a second one per process.
+export function getPool(): Pool {
   if (pool) {
     return pool;
   }
@@ -40,17 +42,21 @@ function getPool(): Pool {
   return pool;
 }
 
-async function withTransaction<T>(
-  table: string,
+// Exported alongside `getPool` so every writer into the app database — mirror
+// projections and matching publications alike — shares one rollback/release
+// discipline instead of hand-rolling its own.
+export async function withTransaction<T>(
+  lockKey: string,
   action: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
   const client = await getPool().connect();
 
   try {
     await client.query("BEGIN");
-    // Serialise projection and backfill writes per target table. This prevents
-    // an older document job from interleaving with a full reconciliation.
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [table]);
+    // Serialise writes per lock key. For mirror work that is the target table,
+    // which prevents an older document job interleaving with a full
+    // reconciliation; for a publication it is the one publication lock.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [lockKey]);
     const result = await action(client);
     await client.query("COMMIT");
     return result;

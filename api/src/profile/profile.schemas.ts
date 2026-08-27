@@ -1,11 +1,23 @@
 import { z } from "zod";
+import {
+  biggestChallenges,
+  experienceLevels,
+  mainGoals,
+  postingFrequencies,
+  userTypes,
+} from "@contentual/programme-matching-vocabulary";
 
-export const userTypeOptions = [
-  "Independent Creator",
-  "Business Owner",
-  "Marketing Manager",
-] as const;
+// The answer lists live in the matching vocabulary, which is the package the
+// CMS builds its rule editor from. Re-exported here under the names this
+// schema's consumers already use, so there is one list per question rather
+// than two that can silently disagree — a renamed answer would otherwise leave
+// every rule written against it unmatchable, with nothing to fail.
+export const userTypeOptions = userTypes;
 
+// Deliberately not taken from the vocabulary: Stage 1 has always written
+// "X / Twitter" where everything else writes "X (Twitter)", and rewriting
+// stored answers is a migration, not a refactor. `canonicalPlatform` bridges
+// the two on the way into matching.
 export const platformOptions = [
   "Instagram",
   "TikTok",
@@ -15,37 +27,13 @@ export const platformOptions = [
   "Facebook",
 ] as const;
 
-export const experienceLevelOptions = [
-  "Just getting started (0–3 months)",
-  "Consistent beginner (3–6 months)",
-  "Intermediate (6–18 months)",
-  "Experienced (2+ years)",
-  "On-and-off",
-] as const;
+export const experienceLevelOptions = experienceLevels;
 
-export const postingFrequencyOptions = [
-  "Daily",
-  "A few times a week",
-  "Weekly",
-  "A few times a month",
-  "Rarely",
-] as const;
+export const postingFrequencyOptions = postingFrequencies;
 
-export const mainGoalOptions = [
-  "Grow my audience",
-  "Be more consistent",
-  "Improve my content",
-  "Increase engagement",
-  "Build my business",
-] as const;
+export const mainGoalOptions = mainGoals;
 
-export const biggestChallengeOptions = [
-  "Staying consistent",
-  "Running out of ideas",
-  "Finding time",
-  "Editing content",
-  "Growing an audience",
-] as const;
+export const biggestChallengeOptions = biggestChallenges;
 
 const supportedTimezones = new Set(Intl.supportedValuesOf("timeZone"));
 

@@ -38,10 +38,32 @@ function parseIfValid<T>(field: Stage2FieldName, raw: unknown): T | undefined {
 function findResumeIndex(answers: Stage2FormState): number {
   const index = stage2Steps.findIndex(
     (field) =>
-      !stage2AnswersSchema.shape[field].safeParse(answers[field]).success,
+      !isStage2FieldValid(field, answers),
   );
 
   return index === -1 ? stage2Steps.length - 1 : index;
+}
+
+function isStage2FieldValid(
+  field: Stage2FieldName,
+  answers: Stage2FormState,
+): boolean {
+  if (field === "primaryPlatform") {
+    const platforms = answers.platforms;
+    const primary = answers.primaryPlatform;
+
+    // The schema defaults omitted legacy single-platform values to null for
+    // server compatibility. The UI still requires a concrete choice here so
+    // two-platform users cannot advance with an implicit primary.
+    return (
+      Array.isArray(platforms) &&
+      platforms.length > 0 &&
+      typeof primary === "string" &&
+      platforms.includes(primary)
+    );
+  }
+
+  return stage2AnswersSchema.shape[field].safeParse(answers[field]).success;
 }
 
 interface UseChallengeSetupFlowArgs {
@@ -77,6 +99,11 @@ export function useChallengeSetupFlow({
     const source = initialStatus.answers;
     const hydratedAnswers: Stage2FormState = {
       platforms: parseIfValid("platforms", source.platforms),
+      primaryPlatform:
+        parseIfValid("primaryPlatform", source.primaryPlatform) ??
+        (source.platforms?.length === 1
+          ? parseIfValid("primaryPlatform", source.platforms[0])
+          : undefined),
       postingGoal: parseIfValid("postingGoal", source.postingGoal),
       weeklyCommitment: parseIfValid(
         "weeklyCommitment",
@@ -104,14 +131,14 @@ export function useChallengeSetupFlow({
   const isFirstStep = stepIndex === 0;
 
   const isFieldValid = React.useCallback(
-    (name: Stage2FieldName) =>
-      stage2AnswersSchema.shape[name].safeParse(answers[name]).success,
+    (name: Stage2FieldName) => isStage2FieldValid(name, answers),
     [answers],
   );
 
   const canContinue = isLastStep
     ? stage2AnswersSchema.safeParse({
         ...answers,
+        primaryPlatform: answers.primaryPlatform ?? null,
         instagramConnected: answers.instagramConnected ?? false,
         milestone: answers.milestone ?? "",
       }).success

@@ -2,6 +2,7 @@ import { getPayload } from "payload";
 
 import config from "../payload.config";
 import { seedFirstTake } from "./first-take-v1.1";
+import { closePayload } from "./close-payload";
 
 function resourceMediaIdsFromEnv(): Record<string, number | string> | undefined {
   const encoded = process.env.FIRST_TAKE_RESOURCE_MEDIA_IDS;
@@ -15,24 +16,6 @@ function resourceMediaIdsFromEnv(): Record<string, number | string> | undefined 
   }
 
   return parsed as Record<string, number | string>;
-}
-
-async function closePayload(payload: {
-  db: unknown;
-  destroy: () => Promise<void>;
-}): Promise<void> {
-  const database = payload.db as {
-    pool?: { end: () => Promise<void> };
-  };
-  const cleanup = (async () => {
-    await database.pool?.end();
-    await payload.destroy();
-  })().catch(() => undefined);
-
-  await Promise.race([
-    cleanup,
-    new Promise<void>((resolve) => setTimeout(resolve, 1_000)),
-  ]);
 }
 
 async function main(): Promise<void> {

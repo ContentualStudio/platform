@@ -2,6 +2,7 @@ import "reflect-metadata";
 import * as assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { DataSource } from "typeorm";
+import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import {
   openTestDataSource,
   skipWithoutDatabase as skip,
@@ -87,12 +88,12 @@ async function seed(userId: string) {
 
   // Two events with two badges: one earned from follower growth, one from
   // doing the work. Only the first may be erased.
-  const followerEvent = `follower.milestone:${userId}:100`;
-  const taskEvent = `task.completed:${userId}:day-1`;
+  const followerEvent = `${eventNameTokens.followerMilestone}:${userId}:100`;
+  const taskEvent = `${eventNameTokens.taskCompleted}:${userId}:day-1`;
 
   for (const [id, name] of [
-    [followerEvent, "follower.milestone"],
-    [taskEvent, "task.completed"],
+    [followerEvent, eventNameTokens.followerMilestone],
+    [taskEvent, eventNameTokens.taskCompleted],
   ]) {
     await dataSource.query(
       `INSERT INTO "content_engine_events" ("id", "eventName", "userId", "payload")
@@ -266,7 +267,9 @@ test("follower events are erased and unrelated events kept", { skip }, async () 
     [USER],
   )) as { eventName: string }[];
 
-  assert.deepEqual(events.map((row) => row.eventName), ["task.completed"]);
+  assert.deepEqual(events.map((row) => row.eventName), [
+    eventNameTokens.taskCompleted,
+  ]);
 });
 
 // The connection row mints connectionOrdinal, a segment of the

@@ -16,7 +16,7 @@ import { returnedRows } from "../content-engine/returned-rows";
 // Locks this user's setup row for the duration of their completion work,
 // which is what makes the minted completionOrdinal exact under concurrency.
 const SELECT_SETUP_FOR_UPDATE_SQL = `
-  SELECT "assignedProgrammeId", "programmeStartedAt"
+  SELECT "assignedProgrammeId", "programmeStartedAt", "assignedProgrammeVersionId"
   FROM "challenge_setup"
   WHERE "userId" = $1
   FOR UPDATE
@@ -25,8 +25,9 @@ const SELECT_SETUP_FOR_UPDATE_SQL = `
 // The programme.completed emit gate and the programme.count_reached ordinal
 // mint in one statement.
 const INSERT_COMPLETION_SQL = `
-  INSERT INTO "programme_completion" ("userId", "programmeId", "completionOrdinal")
-  SELECT $1, $2, COALESCE(MAX("completionOrdinal"), 0) + 1
+  INSERT INTO "programme_completion"
+    ("userId", "programmeId", "programmeVersionId", "completionOrdinal")
+  SELECT $1, $2, $3, COALESCE(MAX("completionOrdinal"), 0) + 1
   FROM "programme_completion"
   WHERE "userId" = $1
   ON CONFLICT ("userId", "programmeId") DO NOTHING
@@ -39,6 +40,7 @@ const UPDATE_COMPLETED_AT_SQL = `
 
 interface SetupRow {
   assignedProgrammeId: string | null;
+  assignedProgrammeVersionId?: string | null;
   programmeStartedAt: Date | null;
 }
 
@@ -98,7 +100,11 @@ export class ProgressionService {
     const programmeId = setup.assignedProgrammeId;
 
     const [inserted] = returnedRows<{ completionOrdinal: number }>(
-      await manager.query(INSERT_COMPLETION_SQL, [userId, programmeId]),
+      await manager.query(INSERT_COMPLETION_SQL, [
+        userId,
+        programmeId,
+        setup.assignedProgrammeVersionId ?? null,
+      ]),
     );
 
     if (!inserted) {
@@ -111,7 +117,13 @@ export class ProgressionService {
     const completedEvent = await this.eventEmitter.emit(manager, {
       eventId: contentEventIds.programmeCompleted({ userId, programmeId }),
       eventName: eventNameTokens.programmeCompleted,
-      payload: { userId, programmeId },
+      payload: {
+        userId,
+        programmeId,
+        ...(setup.assignedProgrammeVersionId
+          ? { programmeVersionId: setup.assignedProgrammeVersionId }
+          : {}),
+      },
     });
     batch.add(completedEvent.id);
 

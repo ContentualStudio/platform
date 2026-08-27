@@ -27,6 +27,9 @@ export class ChallengeSetupEntity {
   @Column("text", { array: true, nullable: true })
   platforms!: string[] | null;
 
+  @Column("text", { name: "primaryPlatform", nullable: true })
+  primaryPlatform!: string | null;
+
   @Column("text", { name: "postingGoal", nullable: true })
   postingGoal!: string | null;
 
@@ -67,6 +70,12 @@ export class ChallengeSetupEntity {
   // was found in the published programme mirror. Never rematched.
   @Column("text", { name: "assignedProgrammeId", nullable: true })
   assignedProgrammeId!: string | null;
+
+  // The immutable content publication the assignment was made against. The
+  // slug above remains as a stable display/routing key; it is never the source
+  // for a new user's journey once this value is present.
+  @Column("text", { name: "assignedProgrammeVersionId", nullable: true })
+  assignedProgrammeVersionId!: string | null;
 
   @Column("timestamptz", { name: "programmeAssignedAt", nullable: true })
   programmeAssignedAt!: Date | null;

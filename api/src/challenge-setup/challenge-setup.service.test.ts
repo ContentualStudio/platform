@@ -20,10 +20,25 @@ const user: AuthenticatedUser = {
   onboardingCompleted: true,
 };
 
+// The shape the CMS-authored matcher returns for the initial setup: the
+// explicit fallback, pinned to a published First Take version.
+const SETUP_VERSION_ID = "setup-first-take-v1";
+const FALLBACK_RULE_ID = "rule-fallback";
+
 const firstTakeMatch = {
-  programmeSlug: "first-take",
-  algorithmVersion: "phase-1-v1",
-  leafId: "first-take-catch-all",
+  profile: {},
+  trace: {
+    setupVersionId: SETUP_VERSION_ID,
+    selectedRuleId: FALLBACK_RULE_ID,
+    selectedRuleName: "Everyone else",
+    selectedProgrammeKey: "first-take",
+    selectedProgrammeVersionId: "first-take-v1",
+    explanation: "First Take is where every creator starts.",
+    fallbackUsed: true,
+    multipleRulesQualified: false,
+    qualifyingRuleIds: [],
+    considered: [],
+  },
 };
 
 // A schema-valid Stage 1 profile row. `name` lives on the account rather than
@@ -75,9 +90,10 @@ function assignedSetup(overrides: Partial<ChallengeSetupEntity> = {}) {
   return completeAnswers({
     setupCompletedAt: new Date("2026-07-01T00:00:00.000Z"),
     assignedProgrammeId: "first-take",
+    assignedProgrammeVersionId: "first-take-v1",
     programmeAssignedAt: new Date("2026-07-01T00:00:00.000Z"),
-    matchAlgorithmVersion: "phase-1-v1",
-    matchLeafId: "first-take-catch-all",
+    matchAlgorithmVersion: SETUP_VERSION_ID,
+    matchLeafId: FALLBACK_RULE_ID,
     ...overrides,
   });
 }
@@ -86,6 +102,7 @@ interface ServiceParts {
   setupRepository?: unknown;
   profileRepository?: unknown;
   matcher?: unknown;
+  assignments?: unknown;
   dataSource?: unknown;
   emitter?: unknown;
   dispatcher?: unknown;
@@ -99,6 +116,7 @@ function buildService(parts: ServiceParts) {
     (parts.setupRepository ?? {}) as never,
     (parts.profileRepository ?? {}) as never,
     (parts.matcher ?? { match: unreachable("matcher.match") }) as never,
+    (parts.assignments ?? { record: async () => ({}) }) as never,
     (parts.dataSource ?? {
       transaction: unreachable("dataSource.transaction"),
     }) as never,
@@ -426,8 +444,8 @@ test("completion commits the slug, both timestamps and the audit trail together"
   const [saved] = harness.saves;
   assert.equal(harness.saves.length, 1, "one write, not a partial sequence");
   assert.equal(saved.assignedProgrammeId, "first-take");
-  assert.equal(saved.matchAlgorithmVersion, "phase-1-v1");
-  assert.equal(saved.matchLeafId, "first-take-catch-all");
+  assert.equal(saved.matchAlgorithmVersion, SETUP_VERSION_ID);
+  assert.equal(saved.matchLeafId, FALLBACK_RULE_ID);
   assert.ok(saved.setupCompletedAt instanceof Date);
   assert.ok(saved.programmeAssignedAt instanceof Date);
   assert.equal(
@@ -447,7 +465,7 @@ test("the setup row is locked for update before completion is decided", async ()
   assert.deepEqual(harness.lockModes, ["pessimistic_write"]);
 });
 
-test("matching receives the narrowed Stage 1 and Stage 2 answers", async () => {
+test("matching receives the canonical structured profile and nothing else", async () => {
   let matcherInput: unknown;
   const service = buildService({
     dataSource: {
@@ -475,30 +493,24 @@ test("matching receives the narrowed Stage 1 and Stage 2 answers", async () => {
 
   await service.completeStage2(user);
 
+  // Exactly the catalogue's fields. The Stage 1 name, region and timezone, the
+  // Stage 2 available days and testimonial flag, and the written milestone are
+  // all absent — not filtered out downstream, but structurally unable to
+  // arrive, because the matching profile has no key for them.
   assert.deepEqual(matcherInput, {
-    stage1: {
-      name: "Creator",
-      userType: "Independent Creator",
-      region: "Nigeria",
-      timezone: "Africa/Lagos",
-      platforms: ["Instagram"],
-      experienceLevel: "Intermediate (6–18 months)",
-      postingFrequency: "A few times a week",
-      mainGoal: "Grow my audience",
-      biggestChallenge: "Staying consistent",
-    },
-    stage2: {
-      platforms: ["Instagram"],
-      postingGoal: "Daily",
-      weeklyCommitment: 5,
-      availableDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-      sawTestimonial: true,
-      nicheDefined: "Yes",
-      contentType: "Educational",
-      followerRange: "1,001–5,000",
-      instagramConnected: false,
-      milestone: "Publish consistently",
-    },
+    userType: "Independent Creator",
+    selectedPlatforms: ["Instagram"],
+    primaryPlatform: "Instagram",
+    experienceLevel: "Intermediate (6–18 months)",
+    currentPostingFrequency: "A few times a week",
+    desiredPostingFrequency: "Daily",
+    mainGoal: "Grow my audience",
+    biggestChallenge: "Staying consistent",
+    weeklyCommitment: 5,
+    nicheDefined: "Yes",
+    preferredContentType: "Educational",
+    followerRange: "1,001–5,000",
+    platformConnectionStatus: "not_connected",
   });
 });
 
@@ -565,8 +577,8 @@ test("concurrent completions leave exactly one durable assignment", async () => 
   assert.equal(harness.saves.length, 1);
   assert.deepEqual(harness.contentReader.transactionalLookups, ["first-take"]);
   assert.equal(first.programmeAssignedAt, second.programmeAssignedAt);
-  assert.equal(harness.stored?.matchAlgorithmVersion, "phase-1-v1");
-  assert.equal(harness.stored?.matchLeafId, "first-take-catch-all");
+  assert.equal(harness.stored?.matchAlgorithmVersion, SETUP_VERSION_ID);
+  assert.equal(harness.stored?.matchLeafId, FALLBACK_RULE_ID);
 });
 
 // ── Begin Programme ──

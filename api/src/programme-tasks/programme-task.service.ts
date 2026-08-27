@@ -125,14 +125,21 @@ export class ProgrammeTaskService {
     manager: EntityManager,
     user: AuthenticatedUser,
     taskId: string,
-  ): Promise<{ programmeId: string; task: ProgrammeTask; localDate: string }> {
-    const programmeId = await this.assignedProgrammeId(manager, user);
+  ): Promise<{
+    programmeId: string;
+    programmeVersionId?: string;
+    task: ProgrammeTask;
+    localDate: string;
+  }> {
+    const assigned = await this.assignedProgramme(manager, user);
 
-    const task = await this.contentReader.findProgrammeTask(
-      programmeId,
-      taskId,
-      manager,
-    );
+    const task = assigned.programmeVersionId
+      ? await this.contentReader.findProgrammeTaskForVersion(
+          assigned.programmeVersionId,
+          taskId,
+          manager,
+        )
+      : undefined;
 
     if (!task) {
       throw new NotFoundException({
@@ -153,21 +160,32 @@ export class ProgrammeTaskService {
     });
     const localDate = localDateFor(new Date(), profile?.timezone ?? "UTC");
 
-    return { programmeId, task, localDate };
+    return {
+      programmeId: assigned.programmeId,
+      programmeVersionId: assigned.programmeVersionId,
+      task,
+      localDate,
+    };
   }
 
   private async listAssignedTasks(
     manager: EntityManager,
     user: AuthenticatedUser,
   ): Promise<ProgrammeTask[]> {
-    const programmeId = await this.assignedProgrammeId(manager, user);
-    return this.contentReader.tasksForProgramme(programmeId, manager);
+    const assigned = await this.assignedProgramme(manager, user);
+
+    return assigned.programmeVersionId
+      ? this.contentReader.tasksForProgrammeVersion(
+          assigned.programmeVersionId,
+          manager,
+        )
+      : [];
   }
 
-  private async assignedProgrammeId(
+  private async assignedProgramme(
     manager: EntityManager,
     user: AuthenticatedUser,
-  ): Promise<string> {
+  ): Promise<{ programmeId: string; programmeVersionId?: string }> {
     const setup = await manager.findOneBy(ChallengeSetupEntity, {
       userId: user.id,
     });
@@ -186,14 +204,24 @@ export class ProgrammeTaskService {
       });
     }
 
-    if (!(await this.contentReader.findProgramme(setup.assignedProgrammeId, manager))) {
+    const programme = setup.assignedProgrammeVersionId
+      ? await this.contentReader.findProgrammeVersion(
+          setup.assignedProgrammeVersionId,
+          manager,
+        )
+      : undefined;
+
+    if (!programme) {
       throw new NotFoundException({
         code: "PROGRAMME_CONTENT_UNAVAILABLE",
-        message: "The assigned programme is not currently published.",
+        message: "The assigned programme content is unavailable.",
       });
     }
 
-    return setup.assignedProgrammeId;
+    return {
+      programmeId: setup.assignedProgrammeId,
+      programmeVersionId: setup.assignedProgrammeVersionId ?? undefined,
+    };
   }
 
   // The idempotency gate shared by completion and skip — identical insert,
@@ -227,7 +255,7 @@ export class ProgrammeTaskService {
     user: AuthenticatedUser,
     taskId: string,
   ): Promise<boolean> {
-    const { programmeId, task, localDate } = await this.loadContext(
+    const { programmeId, programmeVersionId, task, localDate } = await this.loadContext(
       manager,
       user,
       taskId,
@@ -250,11 +278,19 @@ export class ProgrammeTaskService {
         programmeId,
         taskId: task.id,
         contentType: task.contentType,
+        ...(programmeVersionId ? { programmeVersionId } : {}),
       },
     });
     batch.add(completedEvent.id);
 
-    await this.maybeCompleteWeek(manager, batch, user, programmeId, task.weekIndex);
+    await this.maybeCompleteWeek(
+      manager,
+      batch,
+      user,
+      programmeId,
+      programmeVersionId,
+      task.weekIndex,
+    );
 
     const [{ count: lifetimeCompletions }] = (await manager.query(
       COUNT_LIFETIME_COMPLETIONS_SQL,
@@ -275,13 +311,16 @@ export class ProgrammeTaskService {
     batch: ContentEventBatch,
     user: AuthenticatedUser,
     programmeId: string,
+    programmeVersionId: string | undefined,
     weekIndex: number,
   ): Promise<void> {
-    const weekTasks = await this.contentReader.tasksForWeek(
-      programmeId,
-      weekIndex,
-      manager,
-    );
+    const weekTasks = programmeVersionId
+      ? await this.contentReader.tasksForWeekVersion(
+          programmeVersionId,
+          weekIndex,
+          manager,
+        )
+      : [];
 
     if (weekTasks.length === 0) {
       return;
@@ -326,7 +365,7 @@ export class ProgrammeTaskService {
     user: AuthenticatedUser,
     taskId: string,
   ): Promise<boolean> {
-    const { programmeId, task, localDate } = await this.loadContext(
+    const { programmeId, programmeVersionId, task, localDate } = await this.loadContext(
       manager,
       user,
       taskId,
@@ -355,6 +394,7 @@ export class ProgrammeTaskService {
         programmeId,
         taskId: task.id,
         consecutiveSkipCount: Number(consecutiveSkipCount),
+        ...(programmeVersionId ? { programmeVersionId } : {}),
       },
     });
     batch.add(skippedEvent.id);

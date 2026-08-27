@@ -28,7 +28,11 @@ const WEEK1_TASK_COUNT = tasksForWeek(PROGRAMME_ID, 1).length;
 const TODAY = localDateFor(new Date(), "UTC");
 
 interface ManagerOptions {
-  setup?: { assignedProgrammeId: string | null; programmeStartedAt: Date | null } | null;
+  setup?: {
+    assignedProgrammeId: string | null;
+    assignedProgrammeVersionId?: string | null;
+    programmeStartedAt: Date | null;
+  } | null;
   profile?: { timezone?: string } | null;
   taskProgressInserted?: boolean;
   weekCompletions?: number;
@@ -40,7 +44,11 @@ interface ManagerOptions {
 function buildManager(options: ManagerOptions = {}) {
   const setup =
     options.setup === undefined
-      ? { assignedProgrammeId: PROGRAMME_ID, programmeStartedAt: new Date() }
+      ? {
+          assignedProgrammeId: PROGRAMME_ID,
+          assignedProgrammeVersionId: `${PROGRAMME_ID}-v1`,
+          programmeStartedAt: new Date(),
+        }
       : options.setup;
 
   const query = queryRouter([
@@ -146,7 +154,10 @@ test("rejects a live task with no authored content type", async () => {
   assert.ok(original);
   const reader = {
     ...staticProgrammeContentReader,
-    findProgrammeTask: async () => ({ ...original, contentType: "" }),
+    findProgrammeTaskForVersion: async () => ({
+      ...original,
+      contentType: "",
+    }),
   };
 
   const { service } = buildService({}, reader);
@@ -175,6 +186,7 @@ test("completing a task emits task.completed and calls gamification with lifetim
         programmeId: PROGRAMME_ID,
         taskId: FIRST_TASK_ID,
         contentType: "video",
+        programmeVersionId: `${PROGRAMME_ID}-v1`,
       },
     },
   ]);
@@ -274,6 +286,7 @@ test("skipping a task emits task.skipped with the post-insert skip count and nev
         programmeId: PROGRAMME_ID,
         taskId: FIRST_TASK_ID,
         consecutiveSkipCount: 3,
+        programmeVersionId: `${PROGRAMME_ID}-v1`,
       },
     },
   ]);

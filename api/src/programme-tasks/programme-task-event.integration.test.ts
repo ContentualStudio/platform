@@ -25,6 +25,7 @@ const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
 
 const USER_ID = "programme-task-event-user";
 const PROGRAMME_ID = "15-day-jumpstart";
+const PROGRAMME_VERSION_ID = `${PROGRAMME_ID}-v1`;
 const LAST_TASK_ID = `${PROGRAMME_ID}-day-15`; // the only task in week 3
 
 const user: AuthenticatedUser = {
@@ -124,10 +125,23 @@ beforeEach(async () => {
     [USER_ID, "UTC"],
   );
   await dataSource.query(
+    `INSERT INTO "programme_content_versions"
+       ("programmeVersionId", "programmeKey", "sourceDocumentId",
+        "sourceUpdatedAt", "contentHash", "snapshot")
+     VALUES ($1, $2, $3, now(), $4, '{}'::jsonb)
+     ON CONFLICT ("programmeVersionId") DO NOTHING`,
+    [
+      PROGRAMME_VERSION_ID,
+      PROGRAMME_ID,
+      `integration-${PROGRAMME_ID}`,
+      `hash-${PROGRAMME_VERSION_ID}`,
+    ],
+  );
+  await dataSource.query(
     `INSERT INTO "challenge_setup"
-       ("userId", "setupCompletedAt", "assignedProgrammeId", "programmeAssignedAt", "programmeStartedAt")
-     VALUES ($1, now(), $2, now(), now())`,
-    [USER_ID, PROGRAMME_ID],
+       ("userId", "setupCompletedAt", "assignedProgrammeId", "assignedProgrammeVersionId", "programmeAssignedAt", "programmeStartedAt")
+     VALUES ($1, now(), $2, $3, now(), now())`,
+    [USER_ID, PROGRAMME_ID, PROGRAMME_VERSION_ID],
   );
 });
 

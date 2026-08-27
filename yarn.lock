@@ -974,6 +974,7 @@ __metadata:
     "@aws-sdk/client-s3": "npm:^3.1079.0"
     "@aws-sdk/s3-request-presigner": "npm:^3.1079.0"
     "@contentual/content-engine-vocabulary": "workspace:*"
+    "@contentual/programme-matching-vocabulary": "workspace:*"
     "@eslint/js": "npm:^9.39.4"
     "@nestjs/cli": "npm:latest"
     "@nestjs/common": "npm:latest"
@@ -1011,6 +1012,7 @@ __metadata:
   resolution: "@contentual/cms@workspace:cms"
   dependencies:
     "@contentual/content-engine-vocabulary": "workspace:*"
+    "@contentual/programme-matching-vocabulary": "workspace:*"
     "@eslint/js": "npm:^9.39.4"
     "@faceless-ui/modal": "npm:3.0.0"
     "@faceless-ui/scroll-info": "npm:^2.0.0"
@@ -1063,10 +1065,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@contentual/programme-matching-vocabulary@workspace:*, @contentual/programme-matching-vocabulary@workspace:packages/programme-matching-vocabulary":
+  version: 0.0.0-use.local
+  resolution: "@contentual/programme-matching-vocabulary@workspace:packages/programme-matching-vocabulary"
+  dependencies:
+    "@eslint/js": "npm:^9.39.4"
+    "@types/node": "npm:^26.1.0"
+    eslint: "npm:^9.39.4"
+    globals: "npm:^17.7.0"
+    tsx: "npm:^4.22.4"
+    typescript: "npm:^6.0.3"
+    typescript-eslint: "npm:^8.63.0"
+    zod: "npm:^4.4.3"
+  languageName: unknown
+  linkType: soft
+
 "@contentual/web@workspace:web":
   version: 0.0.0-use.local
   resolution: "@contentual/web@workspace:web"
   dependencies:
+    "@contentual/programme-matching-vocabulary": "workspace:*"
     "@radix-ui/react-popover": "npm:^1.1.19"
     "@radix-ui/react-slot": "npm:^1.3.0"
     "@tailwindcss/postcss": "npm:^4.3.2"

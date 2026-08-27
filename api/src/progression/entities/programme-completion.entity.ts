@@ -37,6 +37,9 @@ export class ProgrammeCompletionEntity {
   @Column("text", { name: "programmeId" })
   programmeId!: string;
 
+  @Column("text", { name: "programmeVersionId", nullable: true })
+  programmeVersionId!: string | null;
+
   // Lifetime ordinal per user, minted by the gating insert.
   // programme.count_reached reports this value directly.
   @Column("integer", { name: "completionOrdinal" })

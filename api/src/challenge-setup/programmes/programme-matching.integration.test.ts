@@ -10,13 +10,16 @@ import databaseConfig from "../../config/database.config";
 import appDataSource from "../../database/data-source";
 import { assertDisposableTestDatabase } from "../../database/test-database-guard";
 import { ChallengeSetupService } from "../challenge-setup.service";
+import { ProgrammeAssignmentRepository } from "./programme-assignment.repository";
 import { ProgrammeContentRepository } from "./programme-content.repository";
 import { ProgrammeMatcher } from "./programme-matcher";
+import { ProgrammeMatchingRepository } from "./programme-matching.repository";
 
 // What the unit suite structurally cannot prove: that the pessimistic row lock
 // is real, that a failed content lookup rolls the whole completion back, that
-// the audit columns the migration added actually accept the values the service
-// writes, and that the published-slug lookup reads the real mirror table.
+// completion and the immutable assignment row genuinely commit or roll back
+// together, and that matching reads the published setup from the database
+// rather than from anything in the code tree.
 //
 //   TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual_api_test \
 //   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/contentual \
@@ -30,6 +33,13 @@ const skip = testDatabaseUrl ? false : "TEST_DATABASE_URL is not set";
 const USER_ID = "programme-matching-user";
 const SLUG = "first-take";
 const MIRROR_DOCUMENT_ID = "programme-matching-first-take";
+const SETUP_VERSION_PREFIX = "integration-setup-v";
+const FALLBACK_RULE_ID = "integration-fallback";
+const PROGRAMME_VERSION_PREFIX = "first-take-v";
+
+let testSequence = 0;
+let setupVersionId = "";
+let programmeVersionId = "";
 
 const user: AuthenticatedUser = {
   id: USER_ID,
@@ -45,7 +55,8 @@ function buildService() {
   return new ChallengeSetupService(
     dataSource.getRepository("ChallengeSetupEntity") as never,
     dataSource.getRepository("UserProfileEntity") as never,
-    new ProgrammeMatcher(),
+    new ProgrammeMatcher(new ProgrammeMatchingRepository(dataSource)),
+    new ProgrammeAssignmentRepository(),
     dataSource,
     { emit: async () => ({ id: "unused" }) } as never,
     { dispatch: async () => ({ eventId: "unused", delivered: true }) } as never,
@@ -64,6 +75,56 @@ async function setupRow(): Promise<Record<string, unknown> | undefined> {
   return row;
 }
 
+// The first published setup, exactly as the seed writes it: one explicit
+// fallback and no normal rules. Written through SQL rather than through the
+// publisher so this suite tests the *reader*, not the CMS.
+async function publishMatchingSetup(
+  targetVersionId = programmeVersionId,
+): Promise<void> {
+  await dataSource.query(
+    `INSERT INTO "programme_matching_setup_versions"
+       ("setupVersionId", "sourceDocumentId", "label", "publishedAt")
+     VALUES ($1, $2, $3, now())
+     ON CONFLICT ("setupVersionId") DO NOTHING`,
+    [setupVersionId, "integration-doc", "Integration setup"],
+  );
+  await dataSource.query(
+    `INSERT INTO "programme_matching_rules"
+       ("setupVersionId", "ruleId", "name", "programmeKey", "programmeVersionId",
+        "active", "priority", "fallback", "explanation", "conditions", "position")
+     VALUES ($1, $2, $3, $4, $5, true, NULL, true, $6, '[]'::jsonb, 0)
+     ON CONFLICT ("setupVersionId", "ruleId") DO NOTHING`,
+    [
+      setupVersionId,
+      FALLBACK_RULE_ID,
+      "Everyone else",
+      SLUG,
+      targetVersionId,
+      "First Take is where every creator starts.",
+    ],
+  );
+  await dataSource.query(
+    `INSERT INTO "active_programme_matching_setup" ("id", "setupVersionId")
+     VALUES (true, $1)
+     ON CONFLICT ("id") DO UPDATE SET "setupVersionId" = EXCLUDED."setupVersionId"`,
+    [setupVersionId],
+  );
+}
+
+async function unpublishMatchingSetup(): Promise<void> {
+  await dataSource.query(`DELETE FROM "active_programme_matching_setup"`);
+}
+
+async function assignmentRows(): Promise<Record<string, unknown>[]> {
+  return (await dataSource.query(
+    `SELECT "programmeKey", "programmeVersionId", "setupVersionId", "winningRuleId",
+            "fallbackUsed", "multipleRulesQualified", "structuredAnswers", "trace",
+            "active", "matchedAt"
+     FROM "programme_assignment" WHERE "userId" = $1 ORDER BY "matchedAt"`,
+    [USER_ID],
+  )) as Record<string, unknown>[];
+}
+
 async function publishProgramme(): Promise<void> {
   await dataSource.query(
     `INSERT INTO "programme"
@@ -71,6 +132,39 @@ async function publishProgramme(): Promise<void> {
      VALUES ($1, now(), now(), $2, $3)
      ON CONFLICT ("sourceDocumentId") DO NOTHING`,
     [MIRROR_DOCUMENT_ID, SLUG, "First Take"],
+  );
+  await dataSource.query(
+    `INSERT INTO "programme_content_versions"
+       ("programmeVersionId", "programmeKey", "sourceDocumentId",
+        "sourceUpdatedAt", "contentHash", "snapshot")
+     VALUES ($1, $2, $3, now(), $4, $5::jsonb)
+     ON CONFLICT ("programmeVersionId") DO NOTHING`,
+    [
+      programmeVersionId,
+      SLUG,
+      MIRROR_DOCUMENT_ID,
+      `hash-${programmeVersionId}`,
+      JSON.stringify({
+        programme: {
+          id: MIRROR_DOCUMENT_ID,
+          key: SLUG,
+          title: "First Take",
+          description: null,
+          durationDays: 21,
+          experienceLevel: "beginner",
+          difficulty: "easy",
+          track: "starter",
+          founderVideoUrl: null,
+          expectations: null,
+          ctaText: null,
+          milestones: [],
+          insightMoments: [],
+        },
+        modules: [],
+        lessons: [],
+        tasks: [],
+      }),
+    ],
   );
 }
 
@@ -100,7 +194,16 @@ beforeEach(async () => {
     return;
   }
 
+  testSequence += 1;
+  setupVersionId = `${SETUP_VERSION_PREFIX}${testSequence}`;
+  programmeVersionId = `${PROGRAMME_VERSION_PREFIX}${testSequence}`;
+
   await unpublishProgramme();
+  await unpublishMatchingSetup();
+  await dataSource.query(
+    `DELETE FROM "programme_assignment" WHERE "userId" = $1`,
+    [USER_ID],
+  );
   await dataSource.query(`DELETE FROM "challenge_setup" WHERE "userId" = $1`, [
     USER_ID,
   ]);
@@ -157,6 +260,7 @@ after(async () => {
   }
 
   await unpublishProgramme();
+  await unpublishMatchingSetup();
   await dataSource.query(`DELETE FROM "challenge_setup" WHERE "userId" = $1`, [
     USER_ID,
   ]);
@@ -168,17 +272,18 @@ after(async () => {
 });
 
 test(
-  "completion stores the matched slug and its audit trail",
+  "completion stores the matched programme and its audit trail",
   { skip },
   async () => {
     await publishProgramme();
+    await publishMatchingSetup();
 
     const status = await buildService().completeStage2(user);
 
     const row = await setupRow();
     assert.equal(row?.assignedProgrammeId, SLUG);
-    assert.equal(row?.matchAlgorithmVersion, "phase-1-v1");
-    assert.equal(row?.matchLeafId, "first-take-catch-all");
+    assert.equal(row?.matchAlgorithmVersion, setupVersionId);
+    assert.equal(row?.matchLeafId, FALLBACK_RULE_ID);
     assert.ok(row?.setupCompletedAt);
     assert.ok(row?.programmeAssignedAt);
     assert.equal(status.setupCompleted, true);
@@ -186,10 +291,73 @@ test(
 );
 
 test(
-  "an unpublished programme rolls the whole completion back",
+  "the assignment records the exact versions, the winner and the evidence",
   { skip },
   async () => {
-    // No mirror row exists for the matched slug.
+    await publishProgramme();
+    await publishMatchingSetup();
+
+    await buildService().completeStage2(user);
+
+    const [assignment, ...rest] = await assignmentRows();
+    assert.deepEqual(rest, [], "exactly one assignment is written");
+    assert.equal(assignment.programmeKey, SLUG);
+    assert.equal(assignment.programmeVersionId, programmeVersionId);
+    assert.equal(assignment.setupVersionId, setupVersionId);
+    assert.equal(assignment.winningRuleId, FALLBACK_RULE_ID);
+    assert.equal(assignment.fallbackUsed, true);
+    assert.equal(assignment.multipleRulesQualified, false);
+    assert.equal(assignment.active, true);
+    assert.ok(assignment.matchedAt);
+
+    const answers = assignment.structuredAnswers as Record<string, unknown>;
+    assert.equal(answers.userType, "Independent Creator");
+    assert.equal(answers.weeklyCommitment, 5);
+    assert.equal(
+      answers.milestone,
+      undefined,
+      "free text never reaches the stored evidence",
+    );
+    assert.ok(
+      !JSON.stringify(assignment).includes("Publish consistently"),
+      "the written milestone is absent from the whole assignment record",
+    );
+
+    const trace = assignment.trace as { setupVersionId: string };
+    assert.equal(trace.setupVersionId, setupVersionId);
+  },
+);
+
+test(
+  "no published matching setup fails closed and writes nothing",
+  { skip },
+  async () => {
+    await publishProgramme();
+    // Deliberately no setup published.
+
+    await assert.rejects(
+      () => buildService().completeStage2(user),
+      (error: { status?: number; response?: { code?: string } }) => {
+        assert.equal(error.status, 500);
+        assert.equal(error.response?.code, "MATCHING_UNAVAILABLE");
+        return true;
+      },
+    );
+
+    const row = await setupRow();
+    assert.equal(row?.setupCompletedAt, null);
+    assert.equal(row?.assignedProgrammeId, null);
+    assert.deepEqual(await assignmentRows(), []);
+  },
+);
+
+test(
+  "an unmaterialized programme version rolls the whole completion back",
+  { skip },
+  async () => {
+    // The setup publishes and matches; only the target's content is missing.
+    await publishMatchingSetup("missing-programme-version");
+
     await assert.rejects(
       () => buildService().completeStage2(user),
       (error: { status?: number; response?: { code?: string } }) => {
@@ -206,6 +374,11 @@ test(
     assert.equal(row?.matchAlgorithmVersion, null);
     assert.equal(row?.matchLeafId, null);
     assert.equal(row?.weeklyCommitment, 5, "the answers survive the rollback");
+    assert.deepEqual(
+      await assignmentRows(),
+      [],
+      "no assignment survives the rollback either",
+    );
   },
 );
 
@@ -214,6 +387,7 @@ test(
   { skip },
   async () => {
     await publishProgramme();
+    await publishMatchingSetup();
     const service = buildService();
 
     await service.completeStage2(user);
@@ -223,6 +397,11 @@ test(
     const second = await setupRow();
 
     assert.deepEqual(second, first, "a repeat submission changes nothing");
+    assert.equal(
+      (await assignmentRows()).length,
+      1,
+      "and does not record a second assignment",
+    );
   },
 );
 
@@ -231,6 +410,7 @@ test(
   { skip },
   async () => {
     await publishProgramme();
+    await publishMatchingSetup();
 
     // Two services, so the two transactions genuinely contend for the row lock
     // on separate pooled connections rather than queueing in one client.
@@ -253,8 +433,13 @@ test(
     );
 
     const row = await setupRow();
-    assert.equal(row?.matchAlgorithmVersion, "phase-1-v1");
-    assert.equal(row?.matchLeafId, "first-take-catch-all");
+    assert.equal(row?.matchAlgorithmVersion, setupVersionId);
+    assert.equal(row?.matchLeafId, FALLBACK_RULE_ID);
+    assert.equal(
+      (await assignmentRows()).length,
+      1,
+      "the partial unique index keeps the loser from inserting a second row",
+    );
   },
 );
 
@@ -263,6 +448,7 @@ test(
   { skip },
   async () => {
     await publishProgramme();
+    await publishMatchingSetup();
 
     const [completion, save] = await Promise.allSettled([
       buildService().completeStage2(user),
@@ -301,6 +487,7 @@ test(
 
 test("beginProgramme still starts the assigned programme", { skip }, async () => {
   await publishProgramme();
+  await publishMatchingSetup();
   const service = buildService();
   await service.completeStage2(user);
 

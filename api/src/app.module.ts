@@ -9,6 +9,7 @@ import databaseConfig from "./config/database.config";
 import emailConfig from "./config/email.config";
 import instagramConfig from "./config/instagram.config";
 import posthogConfig from "./config/posthog.config";
+import programmeMatchingConfig from "./config/programme-matching.config";
 import { AuthModule } from "./auth/auth.module";
 import { ChallengeSetupModule } from "./challenge-setup/challenge-setup.module";
 import { ContentEngineModule } from "./content-engine/content-engine.module";
@@ -20,6 +21,7 @@ import { NotificationsModule } from "./notifications/notifications.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { ProfileModule } from "./profile/profile.module";
 import { ProgrammeTasksModule } from "./programme-tasks/programme-tasks.module";
+import { ProgrammeMatchingAdminModule } from "./programme-matching-admin/programme-matching-admin.module";
 import { ProgressionModule } from "./progression/progression.module";
 import { SchedulingModule } from "./scheduling/scheduling.module";
 import { InstagramDailyPullJob } from "./instagram/instagram-daily-pull.job";
@@ -37,6 +39,7 @@ import { StorageModule } from "./storage/storage.module";
         emailConfig,
         instagramConfig,
         posthogConfig,
+        programmeMatchingConfig,
       ],
       isGlobal: true,
     }),
@@ -52,6 +55,7 @@ import { StorageModule } from "./storage/storage.module";
     InstagramModule,
     NotificationsModule,
     ProgrammeTasksModule,
+    ProgrammeMatchingAdminModule,
     ProgressionModule,
     // The generic 7am-local dispatcher. Feature modules contribute the jobs;
     // the scheduler itself knows about none of them.

@@ -2,6 +2,8 @@ import * as migration_20260715_191132_initial from './20260715_191132_initial';
 import * as migration_20260720_094611_content_mirror_jobs from './20260720_094611_content_mirror_jobs';
 import * as migration_20260721_205539_engine_rule_authoring from './20260721_205539_engine_rule_authoring';
 import * as migration_20260808_084155_first_take_content_model from './20260808_084155_first_take_content_model';
+import * as migration_20260827_132946_matching_setups from './20260827_132946_matching_setups';
+import * as migration_20260827_143417_user_roles from './20260827_143417_user_roles';
 
 export const migrations = [
   {
@@ -23,5 +25,15 @@ export const migrations = [
     up: migration_20260808_084155_first_take_content_model.up,
     down: migration_20260808_084155_first_take_content_model.down,
     name: '20260808_084155_first_take_content_model',
+  },
+  {
+    up: migration_20260827_132946_matching_setups.up,
+    down: migration_20260827_132946_matching_setups.down,
+    name: '20260827_132946_matching_setups',
+  },
+  {
+    up: migration_20260827_143417_user_roles.up,
+    down: migration_20260827_143417_user_roles.down,
+    name: '20260827_143417_user_roles'
   },
 ];

@@ -10,6 +10,16 @@ import {
 import type { Programme } from "./programme-content";
 import type { ProgrammeContentReader } from "./programme-content.repository";
 
+const programmeKeyForVersion = (programmeVersionId: string): string | undefined =>
+  programmeContent.find(
+    (programme) => programmeVersionId === `${programme.id}-v1`,
+  )?.id;
+
+const programmeForVersion = (programmeVersionId: string): Programme | undefined => {
+  const key = programmeKeyForVersion(programmeVersionId);
+  return key ? findProgramme(key) : undefined;
+};
+
 // Unit and event tests deliberately keep the old deterministic catalogue as a
 // fixture. Production modules inject ProgrammeContentRepository instead.
 export const staticProgrammeContentReader: ProgrammeContentReader = {
@@ -31,6 +41,33 @@ export const staticProgrammeContentReader: ProgrammeContentReader = {
         }
       : undefined;
   },
+  findProgrammeVersion: async (programmeVersionId) =>
+    programmeForVersion(programmeVersionId),
+  tasksForProgrammeVersion: async (programmeVersionId) => {
+    const key = programmeKeyForVersion(programmeVersionId);
+    return key ? tasksForProgramme(key) : [];
+  },
+  findProgrammeTaskForVersion: async (programmeVersionId, taskKey) => {
+    const key = programmeKeyForVersion(programmeVersionId);
+    return key ? findProgrammeTask(key, taskKey) : undefined;
+  },
+  tasksForWeekVersion: async (programmeVersionId, weekIndex) => {
+    const key = programmeKeyForVersion(programmeVersionId);
+    return key ? tasksForWeek(key, weekIndex) : [];
+  },
+  modulesForProgrammeVersion: async () => [],
+  lessonsForModuleVersion: async () => [],
+  contentForProgrammeVersion: async (programmeVersionId) => {
+    const key = programmeKeyForVersion(programmeVersionId);
+    const programme = key ? findProgramme(key) : undefined;
+    return programme
+      ? {
+          programme,
+          modules: [],
+          tasks: key ? tasksForProgramme(key) : [],
+        }
+      : undefined;
+  },
 };
 
 export { programmeContent };
@@ -47,6 +84,8 @@ export class RecordingProgrammeContentReader implements ProgrammeContentReader {
   // this slug before committing" from the Welcome/status read of the same
   // slug afterwards. Tests about the gate assert on this list.
   readonly transactionalLookups: string[] = [];
+
+  readonly transactionalVersionLookups: string[] = [];
 
   private readonly published: Set<string>;
 
@@ -79,10 +118,33 @@ export class RecordingProgrammeContentReader implements ProgrammeContentReader {
     return programme;
   }
 
+  async findProgrammeVersion(
+    programmeVersionId: string,
+    queryable?: unknown,
+  ): Promise<Programme | undefined> {
+    this.transactionalVersionLookups.push(programmeVersionId);
+    const key = programmeKeyForVersion(programmeVersionId);
+
+    if (queryable !== undefined && key) {
+      this.transactionalLookups.push(key);
+    }
+
+    return key && this.published.has(key) ? findProgramme(key) : undefined;
+  }
+
   tasksForProgramme = staticProgrammeContentReader.tasksForProgramme;
   findProgrammeTask = staticProgrammeContentReader.findProgrammeTask;
   tasksForWeek = staticProgrammeContentReader.tasksForWeek;
   modulesForProgramme = staticProgrammeContentReader.modulesForProgramme;
   lessonsForModule = staticProgrammeContentReader.lessonsForModule;
   contentForProgramme = staticProgrammeContentReader.contentForProgramme;
+  tasksForProgrammeVersion = staticProgrammeContentReader.tasksForProgrammeVersion;
+  findProgrammeTaskForVersion =
+    staticProgrammeContentReader.findProgrammeTaskForVersion;
+  tasksForWeekVersion = staticProgrammeContentReader.tasksForWeekVersion;
+  modulesForProgrammeVersion =
+    staticProgrammeContentReader.modulesForProgrammeVersion;
+  lessonsForModuleVersion = staticProgrammeContentReader.lessonsForModuleVersion;
+  contentForProgrammeVersion =
+    staticProgrammeContentReader.contentForProgrammeVersion;
 }

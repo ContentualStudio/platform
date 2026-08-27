@@ -171,7 +171,11 @@ export class DailyLocalSweepService {
         const outcome = await job.run(run.userId, String(run.localDate));
 
         await this.dataSource.query(FINISH_SQL, [run.id, leaseToken, outcome]);
-        outcome === "skipped" ? (skipped += 1) : (succeeded += 1);
+        if (outcome === "skipped") {
+          skipped += 1;
+        } else {
+          succeeded += 1;
+        }
       } catch (error) {
         // Isolated per user: one person's dead token or bad data must not stop
         // the rest of the morning.

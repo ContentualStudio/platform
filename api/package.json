@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "packageManager": "yarn@4.17.0",
   "scripts": {
-    "build:deps": "yarn workspace @contentual/content-engine-vocabulary build",
+    "build:deps": "yarn workspace @contentual/content-engine-vocabulary build && yarn workspace @contentual/programme-matching-vocabulary build",
     "build": "yarn build:deps && nest build",
     "format": "prettier --write \"src/**/*.ts\"",
     "start": "yarn build:deps && nest start",
@@ -13,7 +13,6 @@
     "test:integration": "yarn build:deps && node --require ts-node/register --test --test-concurrency=1 src/**/*.integration.test.ts",
     "start:prod": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\"",
-    "verify:programme-matching": "yarn build:deps && node --require ts-node/register src/scripts/verify-programme-matching.ts",
     "typeorm": "typeorm-ts-node-commonjs",
     "migration:generate": "yarn typeorm migration:generate -d src/database/data-source.ts",
     "migration:run": "yarn typeorm migration:run -d src/database/data-source.ts",
@@ -32,12 +31,14 @@
     "demo:posthog": "yarn build:deps && node --require ts-node/register src/scripts/demo-posthog.ts",
     "replay:pending:dev": "yarn build:deps && node --require ts-node/register/transpile-only src/scripts/replay-pending-events.ts",
     "backfill:rule:dev": "yarn build:deps && node --require ts-node/register/transpile-only src/scripts/backfill-rule.ts",
-    "backfill:worker:dev": "yarn build:deps && node --require ts-node/register/transpile-only src/scripts/backfill-rule.ts --worker"
+    "backfill:worker:dev": "yarn build:deps && node --require ts-node/register/transpile-only src/scripts/backfill-rule.ts --worker",
+    "verify:matching": "yarn build:deps && node --require ts-node/register src/scripts/verify-published-programme-matching.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1079.0",
     "@aws-sdk/s3-request-presigner": "^3.1079.0",
     "@contentual/content-engine-vocabulary": "workspace:*",
+    "@contentual/programme-matching-vocabulary": "workspace:*",
     "@nestjs/common": "latest",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "latest",

@@ -11,6 +11,8 @@ import {
   type Operator,
 } from "@contentual/content-engine-vocabulary";
 
+import { relationshipSourceId, trimmedText } from "../payload-values";
+
 // The stored field names, shared by the validator, the collection config, and
 // the projection so a rename cannot leave one of them addressing a field that no
 // longer exists.
@@ -91,36 +93,6 @@ export interface RuleValidationError {
 export type RuleValidationResult =
   | { valid: true; rule: NormalizedEngineRule }
   | { valid: false; errors: readonly RuleValidationError[] };
-
-/**
- * Payload relationships arrive either as a bare ID or as a populated document,
- * depending on the request's depth. Anything else — an unresolved object, null,
- * an empty selection — is not a usable target.
- */
-export function relationshipSourceId(value: unknown): string | null {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return String(value);
-  }
-
-  if (typeof value === "string") {
-    return value.trim() === "" ? null : value;
-  }
-
-  if (value && typeof value === "object" && "id" in value) {
-    return relationshipSourceId((value as { id: unknown }).id);
-  }
-
-  return null;
-}
-
-function trimmedText(value: unknown): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-
-  const trimmed = value.trim();
-  return trimmed === "" ? null : trimmed;
-}
 
 // Conditions are validated one row at a time so an author sees every broken row
 // at once, numbered as the editor displays them.
@@ -351,3 +323,7 @@ export function validateRuleForPublish(
     },
   };
 }
+
+// Re-exported: this module was where the helper lived before it was shared, and
+// its importers should not have to move with it.
+export { relationshipSourceId };

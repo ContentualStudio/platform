@@ -9,6 +9,7 @@ import { EngineBadges } from "./collections/EngineBadges";
 import { EngineCallTypes } from "./collections/EngineCallTypes";
 import { EngineRules } from "./collections/EngineRules";
 import { Lessons } from "./collections/Lessons";
+import { MatchingSetups } from "./collections/MatchingSetups";
 import { Media } from "./collections/Media";
 import { Modules } from "./collections/Modules";
 import { Programmes } from "./collections/Programmes";
@@ -16,6 +17,11 @@ import { Tasks } from "./collections/Tasks";
 import { Users } from "./collections/Users";
 import { contentMirrorTasks } from "./content-sync/tasks";
 import { contentMirrorBackfillEndpoint } from "./content-sync/backfill.endpoint";
+import {
+  matchingPublishEndpoint,
+  matchingRestoreEndpoint,
+  matchingVersionsEndpoint,
+} from "./endpoints/matching-publish.endpoint";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -92,6 +98,7 @@ export default buildConfig({
     EngineBadges,
     EngineCallTypes,
     EngineRules,
+    MatchingSetups,
   ],
   db: postgresAdapter({
     pool: {
@@ -100,7 +107,12 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, "migrations"),
   }),
   editor: lexicalEditor(),
-  endpoints: [contentMirrorBackfillEndpoint],
+  endpoints: [
+    contentMirrorBackfillEndpoint,
+    matchingPublishEndpoint,
+    matchingVersionsEndpoint,
+    matchingRestoreEndpoint,
+  ],
   jobs: {
     // Retain successful jobs so content operators can inspect every publish
     // result alongside failures in the Payload admin UI.

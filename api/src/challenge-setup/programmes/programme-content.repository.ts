@@ -1,8 +1,16 @@
 import { Injectable } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
+import type { SqlQueryable } from "../../database/queryable";
 import type { Programme, ExpectationsCard, FounderVideo } from "./programme-content";
 import type { ProgrammeTask } from "./programme-task-content";
+import type {
+  ProgrammeContentSnapshotLesson,
+  ProgrammeContentSnapshotModule,
+  ProgrammeContentSnapshotProgramme,
+  ProgrammeContentSnapshotTask,
+} from "./programme-content-version";
+import { ProgrammeVersionRepository } from "./programme-version.repository";
 
 export const PROGRAMME_CONTENT_READER = Symbol("PROGRAMME_CONTENT_READER");
 
@@ -38,11 +46,42 @@ export interface ProgrammeContentReader {
     key: string,
     queryable?: ProgrammeContentQueryable,
   ): Promise<ProgrammeContent | undefined>;
+
+  /** Exact-version reads used by assignments created after the cutover. */
+  findProgrammeVersion(
+    programmeVersionId: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<Programme | undefined>;
+  tasksForProgrammeVersion(
+    programmeVersionId: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeTask[]>;
+  findProgrammeTaskForVersion(
+    programmeVersionId: string,
+    taskKey: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeTask | undefined>;
+  tasksForWeekVersion(
+    programmeVersionId: string,
+    weekIndex: number,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeTask[]>;
+  modulesForProgrammeVersion(
+    programmeVersionId: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeModule[]>;
+  lessonsForModuleVersion(
+    programmeVersionId: string,
+    moduleKey: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeLesson[]>;
+  contentForProgrammeVersion(
+    programmeVersionId: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeContent | undefined>;
 }
 
-export interface ProgrammeContentQueryable {
-  query(sql: string, parameters?: unknown[]): Promise<unknown[]>;
-}
+export type ProgrammeContentQueryable = SqlQueryable;
 
 export interface ProgrammeMirrorRow {
   ctaText: string | null;
@@ -251,6 +290,32 @@ function taskDayType(
     : null;
 }
 
+function mapProgramme(row: ProgrammeMirrorRow): Programme {
+  const durationDays = Number(row.durationDays ?? 0);
+  const durationLabel = durationDays
+    ? `${durationDays} ${durationDays === 1 ? "day" : "days"}`
+    : "";
+
+  return {
+    id: row.slug || row.sourceDocumentId,
+    title: row.title,
+    description: row.description ?? "",
+    features: durationDays
+      ? [{ icon: "clock", label: `${durationLabel} programme` }]
+      : [],
+    difficulty: difficultyNumber(row.difficulty),
+    level: levelName(row.experienceLevel),
+    durationLabel,
+    durationDays,
+    founderVideo: founderVideo(row.founderVideoUrl),
+    expectations: expectations(row.expectations),
+    ctaText: row.ctaText ?? undefined,
+    track: row.track ?? undefined,
+    milestones: arrayValue(row.milestones),
+    insightMoments: arrayValue(row.insightMoments),
+  };
+}
+
 function mapTask(row: ProgrammeTaskMirrorRow): ProgrammeTask | undefined {
   if (
     typeof row.dayNumber !== "number" ||
@@ -312,7 +377,11 @@ function mapModule(
 
 @Injectable()
 export class ProgrammeContentRepository implements ProgrammeContentReader {
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  private readonly versions: ProgrammeVersionRepository;
+
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) {
+    this.versions = new ProgrammeVersionRepository(dataSource);
+  }
 
   async findProgramme(
     key: string,
@@ -325,29 +394,7 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
       return undefined;
     }
 
-    const durationDays = Number(row.durationDays ?? 0);
-    const durationLabel = durationDays
-      ? `${durationDays} ${durationDays === 1 ? "day" : "days"}`
-      : "";
-
-    return {
-      id: row.slug || row.sourceDocumentId,
-      title: row.title,
-      description: row.description ?? "",
-      features: durationDays
-        ? [{ icon: "clock", label: `${durationLabel} programme` }]
-        : [],
-      difficulty: difficultyNumber(row.difficulty),
-      level: levelName(row.experienceLevel),
-      durationLabel,
-      durationDays,
-      founderVideo: founderVideo(row.founderVideoUrl),
-      expectations: expectations(row.expectations),
-      ctaText: row.ctaText ?? undefined,
-      track: row.track ?? undefined,
-      milestones: arrayValue(row.milestones),
-      insightMoments: arrayValue(row.insightMoments),
-    };
+    return mapProgramme(row);
   }
 
   async tasksForProgramme(
@@ -462,6 +509,113 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
     return { programme, modules, tasks };
   }
 
+  async findProgrammeVersion(
+    programmeVersionId: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<Programme | undefined> {
+    const version = await this.versions.findById(programmeVersionId, queryable);
+    return version ? mapSnapshotProgramme(version.snapshot.programme) : undefined;
+  }
+
+  async tasksForProgrammeVersion(
+    programmeVersionId: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeTask[]> {
+    const version = await this.versions.findById(programmeVersionId, queryable);
+    return version ? mapSnapshotTasks(version.snapshot.tasks) : [];
+  }
+
+  async findProgrammeTaskForVersion(
+    programmeVersionId: string,
+    taskKey: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeTask | undefined> {
+    const version = await this.versions.findById(programmeVersionId, queryable);
+
+    if (!version) {
+      return undefined;
+    }
+
+    const task = version.snapshot.tasks.find(
+      (candidate) => candidate.id === taskKey || candidate.key === taskKey,
+    );
+
+    return task ? mapTaskFromSnapshot(task) : undefined;
+  }
+
+  async tasksForWeekVersion(
+    programmeVersionId: string,
+    weekIndex: number,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeTask[]> {
+    return (await this.tasksForProgrammeVersion(programmeVersionId, queryable)).filter(
+      (task) => task.weekIndex === weekIndex,
+    );
+  }
+
+  async modulesForProgrammeVersion(
+    programmeVersionId: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeModule[]> {
+    const version = await this.versions.findById(programmeVersionId, queryable);
+
+    if (!version) {
+      return [];
+    }
+
+    const lessons = new Map(
+      version.snapshot.lessons.map((lesson) => [lesson.id, mapSnapshotLesson(lesson)]),
+    );
+
+    return version.snapshot.modules
+      .map((module) => mapSnapshotModule(module, lessons))
+      .filter((module): module is ProgrammeModule => module !== undefined)
+      .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id));
+  }
+
+  async lessonsForModuleVersion(
+    programmeVersionId: string,
+    moduleKey: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeLesson[]> {
+    const version = await this.versions.findById(programmeVersionId, queryable);
+    const module = version?.snapshot.modules.find(
+      (candidate) => candidate.id === moduleKey || candidate.key === moduleKey,
+    );
+
+    if (!version || !module) {
+      return [];
+    }
+
+    const byId = new Map(
+      version.snapshot.lessons.map((lesson) => [lesson.id, mapSnapshotLesson(lesson)]),
+    );
+    const lessons = module.lessonIds
+      .map((lessonId) => byId.get(lessonId))
+      .filter((lesson): lesson is ProgrammeLesson => lesson !== undefined);
+
+    return lessons.length === module.lessonIds.length ? lessons : [];
+  }
+
+  async contentForProgrammeVersion(
+    programmeVersionId: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeContent | undefined> {
+    const version = await this.versions.findById(programmeVersionId, queryable);
+
+    if (!version) {
+      return undefined;
+    }
+
+    const programme = mapSnapshotProgramme(version.snapshot.programme);
+    const modules = await this.modulesForProgrammeVersion(
+      programmeVersionId,
+      queryable,
+    );
+    const tasks = mapSnapshotTasks(version.snapshot.tasks);
+    return { programme, modules, tasks };
+  }
+
   private async lessonsForIds(
     lessonIds: string[],
     queryable: ProgrammeContentQueryable,
@@ -482,4 +636,91 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
       .filter((row): row is ProgrammeLessonMirrorRow => Boolean(row))
       .map(mapLesson);
   }
+}
+
+function mapSnapshotProgramme(row: ProgrammeContentSnapshotProgramme): Programme {
+  return mapProgramme({
+    ctaText: row.ctaText,
+    description: row.description,
+    difficulty: row.difficulty,
+    durationDays: row.durationDays,
+    expectations: row.expectations,
+    experienceLevel: row.experienceLevel,
+    founderVideoUrl: row.founderVideoUrl,
+    insightMoments: row.insightMoments,
+    milestones: row.milestones,
+    slug: row.key,
+    sourceDocumentId: row.id,
+    title: row.title,
+    track: row.track,
+  });
+}
+
+function mapSnapshotTasks(rows: ProgrammeContentSnapshotTask[]): ProgrammeTask[] {
+  return rows
+    .map(mapTaskFromSnapshot)
+    .filter((task): task is ProgrammeTask => task !== undefined)
+    .sort(
+      (left, right) =>
+        (left.dayNumber ?? Number.MAX_SAFE_INTEGER) -
+          (right.dayNumber ?? Number.MAX_SAFE_INTEGER) ||
+        (left.orderWithinDay ?? Number.MAX_SAFE_INTEGER) -
+          (right.orderWithinDay ?? Number.MAX_SAFE_INTEGER) ||
+        left.id.localeCompare(right.id),
+    );
+}
+
+function mapTaskFromSnapshot(
+  row: ProgrammeContentSnapshotTask,
+): ProgrammeTask | undefined {
+  return mapTask({
+    contentType: row.contentType,
+    dayNumber: row.dayNumber,
+    dayType: row.dayType,
+    instructions: row.instructions,
+    lessonId: row.lessonId,
+    moduleId: row.moduleId,
+    orderWithinDay: row.orderWithinDay,
+    outputDescription: row.outputDescription,
+    pausePrompt: row.pausePrompt,
+    postNumber: row.postNumber,
+    programmeId: row.programmeId,
+    publishSlot: row.publishSlot,
+    slug: row.key,
+    sourceDocumentId: row.id,
+    timeEstimateMinutes: row.timeEstimateMinutes,
+    title: row.title,
+  });
+}
+
+function mapSnapshotLesson(row: ProgrammeContentSnapshotLesson): ProgrammeLesson {
+  return mapLesson({
+    attachmentsIds: row.attachmentsIds,
+    body: row.body,
+    slug: row.key,
+    sourceDocumentId: row.id,
+    summary: row.summary,
+    title: row.title,
+  });
+}
+
+function mapSnapshotModule(
+  row: ProgrammeContentSnapshotModule,
+  lessons: Map<string, ProgrammeLesson>,
+): ProgrammeModule | undefined {
+  const moduleLessons = row.lessonIds
+    .map((lessonId) => lessons.get(lessonId))
+    .filter((lesson): lesson is ProgrammeLesson => lesson !== undefined);
+
+  if (moduleLessons.length !== row.lessonIds.length) {
+    return undefined;
+  }
+
+  return {
+    id: row.key,
+    title: row.title,
+    order: row.order,
+    programmeId: row.programmeId,
+    lessons: moduleLessons,
+  };
 }
