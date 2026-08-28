@@ -137,7 +137,7 @@ export function parseRuntimeEngineRule(row: unknown): RuntimeRuleParseResult {
     const condition = parseConditionShape(entry);
 
     if (!condition) {
-      return invalid(row, `condition ${index} is not a condition`);
+      return invalid(row, `condition ${index + 1} is not a condition`);
     }
 
     // Validated against this rule's own trigger event: a condition reading a
@@ -145,7 +145,7 @@ export function parseRuntimeEngineRule(row: unknown): RuntimeRuleParseResult {
     const validation = validateCondition(triggerEvent.data, condition);
 
     if (!validation.valid) {
-      return invalid(row, `condition ${index}: ${validation.reason}`);
+      return invalid(row, `condition ${index + 1}: ${validation.reason}`);
     }
 
     conditions.push(condition);

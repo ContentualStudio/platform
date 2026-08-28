@@ -112,6 +112,11 @@ describe("evaluateMatchingSnapshot", () => {
       [true, false],
       "every condition is reported, not just the first failure",
     );
+    assert.deepEqual(
+      trace.considered[0].conditions.map((condition) => condition.index),
+      [1, 2],
+      "trace positions match the one-based CMS labels",
+    );
   });
 
   it("falls back when no normal rule qualifies", () => {

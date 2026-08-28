@@ -5,12 +5,15 @@ import { BetterAuthUserEntity } from "../../auth/entities";
 // table goes through raw SQL in ProgrammeTaskService. Index name matches
 // 1784700000000-ProgrammeTaskProgress exactly.
 @Entity({ name: "programme_week_completion" })
-@Index("UQ_programme_week_completion", ["userId", "programmeId", "weekIndex"], {
+@Index("UQ_programme_week_completion_assignment", ["assignmentId", "weekIndex"], {
   unique: true,
 })
 export class ProgrammeWeekCompletionEntity {
   @PrimaryGeneratedColumn("increment", { type: "bigint" })
   id!: string;
+
+  @Column("uuid", { name: "assignmentId" })
+  assignmentId!: string;
 
   @Column("text", { name: "userId" })
   userId!: string;

@@ -13,6 +13,7 @@ import { MatchingSetups } from "./collections/MatchingSetups";
 import { Media } from "./collections/Media";
 import { Modules } from "./collections/Modules";
 import { Programmes } from "./collections/Programmes";
+import { reconcileProgrammeEligibility } from "./collections/programme-lifecycle";
 import { Tasks } from "./collections/Tasks";
 import { Users } from "./collections/Users";
 import { contentMirrorTasks } from "./content-sync/tasks";
@@ -80,6 +81,7 @@ if (!hasS3Config && !skipEnvChecks) {
 }
 
 export default buildConfig({
+  onInit: reconcileProgrammeEligibility,
   admin: {
     user: Users.slug,
     importMap: {

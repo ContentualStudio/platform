@@ -27,9 +27,9 @@ import { UserProfileEntity } from "../profile/entities/user-profile.entity";
 // one: a task is completable (or skippable) once per user-local day.
 const INSERT_TASK_PROGRESS_SQL = `
   INSERT INTO "programme_task_progress"
-    ("userId", "programmeId", "taskId", "outcome", "weekIndex", "contentType", "localDate")
-  VALUES ($1, $2, $3, $4, $5, $6, $7::date)
-  ON CONFLICT ("userId", "programmeId", "taskId", "outcome", "localDate") DO NOTHING
+    ("assignmentId", "userId", "programmeId", "taskId", "outcome", "weekIndex", "contentType", "localDate")
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date)
+  ON CONFLICT ("assignmentId", "taskId", "outcome", "localDate") DO NOTHING
   RETURNING "id"
 `;
 
@@ -38,15 +38,15 @@ const INSERT_TASK_PROGRESS_SQL = `
 const COUNT_WEEK_COMPLETIONS_SQL = `
   SELECT COUNT(DISTINCT "taskId") AS "count"
   FROM "programme_task_progress"
-  WHERE "userId" = $1 AND "programmeId" = $2 AND "weekIndex" = $3 AND "outcome" = 'completed'
+  WHERE "assignmentId" = $1 AND "weekIndex" = $2 AND "outcome" = 'completed'
 `;
 
 // The week.completed emit gate — stops two concurrent completions of a
 // week's last two tasks from both emitting.
 const INSERT_WEEK_COMPLETION_SQL = `
-  INSERT INTO "programme_week_completion" ("userId", "programmeId", "weekIndex")
-  VALUES ($1, $2, $3)
-  ON CONFLICT ("userId", "programmeId", "weekIndex") DO NOTHING
+  INSERT INTO "programme_week_completion" ("assignmentId", "userId", "programmeId", "weekIndex")
+  VALUES ($1, $2, $3, $4)
+  ON CONFLICT ("assignmentId", "weekIndex") DO NOTHING
   RETURNING "id"
 `;
 
@@ -62,10 +62,10 @@ const COUNT_LIFETIME_COMPLETIONS_SQL = `
 const COUNT_SKIPS_SINCE_LAST_COMPLETION_SQL = `
   SELECT COUNT(*) AS "count"
   FROM "programme_task_progress"
-  WHERE "userId" = $1 AND "programmeId" = $2 AND "outcome" = 'skipped'
+  WHERE "assignmentId" = $1 AND "outcome" = 'skipped'
     AND "recordedAt" > COALESCE(
       (SELECT MAX("recordedAt") FROM "programme_task_progress"
-         WHERE "userId" = $1 AND "programmeId" = $2 AND "outcome" = 'completed'),
+         WHERE "assignmentId" = $1 AND "outcome" = 'completed'),
       '-infinity'
     )
 `;
@@ -126,6 +126,7 @@ export class ProgrammeTaskService {
     user: AuthenticatedUser,
     taskId: string,
   ): Promise<{
+    assignmentId: string;
     programmeId: string;
     programmeVersionId?: string;
     task: ProgrammeTask;
@@ -161,6 +162,7 @@ export class ProgrammeTaskService {
     const localDate = localDateFor(new Date(), profile?.timezone ?? "UTC");
 
     return {
+      assignmentId: assigned.assignmentId,
       programmeId: assigned.programmeId,
       programmeVersionId: assigned.programmeVersionId,
       task,
@@ -185,12 +187,16 @@ export class ProgrammeTaskService {
   private async assignedProgramme(
     manager: EntityManager,
     user: AuthenticatedUser,
-  ): Promise<{ programmeId: string; programmeVersionId?: string }> {
+  ): Promise<{
+    assignmentId: string;
+    programmeId: string;
+    programmeVersionId?: string;
+  }> {
     const setup = await manager.findOneBy(ChallengeSetupEntity, {
       userId: user.id,
     });
 
-    if (!setup?.assignedProgrammeId) {
+    if (!setup?.assignedProgrammeId || !setup.assignedProgrammeAssignmentId) {
       throw new NotFoundException({
         code: "NO_ASSIGNED_PROGRAMME",
         message: "No programme has been assigned yet.",
@@ -219,6 +225,7 @@ export class ProgrammeTaskService {
     }
 
     return {
+      assignmentId: setup.assignedProgrammeAssignmentId,
       programmeId: setup.assignedProgrammeId,
       programmeVersionId: setup.assignedProgrammeVersionId ?? undefined,
     };
@@ -229,6 +236,7 @@ export class ProgrammeTaskService {
   private async insertProgress(
     manager: EntityManager,
     user: AuthenticatedUser,
+    assignmentId: string,
     programmeId: string,
     task: ProgrammeTask,
     outcome: "completed" | "skipped",
@@ -236,6 +244,7 @@ export class ProgrammeTaskService {
   ): Promise<boolean> {
     const [inserted] = returnedRows<{ id: string }>(
       await manager.query(INSERT_TASK_PROGRESS_SQL, [
+        assignmentId,
         user.id,
         programmeId,
         task.id,
@@ -255,19 +264,20 @@ export class ProgrammeTaskService {
     user: AuthenticatedUser,
     taskId: string,
   ): Promise<boolean> {
-    const { programmeId, programmeVersionId, task, localDate } = await this.loadContext(
+    const { assignmentId, programmeId, programmeVersionId, task, localDate } = await this.loadContext(
       manager,
       user,
       taskId,
     );
 
-    if (!(await this.insertProgress(manager, user, programmeId, task, "completed", localDate))) {
+    if (!(await this.insertProgress(manager, user, assignmentId, programmeId, task, "completed", localDate))) {
       return false;
     }
 
     const completedEvent = await this.eventEmitter.emit(manager, {
       eventId: contentEventIds.taskCompleted({
         userId: user.id,
+        assignmentId,
         programmeId,
         taskId: task.id,
         localDate,
@@ -287,6 +297,7 @@ export class ProgrammeTaskService {
       manager,
       batch,
       user,
+      assignmentId,
       programmeId,
       programmeVersionId,
       task.weekIndex,
@@ -310,6 +321,7 @@ export class ProgrammeTaskService {
     manager: EntityManager,
     batch: ContentEventBatch,
     user: AuthenticatedUser,
+    assignmentId: string,
     programmeId: string,
     programmeVersionId: string | undefined,
     weekIndex: number,
@@ -328,7 +340,7 @@ export class ProgrammeTaskService {
 
     const [{ count: weekCompletions }] = (await manager.query(
       COUNT_WEEK_COMPLETIONS_SQL,
-      [user.id, programmeId, weekIndex],
+      [assignmentId, weekIndex],
     )) as { count: string }[];
 
     if (Number(weekCompletions) < weekTasks.length) {
@@ -337,6 +349,7 @@ export class ProgrammeTaskService {
 
     const [weekRow] = returnedRows<{ id: string }>(
       await manager.query(INSERT_WEEK_COMPLETION_SQL, [
+        assignmentId,
         user.id,
         programmeId,
         weekIndex,
@@ -350,6 +363,7 @@ export class ProgrammeTaskService {
     const weekEvent = await this.eventEmitter.emit(manager, {
       eventId: contentEventIds.weekCompleted({
         userId: user.id,
+        assignmentId,
         programmeId,
         weekIndex,
       }),
@@ -365,25 +379,26 @@ export class ProgrammeTaskService {
     user: AuthenticatedUser,
     taskId: string,
   ): Promise<boolean> {
-    const { programmeId, programmeVersionId, task, localDate } = await this.loadContext(
+    const { assignmentId, programmeId, programmeVersionId, task, localDate } = await this.loadContext(
       manager,
       user,
       taskId,
     );
 
-    if (!(await this.insertProgress(manager, user, programmeId, task, "skipped", localDate))) {
+    if (!(await this.insertProgress(manager, user, assignmentId, programmeId, task, "skipped", localDate))) {
       return false;
     }
 
     // Run after the insert so this skip is counted.
     const [{ count: consecutiveSkipCount }] = (await manager.query(
       COUNT_SKIPS_SINCE_LAST_COMPLETION_SQL,
-      [user.id, programmeId],
+      [assignmentId],
     )) as { count: string }[];
 
     const skippedEvent = await this.eventEmitter.emit(manager, {
       eventId: contentEventIds.taskSkipped({
         userId: user.id,
+        assignmentId,
         programmeId,
         taskId: task.id,
         localDate,

@@ -116,7 +116,7 @@ test("reports a condition that is not an object", () => {
 
   assert.equal(result.valid, false);
   if (result.valid) return;
-  assert.match(result.reason, /condition 0/);
+  assert.match(result.reason, /condition 1/);
 });
 
 test("reports a condition reading a field the trigger event does not have", () => {
@@ -135,7 +135,7 @@ test("reports a condition reading a field the trigger event does not have", () =
 
   assert.equal(result.valid, false);
   if (result.valid) return;
-  assert.match(result.reason, /condition 0/);
+  assert.match(result.reason, /condition 1/);
   assert.match(result.reason, /streakLength/);
 });
 
@@ -155,7 +155,7 @@ test("reports a condition whose operator does not suit the field type", () => {
 
   assert.equal(result.valid, false);
   if (result.valid) return;
-  assert.match(result.reason, /condition 0/);
+  assert.match(result.reason, /condition 1/);
 });
 
 test("reports the index of the offending condition", () => {
@@ -180,7 +180,7 @@ test("reports the index of the offending condition", () => {
 
   assert.equal(result.valid, false);
   if (result.valid) return;
-  assert.match(result.reason, /condition 1/);
+  assert.match(result.reason, /condition 2/);
 });
 
 test("reports non-object effectParams", () => {

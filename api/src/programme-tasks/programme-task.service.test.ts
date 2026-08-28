@@ -30,6 +30,7 @@ const TODAY = localDateFor(new Date(), "UTC");
 interface ManagerOptions {
   setup?: {
     assignedProgrammeId: string | null;
+    assignedProgrammeAssignmentId?: string | null;
     assignedProgrammeVersionId?: string | null;
     programmeStartedAt: Date | null;
   } | null;
@@ -46,10 +47,13 @@ function buildManager(options: ManagerOptions = {}) {
     options.setup === undefined
       ? {
           assignedProgrammeId: PROGRAMME_ID,
+          assignedProgrammeAssignmentId: "assignment-1",
           assignedProgrammeVersionId: `${PROGRAMME_ID}-v1`,
           programmeStartedAt: new Date(),
         }
-      : options.setup;
+      : options.setup
+        ? { assignedProgrammeAssignmentId: "assignment-1", ...options.setup }
+        : null;
 
   const query = queryRouter([
     {
@@ -179,7 +183,7 @@ test("completing a task emits task.completed and calls gamification with lifetim
   assert.equal(result.recorded, true);
   assert.deepEqual(emitter.emitted, [
     {
-      eventId: `${eventNameTokens.taskCompleted}:user-1:${PROGRAMME_ID}:${FIRST_TASK_ID}:${TODAY}`,
+      eventId: `${eventNameTokens.taskCompleted}:user-1:${PROGRAMME_ID}:${FIRST_TASK_ID}:${TODAY}:assignment-1`,
       eventName: eventNameTokens.taskCompleted,
       payload: {
         userId: "user-1",
@@ -279,7 +283,7 @@ test("skipping a task emits task.skipped with the post-insert skip count and nev
   assert.equal(result.recorded, true);
   assert.deepEqual(emitter.emitted, [
     {
-      eventId: `${eventNameTokens.taskSkipped}:user-1:${PROGRAMME_ID}:${FIRST_TASK_ID}:${TODAY}`,
+      eventId: `${eventNameTokens.taskSkipped}:user-1:${PROGRAMME_ID}:${FIRST_TASK_ID}:${TODAY}:assignment-1`,
       eventName: eventNameTokens.taskSkipped,
       payload: {
         userId: "user-1",

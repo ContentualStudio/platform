@@ -160,6 +160,7 @@ interface UserRow {
 interface TaskProgressRow extends UserRow {
   id: string;
   programmeId: string;
+  assignmentId?: string;
   taskId: string;
   localDate: string;
   contentType: string;
@@ -178,17 +179,18 @@ interface StreakRow extends UserRow {
  * a past fact still holds.
  */
 const programmeCompletedScanner = defineScanner<
-  UserRow & { id: string; programmeId: string }
+  UserRow & { id: string; programmeId: string; assignmentId?: string }
 >({
   eventName: eventNameTokens.programmeCompleted,
   table: "programme_completion",
   keyset: "id",
-  columns: `"id", "userId", "programmeId"`,
+  columns: `"id", "userId", "programmeId", "assignmentId"`,
   toCandidates: (row) => [
     {
       id: contentEventIds.programmeCompleted({
         userId: row.userId,
         programmeId: row.programmeId,
+        assignmentId: row.assignmentId,
       }),
       eventName: eventNameTokens.programmeCompleted,
       userId: row.userId,
@@ -234,12 +236,14 @@ const programmeCountReachedScanner = defineScanner<UserRow & { count: string }>(
  * now. Their earlier programmes are not reachable from this row and are not
  * reconstructed.
  */
-const programmeStartedScanner = defineScanner<UserRow & { programmeId: string }>(
+const programmeStartedScanner = defineScanner<
+  UserRow & { programmeId: string; assignmentId?: string }
+>(
   {
     eventName: eventNameTokens.programmeStarted,
     table: "challenge_setup",
     keyset: "userId",
-    columns: `"userId", "assignedProgrammeId" AS "programmeId"`,
+    columns: `"userId", "assignedProgrammeId" AS "programmeId", "assignedProgrammeAssignmentId" AS "assignmentId"`,
     predicate: () =>
       `"programmeStartedAt" IS NOT NULL AND "assignedProgrammeId" IS NOT NULL`,
     toCandidates: (row) => [
@@ -247,6 +251,7 @@ const programmeStartedScanner = defineScanner<UserRow & { programmeId: string }>
         id: contentEventIds.programmeStarted({
           userId: row.userId,
           programmeId: row.programmeId,
+          assignmentId: row.assignmentId,
         }),
         eventName: eventNameTokens.programmeStarted,
         userId: row.userId,
@@ -261,17 +266,23 @@ const programmeStartedScanner = defineScanner<UserRow & { programmeId: string }>
  * programme completion.
  */
 const weekCompletedScanner = defineScanner<
-  UserRow & { id: string; programmeId: string; weekIndex: number }
+  UserRow & {
+    id: string;
+    programmeId: string;
+    assignmentId?: string;
+    weekIndex: number;
+  }
 >({
   eventName: eventNameTokens.weekCompleted,
   table: "programme_week_completion",
   keyset: "id",
-  columns: `"id", "userId", "programmeId", "weekIndex"`,
+  columns: `"id", "userId", "programmeId", "assignmentId", "weekIndex"`,
   toCandidates: (row) => [
     {
       id: contentEventIds.weekCompleted({
         userId: row.userId,
         programmeId: row.programmeId,
+        assignmentId: row.assignmentId,
         weekIndex: integer(row.weekIndex),
       }),
       eventName: eventNameTokens.weekCompleted,
@@ -296,7 +307,7 @@ const taskCompletedScanner = defineScanner<TaskProgressRow>({
   eventName: eventNameTokens.taskCompleted,
   table: "programme_task_progress",
   keyset: "id",
-  columns: `"id", "userId", "programmeId", "taskId", "localDate", "contentType"`,
+  columns: `"id", "userId", "programmeId", "assignmentId", "taskId", "localDate", "contentType"`,
   predicate: (extra) => `"outcome" = ${extra(1)}`,
   extraParams: [taskProgressOutcomes.completed],
   toCandidates: (row) => [
@@ -304,6 +315,7 @@ const taskCompletedScanner = defineScanner<TaskProgressRow>({
       id: contentEventIds.taskCompleted({
         userId: row.userId,
         programmeId: row.programmeId,
+        assignmentId: row.assignmentId,
         taskId: row.taskId,
         localDate: localDateText(row.localDate),
       }),
@@ -331,7 +343,7 @@ const taskSkippedScanner = defineScanner<TaskProgressRow>({
   unreconstructibleFields: ["consecutiveSkipCount"],
   table: "programme_task_progress",
   keyset: "id",
-  columns: `"id", "userId", "programmeId", "taskId", "localDate"`,
+  columns: `"id", "userId", "programmeId", "assignmentId", "taskId", "localDate"`,
   predicate: (extra) => `"outcome" = ${extra(1)}`,
   extraParams: [taskProgressOutcomes.skipped],
   toCandidates: (row) => [
@@ -339,6 +351,7 @@ const taskSkippedScanner = defineScanner<TaskProgressRow>({
       id: contentEventIds.taskSkipped({
         userId: row.userId,
         programmeId: row.programmeId,
+        assignmentId: row.assignmentId,
         taskId: row.taskId,
         localDate: localDateText(row.localDate),
       }),

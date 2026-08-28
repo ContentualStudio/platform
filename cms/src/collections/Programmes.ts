@@ -1,5 +1,14 @@
 import type { CollectionConfig } from "payload";
 import { contentSyncHooks } from "../content-sync/hooks";
+import { lockKeyOnceSet } from "./engine-key-access";
+import {
+  captureProgrammeOperation,
+  preventAssignedProgrammeArchive,
+  preventAssignedProgrammeDelete,
+  preventProgrammeKeyChange,
+  restoreProgrammeEligibilityAfterError,
+  synchroniseProgrammeEligibility,
+} from "./programme-lifecycle";
 import {
   difficultyOptions,
   experienceLevelOptions,
@@ -12,11 +21,13 @@ import {
 const optionsFrom = (values: readonly string[]) =>
   values.map((value) => ({ label: value, value }));
 
+const programmeSyncHooks = contentSyncHooks("programmes");
+
 export const Programmes: CollectionConfig = {
   slug: "programmes",
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "status", "updatedAt"],
+    defaultColumns: ["title", "key", "lifecycleStatus", "status", "updatedAt"],
   },
   versions: {
     drafts: {
@@ -24,14 +35,41 @@ export const Programmes: CollectionConfig = {
     },
   },
   hooks: {
+    beforeOperation: [captureProgrammeOperation],
+    beforeChange: [preventProgrammeKeyChange, preventAssignedProgrammeArchive],
+    beforeDelete: [preventAssignedProgrammeDelete],
+    afterError: [restoreProgrammeEligibilityAfterError],
     beforeValidate: [validateProgrammeBeforePublish],
-    ...contentSyncHooks("programmes"),
+    afterChange: [
+      synchroniseProgrammeEligibility,
+      ...(programmeSyncHooks.afterChange ?? []),
+    ],
+    afterDelete: programmeSyncHooks.afterDelete,
   },
   fields: [
     {
       name: "title",
       type: "text",
       required: true,
+    },
+    {
+      name: "key",
+      type: "text",
+      required: true,
+      unique: true,
+      index: true,
+      access: { update: lockKeyOnceSet },
+      admin: {
+        description:
+          "Permanent matching identity. It cannot be changed after it is set.",
+      },
+    },
+    {
+      name: "lifecycleStatus",
+      type: "select",
+      required: true,
+      defaultValue: "draft",
+      options: optionsFrom(["draft", "live", "retired", "archived"]),
     },
     {
       name: "slug",

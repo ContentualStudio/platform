@@ -2,6 +2,13 @@ import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import type { ProgrammeTarget } from "./matching-authoring";
 
+interface Queryable {
+  query(
+    sql: string,
+    parameters?: unknown[],
+  ): Promise<{ rows: unknown[] }>;
+}
+
 function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) {
     return `[${value.map(canonicalJson).join(",")}]`;
@@ -27,6 +34,30 @@ export class ProgrammeVersionMaterializationError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ProgrammeVersionMaterializationError";
+  }
+}
+
+export async function assertProgrammeTargetsEligible(
+  client: Queryable,
+  targets: readonly ProgrammeTarget[],
+): Promise<void> {
+  const sourceDocumentIds = [
+    ...new Set(targets.map((target) => target.sourceDocumentId)),
+  ];
+
+  for (const sourceDocumentId of sourceDocumentIds) {
+    const { rows } = await client.query(
+      `SELECT 1
+       FROM "programme_matching_target_eligibility"
+       WHERE "sourceDocumentId" = $1 AND "eligible" = true`,
+      [sourceDocumentId],
+    );
+
+    if (rows.length === 0) {
+      throw new ProgrammeVersionMaterializationError(
+        `Programme ${sourceDocumentId} is no longer live and cannot be activated for matching.`,
+      );
+    }
   }
 }
 

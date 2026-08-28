@@ -4,6 +4,7 @@ import * as migration_20260721_205539_engine_rule_authoring from './20260721_205
 import * as migration_20260808_084155_first_take_content_model from './20260808_084155_first_take_content_model';
 import * as migration_20260827_132946_matching_setups from './20260827_132946_matching_setups';
 import * as migration_20260827_143417_user_roles from './20260827_143417_user_roles';
+import * as migration_20260827_213523_programme_lifecycle from './20260827_213523_programme_lifecycle';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20260827_143417_user_roles.up,
     down: migration_20260827_143417_user_roles.down,
-    name: '20260827_143417_user_roles'
+    name: '20260827_143417_user_roles',
+  },
+  {
+    up: migration_20260827_213523_programme_lifecycle.up,
+    down: migration_20260827_213523_programme_lifecycle.down,
+    name: '20260827_213523_programme_lifecycle'
   },
 ];

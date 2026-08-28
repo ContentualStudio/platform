@@ -16,7 +16,8 @@ import { returnedRows } from "../content-engine/returned-rows";
 // Locks this user's setup row for the duration of their completion work,
 // which is what makes the minted completionOrdinal exact under concurrency.
 const SELECT_SETUP_FOR_UPDATE_SQL = `
-  SELECT "assignedProgrammeId", "programmeStartedAt", "assignedProgrammeVersionId"
+  SELECT "assignedProgrammeId", "programmeStartedAt", "assignedProgrammeVersionId",
+         "assignedProgrammeAssignmentId"
   FROM "challenge_setup"
   WHERE "userId" = $1
   FOR UPDATE
@@ -26,11 +27,11 @@ const SELECT_SETUP_FOR_UPDATE_SQL = `
 // mint in one statement.
 const INSERT_COMPLETION_SQL = `
   INSERT INTO "programme_completion"
-    ("userId", "programmeId", "programmeVersionId", "completionOrdinal")
-  SELECT $1, $2, $3, COALESCE(MAX("completionOrdinal"), 0) + 1
+    ("assignmentId", "userId", "programmeId", "programmeVersionId", "completionOrdinal")
+  SELECT $2, $1, $3, $4, COALESCE(MAX("completionOrdinal"), 0) + 1
   FROM "programme_completion"
   WHERE "userId" = $1
-  ON CONFLICT ("userId", "programmeId") DO NOTHING
+  ON CONFLICT ("assignmentId") DO NOTHING
   RETURNING "completionOrdinal"
 `;
 
@@ -41,6 +42,7 @@ const UPDATE_COMPLETED_AT_SQL = `
 interface SetupRow {
   assignedProgrammeId: string | null;
   assignedProgrammeVersionId?: string | null;
+  assignedProgrammeAssignmentId?: string | null;
   programmeStartedAt: Date | null;
 }
 
@@ -83,7 +85,7 @@ export class ProgressionService {
       userId,
     ])) as SetupRow[];
 
-    if (!setup?.assignedProgrammeId) {
+    if (!setup?.assignedProgrammeId || !setup.assignedProgrammeAssignmentId) {
       throw new NotFoundException({
         code: "NO_ASSIGNED_PROGRAMME",
         message: "No programme has been assigned yet.",
@@ -102,6 +104,7 @@ export class ProgressionService {
     const [inserted] = returnedRows<{ completionOrdinal: number }>(
       await manager.query(INSERT_COMPLETION_SQL, [
         userId,
+        setup.assignedProgrammeAssignmentId,
         programmeId,
         setup.assignedProgrammeVersionId ?? null,
       ]),
@@ -115,7 +118,11 @@ export class ProgressionService {
     await manager.query(UPDATE_COMPLETED_AT_SQL, [userId]);
 
     const completedEvent = await this.eventEmitter.emit(manager, {
-      eventId: contentEventIds.programmeCompleted({ userId, programmeId }),
+      eventId: contentEventIds.programmeCompleted({
+        userId,
+        programmeId,
+        assignmentId: setup.assignedProgrammeAssignmentId,
+      }),
       eventName: eventNameTokens.programmeCompleted,
       payload: {
         userId,

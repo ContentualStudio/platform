@@ -232,6 +232,11 @@ export interface Lesson {
 export interface Programme {
   id: number;
   title: string;
+  /**
+   * Permanent matching identity. It cannot be changed after it is set.
+   */
+  key: string;
+  lifecycleStatus: 'draft' | 'live' | 'retired' | 'archived';
   slug: string;
   description?: string | null;
   durationDays: number;
@@ -494,7 +499,7 @@ export interface MatchingSetup {
    */
   notes?: string | null;
   /**
-   * Ordered matching rules. Higher priority is evaluated first; exactly one rule must be the fallback.
+   * Use the rule builder to choose a live programme, matching question, comparison and accepted answer. Higher priority is evaluated first; exactly one rule must be the fallback.
    */
   rules?:
     | {
@@ -770,6 +775,8 @@ export interface LessonsSelect<T extends boolean = true> {
  */
 export interface ProgrammesSelect<T extends boolean = true> {
   title?: T;
+  key?: T;
+  lifecycleStatus?: T;
   slug?: T;
   description?: T;
   durationDays?: T;

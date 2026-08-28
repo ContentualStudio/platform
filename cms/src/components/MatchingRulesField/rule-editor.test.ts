@@ -8,8 +8,13 @@ import {
   createRule,
   reorderRules,
   ruleMoveAvailability,
+  ruleFromValue,
   setConditionValues,
 } from "./rule-editor";
+
+test("an existing bare numeric programme relationship survives editing", () => {
+  assert.equal(ruleFromValue({ programme: 42 }, 0).programme, "42");
+});
 
 test("condition controls follow the selected vocabulary field", () => {
   const condition = createCondition("primaryPlatform");

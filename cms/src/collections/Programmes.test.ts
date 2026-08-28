@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Field, OptionObject } from "payload";
 
 import { Programmes } from "./Programmes";
+import { preventProgrammeKeyChange } from "./programme-lifecycle";
 
 type FieldConfig = Record<string, unknown> & { type: string };
 
@@ -89,12 +90,41 @@ test("requires integer programme duration and milestone trigger days", () => {
   assert.match(String(triggerDay.validate?.(7.5)), /positive integer/);
 });
 
-test("keeps draft versions and the content mirror hooks", () => {
+test("keeps draft versions, eligibility synchronization and content mirror hooks", () => {
   assert.ok(
     Programmes.versions &&
       typeof Programmes.versions === "object" &&
       "drafts" in Programmes.versions,
   );
-  assert.equal(Programmes.hooks?.afterChange?.length, 1);
+  assert.equal(Programmes.hooks?.afterChange?.length, 2);
   assert.equal(Programmes.hooks?.afterDelete?.length, 1);
+});
+
+test("programme key changes are refused even when field access is overridden", async () => {
+  await assert.rejects(
+    preventProgrammeKeyChange({
+      data: { key: "replacement" },
+      originalDoc: { id: 1, key: "original" },
+    } as never),
+    /cannot be changed/,
+  );
+});
+
+test("programmes expose an immutable key and explicit lifecycle", () => {
+  const key = fieldNamed("key") as FieldConfig & {
+    access?: { update?: unknown };
+    unique?: boolean;
+  };
+  const lifecycle = fieldNamed("lifecycleStatus") as FieldConfig & {
+    options?: OptionObject[];
+  };
+
+  assert.equal(key.unique, true);
+  assert.equal(typeof key.access?.update, "function");
+  assert.deepEqual(
+    lifecycle.options?.map((option) => option.value),
+    ["draft", "live", "retired", "archived"],
+  );
+  assert.ok((Programmes.hooks?.beforeDelete?.length ?? 0) > 0);
+  assert.ok((Programmes.hooks?.beforeChange?.length ?? 0) > 0);
 });

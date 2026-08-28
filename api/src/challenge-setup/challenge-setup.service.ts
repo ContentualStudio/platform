@@ -34,6 +34,10 @@ import {
 import { scheduleDayOne } from "./programmes/schedule";
 import { buildMatchingProfile } from "./programmes/matching-profile";
 import { ProgrammeAssignmentRepository } from "./programmes/programme-assignment.repository";
+import {
+  assertProgrammeVersionEligible,
+  lockProgrammeMatchingPublication,
+} from "./programmes/programme-matching-publication-lock";
 import { ProgrammeMatcher } from "./programmes/programme-matcher";
 import { MatchingConfigurationError } from "./programmes/programme-matching.repository";
 import type { ProgrammeMatchResult } from "./programmes/programme-matching.types";
@@ -258,6 +262,7 @@ export class ChallengeSetupService {
       profile,
       setup,
     );
+    await lockProgrammeMatchingPublication(manager);
     const result = await this.runMatching(
       request.userId,
       matchingProfile,
@@ -283,6 +288,7 @@ export class ChallengeSetupService {
 
     setup.assignedProgrammeId = result.trace.selectedProgrammeKey;
     setup.assignedProgrammeVersionId = result.trace.selectedProgrammeVersionId;
+    setup.assignedProgrammeAssignmentId = replacement.assignment.id;
     setup.programmeAssignedAt = matchedAt;
     setup.matchAlgorithmVersion = result.trace.setupVersionId;
     setup.matchLeafId = result.trace.selectedRuleId;
@@ -324,6 +330,7 @@ export class ChallengeSetupService {
     }
 
     const matchingProfile = this.readMatchingProfile(user, profile, setup);
+    await lockProgrammeMatchingPublication(manager);
     const result = await this.runMatching(user.id, matchingProfile, manager);
 
     // Reads through the transaction's manager so the availability check and the
@@ -336,7 +343,7 @@ export class ChallengeSetupService {
     // transaction. Its partial unique index on active rows is what makes two
     // concurrent completions resolve to one assignment: the loser raises here
     // and rolls back with no completion state written at all.
-    await this.assignments.record(manager, {
+    const assignment = await this.assignments.record(manager, {
       userId: user.id,
       matchedAt: completedAt,
       result,
@@ -348,6 +355,7 @@ export class ChallengeSetupService {
     setup.setupCompletedAt = completedAt;
     setup.assignedProgrammeId = result.trace.selectedProgrammeKey;
     setup.assignedProgrammeVersionId = result.trace.selectedProgrammeVersionId;
+    setup.assignedProgrammeAssignmentId = assignment.id;
     setup.programmeAssignedAt = completedAt;
     // Transitional, and deliberately still written even though nothing reads
     // these two columns any more: they are the pre-CMS audit trail, and keeping
@@ -555,8 +563,9 @@ export class ChallengeSetupService {
     user: AuthenticatedUser,
     batch: ContentEventBatch,
   ): Promise<ChallengeSetupEntity | null> {
-    const setup = await manager.findOneBy(ChallengeSetupEntity, {
-      userId: user.id,
+    const setup = await manager.findOne(ChallengeSetupEntity, {
+      where: { userId: user.id },
+      lock: { mode: "pessimistic_write" },
     });
 
     if (!setup?.assignedProgrammeId) {
@@ -606,6 +615,7 @@ export class ChallengeSetupService {
       eventId: contentEventIds.programmeStarted({
         userId: user.id,
         programmeId: setup.assignedProgrammeId,
+        assignmentId: setup.assignedProgrammeAssignmentId ?? undefined,
       }),
       eventName: eventNameTokens.programmeStarted,
       payload: {
@@ -662,6 +672,12 @@ export class ChallengeSetupService {
     queryable: ProgrammeContentQueryable,
   ): Promise<void> {
     const { trace } = result;
+    if (trace.selectedProgrammeVersionId) {
+      await assertProgrammeVersionEligible(
+        queryable,
+        trace.selectedProgrammeVersionId,
+      );
+    }
     const published = trace.selectedProgrammeVersionId
       ? await this.contentReader.findProgrammeVersion(
           trace.selectedProgrammeVersionId,

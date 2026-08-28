@@ -20,15 +20,25 @@ const user: AuthenticatedUser = {
 const PROGRAMME_ID = "30-day-foundation";
 
 interface ManagerOptions {
-  setup?: { assignedProgrammeId: string | null; programmeStartedAt: Date | null } | null;
+  setup?: {
+    assignedProgrammeId: string | null;
+    assignedProgrammeAssignmentId?: string | null;
+    programmeStartedAt: Date | null;
+  } | null;
   insertReturnsOrdinal?: number | null; // null models a lost/replayed gate
 }
 
 function buildManager(options: ManagerOptions = {}) {
   const setup =
     options.setup === undefined
-      ? { assignedProgrammeId: PROGRAMME_ID, programmeStartedAt: new Date() }
-      : options.setup;
+      ? {
+          assignedProgrammeId: PROGRAMME_ID,
+          assignedProgrammeAssignmentId: "assignment-1",
+          programmeStartedAt: new Date(),
+        }
+      : options.setup
+        ? { assignedProgrammeAssignmentId: "assignment-1", ...options.setup }
+        : null;
 
   const query = queryRouter([
     {

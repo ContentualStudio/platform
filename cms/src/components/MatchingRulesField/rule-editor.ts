@@ -174,6 +174,10 @@ export function addCondition(rule: EditableRule): EditableRule {
 }
 
 export function programmeValue(value: unknown): string | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return String(value);
+  }
+
   if (typeof value === "string" && value.trim()) {
     return value;
   }
@@ -183,6 +187,22 @@ export function programmeValue(value: unknown): string | null {
   }
 
   return null;
+}
+
+function nonBlankString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+function rulePriority(
+  value: unknown,
+  fallback: boolean,
+  index: number,
+): number | null {
+  if (typeof value === "number" && Number.isInteger(value)) {
+    return value;
+  }
+
+  return fallback ? null : index + 1;
 }
 
 export function ruleFromValue(value: unknown, index: number): EditableRule {
@@ -196,19 +216,11 @@ export function ruleFromValue(value: unknown, index: number): EditableRule {
     : [];
 
   return {
-    id: typeof record.id === "string" && record.id.trim() ? record.id : createRule(index).id,
-    name:
-      typeof record.name === "string" && record.name.trim()
-        ? record.name
-        : `Rule ${index + 1}`,
+    id: nonBlankString(record.id) ?? createRule(index).id,
+    name: nonBlankString(record.name) ?? `Rule ${index + 1}`,
     programme: programmeValue(record.programme),
     active: record.active !== false,
-    priority:
-      typeof record.priority === "number" && Number.isInteger(record.priority)
-        ? record.priority
-        : fallback
-          ? null
-          : index + 1,
+    priority: rulePriority(record.priority, fallback, index),
     fallback,
     explanation: typeof record.explanation === "string" ? record.explanation : "",
     conditions,

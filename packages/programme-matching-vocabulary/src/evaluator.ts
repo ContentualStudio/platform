@@ -58,7 +58,7 @@ function considerRule(
   rule: PublishedMatchingRule,
 ): ConsideredRule {
   const conditions = rule.conditions.map((condition, index) => ({
-    index,
+    index: index + 1,
     ...evaluateMatchingCondition(profile, condition),
   }));
 

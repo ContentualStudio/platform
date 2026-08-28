@@ -1,22 +1,23 @@
 import {
-  BadRequestException,
   Body,
   Controller,
-  Headers,
   Param,
   Post,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import { z } from "zod";
 import { parseWithSchema } from "../common/zod-http";
 import {
   ProgrammeMatchingAdminGuard,
+  type ProgrammeMatchingAdminRequest,
 } from "./programme-matching-admin.guard";
 import { ProgrammeMatchingAdminService } from "./programme-matching-admin.service";
 
 const rematchBodySchema = z.object({
   attemptId: z.string().trim().min(1).max(200),
   reason: z.string().trim().min(1).max(1000),
+  confirmation: z.literal("REMATCH"),
 });
 
 @Controller("admin/programme-matching")
@@ -28,27 +29,18 @@ export class ProgrammeMatchingAdminController {
   async rematch(
     @Param("userId") userId: string,
     @Body() body: unknown,
-    @Headers("x-operator-actor") actorHeader?: string,
+    @Req() request: ProgrammeMatchingAdminRequest,
   ) {
-    const actor = actorHeader?.trim();
-
-    if (!actor) {
-      throw new BadRequestException({
-        code: "INVALID_REMATCH_REQUEST",
-        message: "x-operator-actor is required.",
-      });
-    }
-
     const input = parseWithSchema(
       rematchBodySchema,
       body,
       "INVALID_REMATCH_REQUEST",
-      "attemptId and reason are required.",
+      'attemptId, reason and confirmation="REMATCH" are required.',
     );
 
     return this.service.rematch({
       userId: userId.trim(),
-      actor,
+      actor: request.programmeMatchingActor!,
       reason: input.reason,
       attemptId: input.attemptId,
     });

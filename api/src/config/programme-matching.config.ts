@@ -13,5 +13,6 @@ export default () => ({
   },
   programmeMatchingAdmin: {
     token: readOptional(process.env.PROGRAMME_MATCHING_ADMIN_TOKEN),
+    actor: readOptional(process.env.PROGRAMME_MATCHING_ADMIN_ACTOR),
   },
 });

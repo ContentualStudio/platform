@@ -41,9 +41,17 @@ after(async () => {
 beforeEach(async () => {
   await pool?.query(
     `TRUNCATE active_programme_matching_setup, programme_matching_rules,
-              programme_matching_setup_versions, matching_publication_attempts
+              programme_matching_setup_versions, matching_publication_attempts,
+              programme_matching_target_eligibility
      RESTART IDENTITY CASCADE`,
   );
+  await pool?.query(`
+    INSERT INTO programme_matching_target_eligibility
+      ("sourceDocumentId", "lifecycleStatus", "publicationStatus", "eligible")
+    VALUES
+      ('document-first-take', 'live', 'published', true),
+      ('document-momentum', 'live', 'published', true)
+  `);
 });
 
 function fallback(

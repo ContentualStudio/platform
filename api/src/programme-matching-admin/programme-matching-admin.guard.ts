@@ -11,6 +11,10 @@ import type { Request } from "express";
 export const PROGRAMME_MATCHING_ADMIN_TOKEN_HEADER =
   "x-programme-matching-admin-token";
 
+export type ProgrammeMatchingAdminRequest = Request & {
+  programmeMatchingActor?: string;
+};
+
 function reject() {
   return new UnauthorizedException({
     code: "PROGRAMME_MATCHING_ADMIN_TOKEN_REQUIRED",
@@ -34,18 +38,24 @@ export class ProgrammeMatchingAdminGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const expected = this.config.get<string>("programmeMatchingAdmin.token");
+    const actor = this.config.get<string>("programmeMatchingAdmin.actor")?.trim();
 
-    if (!expected) {
+    if (!expected || !actor) {
       throw reject();
     }
 
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context
+      .switchToHttp()
+      .getRequest<ProgrammeMatchingAdminRequest>();
     const presented = request.headers[PROGRAMME_MATCHING_ADMIN_TOKEN_HEADER];
 
     if (typeof presented !== "string" || !matches(presented, expected)) {
       throw reject();
     }
 
+    // The audited identity belongs to the server-side credential. Never trust
+    // a caller-controlled header for the actor recorded against a rematch.
+    request.programmeMatchingActor = actor;
     return true;
   }
 }

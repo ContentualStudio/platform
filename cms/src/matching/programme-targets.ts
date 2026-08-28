@@ -61,7 +61,7 @@ export function payloadProgrammeTargets(
 
     async resolveKey(programmeKey: string): Promise<ProgrammeTarget | null> {
       return memoized(`key:${programmeKey}`, () =>
-        lookUp(payload, { slug: { equals: programmeKey } }),
+        lookUp(payload, { key: { equals: programmeKey } }),
       );
     },
   };
@@ -96,7 +96,7 @@ async function lookUp(
   }
 
   return {
-    programmeKey: metadata.slug,
+    programmeKey: metadata.key,
     programmeVersionId: `pv_${randomUUID()}`,
     sourceDocumentId: metadata.sourceDocumentId,
     sourceUpdatedAt: metadata.updatedAt,
@@ -106,7 +106,7 @@ async function lookUp(
 
 interface ProgrammeMetadata {
   document: Record<string, unknown>;
-  slug: string;
+  key: string;
   updatedAt: string;
   sourceDocumentId: string;
 }
@@ -120,7 +120,7 @@ function programmeMetadata(value: unknown): ProgrammeMetadata | null {
   const isRetired =
     document.lifecycleStatus !== undefined &&
     document.lifecycleStatus !== "live";
-  const slug = stringValue(document.slug);
+  const key = stringValue(document.key);
   const updatedAt =
     typeof document.updatedAt === "string" ? document.updatedAt : "";
   const sourceDocumentId = relationshipSourceId(document.id);
@@ -128,14 +128,14 @@ function programmeMetadata(value: unknown): ProgrammeMetadata | null {
   if (
     document._status !== PUBLISHED ||
     isRetired ||
-    !slug ||
+    !key ||
     !updatedAt ||
     !sourceDocumentId
   ) {
     return null;
   }
 
-  return { document, slug, updatedAt, sourceDocumentId };
+  return { document, key, updatedAt, sourceDocumentId };
 }
 
 async function loadProgrammeSnapshot(
@@ -227,7 +227,7 @@ function programmeSnapshot(
 ): ProgrammeContentSnapshot["programme"] {
   return {
     id: sourceDocumentId,
-    key: stringValue(document.slug),
+    key: stringValue(document.key),
     title: stringValue(document.title),
     description: nullableString(document.description),
     durationDays: nullableNumber(document.durationDays),

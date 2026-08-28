@@ -166,6 +166,16 @@ async function publishProgramme(): Promise<void> {
       }),
     ],
   );
+  await dataSource.query(
+    `INSERT INTO "programme_matching_target_eligibility"
+       ("sourceDocumentId", "lifecycleStatus", "publicationStatus", "eligible")
+     VALUES ($1, 'live', 'published', true)
+     ON CONFLICT ("sourceDocumentId") DO UPDATE SET
+       "lifecycleStatus" = EXCLUDED."lifecycleStatus",
+       "publicationStatus" = EXCLUDED."publicationStatus",
+       "eligible" = EXCLUDED."eligible"`,
+    [MIRROR_DOCUMENT_ID],
+  );
 }
 
 async function unpublishProgramme(): Promise<void> {

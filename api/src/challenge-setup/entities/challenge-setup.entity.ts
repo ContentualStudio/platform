@@ -77,6 +77,9 @@ export class ChallengeSetupEntity {
   @Column("text", { name: "assignedProgrammeVersionId", nullable: true })
   assignedProgrammeVersionId!: string | null;
 
+  @Column("uuid", { name: "assignedProgrammeAssignmentId", nullable: true })
+  assignedProgrammeAssignmentId!: string | null;
+
   @Column("timestamptz", { name: "programmeAssignedAt", nullable: true })
   programmeAssignedAt!: Date | null;
 

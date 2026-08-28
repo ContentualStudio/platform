@@ -1166,6 +1166,8 @@ export async function seedFirstTake(
     firstTakeV11Manifest.programme.slug,
     {
       title: firstTakeV11Manifest.programme.title,
+      key: firstTakeV11Manifest.programme.slug,
+      lifecycleStatus: "live",
       slug: firstTakeV11Manifest.programme.slug,
       description: firstTakeV11Manifest.programme.description,
       durationDays: firstTakeV11Manifest.programme.durationDays,

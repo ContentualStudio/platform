@@ -86,19 +86,31 @@ export const MatchingRulesField: JSONFieldClientComponent = ({ field, path }) =>
         <p className={`${RULES_CLASS}__empty`}>No rules yet.</p>
       ) : null}
       <div className={`${RULES_CLASS}__list`}>
-        {rules.map((rule, index) => (
-          <RuleCard
-            key={rule.id}
-            index={index}
-            rule={rule}
-            programmes={programmes}
-            onChange={(next) =>
-              write(rules.map((current, ruleIndex) => (ruleIndex === index ? next : current)))
-            }
-            onRemove={() => write(rules.filter((_, ruleIndex) => ruleIndex !== index))}
-            onMove={(to) => write(reorderRules(rules, index, to))}
-          />
-        ))}
+        {rules.map((rule, index) => {
+          const movement = ruleMoveAvailability(rules, index);
+
+          return (
+            <RuleCard
+              canMoveDown={movement.down}
+              canMoveUp={movement.up}
+              key={rule.id}
+              index={index}
+              rule={rule}
+              programmes={programmes}
+              onChange={(next) =>
+                write(
+                  rules.map((current, ruleIndex) =>
+                    ruleIndex === index ? next : current,
+                  ),
+                )
+              }
+              onRemove={() =>
+                write(rules.filter((_, ruleIndex) => ruleIndex !== index))
+              }
+              onMove={(to) => write(reorderRules(rules, index, to))}
+            />
+          );
+        })}
       </div>
       <button
         className={`${RULES_CLASS}__button`}
@@ -112,6 +124,8 @@ export const MatchingRulesField: JSONFieldClientComponent = ({ field, path }) =>
 };
 
 function RuleCard({
+  canMoveDown,
+  canMoveUp,
   index,
   onChange,
   onMove,
@@ -119,6 +133,8 @@ function RuleCard({
   programmes,
   rule,
 }: {
+  canMoveDown: boolean;
+  canMoveUp: boolean;
   index: number;
   onChange: (rule: EditableRule) => void;
   onMove: (to: number) => void;
@@ -127,12 +143,6 @@ function RuleCard({
   rule: EditableRule;
 }) {
   const fallback = rule.fallback;
-  const movement = ruleMoveAvailability(
-    // Move availability only depends on adjacent fallback placement. The
-    // parent has already normalized fallback last and supplies the index.
-    programmes.length >= 0 ? [] : [],
-    index,
-  );
 
   return (
     <fieldset className={`${RULES_CLASS}__rule`}>
@@ -141,14 +151,14 @@ function RuleCard({
       </legend>
       <div className={`${RULES_CLASS}__toolbar`}>
         <button
-          disabled={index === 0 || fallback}
+          disabled={!canMoveUp}
           onClick={() => onMove(index - 1)}
           type="button"
         >
           Move up
         </button>
         <button
-          disabled={index === 0 || fallback}
+          disabled={!canMoveDown}
           onClick={() => onMove(index + 1)}
           type="button"
         >
@@ -177,7 +187,7 @@ function RuleCard({
           ) : null}
           {programmes.map((programme) => (
             <option key={programme.id} value={programme.id}>
-              {programme.title} ({programme.slug})
+              {programme.title} ({programme.key})
             </option>
           ))}
         </select>

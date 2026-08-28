@@ -23,9 +23,8 @@ export type TaskProgressOutcome =
 // 1784700000000-ProgrammeTaskProgress exactly, so a regenerated migration
 // doesn't drop and recreate them as "new" objects.
 @Entity({ name: "programme_task_progress" })
-@Index("UQ_programme_task_progress_day", [
-  "userId",
-  "programmeId",
+@Index("UQ_programme_task_progress_assignment_day", [
+  "assignmentId",
   "taskId",
   "outcome",
   "localDate",
@@ -36,6 +35,9 @@ export type TaskProgressOutcome =
 export class ProgrammeTaskProgressEntity {
   @PrimaryGeneratedColumn("increment", { type: "bigint" })
   id!: string;
+
+  @Column("uuid", { name: "assignmentId" })
+  assignmentId!: string;
 
   @Column("text", { name: "userId" })
   userId!: string;

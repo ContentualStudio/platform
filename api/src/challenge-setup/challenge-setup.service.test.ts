@@ -145,6 +145,7 @@ interface CompletionHarnessOptions {
   stored?: ChallengeSetupEntity | null;
   profile?: Record<string, unknown> | null;
   published?: string[];
+  eligible?: boolean;
   match?: () => unknown;
 }
 
@@ -157,6 +158,7 @@ function completionHarness(options: CompletionHarnessOptions = {}) {
   const lockModes: string[] = [];
   const saves: ChallengeSetupEntity[] = [];
   const upserts: Partial<ChallengeSetupEntity>[] = [];
+  const queries: string[] = [];
   let matcherCalls = 0;
   // Models the pessimistic row lock: one completion transaction at a time,
   // and the next one reads what the previous one committed.
@@ -201,7 +203,13 @@ function completionHarness(options: CompletionHarnessOptions = {}) {
       stored = { ...(stored ?? completeAnswers()), ...values };
       return { identifiers: [] };
     },
-    query: async () => [],
+    query: async (sql: string) => {
+      queries.push(sql);
+      return sql.includes("programme_matching_target_eligibility") &&
+        options.eligible !== false
+        ? [{}]
+        : [];
+    },
   };
 
   const dataSource = {
@@ -239,6 +247,7 @@ function completionHarness(options: CompletionHarnessOptions = {}) {
     service,
     contentReader,
     lockModes,
+    queries,
     saves,
     upserts,
     get matcherCalls() {
@@ -465,6 +474,21 @@ test("the setup row is locked for update before completion is decided", async ()
   assert.deepEqual(harness.lockModes, ["pessimistic_write"]);
 });
 
+test("completion serializes matching and assignment with CMS publication", async () => {
+  const harness = completionHarness();
+
+  await harness.service.completeStage2(user);
+
+  assert.ok(
+    harness.queries.some((sql) => sql.includes("pg_advisory_xact_lock")),
+  );
+  assert.ok(
+    harness.queries.some((sql) =>
+      sql.includes("programme_matching_target_eligibility"),
+    ),
+  );
+});
+
 test("matching receives the canonical structured profile and nothing else", async () => {
   let matcherInput: unknown;
   const service = buildService({
@@ -480,7 +504,8 @@ test("matching receives the canonical structured profile and nothing else", asyn
               ? completeProfile()
               : completeAnswers(),
           save: async (entity: unknown) => entity,
-          query: async () => [],
+          query: async (sql: string) =>
+            sql.includes("programme_matching_target_eligibility") ? [{}] : [],
         }),
     },
     matcher: {
@@ -531,6 +556,21 @@ test("an unpublished match fails closed and writes nothing", async () => {
   assert.equal(harness.stored?.assignedProgrammeId, null);
   assert.equal(harness.stored?.matchAlgorithmVersion, null);
   assert.equal(harness.stored?.matchLeafId, null);
+});
+
+test("an ineligible programme fails closed even when its snapshot exists", async () => {
+  const harness = completionHarness({ eligible: false });
+
+  await assert.rejects(
+    () => harness.service.completeStage2(user),
+    (error: { status?: number; response?: { code?: string } }) => {
+      assert.equal(error.status, 500);
+      assert.equal(error.response?.code, "PROGRAMME_CONTENT_UNAVAILABLE");
+      return true;
+    },
+  );
+
+  assert.deepEqual(harness.saves, []);
 });
 
 test("a failing matcher preserves the answers without recording completion", async () => {
@@ -600,8 +640,20 @@ interface HarnessOptions {
 
 function transactionHarness(options: HarnessOptions) {
   let updateExecuted = false;
+  const lockModes: string[] = [];
 
   const manager = {
+    findOne: async (
+      entity: { name?: string },
+      findOptions?: { lock?: { mode?: string } },
+    ) => {
+      if (findOptions?.lock?.mode) {
+        lockModes.push(findOptions.lock.mode);
+      }
+      return (entity?.name ?? "").includes("Profile")
+        ? (options.profile ?? null)
+        : options.setup;
+    },
     findOneBy: async (entity: { name?: string }) => {
       // The service reads the setup, then the profile, then — only after a lost
       // race — reloads the winner. They are told apart by the entity asked for
@@ -650,6 +702,7 @@ function transactionHarness(options: HarnessOptions) {
     get dispatchSawOpenTransaction() {
       return dispatcher.sawOpenTransaction;
     },
+    lockModes,
   };
 }
 
@@ -691,6 +744,17 @@ test("the first begin emits programme.started once and dispatches after commit",
   assert.equal(status.setupCompleted, true);
   assert.ok(status.day1ScheduledFor);
   assert.equal(status.answers.instagramConnected, false);
+});
+
+test("begin locks the assignment pointer before reading it", async () => {
+  const harness = transactionHarness({
+    setup: assignedSetup(),
+    profile: { timezone: "Africa/Lagos" },
+  });
+
+  await beginProgrammeService(harness).beginProgramme(user);
+
+  assert.deepEqual(harness.lockModes, ["pessimistic_write"]);
 });
 
 test("an already-started programme emits and dispatches nothing", async () => {

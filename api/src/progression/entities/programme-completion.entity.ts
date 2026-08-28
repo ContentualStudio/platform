@@ -13,7 +13,7 @@ import { BetterAuthUserEntity } from "../../auth/entities";
 // table goes through raw SQL in ProgressionService. Index and constraint
 // names match 1784720000000-ProgrammeCompletion exactly.
 @Entity({ name: "programme_completion" })
-@Index("UQ_programme_completion_user_programme", ["userId", "programmeId"], {
+@Index("UQ_programme_completion_assignment", ["assignmentId"], {
   unique: true,
 })
 @Index("UQ_programme_completion_user_ordinal", ["userId", "completionOrdinal"], {
@@ -23,6 +23,9 @@ import { BetterAuthUserEntity } from "../../auth/entities";
 export class ProgrammeCompletionEntity {
   @PrimaryGeneratedColumn("increment", { type: "bigint" })
   id!: string;
+
+  @Column("uuid", { name: "assignmentId" })
+  assignmentId!: string;
 
   @Column("text", { name: "userId" })
   userId!: string;

@@ -9,15 +9,16 @@ import {
   type ProgrammeTargetLookup,
 } from "./matching-authoring";
 import {
+  assertProgrammeTargetsEligible,
   assertProgrammeVersionIdsExist,
   materializeProgrammeVersions,
 } from "./programme-version-publish";
+import { PROGRAMME_MATCHING_PUBLICATION_LOCK } from "./publication-lock";
 
 // One lock for every publication, restore and pointer swap. Two operators
 // publishing at the same moment must not interleave into a version whose rules
 // came from both drafts, and the active pointer must not be swapped by the
 // loser after the winner committed.
-const PUBLISH_LOCK_KEY = "programme-matching-publication";
 
 export interface PublishMatchingSetupInput {
   sourceDocumentId: string;
@@ -184,25 +185,29 @@ export async function publishMatchingSetup(
   const setupVersionId = randomUUID();
 
   try {
-    const publishedAt = await withTransaction(PUBLISH_LOCK_KEY, async (client) => {
-      await materializeProgrammeVersions(client, input.programmeTargets);
-      await assertProgrammeVersionIdsExist(
-        client,
-        input.rules.map((rule) => rule.programmeVersionId),
-      );
-      const at = await insertVersion(client, setupVersionId, input);
-      await insertRules(client, setupVersionId, input.rules);
-      await activate(client, setupVersionId, input.actor ?? null);
-      await recordPublicationAttempt(client, {
-        sourceDocumentId: input.sourceDocumentId,
-        setupVersionId,
-        outcome: "published",
-        actor: input.actor,
-        correlationId: input.correlationId,
-      });
+    const publishedAt = await withTransaction(
+      PROGRAMME_MATCHING_PUBLICATION_LOCK,
+      async (client) => {
+        await assertProgrammeTargetsEligible(client, input.programmeTargets);
+        await materializeProgrammeVersions(client, input.programmeTargets);
+        await assertProgrammeVersionIdsExist(
+          client,
+          input.rules.map((rule) => rule.programmeVersionId),
+        );
+        const at = await insertVersion(client, setupVersionId, input);
+        await insertRules(client, setupVersionId, input.rules);
+        await activate(client, setupVersionId, input.actor ?? null);
+        await recordPublicationAttempt(client, {
+          sourceDocumentId: input.sourceDocumentId,
+          setupVersionId,
+          outcome: "published",
+          actor: input.actor,
+          correlationId: input.correlationId,
+        });
 
-      return at;
-    });
+        return at;
+      },
+    );
 
     return summarise(setupVersionId, publishedAt, input);
   } catch (error) {

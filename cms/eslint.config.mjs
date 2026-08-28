@@ -22,6 +22,9 @@ export default tseslint.config(
       "src/collections/MatchingSetups.ts",
       "src/endpoints/matching-publish.endpoint.ts",
       "src/seed/first-take-matching-v1.ts",
+      "src/components/MatchingRulesField/index.tsx",
+      "src/components/MatchingRulesField/programme-options.ts",
+      "src/components/MatchingRulesField/rule-editor.ts",
     ],
     ignores: ["src/matching/**/*.test.ts"],
     rules: {

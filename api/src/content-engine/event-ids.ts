@@ -40,6 +40,7 @@ function buildId(token: string, ...segments: readonly (string | number)[]): stri
 export const contentEventIds = {
   taskCompleted: (args: {
     userId: string;
+    assignmentId?: string;
     programmeId: string;
     taskId: string;
     localDate: string;
@@ -50,10 +51,12 @@ export const contentEventIds = {
       args.programmeId,
       args.taskId,
       args.localDate,
+      ...(args.assignmentId ? [args.assignmentId] : []),
     ),
 
   taskSkipped: (args: {
     userId: string;
+    assignmentId?: string;
     programmeId: string;
     taskId: string;
     localDate: string;
@@ -64,13 +67,32 @@ export const contentEventIds = {
       args.programmeId,
       args.taskId,
       args.localDate,
+      ...(args.assignmentId ? [args.assignmentId] : []),
     ),
 
-  programmeStarted: (args: { userId: string; programmeId: string }) =>
-    buildId(eventNameTokens.programmeStarted, args.userId, args.programmeId),
+  programmeStarted: (args: {
+    userId: string;
+    programmeId: string;
+    assignmentId?: string;
+  }) =>
+    buildId(
+      eventNameTokens.programmeStarted,
+      args.userId,
+      args.programmeId,
+      ...(args.assignmentId ? [args.assignmentId] : []),
+    ),
 
-  programmeCompleted: (args: { userId: string; programmeId: string }) =>
-    buildId(eventNameTokens.programmeCompleted, args.userId, args.programmeId),
+  programmeCompleted: (args: {
+    userId: string;
+    programmeId: string;
+    assignmentId?: string;
+  }) =>
+    buildId(
+      eventNameTokens.programmeCompleted,
+      args.userId,
+      args.programmeId,
+      ...(args.assignmentId ? [args.assignmentId] : []),
+    ),
 
   programmeCountReached: (args: { userId: string; count: number }) =>
     buildId(eventNameTokens.programmeCountReached, args.userId, args.count),
@@ -97,6 +119,7 @@ export const contentEventIds = {
 
   weekCompleted: (args: {
     userId: string;
+    assignmentId?: string;
     programmeId: string;
     weekIndex: number;
   }) =>
@@ -105,6 +128,7 @@ export const contentEventIds = {
       args.userId,
       args.programmeId,
       args.weekIndex,
+      ...(args.assignmentId ? [args.assignmentId] : []),
     ),
 
   levelChanged: (args: { userId: string; changeOrdinal: number }) =>
