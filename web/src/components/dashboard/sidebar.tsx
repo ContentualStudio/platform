@@ -90,6 +90,9 @@ export function DashboardSidebar() {
       >
         <Image alt="" aria-hidden="true" height={20} src="/brand/onboarding-character.png" width={20} />
         Cee AI
+        <span className="ml-auto rounded bg-border px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-muted">
+          Coming Soon
+        </span>
       </Link>
     </aside>
   );

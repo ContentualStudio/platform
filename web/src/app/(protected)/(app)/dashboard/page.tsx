@@ -3,6 +3,7 @@ import { AlignJustify, Clock } from "lucide-react";
 import Link from "next/link";
 import { ActiveChallenge } from "@/components/dashboard/active-challenge";
 import { DashboardAnalyticsSnapshot } from "@/components/dashboard/analytics-snapshot";
+import { DashboardArrivalFade } from "@/components/dashboard/dashboard-arrival-fade";
 import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { Button } from "@/components/ui/button";
@@ -12,21 +13,42 @@ import { loadStageContext } from "@/lib/stage-gate";
 
 // The page itself renders synchronously so it prerenders into the shell; the
 // profile/setup read happens one level down, behind Suspense.
-export default function DashboardPage() {
+export default function DashboardPage({
+  searchParams,
+}: PageProps<"/dashboard">) {
   return (
     <RetryBoundary
       description="We couldn't load your challenge. Please try again."
       title="Something went wrong"
     >
       <Suspense fallback={<PageSkeleton />}>
-        <DashboardContent />
+        <DashboardContent searchParams={searchParams} />
       </Suspense>
     </RetryBoundary>
   );
 }
 
-async function DashboardContent() {
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams: PageProps<"/dashboard">["searchParams"];
+}) {
   const { profile, setup } = await loadStageContext();
+  const params = (await searchParams) as Record<
+    string,
+    string | string[] | undefined
+  >;
+
+  // The welcome video always hands a new user to the calm first-use dashboard.
+  // Normal Home navigation drops the query and resumes data-driven rendering.
+  if (params.view === "empty") {
+    return (
+      <>
+        <FirstChallengePrompt />
+        {params.arrival === "welcome" ? <DashboardArrivalFade /> : null}
+      </>
+    );
+  }
 
   const programme = setup?.assignedProgramme ?? null;
   const progress = setup?.programmeStarted

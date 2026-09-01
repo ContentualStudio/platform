@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense } from "react";
-import Image from "next/image";
 import { AuthErrorParamSync } from "@/components/auth/auth-error-param-sync";
+import { AuthCollage } from "@/components/auth/auth-collage";
 import { CodeAuthScreen } from "@/components/auth/code-auth-screen";
 import { EmailAuthScreen } from "@/components/auth/email-auth-screen";
 import { SignupStartScreen } from "@/components/auth/signup-start-screen";
@@ -68,14 +68,7 @@ export function AuthFlow({ mode }: AuthFlowProps) {
       </div>
 
       <div className="fixed inset-y-0 right-0 hidden w-1/2 md:block">
-        <Image
-          alt=""
-          aria-hidden="true"
-          className="object-cover"
-          fill
-          priority
-          src="/brand/auth-collage.png"
-        />
+        <AuthCollage />
       </div>
 
       <ThemeToggle className="fixed bottom-6 left-6" />

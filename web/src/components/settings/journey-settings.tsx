@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { CheckCheck, Clock, Flame, Lock, Star, Users } from "lucide-react";
+import { CheckCheck, Clock } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { UserAvatar } from "@/components/dashboard/user-avatar";
 import {
@@ -36,14 +37,14 @@ const pointSources = [
 ] as const;
 
 const badgeCatalogue = [
-  { icon: Flame, name: "First Flame" },
-  { icon: Star, name: "Week Star" },
-  { icon: Clock, name: "7-Day Streak" },
-  { icon: CheckCheck, name: "Task Master" },
-  { icon: Lock, name: "14-Day Streak" },
-  { icon: Users, name: "100 Followers" },
-  { icon: Users, name: "1K Followers" },
-  { icon: Star, name: "30-Day Star" },
+  { image: "first-take.png", name: "First Take" },
+  { image: "hat-trick.png", name: "Hat Trick" },
+  { image: "warming-up.png", name: "Warming Up" },
+  { image: "first-stretch.png", name: "First Stretch" },
+  { image: "first-step.png", name: "First Step" },
+  { image: "foundations-built.png", name: "Foundations Built" },
+  { image: "first-100-fans.png", name: "First 100 Fans" },
+  { image: "the-thousand-club.png", name: "The Thousand Club" },
 ] as const;
 
 const platformMarks: ReadonlyArray<{
@@ -183,17 +184,19 @@ function AchievementsCard() {
 
       <CardSubheading>All Badges</CardSubheading>
       <ul className="grid grid-cols-4 gap-3">
-        {badgeCatalogue.map(({ icon: Icon, name }) => (
+        {badgeCatalogue.map(({ image, name }) => (
           <li
             className="rounded-lg bg-background p-4 text-center"
             key={name}
           >
-            <span
-              aria-hidden
-              className="mx-auto mb-2 flex size-10 items-center justify-center rounded-full bg-control text-muted"
-            >
-              <Icon className="size-5" />
-            </span>
+            <Image
+              alt=""
+              aria-hidden="true"
+              className="mx-auto mb-2 size-15 object-contain opacity-45 grayscale drop-shadow-sm"
+              height={60}
+              src={`/brand/badges/${image}`}
+              width={60}
+            />
             <span className="text-xs font-semibold text-muted">{name}</span>
           </li>
         ))}
@@ -263,6 +266,7 @@ export function JourneySettings({
     timezone: profile.stage1.timezone,
   });
   const displayName = profile.stage1.name || profile.user.name;
+  const bio = profile.stage1.bio?.trim();
   const region = profile.stage1.region || "Region not set";
   const followers = analytics?.snapshot?.followers ?? null;
   const completed = setup?.programmeCompleted === true;
@@ -314,6 +318,11 @@ export function JourneySettings({
                 <Link href="/settings/profile">Settings</Link>
               </Button>
             </div>
+            {bio ? (
+              <p className="mt-3 max-w-xl whitespace-pre-line text-sm leading-6 text-muted">
+                {bio}
+              </p>
+            ) : null}
           </div>
           <div className="pt-1 sm:ml-auto">
             <div className="flex gap-8">

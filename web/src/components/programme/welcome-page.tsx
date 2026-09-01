@@ -193,7 +193,7 @@ function WelcomeContent({
         />
         <div className="relative z-[1]">
           <h2 className="mb-8 text-fluid-lg font-extrabold leading-snug tracking-tight text-foreground-soft">
-            Track your daily task.
+            Track your daily tasks.
           </h2>
           <BeginButton isPending={isPending} onClick={onBegin}>
             View Here
