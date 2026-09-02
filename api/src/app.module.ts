@@ -21,6 +21,7 @@ import { NotificationsModule } from "./notifications/notifications.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { ProfileModule } from "./profile/profile.module";
 import { ProgrammeTasksModule } from "./programme-tasks/programme-tasks.module";
+import { StudioModule } from "./studio/studio.module";
 import { ProgrammeMatchingAdminModule } from "./programme-matching-admin/programme-matching-admin.module";
 import { ProgressionModule } from "./progression/progression.module";
 import { SchedulingModule } from "./scheduling/scheduling.module";
@@ -55,6 +56,7 @@ import { StorageModule } from "./storage/storage.module";
     InstagramModule,
     NotificationsModule,
     ProgrammeTasksModule,
+    StudioModule,
     ProgrammeMatchingAdminModule,
     ProgressionModule,
     // The generic 7am-local dispatcher. Feature modules contribute the jobs;

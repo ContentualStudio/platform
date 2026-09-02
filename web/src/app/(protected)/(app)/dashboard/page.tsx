@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import { AlignJustify, Clock } from "lucide-react";
 import Link from "next/link";
-import { ActiveChallenge } from "@/components/dashboard/active-challenge";
-import { DashboardAnalyticsSnapshot } from "@/components/dashboard/analytics-snapshot";
+import { DailyCockpitDashboard } from "@/components/dashboard/daily-cockpit-dashboard";
 import { DashboardArrivalFade } from "@/components/dashboard/dashboard-arrival-fade";
 import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { Button } from "@/components/ui/button";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
+import { getProgrammeTasksServer } from "@/lib/server-programme-tasks";
 import { loadStageContext } from "@/lib/stage-gate";
 
 // The page itself renders synchronously so it prerenders into the shell; the
@@ -64,51 +64,24 @@ async function DashboardContent({
   // first-challenge prompt otherwise (mirrors showHome()/showDashboard() in the
   // design export).
   if (programme && progress) {
+    const tasks = await getProgrammeTasksServer();
+    const firstName =
+      profile.stage1.name?.split(" ")[0] ||
+      profile.user.name.split(" ")[0] ||
+      profile.user.name;
+
     return (
-      <ActiveChallenge
+      <DailyCockpitDashboard
+        firstName={firstName}
         programmeDescription={programme.description}
         programmeTitle={programme.title}
         progress={progress}
-        startsOnLabel={formatStartDate(
-          setup?.day1ScheduledFor,
-          profile.stage1.timezone,
-        )}
+        tasks={tasks}
       />
     );
   }
 
   return <FirstChallengePrompt />;
-}
-
-function formatStartDate(
-  day1ScheduledFor: string | null | undefined,
-  timezone: string | null,
-): string {
-  if (!day1ScheduledFor) {
-    return "your start date";
-  }
-
-  const date = new Date(day1ScheduledFor);
-
-  if (Number.isNaN(date.getTime())) {
-    return "your start date";
-  }
-
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      weekday: "long",
-      day: "2-digit",
-      month: "long",
-      timeZone: timezone ?? "UTC",
-    }).format(date);
-  } catch {
-    return new Intl.DateTimeFormat("en-GB", {
-      weekday: "long",
-      day: "2-digit",
-      month: "long",
-      timeZone: "UTC",
-    }).format(date);
-  }
 }
 
 function FirstChallengePrompt() {
@@ -149,10 +122,6 @@ function FirstChallengePrompt() {
             Connect Accounts
           </Button>
         </div>
-      </div>
-
-      <div className="mb-12">
-        <DashboardAnalyticsSnapshot />
       </div>
 
       <h2 className="mb-3 text-3xl font-extrabold tracking-tight text-foreground">

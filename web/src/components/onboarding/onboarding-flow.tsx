@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, ChevronLeft } from "lucide-react";
-import Image from "next/image";
+import { CeeMascot } from "@/components/brand/cee-mascot";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useOnboardingFlow } from "@/hooks/onboarding/use-onboarding-flow";
@@ -36,14 +36,10 @@ export function OnboardingFlow({ initialStage1 }: OnboardingFlowProps) {
         inert={flow.isWelcomeVideoOpen || undefined}
       >
         <div className="relative mb-10 flex flex-col items-center gap-3 pt-24">
-          <Image
-            alt=""
-            aria-hidden="true"
+          <CeeMascot
             className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
-            height={80}
-            priority
-            src="/brand/onboarding-character.png"
-            width={80}
+            expression="looking"
+            size={124}
           />
           <span className="text-sm font-medium text-muted">
             Step {flow.stepIndex + 1} of {flow.totalSteps}

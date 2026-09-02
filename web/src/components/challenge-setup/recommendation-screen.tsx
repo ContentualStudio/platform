@@ -1,10 +1,14 @@
 "use client";
 
 import { Star } from "lucide-react";
+import Image from "next/image";
+import type { ReactNode } from "react";
+import { CeeMascot } from "@/components/brand/cee-mascot";
 import { Button } from "@/components/ui/button";
+import { ProgrammeFeatureIcon } from "@/components/challenge-setup/programme-feature-icon";
+import { coverForProgramme } from "@/lib/programme-cover";
 import { cn } from "@/lib/utils";
 import type { Programme } from "@/schemas/challenge-setup.schema";
-import { ProgrammeFeatureIcon } from "./programme-feature-icon";
 
 interface RecommendationScreenProps {
   programme: Programme;
@@ -16,29 +20,42 @@ export function RecommendationScreen({
   onContinue,
 }: RecommendationScreenProps) {
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[720px] flex-col items-center px-6 py-16">
-      <h2 className="text-center text-2xl font-semibold text-foreground">
+    <div className="mx-auto flex min-h-screen w-full max-w-175 flex-col items-center px-6 py-16">
+      <CeeMascot className="mb-3" expression="yes" size={112} />
+      <h2 className="text-center text-2xl font-black text-foreground">
         Here are some custom challenges
       </h2>
-      <p className="mb-8 text-center text-xl italic text-muted-foreground">
+      <p className="mb-10 text-center text-xl italic text-muted">
         based on your results!
       </p>
 
-      <div className="w-full overflow-hidden rounded-2xl bg-surface">
-        <div className="flex h-40 items-center justify-center bg-accent">
-          <span className="flex size-16 items-center justify-center rounded-4xl bg-accent-foreground/15 text-accent-foreground">
-            <ProgrammeFeatureIcon
-              className="size-8"
-              icon={programme.features[0]?.icon ?? "clock"}
-            />
-          </span>
+      <article className="w-full overflow-hidden rounded-4xl bg-surface shadow-soft">
+        <div className="relative h-48">
+          <Image
+            alt=""
+            aria-hidden
+            className="object-cover dark:hidden"
+            fill
+            priority
+            sizes="(min-width: 768px) 700px, 100vw"
+            src={coverForProgramme(programme.id)}
+          />
+          <Image
+            alt=""
+            aria-hidden
+            className="hidden object-cover dark:block"
+            fill
+            priority
+            sizes="(min-width: 768px) 700px, 100vw"
+            src="/brand/challenge-hero-bg.jpg"
+          />
         </div>
 
-        <div className="p-6">
-          <h3 className="text-2xl font-bold tracking-tight text-foreground">
+        <div className="p-6 sm:p-8">
+          <h3 className="text-4xl font-black leading-tight tracking-tight text-foreground">
             {programme.title}
           </h3>
-          <p className="mt-2 text-base text-muted-foreground">
+          <p className="mt-3 text-base leading-relaxed text-muted">
             {programme.description}
           </p>
 
@@ -46,7 +63,7 @@ export function RecommendationScreen({
             {programme.features.map((feature) => (
               <div className="flex items-center gap-3" key={feature.label}>
                 <ProgrammeFeatureIcon
-                  className="size-[18px] shrink-0 text-accent"
+                  className="size-4.5 shrink-0 text-accent"
                   icon={feature.icon}
                 />
                 <span className="text-sm text-foreground">{feature.label}</span>
@@ -84,13 +101,9 @@ export function RecommendationScreen({
             </Meta>
           </div>
         </div>
-      </div>
+      </article>
 
-      <Button
-        className="mt-8 w-full max-w-[560px]"
-        onClick={onContinue}
-        size="lg"
-      >
+      <Button className="mt-8 w-full max-w-140 rounded-full" onClick={onContinue} size="lg">
         Get Started
       </Button>
     </div>
@@ -102,7 +115,7 @@ function Meta({
   children,
 }: {
   label: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1">

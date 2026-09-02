@@ -37,7 +37,7 @@ export function DashboardSidebar() {
   }
 
   return (
-    <aside className="hidden w-[300px] shrink-0 flex-col bg-surface px-6 py-9 md:flex">
+    <aside className="hidden w-60 shrink-0 flex-col bg-surface px-6 py-9 min-[921px]:flex">
       <Link
         aria-label="Contentual dashboard"
         className="mb-12 block transition-opacity hover:opacity-90"
@@ -89,7 +89,7 @@ export function DashboardSidebar() {
         href="/dashboard/cee-ai"
       >
         <Image alt="" aria-hidden="true" height={20} src="/brand/onboarding-character.png" width={20} />
-        Cee AI
+        Cee
         <span className="ml-auto rounded bg-border px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-muted">
           Coming Soon
         </span>

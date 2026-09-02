@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { MobileAppNav } from "@/components/dashboard/mobile-app-nav";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { SidebarSkeleton } from "@/components/dashboard/shell-skeletons";
 import { cn } from "@/lib/utils";
@@ -26,11 +27,18 @@ export function ProtectedShell({
         <DashboardSidebar />
       </Suspense>
       <div
-        className={cn("flex-1 overflow-y-auto", !noPadding && "p-10")}
+        className={cn(
+          "flex-1 overflow-y-auto",
+          !noPadding &&
+            "p-6 pb-24 max-[920px]:px-6 max-[920px]:py-8 min-[921px]:p-10 min-[921px]:pb-10",
+        )}
       >
         {header}
         {children}
       </div>
+      <Suspense fallback={null}>
+        <MobileAppNav />
+      </Suspense>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, ChevronLeft } from "lucide-react";
-import Image from "next/image";
+import { CeeMascot } from "@/components/brand/cee-mascot";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { SingleSelectStep } from "@/components/onboarding/single-select-step";
@@ -54,19 +54,13 @@ export function ChallengeSetupFlow({
           isTestimonialStep ? "" : "pt-24",
         )}
       >
-        <Image
-          alt=""
-          aria-hidden="true"
-          className={
-            isTestimonialStep
-              ? undefined
-              : "pointer-events-none absolute left-1/2 top-0 -translate-x-1/2"
-          }
-          height={80}
-          priority
-          src="/brand/onboarding-character.png"
-          width={80}
-        />
+        {!isTestimonialStep ? (
+          <CeeMascot
+            className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2"
+            expression="looking"
+            size={124}
+          />
+        ) : null}
         {!isTestimonialStep ? (
           <>
             <span className="text-sm font-medium text-muted">
@@ -182,7 +176,13 @@ function renderStep(flow: ReturnType<typeof useChallengeSetupFlow>) {
         <NumberStepperStep
           accent="commit"
           heading="How many days per week can you realistically commit?"
-          onChange={(value) => flow.setAnswer("weeklyCommitment", value)}
+          onChange={(value) => {
+            flow.setAnswer("weeklyCommitment", value);
+            const days = flow.answers.availableDays;
+            if (days && days.length > value) {
+              flow.setAnswer("availableDays", days.slice(0, value));
+            }
+          }}
           value={flow.answers.weeklyCommitment}
         />
       );
@@ -190,6 +190,7 @@ function renderStep(flow: ReturnType<typeof useChallengeSetupFlow>) {
       return (
         <WeekdayStep
           heading="Which days of the week are you able to create on?"
+          maxSelection={flow.answers.weeklyCommitment}
           onChange={(value) => flow.setAnswer("availableDays", value)}
           value={flow.answers.availableDays}
         />

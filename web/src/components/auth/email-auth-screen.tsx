@@ -37,7 +37,7 @@ interface EmailAuthScreenProps {
 const copy = {
   login: {
     description: "Enter your email to continue",
-    title: "Log in to Cee",
+    title: "Sign in to Contentual.ai",
   },
   signup: {
     description: "We'll email you a code to confirm it's you",

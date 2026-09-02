@@ -59,7 +59,7 @@ export function ChallengeSetupExperience({
   }
 
   if (step.kind === "loading") {
-    return <LoadingScreen name={name} />;
+    return <LoadingScreen />;
   }
 
   if (step.kind === "recommendation" && step.status.assignedProgramme) {

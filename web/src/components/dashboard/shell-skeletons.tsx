@@ -9,7 +9,7 @@ export function SidebarSkeleton() {
     <aside
       aria-hidden
       data-skeleton
-      className="hidden w-[300px] shrink-0 flex-col bg-surface px-6 py-9 md:flex"
+      className="hidden w-60 shrink-0 flex-col bg-surface px-6 py-9 min-[921px]:flex"
     >
       <div className="mb-12 size-12 rounded-full bg-foreground/10" />
       <div className="flex flex-1 flex-col gap-5">

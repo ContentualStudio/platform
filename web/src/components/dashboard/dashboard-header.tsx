@@ -13,7 +13,7 @@ interface DashboardHeaderProps {
 
 // Explicit titles for routes whose pretty name differs from the slug.
 const TITLE_OVERRIDES: Record<string, string> = {
-  "cee-ai": "Cee AI",
+  "cee-ai": "Cee",
   "challenge-setup": "Challenge Setup",
   programs: "Active Program",
 };

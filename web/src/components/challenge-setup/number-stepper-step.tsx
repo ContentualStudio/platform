@@ -1,7 +1,7 @@
 "use client";
 
+import { Minus, Plus } from "lucide-react";
 import { OnboardingHeading } from "@/components/onboarding/onboarding-heading";
-import { cn } from "@/lib/utils";
 
 interface NumberStepperStepProps {
   heading: string;
@@ -15,15 +15,15 @@ interface NumberStepperStepProps {
 export function NumberStepperStep({
   heading,
   accent,
-  value,
+  value = 1,
   min = 1,
   max = 7,
   onChange,
 }: NumberStepperStepProps) {
-  const options = Array.from(
-    { length: max - min + 1 },
-    (_, index) => min + index,
-  );
+  function adjust(delta: number) {
+    const next = Math.min(max, Math.max(min, value + delta));
+    onChange(next);
+  }
 
   return (
     <div className="flex w-full flex-col items-start">
@@ -32,22 +32,31 @@ export function NumberStepperStep({
         className="mb-8 text-2xl font-semibold tracking-tight text-foreground md:text-4xl"
         text={heading}
       />
-      <div className="mb-12 grid w-full grid-cols-4 gap-2 sm:grid-cols-7">
-        {options.map((option) => (
-          <button
-            className={cn(
-              "flex min-h-14 items-center justify-center rounded-lg text-lg font-semibold transition-colors",
-              value === option
-                ? "bg-accent text-accent-foreground"
-                : "bg-control text-foreground hover:bg-control-hover",
-            )}
-            key={option}
-            onClick={() => onChange(option)}
-            type="button"
-          >
-            {option}
-          </button>
-        ))}
+      <div className="mb-12 flex items-center gap-6">
+        <button
+          aria-label="Decrease days per week"
+          className="flex size-11 items-center justify-center rounded-full border border-border bg-surface text-xl font-semibold text-foreground transition-colors hover:bg-control disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={value <= min}
+          onClick={() => adjust(-1)}
+          type="button"
+        >
+          <Minus aria-hidden="true" className="size-5" />
+        </button>
+        <span
+          aria-live="polite"
+          className="min-w-12 text-center text-3xl font-bold leading-none text-foreground"
+        >
+          {value}
+        </span>
+        <button
+          aria-label="Increase days per week"
+          className="flex size-11 items-center justify-center rounded-full border border-border bg-surface text-xl font-semibold text-foreground transition-colors hover:bg-control disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={value >= max}
+          onClick={() => adjust(1)}
+          type="button"
+        >
+          <Plus aria-hidden="true" className="size-5" />
+        </button>
       </div>
     </div>
   );
