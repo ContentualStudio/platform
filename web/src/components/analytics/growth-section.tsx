@@ -94,7 +94,7 @@ export function GrowthSection({
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
               <h3
-                className="text-2xl font-semibold tracking-tight text-foreground"
+                className="text-lg font-semibold tracking-tight text-foreground"
                 id="growth-heading"
               >
                 Growth Graph

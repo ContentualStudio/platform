@@ -82,7 +82,7 @@ export function mountCee(host, options = {}) {
     stage.style.left = stage.style.top = `${off}px`;
   }
 
-  function load(name, { loop, onComplete }) {
+  function load(name, { loop, onComplete, onLoopComplete }) {
     if (anim) anim.destroy();
     anim = opt.lottie.loadAnimation({
       container: stage,
@@ -92,6 +92,7 @@ export function mountCee(host, options = {}) {
       path: url(name),
     });
     if (onComplete) anim.addEventListener('complete', onComplete);
+    if (onLoopComplete) anim.addEventListener('loopComplete', onLoopComplete);
     applySize();
     return anim;
   }
@@ -118,6 +119,31 @@ export function mountCee(host, options = {}) {
       // back. This lands on the same state 'complete' would, a beat later.
       clearTimeout(handback);
       handback = setTimeout(toIdle, EXPRESSIONS[name].seconds * 1000 + 400);
+    },
+    /** Play a looping expression a fixed number of times, then hand control back. */
+    playLoops(name, count, onComplete) {
+      if (destroyed) return;
+      if (!LOOPING.has(name)) throw new Error(`cee.js: "${name}" is not a looping expression`);
+      const target = Math.max(1, Math.round(count));
+      let loops = 0;
+      let finished = false;
+      function finish() {
+        if (finished || destroyed) return;
+        finished = true;
+        clearTimeout(handback);
+        handback = null;
+        if (onComplete) onComplete();
+        else toIdle();
+      }
+      clearTimeout(handback);
+      load(name, {
+        loop: true,
+        onLoopComplete() {
+          loops += 1;
+          if (loops >= target) finish();
+        },
+      });
+      handback = setTimeout(finish, EXPRESSIONS[name].seconds * target * 1000 + 600);
     },
     /** Change the resting loop without interrupting a one-shot. */
     setIdle(name) {

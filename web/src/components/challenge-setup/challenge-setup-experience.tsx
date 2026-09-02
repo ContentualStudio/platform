@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
 import { COMPLETION_LOADING_DURATION_MS } from "./flow-navigation";
+import { ChallengeSetupIntro } from "./challenge-setup-intro";
 import { ChallengeSetupFlow } from "./challenge-setup-flow";
 import { LoadingScreen } from "./loading-screen";
 import { RecommendationScreen } from "./recommendation-screen";
@@ -14,6 +15,7 @@ interface ChallengeSetupExperienceProps {
 }
 
 type Step =
+  | { kind: "intro" }
   | { kind: "flow" }
   | { kind: "loading"; status: ChallengeSetupStatus }
   | { kind: "recommendation"; status: ChallengeSetupStatus };
@@ -23,7 +25,9 @@ export function ChallengeSetupExperience({
   name,
 }: ChallengeSetupExperienceProps) {
   const router = useRouter();
-  const [step, setStep] = React.useState<Step>({ kind: "flow" });
+  const [step, setStep] = React.useState<Step>(() =>
+    hasSavedAnswers(initialStatus) ? { kind: "flow" } : { kind: "intro" },
+  );
 
   React.useEffect(() => {
     if (step.kind !== "loading") {
@@ -44,6 +48,16 @@ export function ChallengeSetupExperience({
     return () => window.clearTimeout(timer);
   }, [step, router]);
 
+  if (step.kind === "intro") {
+    return (
+      <ChallengeSetupIntro
+        name={name}
+        onBack={() => router.push("/dashboard")}
+        onContinue={() => setStep({ kind: "flow" })}
+      />
+    );
+  }
+
   if (step.kind === "loading") {
     return <LoadingScreen name={name} />;
   }
@@ -63,4 +77,8 @@ export function ChallengeSetupExperience({
       onComplete={(status) => setStep({ kind: "loading", status })}
     />
   );
+}
+
+function hasSavedAnswers(status: ChallengeSetupStatus) {
+  return Object.values(status.answers).some((answer) => answer !== null);
 }

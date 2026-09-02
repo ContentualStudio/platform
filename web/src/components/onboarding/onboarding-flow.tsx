@@ -19,6 +19,7 @@ import { PlatformsStep } from "./platforms-step";
 import { RegionStep } from "./region-step";
 import { SingleSelectStep } from "./single-select-step";
 import { TimezoneStep } from "./timezone-step";
+import { WelcomeVideo } from "./welcome-video";
 
 interface OnboardingFlowProps {
   initialStage1: ProfileResponse["stage1"];
@@ -28,68 +29,81 @@ export function OnboardingFlow({ initialStage1 }: OnboardingFlowProps) {
   const flow = useOnboardingFlow(initialStage1);
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[840px] flex-col justify-center px-6 py-16">
-      <div className="relative mb-10 flex flex-col items-center gap-3 pt-24">
-        <Image
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
-          height={80}
-          priority
-          src="/brand/onboarding-character.png"
-          width={80}
+    <>
+      <div
+        aria-hidden={flow.isWelcomeVideoOpen || undefined}
+        className="mx-auto flex min-h-screen w-full max-w-[840px] flex-col justify-center px-6 py-16"
+        inert={flow.isWelcomeVideoOpen || undefined}
+      >
+        <div className="relative mb-10 flex flex-col items-center gap-3 pt-24">
+          <Image
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
+            height={80}
+            priority
+            src="/brand/onboarding-character.png"
+            width={80}
+          />
+          <span className="text-sm font-medium text-muted">
+            Step {flow.stepIndex + 1} of {flow.totalSteps}
+          </span>
+          <div className="flex w-full gap-1.5">
+            {Array.from({ length: flow.totalSteps }).map((_, index) => (
+              <div
+                className={cn(
+                  "h-1 flex-1 rounded-full transition-colors",
+                  index < flow.stepIndex
+                    ? "bg-accent"
+                    : index === flow.stepIndex
+                      ? "bg-accent/50"
+                      : "bg-border",
+                )}
+                key={index}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="auth-screen-enter" key={flow.stepIndex}>
+          {renderStep(flow)}
+        </div>
+
+        {flow.submitError ? (
+          <p className="mb-4 text-sm text-destructive">{flow.submitError}</p>
+        ) : null}
+
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            {!flow.isFirstStep ? (
+              <button
+                className="flex size-9 items-center justify-center rounded-full border border-foreground bg-background transition-colors hover:bg-surface"
+                onClick={flow.back}
+                type="button"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+            ) : null}
+          </div>
+
+          <Button
+            disabled={!flow.canContinue || flow.isSubmitting}
+            onClick={() => void flow.continueFlow()}
+          >
+            {flow.isSubmitting ? <Spinner data-icon="inline-start" /> : null}
+            <span>{flow.isLastStep ? "Finish" : "Continue"}</span>
+            {!flow.isSubmitting ? <ArrowRight className="size-4" /> : null}
+          </Button>
+        </div>
+      </div>
+
+      {flow.isWelcomeVideoOpen ? (
+        <WelcomeVideo
+          name={flow.answers.name?.trim() ?? ""}
+          onContinue={flow.continueAfterWelcome}
         />
-        <span className="text-sm font-medium text-muted">
-          Step {flow.stepIndex + 1} of {flow.totalSteps}
-        </span>
-        <div className="flex w-full gap-1.5">
-          {Array.from({ length: flow.totalSteps }).map((_, index) => (
-            <div
-              className={cn(
-                "h-1 flex-1 rounded-full transition-colors",
-                index < flow.stepIndex
-                  ? "bg-accent"
-                  : index === flow.stepIndex
-                    ? "bg-accent/50"
-                    : "bg-border",
-              )}
-              key={index}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="auth-screen-enter" key={flow.stepIndex}>
-        {renderStep(flow)}
-      </div>
-
-      {flow.submitError ? (
-        <p className="mb-4 text-sm text-destructive">{flow.submitError}</p>
       ) : null}
-
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          {!flow.isFirstStep ? (
-            <button
-              className="flex size-9 items-center justify-center rounded-full border border-foreground bg-background transition-colors hover:bg-surface"
-              onClick={flow.back}
-              type="button"
-            >
-              <ChevronLeft className="size-5" />
-            </button>
-          ) : null}
-        </div>
-
-        <Button
-          disabled={!flow.canContinue || flow.isSubmitting}
-          onClick={() => void flow.continueFlow()}
-        >
-          {flow.isSubmitting ? <Spinner data-icon="inline-start" /> : null}
-          <span>{flow.isLastStep ? "Finish" : "Continue"}</span>
-          {!flow.isSubmitting ? <ArrowRight className="size-4" /> : null}
-        </Button>
-      </div>
-    </div>
+    </>
   );
 }
 

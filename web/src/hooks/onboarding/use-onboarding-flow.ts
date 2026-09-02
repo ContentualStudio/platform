@@ -61,6 +61,7 @@ export function useOnboardingFlow(initialStage1: z.infer<typeof stage1SummarySch
   // is still fetching/rendering the dashboard. Stay "submitting" through
   // that gap too — it only ever resets by this component unmounting.
   const [isNavigating, setIsNavigating] = React.useState(false);
+  const [isWelcomeVideoOpen, setIsWelcomeVideoOpen] = React.useState(false);
 
   const hydrated = React.useRef(false);
   React.useEffect(() => {
@@ -120,8 +121,7 @@ export function useOnboardingFlow(initialStage1: z.infer<typeof stage1SummarySch
       const summary = await mutation.mutateAsync({ [field]: answers[field] });
 
       if (isLastStep || summary.onboardingCompleted) {
-        setIsNavigating(true);
-        router.push("/dashboard");
+        setIsWelcomeVideoOpen(true);
         return;
       }
 
@@ -133,18 +133,25 @@ export function useOnboardingFlow(initialStage1: z.infer<typeof stage1SummarySch
           : "Something went wrong saving your answer. Please try again.",
       );
     }
-  }, [answers, canContinue, field, isLastStep, mutation, nextStep, router, setSubmitError]);
+  }, [answers, canContinue, field, isLastStep, mutation, nextStep, setSubmitError]);
+
+  const continueAfterWelcome = React.useCallback(() => {
+    setIsNavigating(true);
+    router.push("/dashboard?view=empty&arrival=welcome");
+  }, [router]);
 
   return {
     answers,
     back: backStep,
     canContinue,
     continueFlow,
+    continueAfterWelcome,
     field,
     goToStep,
     isFirstStep,
     isLastStep,
     isSubmitting: mutation.isPending || isNavigating,
+    isWelcomeVideoOpen,
     setAnswer,
     stepIndex,
     submitError,
