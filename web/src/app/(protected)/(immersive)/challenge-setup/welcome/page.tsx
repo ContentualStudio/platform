@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SetupSkeleton } from "@/components/challenge-setup/setup-skeleton";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { WelcomePage } from "@/components/programme/welcome-page";
+import { greetingFirstName } from "@/lib/display-name";
 import { loadStageContext } from "@/lib/stage-gate";
 
 export default function ProgrammeWelcomePage() {
@@ -29,5 +30,12 @@ async function ProgrammeWelcomeContent() {
     redirect("/dashboard");
   }
 
-  return <WelcomePage name={profile.stage1.name} />;
+  return (
+    <WelcomePage
+      name={greetingFirstName({
+        email: profile.user.email,
+        name: profile.stage1.name || profile.user.name,
+      })}
+    />
+  );
 }

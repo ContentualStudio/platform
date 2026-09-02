@@ -11,7 +11,7 @@ import { RecommendationScreen } from "./recommendation-screen";
 
 interface ChallengeSetupExperienceProps {
   initialStatus: ChallengeSetupStatus;
-  name: string;
+  name: string | null;
 }
 
 type Step =

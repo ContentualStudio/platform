@@ -5,7 +5,7 @@ import { CeeMascot } from "@/components/brand/cee-mascot";
 import { Button } from "@/components/ui/button";
 
 interface ChallengeSetupIntroProps {
-  name: string;
+  name: string | null;
   onBack: () => void;
   onContinue: () => void;
 }
@@ -29,10 +29,17 @@ export function ChallengeSetupIntro({
           Your next programme starts here
         </p>
         <h1 className="max-w-[680px] text-fluid-md font-semibold leading-tight tracking-tighter text-balance">
-          Let&apos;s set up your first programme,
-          <span className="mt-2 block font-georgia font-normal italic text-accent">
-            {name}.
-          </span>
+          Let&apos;s set up your first programme
+          {name ? (
+            <>
+              ,
+              <span className="mt-2 block font-georgia font-normal italic text-accent">
+                {name}.
+              </span>
+            </>
+          ) : (
+            "."
+          )}
         </h1>
 
         <section className="mt-9 w-full rounded-4xl border border-border bg-surface px-8 py-8 shadow-raised sm:px-10 sm:py-9">

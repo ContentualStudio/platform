@@ -21,11 +21,12 @@ import { TimezoneStep } from "./timezone-step";
 import { WelcomeVideo } from "./welcome-video";
 
 interface OnboardingFlowProps {
+  email: string;
   initialStage1: ProfileResponse["stage1"];
 }
 
-export function OnboardingFlow({ initialStage1 }: OnboardingFlowProps) {
-  const flow = useOnboardingFlow(initialStage1);
+export function OnboardingFlow({ email, initialStage1 }: OnboardingFlowProps) {
+  const flow = useOnboardingFlow(initialStage1, email);
 
   return (
     <>

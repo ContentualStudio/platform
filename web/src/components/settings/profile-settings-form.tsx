@@ -13,6 +13,7 @@ import {
 } from "@/components/settings/settings-ui";
 import { Field, FieldError } from "@/components/ui/field";
 import { countries } from "@/lib/countries";
+import { displayNameFromProfile } from "@/lib/display-name";
 import { profileTimezones } from "@/lib/profile-timezones";
 import {
   profileUpdateSchema,
@@ -43,7 +44,11 @@ export function ProfileSettingsForm({
   const fileInput = React.useRef<HTMLInputElement>(null);
   const [values, setValues] = React.useState<FormValues>({
     bio: profile.stage1.bio ?? "",
-    name: profile.stage1.name || profile.user.name,
+    name:
+      displayNameFromProfile({
+        email: profile.user.email,
+        name: profile.stage1.name || profile.user.name,
+      }) ?? "",
     region: profile.stage1.region ?? "",
     timezone: profile.stage1.timezone ?? "",
   });

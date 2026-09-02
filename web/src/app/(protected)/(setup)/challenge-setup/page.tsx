@@ -4,6 +4,7 @@ import { ChallengeSetupExperience } from "@/components/challenge-setup/challenge
 import { SetupSkeleton } from "@/components/challenge-setup/setup-skeleton";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { emptyChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
+import { greetingFirstName } from "@/lib/display-name";
 import { loadStageContext } from "@/lib/stage-gate";
 
 export default function ChallengeSetupPage() {
@@ -33,7 +34,10 @@ async function ChallengeSetupContent() {
   return (
     <ChallengeSetupExperience
       initialStatus={setup ?? emptyChallengeSetupStatus}
-      name={profile.stage1.name}
+      name={greetingFirstName({
+        email: profile.user.email,
+        name: profile.stage1.name || profile.user.name,
+      })}
     />
   );
 }

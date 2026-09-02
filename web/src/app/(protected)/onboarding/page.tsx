@@ -26,5 +26,10 @@ async function OnboardingContent() {
     redirect("/dashboard");
   }
 
-  return <OnboardingFlow initialStage1={profile.stage1} />;
+  return (
+    <OnboardingFlow
+      email={profile.user.email}
+      initialStage1={profile.stage1}
+    />
+  );
 }

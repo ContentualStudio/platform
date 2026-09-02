@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { InstagramIcon } from "@/components/settings/platform-icons";
+import { greetingFirstName, displayNameFromProfile } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
@@ -20,8 +21,10 @@ const TITLE_OVERRIDES: Record<string, string> = {
 };
 
 function firstNameFromProfile(profile: ProfileResponse) {
-  const displayName = profile.stage1.name || profile.user.name;
-  return displayName.split(" ")[0] || displayName;
+  return greetingFirstName({
+    email: profile.user.email,
+    name: profile.stage1.name || profile.user.name,
+  });
 }
 
 function timeGreeting(now: Date) {
@@ -84,10 +87,15 @@ function pageTitleFromPath(pathname: string): string | null {
 
 export function DashboardHeader({ profile }: DashboardHeaderProps) {
   const pathname = usePathname();
-  const displayName = profile.stage1.name || profile.user.name;
+  const displayName =
+    displayNameFromProfile({
+      email: profile.user.email,
+      name: profile.stage1.name || profile.user.name,
+    }) ?? profile.user.email;
   const pageTitle = pageTitleFromPath(pathname);
   const now = useClientNow();
   const isPrograms = pathname === "/programs";
+  const firstName = firstNameFromProfile(profile);
 
   const formattedDate = now
     ? new Intl.DateTimeFormat("en-GB", {
@@ -117,8 +125,8 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
           </h1>
         ) : (
           <h1 className="text-[40px] font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground">
-            {now ? `${timeGreeting(now)}, ` : ""}
-            {firstNameFromProfile(profile)}
+            {now ? timeGreeting(now) : "Hello"}
+            {firstName ? `, ${firstName}` : ""}
           </h1>
         )}
         {pathname === "/analytics" ? (

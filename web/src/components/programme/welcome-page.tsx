@@ -25,7 +25,7 @@ const birthstone = Birthstone({
 });
 
 interface WelcomePageProps {
-  name: string;
+  name: string | null;
 }
 
 export function WelcomePage({ name }: WelcomePageProps) {
@@ -85,7 +85,7 @@ function WelcomeHero({
 }: {
   beginError: boolean;
   isPending: boolean;
-  name: string;
+  name: string | null;
   onBegin: () => void;
   programme: Programme;
 }) {
@@ -106,16 +106,18 @@ function WelcomeHero({
 
       <div className="relative z-2 mx-6 w-[90%] max-w-160 rounded-[28px] border border-white/12 bg-white/8 px-13 py-12 text-center shadow-lifted backdrop-blur-xl dark:border-white/8 dark:bg-black/40">
         <p className="mb-1 text-[15px] font-medium uppercase tracking-[0.04em] text-immersive-fg/70">
-          Welcome to your first challenge,
+          Welcome to your first challenge{name ? "," : ""}
         </p>
-        <p
-          className={cn(
-            birthstone.className,
-            "mb-3 text-[42px] leading-none text-[#ff5a1f]",
-          )}
-        >
-          {name}!
-        </p>
+        {name ? (
+          <p
+            className={cn(
+              birthstone.className,
+              "mb-3 text-[42px] leading-none text-[#ff5a1f]",
+            )}
+          >
+            {name}!
+          </p>
+        ) : null}
         <h1 className="mx-auto mb-4 max-w-130 text-[clamp(2.625rem,6vw,4.25rem)] font-bold leading-[1.08] tracking-[-0.03em] text-immersive-fg text-balance">
           {programmeTitle(programme.title)}
         </h1>
@@ -358,22 +360,24 @@ function BeginError() {
   );
 }
 
-function WelcomeSkeleton({ name }: { name: string }) {
+function WelcomeSkeleton({ name }: { name: string | null }) {
   return (
     <main className="flex min-h-dvh w-full animate-pulse flex-col items-center overflow-hidden bg-background">
       <section className="flex min-h-[85vh] w-full items-center justify-center bg-immersive-surface px-6">
         <div className="mx-6 w-[90%] max-w-160 rounded-[28px] border border-white/12 bg-white/5 px-13 py-12 text-center dark:border-white/8 dark:bg-black/40">
           <p className="text-[15px] uppercase tracking-[0.04em] text-immersive-fg/50">
-            Welcome to your first challenge,
+            Welcome to your first challenge{name ? "," : ""}
           </p>
-          <p
-            className={cn(
-              birthstone.className,
-              "mb-3 text-[42px] leading-none text-[#ff5a1f]",
-            )}
-          >
-            {name}!
-          </p>
+          {name ? (
+            <p
+              className={cn(
+                birthstone.className,
+                "mb-3 text-[42px] leading-none text-[#ff5a1f]",
+              )}
+            >
+              {name}!
+            </p>
+          ) : null}
           <div className="mx-auto mb-4 h-16 w-full max-w-105 rounded-4xl bg-white/10" />
           <div className="mx-auto mb-7 h-6 w-full max-w-90 rounded-2xl bg-white/10" />
           <div className="mx-auto h-14 w-40 rounded-full bg-white/10" />

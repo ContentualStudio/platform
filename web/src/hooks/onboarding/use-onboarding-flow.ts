@@ -7,6 +7,7 @@ import {
   type stage1SummarySchema,
 } from "@/schemas/onboarding.schema";
 import { OnboardingServiceError } from "@/services/onboarding.service";
+import { isEmailDerivedName } from "@/lib/display-name";
 import {
   stage1Steps,
   useOnboardingStore,
@@ -31,11 +32,20 @@ function parseIfValid<T>(
   return result.success ? result.data : undefined;
 }
 
-// The user can only ever advance past a step once it holds a valid answer,
-// and going back to edit an earlier step never clears a later one — so the
-// answered fields are always a contiguous prefix. The drop-off point is
-// exactly the first field (in order) that doesn't validate.
+/**
+ * Resume at the first unanswered step, but always land on name first until
+ * the user has continued past it. Google (and email OTP) may already seed a
+ * name — we autofill it, still show the step so they can correct it.
+ */
 function findResumeIndex(answers: Stage1FormState): number {
+  const userTypeValid = stage1AnswersSchema.shape.userType.safeParse(
+    answers.userType,
+  ).success;
+
+  if (!userTypeValid) {
+    return 0;
+  }
+
   const index = stage1Steps.findIndex(
     (field) => !stage1AnswersSchema.shape[field].safeParse(answers[field]).success,
   );
@@ -43,7 +53,10 @@ function findResumeIndex(answers: Stage1FormState): number {
   return index === -1 ? stage1Steps.length - 1 : index;
 }
 
-export function useOnboardingFlow(initialStage1: z.infer<typeof stage1SummarySchema>) {
+export function useOnboardingFlow(
+  initialStage1: z.infer<typeof stage1SummarySchema>,
+  email: string,
+) {
   const router = useRouter();
   const stepIndex = useOnboardingStore((state) => state.stepIndex);
   const answers = useOnboardingStore((state) => state.answers);
@@ -71,8 +84,14 @@ export function useOnboardingFlow(initialStage1: z.infer<typeof stage1SummarySch
 
     hydrated.current = true;
     const { shape } = stage1AnswersSchema;
+    const seededName = initialStage1.name?.trim() || undefined;
     const hydratedAnswers: Stage1FormState = {
-      name: initialStage1.name,
+      // Google name autofills; email-local-part placeholders stay empty.
+      // findResumeIndex still opens the name step first so they can edit.
+      name:
+        seededName && !isEmailDerivedName(seededName, email)
+          ? seededName
+          : undefined,
       userType: parseIfValid(shape.userType, initialStage1.userType),
       region: parseIfValid(shape.region, initialStage1.region),
       timezone: parseIfValid(shape.timezone, initialStage1.timezone),
