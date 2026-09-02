@@ -34,6 +34,8 @@ function createHarness() {
   const userWrites: Record<string, unknown>[] = [];
   const profileWrites: Record<string, unknown>[] = [];
   const replacedAvatars: Record<string, unknown>[] = [];
+  const savedAvatars: Record<string, unknown>[] = [];
+  const removedAvatars: string[] = [];
   const deletedKeys: string[] = [];
   let failAvatarUpload = false;
 
@@ -72,17 +74,37 @@ function createHarness() {
       deletedKeys.push(key);
     },
   };
+  const avatarStore = {
+    save: async (input: Record<string, unknown>) => {
+      if (failAvatarUpload) {
+        throw new Error("the avatar store is unavailable");
+      }
+
+      savedAvatars.push(input);
+      return {
+        url: "http://localhost:3001/profile/me/avatar?v=newetag",
+        etag: "newetag",
+      };
+    },
+    remove: async (userId: string) => {
+      removedAvatars.push(userId);
+    },
+    find: async () => null,
+  };
   const service = new ProfileService(
     profileRepository as never,
     userRepository as never,
     storage as never,
+    avatarStore as never,
   );
 
   return {
     deletedKeys,
     profile,
     profileWrites,
+    removedAvatars,
     replacedAvatars,
+    savedAvatars,
     service,
     setAvatarUploadFailure(value: boolean) {
       failAvatarUpload = value;
@@ -147,7 +169,7 @@ test("updateThemePreference persists and returns the selected theme", async () =
   assert.equal(result.preferences.theme, "dark");
 });
 
-test("uploadAvatar replaces the prior object and persists its URL and key", async () => {
+test("uploadAvatar stores the bytes and persists the served URL", async () => {
   const harness = createHarness();
 
   const result = await harness.service.uploadAvatar(user, {
@@ -157,19 +179,29 @@ test("uploadAvatar replaces the prior object and persists its URL and key", asyn
     size: 3,
   });
 
-  assert.equal(
-    harness.replacedAvatars[0]?.previousKey,
-    "users/user-1/avatar/old.png",
-  );
+  assert.equal(harness.savedAvatars[0]?.userId, "user-1");
+  assert.equal(harness.savedAvatars[0]?.contentType, "image/png");
   assert.deepEqual(harness.userWrites, [
-    { image: "https://cdn.example.com/users/user-1/avatar/new.png" },
+    { image: "http://localhost:3001/profile/me/avatar?v=newetag" },
   ]);
-  assert.ok(
-    harness.profileWrites.some(
-      (write) => write.avatarKey === "users/user-1/avatar/new.png",
-    ),
+  assert.equal(
+    result.user.image,
+    "http://localhost:3001/profile/me/avatar?v=newetag",
   );
-  assert.equal(result.user.image, "https://cdn.example.com/users/user-1/avatar/new.png");
+});
+
+test("uploadAvatar drains the object an earlier S3-backed avatar left behind", async () => {
+  const harness = createHarness();
+
+  await harness.service.uploadAvatar(user, {
+    buffer: Buffer.from("new"),
+    mimetype: "image/png",
+    originalname: "avatar.png",
+    size: 3,
+  });
+
+  assert.deepEqual(harness.deletedKeys, ["users/user-1/avatar/old.png"]);
+  assert.ok(harness.profileWrites.some((write) => write.avatarKey === null));
 });
 
 test("a failed avatar upload preserves the prior profile image", async () => {
@@ -184,17 +216,18 @@ test("a failed avatar upload preserves the prior profile image", async () => {
         originalname: "avatar.png",
         size: 3,
       }),
-    /storage unavailable/,
+    /the avatar store is unavailable/,
   );
   assert.deepEqual(harness.userWrites, []);
   assert.deepEqual(harness.profileWrites, []);
 });
 
-test("removeAvatar clears the saved image and deletes its storage object", async () => {
+test("removeAvatar clears the stored bytes, the image and any legacy object", async () => {
   const harness = createHarness();
 
   const result = await harness.service.removeAvatar(user);
 
+  assert.deepEqual(harness.removedAvatars, ["user-1"]);
   assert.deepEqual(harness.deletedKeys, ["users/user-1/avatar/old.png"]);
   assert.deepEqual(harness.userWrites, [{ image: null }]);
   assert.ok(harness.profileWrites.some((write) => write.avatarKey === null));

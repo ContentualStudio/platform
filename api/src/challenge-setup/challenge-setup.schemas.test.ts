@@ -71,3 +71,24 @@ test("an explicit primary platform must be one of the selected platforms", () =>
     false,
   );
 });
+
+test("a partial save omits primaryPlatform rather than defaulting it to null", () => {
+  // The default belongs to the full-answers schema only. Sharing the defaulted
+  // field would make every step save carry `primaryPlatform: null`, erasing an
+  // answer the user already gave — the write path has no way to tell that null
+  // apart from a deliberate clearing.
+  assert.deepEqual(
+    stage2PartialAnswersSchema.parse({ postingGoal: "Daily" }),
+    { postingGoal: "Daily" },
+  );
+});
+
+test("a partial save can still clear the primary platform deliberately", () => {
+  assert.deepEqual(
+    stage2PartialAnswersSchema.parse({
+      platforms: ["TikTok"],
+      primaryPlatform: null,
+    }),
+    { platforms: ["TikTok"], primaryPlatform: null },
+  );
+});

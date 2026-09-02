@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { UserMenu } from "@/components/dashboard/user-menu";
@@ -22,8 +23,8 @@ function firstNameFromProfile(profile: ProfileResponse) {
   return displayName.split(" ")[0] || displayName;
 }
 
-function timeGreeting() {
-  const hour = new Date().getHours();
+function timeGreeting(now: Date) {
+  const hour = now.getHours();
 
   if (hour < 12) {
     return "Good Morning";
@@ -34,6 +35,27 @@ function timeGreeting() {
   }
 
   return "Good Evening";
+}
+
+/**
+ * The current time, but only once the browser is rendering it.
+ *
+ * The clock is client state: the server's instant and time zone are not the
+ * user's, and with cached rendering the HTML a visitor receives can be hours
+ * or days old — a stale date baked into the markup is what produced the
+ * "server rendered 26 August, client rendered 28 August" hydration failure.
+ * Returning `null` for the first render keeps server and client output
+ * identical, which is the only thing hydration requires; the real value
+ * arrives immediately afterwards.
+ */
+function useClientNow(): Date | null {
+  const [now, setNow] = React.useState<Date | null>(null);
+
+  React.useEffect(() => {
+    setNow(new Date());
+  }, []);
+
+  return now;
 }
 
 function prettifySegment(segment: string) {
@@ -63,19 +85,24 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
   const pathname = usePathname();
   const displayName = profile.stage1.name || profile.user.name;
   const pageTitle = pageTitleFromPath(pathname);
-  const todaysDate = new Date();
+  const now = useClientNow();
 
-  const formattedDate = new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  }).format(todaysDate);
+  const formattedDate = now
+    ? new Intl.DateTimeFormat("en-GB", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      }).format(now)
+    : null;
 
   return (
     <header className="mb-8 flex items-start justify-between gap-6">
       <div className="min-w-0">
         <p className="mb-1 text-base font-semibold text-muted">
-          <span className="text-foreground">Today</span> {formattedDate}
+          <span className="text-foreground">Today</span>{" "}
+          {/* Held open with a non-breaking space so the line keeps its height
+              between the server render and the first client one. */}
+          <span>{formattedDate ?? "\u00a0"}</span>
         </p>
         {pageTitle ? (
           <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
@@ -83,7 +110,8 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
           </h1>
         ) : (
           <h1 className="text-5xl font-extrabold tracking-tight text-foreground">
-            {timeGreeting()}, {firstNameFromProfile(profile)}
+            {now ? `${timeGreeting(now)}, ` : ""}
+            {firstNameFromProfile(profile)}
           </h1>
         )}
         {pathname === "/analytics" ? (

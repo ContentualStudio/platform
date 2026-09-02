@@ -5,66 +5,24 @@ import { useRouter } from "next/navigation";
 import {
   stage2AnswersSchema,
   type ChallengeSetupStatus,
-  type Stage2PartialAnswers,
 } from "@/schemas/challenge-setup.schema";
 import { ChallengeSetupServiceError } from "@/services/challenge-setup.service";
 import {
   stage2Steps,
   useChallengeSetupStore,
   type Stage2FieldName,
-  type Stage2FormState,
 } from "@/stores/challenge-setup-store";
 import { resolveStage2Back } from "@/components/challenge-setup/flow-navigation";
+import {
+  findResumeIndex,
+  hydrateStage2Answers,
+  isStage2FieldValid,
+  stage2StepPayload,
+} from "./stage2-hydration";
 import {
   useCompleteStage2Mutation,
   useSaveStage2StepMutation,
 } from "./use-challenge-setup-mutations";
-
-// The DB value may be null (never answered) or stale against the current enum
-// (an option renamed/removed since it was saved) — only hydrate a field when
-// it still validates against today's schema.
-function parseIfValid<T>(field: Stage2FieldName, raw: unknown): T | undefined {
-  if (raw == null) {
-    return undefined;
-  }
-
-  const result = stage2AnswersSchema.shape[field].safeParse(raw);
-  return result.success ? (result.data as T) : undefined;
-}
-
-// Answered fields are always a contiguous prefix (you can't advance past a
-// step without a valid answer, and going back never clears a later step), so
-// the resume point is the first field that doesn't validate.
-function findResumeIndex(answers: Stage2FormState): number {
-  const index = stage2Steps.findIndex(
-    (field) =>
-      !isStage2FieldValid(field, answers),
-  );
-
-  return index === -1 ? stage2Steps.length - 1 : index;
-}
-
-function isStage2FieldValid(
-  field: Stage2FieldName,
-  answers: Stage2FormState,
-): boolean {
-  if (field === "primaryPlatform") {
-    const platforms = answers.platforms;
-    const primary = answers.primaryPlatform;
-
-    // The schema defaults omitted legacy single-platform values to null for
-    // server compatibility. The UI still requires a concrete choice here so
-    // two-platform users cannot advance with an implicit primary.
-    return (
-      Array.isArray(platforms) &&
-      platforms.length > 0 &&
-      typeof primary === "string" &&
-      platforms.includes(primary)
-    );
-  }
-
-  return stage2AnswersSchema.shape[field].safeParse(answers[field]).success;
-}
 
 interface UseChallengeSetupFlowArgs {
   initialStatus: ChallengeSetupStatus;
@@ -96,31 +54,7 @@ export function useChallengeSetupFlow({
     }
 
     hydrated.current = true;
-    const source = initialStatus.answers;
-    const hydratedAnswers: Stage2FormState = {
-      platforms: parseIfValid("platforms", source.platforms),
-      primaryPlatform:
-        parseIfValid("primaryPlatform", source.primaryPlatform) ??
-        (source.platforms?.length === 1
-          ? parseIfValid("primaryPlatform", source.platforms[0])
-          : undefined),
-      postingGoal: parseIfValid("postingGoal", source.postingGoal),
-      weeklyCommitment: parseIfValid(
-        "weeklyCommitment",
-        source.weeklyCommitment,
-      ),
-      availableDays: parseIfValid("availableDays", source.availableDays),
-      sawTestimonial:
-        parseIfValid("sawTestimonial", source.sawTestimonial) ?? true,
-      nicheDefined: parseIfValid("nicheDefined", source.nicheDefined),
-      contentType: parseIfValid("contentType", source.contentType),
-      followerRange: parseIfValid("followerRange", source.followerRange),
-      instagramConnected: parseIfValid(
-        "instagramConnected",
-        source.instagramConnected,
-      ),
-      milestone: source.milestone ?? "",
-    };
+    const hydratedAnswers = hydrateStage2Answers(initialStatus.answers);
 
     hydrate(hydratedAnswers, findResumeIndex(hydratedAnswers));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,9 +93,7 @@ export function useChallengeSetupFlow({
       const value = hasOverride ? override![field] : answers[field];
 
       try {
-        await saveMutation.mutateAsync({
-          [field]: value,
-        } as Stage2PartialAnswers);
+        await saveMutation.mutateAsync(stage2StepPayload(field, value, answers));
 
         if (isLastStep) {
           const completedStatus = await completeMutation.mutateAsync();
@@ -194,9 +126,9 @@ export function useChallengeSetupFlow({
   const back = React.useCallback(async () => {
     if (isFieldValid(field)) {
       try {
-        await saveMutation.mutateAsync({
-          [field]: answers[field],
-        } as Stage2PartialAnswers);
+        await saveMutation.mutateAsync(
+          stage2StepPayload(field, answers[field], answers),
+        );
       } catch (error) {
         setSubmitError(
           error instanceof ChallengeSetupServiceError

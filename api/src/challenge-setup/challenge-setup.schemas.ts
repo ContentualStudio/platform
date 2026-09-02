@@ -41,12 +41,20 @@ export const contentTypeOptions = contentTypes;
 
 export const followerRangeOptions = followerRanges;
 
+// Declared once, without a default, because the default belongs to exactly one
+// of the two schemas below. Reading a whole setup, an absent value means "no
+// choice needed" and null is right. Saving one step, an absent key means the
+// user did not answer *this* field — and `.default(null)` survives both
+// `.optional()` and `.partial()` in zod, so sharing the defaulted field would
+// turn every unrelated step save into a write that erases the stored primary.
+const primaryPlatformField = z.enum(platformOptions).nullable();
+
 const stage2AnswersFields = {
   platforms: z.array(z.enum(platformOptions)).min(1).max(2),
   // Older single-platform rows have no value. Treat that as the explicit
   // "no choice needed" value while still rejecting an absent choice for two
   // selected platforms in the refinement below.
-  primaryPlatform: z.enum(platformOptions).nullable().default(null),
+  primaryPlatform: primaryPlatformField.default(null),
   postingGoal: z.enum(postingGoalOptions),
   weeklyCommitment: z.number().int().min(1).max(7),
   availableDays: z.array(z.enum(weekdayOptions)).min(1),
@@ -89,7 +97,7 @@ export type Stage2AnswersInput = z.infer<typeof stage2AnswersSchema>;
 export const stage2PartialAnswersSchema = z
   .object({
     platforms: stage2AnswersFields.platforms.optional(),
-    primaryPlatform: stage2AnswersFields.primaryPlatform.optional(),
+    primaryPlatform: primaryPlatformField.optional(),
     postingGoal: stage2AnswersFields.postingGoal.optional(),
     weeklyCommitment: stage2AnswersFields.weeklyCommitment.optional(),
     availableDays: stage2AnswersFields.availableDays.optional(),

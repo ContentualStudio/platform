@@ -31,12 +31,19 @@ export const contentTypeOptions = contentTypes;
 
 export const followerRangeOptions = followerRanges;
 
+// Declared once, without a default. The default belongs to the full-answers
+// schema, where an absent value legitimately means "no choice needed"; a step
+// save must not carry it, because `.default(null)` survives `.partial()` in
+// zod and would make every unrelated step post a null that erases the stored
+// primary platform.
+const primaryPlatformField = z.enum(platformOptions).nullable();
+
 const stage2AnswersFields = {
   platforms: z
     .array(z.enum(platformOptions))
     .min(1, "Choose at least one.")
     .max(2, "Choose no more than two platforms."),
-  primaryPlatform: z.enum(platformOptions).nullable().default(null),
+  primaryPlatform: primaryPlatformField.default(null),
   postingGoal: z.enum(postingGoalOptions, { message: "Please choose one." }),
   weeklyCommitment: z.number().int().min(1).max(7),
   availableDays: z
@@ -80,7 +87,10 @@ export type Stage2Answers = z.infer<typeof stage2AnswersSchema>;
 // A step is saved on its own, so the outgoing payload only ever carries
 // whichever field the user just answered.
 export const stage2PartialAnswersSchema = z
-  .object(stage2AnswersFields)
+  .object({
+    ...stage2AnswersFields,
+    primaryPlatform: primaryPlatformField.optional(),
+  })
   .partial()
   .superRefine((value, ctx) => {
     if (

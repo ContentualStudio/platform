@@ -11,7 +11,7 @@ test("Better Auth requests retain the configured public proxy path", () => {
         : undefined;
     },
   };
-  const service = new AuthService(config as never, {} as never);
+  const service = new AuthService(config as never, {} as never, {} as never);
   const request = {
     body: undefined,
     get: (name: string) => (name === "host" ? "api.example.com" : undefined),
@@ -49,6 +49,7 @@ function serviceWithAccount(exists: boolean) {
   const queries: { sql: string; values: unknown[] }[] = [];
   const service = new AuthService(
     { get: () => undefined } as never,
+    {} as never,
     {} as never,
   );
 

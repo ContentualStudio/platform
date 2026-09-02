@@ -15,6 +15,7 @@ import type { Request } from "express";
 import { z } from "zod";
 import { parseWithSchema } from "../common/zod-http";
 import { FixedWindowLimiter } from "./deletion-rate-limit";
+import { MetaDeauthorizeService } from "./meta-deauthorize.service";
 import { MetaDeletionService } from "./meta-deletion.service";
 
 /**
@@ -41,7 +42,50 @@ export class MetaDeletionController {
   // to make a forged-request loop pointless.
   private readonly limiter = new FixedWindowLimiter(60, 60 * 60_000);
 
-  constructor(private readonly deletion: MetaDeletionService) {}
+  constructor(
+    private readonly deletion: MetaDeletionService,
+    private readonly deauthorize: MetaDeauthorizeService,
+  ) {}
+
+  /**
+   * Meta's deauthorize callback, fired when a user removes the app.
+   *
+   * Public and unauthenticated for the same reason as the deletion callback:
+   * Meta calls it server-to-server and the `signed_request` signature is the
+   * authentication. It answers `200` with an empty body — Meta specifies no
+   * response shape, and anything we invented would leak whether the account
+   * was known to us.
+   */
+  @Post("deauthorize")
+  @HttpCode(HttpStatus.OK)
+  async handleDeauthorize(@Req() request: Request, @Body() body: unknown) {
+    if (!this.limiter.tryConsume(callerKey(request))) {
+      throw new HttpException(
+        { code: "RATE_LIMITED", message: "Too many deauthorize requests." },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const { signed_request: signedRequest } = parseWithSchema(
+      signedRequestSchema,
+      body,
+      "INVALID_SIGNED_REQUEST",
+      "A signed_request is required.",
+    );
+
+    const outcome = await this.deauthorize.handleSignedRequest(signedRequest);
+
+    if (!outcome.ok) {
+      // Uniform, like the deletion route: the reason goes to our logs. A 400
+      // also tells Meta to retry, which is what a failed purge needs.
+      throw new BadRequestException({
+        code: "INVALID_SIGNED_REQUEST",
+        message: "The deauthorize request could not be verified.",
+      });
+    }
+
+    return {};
+  }
 
   @Post("data-deletion")
   @HttpCode(HttpStatus.OK)

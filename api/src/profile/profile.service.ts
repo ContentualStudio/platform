@@ -3,6 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { BetterAuthUserEntity } from "../auth/entities";
 import { StorageService } from "../storage/storage.service";
+import { AvatarStoreService, type StoredAvatar } from "./avatar-store.service";
 import { UserProfileEntity } from "./entities/user-profile.entity";
 import {
   NotificationPreferencesInput,
@@ -51,6 +52,7 @@ export class ProfileService {
     @InjectRepository(BetterAuthUserEntity)
     private readonly userRepository: Repository<BetterAuthUserEntity>,
     private readonly storageService: StorageService,
+    private readonly avatarStore: AvatarStoreService,
   ) {}
 
   async getProfile(user: AuthenticatedUser): Promise<ProfileSummary> {
@@ -175,55 +177,63 @@ export class ProfileService {
     currentUser: AuthenticatedUser,
     file: AvatarUpload,
   ): Promise<ProfileSummary> {
-    const currentProfile = await this.profileRepository.findOneBy({
-      userId: currentUser.id,
-    });
-    const uploaded = await this.storageService.replaceAvatar({
-      body: file.buffer,
+    const stored = await this.avatarStore.save({
+      bytes: file.buffer,
       contentType: file.mimetype,
-      fileName: file.originalname,
-      previousKey: currentProfile?.avatarKey,
       userId: currentUser.id,
     });
 
     await Promise.all([
-      this.userRepository.update(
-        { id: currentUser.id },
-        { image: uploaded.url },
-      ),
-      this.profileRepository.upsert(
-        { userId: currentUser.id, avatarKey: uploaded.key },
-        ["userId"],
-      ),
+      this.userRepository.update({ id: currentUser.id }, { image: stored.url }),
+      this.discardLegacyObject(currentUser.id),
     ]);
 
     const profile = await this.profileRepository.findOneBy({
       userId: currentUser.id,
     });
 
-    return this.toSummary(
-      { ...currentUser, image: uploaded.url },
-      profile,
-    );
+    return this.toSummary({ ...currentUser, image: stored.url }, profile);
+  }
+
+  /** The bytes behind the URL on the user row, for the image endpoint. */
+  async findAvatar(userId: string): Promise<StoredAvatar | null> {
+    return this.avatarStore.find(userId);
+  }
+
+  /**
+   * Clears an S3 object left by the pre-database avatar path.
+   *
+   * Runs on the two occasions the user's avatar changes anyway, so the bucket
+   * drains as people touch their profile rather than needing a sweep. Failure
+   * is ignored: the object may already be gone, and no user action should fail
+   * because a superseded file could not be deleted.
+   */
+  private async discardLegacyObject(userId: string): Promise<void> {
+    const profile = await this.profileRepository.findOneBy({ userId });
+
+    if (!profile?.avatarKey) {
+      return;
+    }
+
+    try {
+      await this.storageService.deleteObject(profile.avatarKey);
+    } catch {
+      // Intentionally ignored, see above.
+    }
+
+    await this.profileRepository.upsert({ userId, avatarKey: null }, [
+      "userId",
+    ]);
   }
 
   async removeAvatar(
     currentUser: AuthenticatedUser,
   ): Promise<ProfileSummary> {
-    const currentProfile = await this.profileRepository.findOneBy({
-      userId: currentUser.id,
-    });
-
-    if (currentProfile?.avatarKey) {
-      await this.storageService.deleteObject(currentProfile.avatarKey);
-    }
+    await this.avatarStore.remove(currentUser.id);
 
     await Promise.all([
       this.userRepository.update({ id: currentUser.id }, { image: null }),
-      this.profileRepository.upsert(
-        { userId: currentUser.id, avatarKey: null },
-        ["userId"],
-      ),
+      this.discardLegacyObject(currentUser.id),
     ]);
 
     const profile = await this.profileRepository.findOneBy({

@@ -17,6 +17,7 @@ import {
   SendEmailCodeInput,
   VerifyEmailCodeInput,
 } from "./auth.schemas";
+import { SocialAvatarService } from "./social-avatar.service";
 
 type EmailOtpType = "sign-in";
 
@@ -97,6 +98,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
+    private readonly socialAvatarService: SocialAvatarService,
   ) {}
 
   async onModuleInit() {
@@ -383,6 +385,22 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
         "http://localhost:3001",
       database: this.pool,
       socialProviders: this.getSocialProviders(),
+      // Google hands us a googleusercontent.com URL and Better Auth writes it
+      // to `user.image` verbatim. Copying the bytes into our own bucket here
+      // makes a social avatar indistinguishable from an uploaded one, so the
+      // picture survives Google rotating the URL and the profile code has an
+      // `avatarKey` to replace or delete later. After-create hooks run once
+      // the surrounding transaction has committed, so this writes through the
+      // ordinary repositories rather than Better Auth's adapter.
+      databaseHooks: {
+        user: {
+          create: {
+            after: async (user: { id: string; image?: string | null }) => {
+              await this.socialAvatarService.importForNewUser(user);
+            },
+          },
+        },
+      },
       session: {
         // Lets web/src/proxy.ts verify auth + onboarding status from a
         // signed cookie alone, with no api/DB round trip, on every

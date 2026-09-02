@@ -54,6 +54,22 @@ export class StorageService {
     });
   }
 
+  /**
+   * Whether uploads can actually be stored and served.
+   *
+   * Callers that merely *prefer* to store something — importing a social
+   * avatar, say — check this rather than catching the exception the `require*`
+   * helpers throw, so a missing bucket stays a configuration state instead of
+   * an error path.
+   */
+  isConfigured(): boolean {
+    return Boolean(this.bucketName && this.cdnBaseUrl);
+  }
+
+  get avatarMaxSizeBytes(): number {
+    return this.avatarMaxBytes;
+  }
+
   async uploadUserMedia(input: UploadUserMediaInput): Promise<StoredMedia> {
     const sizeBytes = this.getBodySize(input.body);
     const key = this.buildUserMediaKey(input);

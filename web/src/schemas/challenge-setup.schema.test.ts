@@ -28,3 +28,29 @@ test("web can save two platforms before asking which one is primary", () => {
     true,
   );
 });
+
+test("a step save never carries a primaryPlatform the user did not answer", () => {
+  // `.default(null)` survives `.partial()` in zod, so a shared field would make
+  // every unrelated step post a null and erase the stored primary platform.
+  assert.deepEqual(
+    stage2PartialAnswersSchema.parse({ postingGoal: "Daily" }),
+    { postingGoal: "Daily" },
+  );
+});
+
+test("a full answer set still defaults an absent primaryPlatform to null", () => {
+  const parsed = stage2AnswersSchema.parse({
+    platforms: ["Instagram"],
+    postingGoal: "Daily",
+    weeklyCommitment: 5,
+    availableDays: ["Monday"],
+    sawTestimonial: true,
+    nicheDefined: "Yes",
+    contentType: "Educational",
+    followerRange: "0–100",
+    instagramConnected: false,
+    milestone: "",
+  });
+
+  assert.equal(parsed.primaryPlatform, null);
+});

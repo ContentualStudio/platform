@@ -18,7 +18,8 @@
     "migrate:create": "cross-env PAYLOAD_SCHEMA_COMMAND=true payload migrate:create",
     "seed:first-take": "node --import tsx src/seed/run-first-take-v1.1.ts",
     "test": "node --import tsx --test --test-concurrency=1 src/**/*.test.ts",
-    "seed:first-take-matching": "node --import tsx src/seed/run-first-take-matching-v1.ts"
+    "seed:first-take-matching": "node --import tsx src/seed/run-first-take-matching-v1.ts",
+    "seed:programme-catalogue:local": "cross-env ALLOW_LOCAL_DEMO_SEED=true node --env-file-if-exists=.env.local --import tsx src/seed/run-programme-catalogue-v1.ts"
   },
   "dependencies": {
     "@contentual/content-engine-vocabulary": "workspace:*",

@@ -11,6 +11,7 @@ import { InstagramDailyPullJob } from "./instagram-daily-pull.job";
 import { InstagramDataPurgeService } from "./instagram-data-purge.service";
 import { InstagramOauthController } from "./instagram-oauth.controller";
 import { InstagramOauthService } from "./instagram-oauth.service";
+import { MetaDeauthorizeService } from "./meta-deauthorize.service";
 import { MetaDeletionController } from "./meta-deletion.controller";
 import { MetaDeletionService } from "./meta-deletion.service";
 import { InstagramController } from "./instagram.controller";
@@ -60,6 +61,7 @@ export function selectInstagramGraph(
     InstagramConnectService,
     InstagramDataPurgeService,
     MetaDeletionService,
+    MetaDeauthorizeService,
     InstagramDailyPullJob,
     StubInstagramGraph,
     StubInstagramApi,
@@ -82,6 +84,7 @@ export function selectInstagramGraph(
     InstagramConnectService,
     InstagramDataPurgeService,
     MetaDeletionService,
+    MetaDeauthorizeService,
     InstagramDailyPullJob,
   ],
 })

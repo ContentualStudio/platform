@@ -92,6 +92,46 @@ export class ProfileController {
     return this.profileService.updateThemePreference(user, payload);
   }
 
+  /**
+   * Serves the signed-in user's avatar bytes.
+   *
+   * The URL stored on the user row points here, so the browser requests it
+   * like any other image — same-origin through the web proxy, which is what
+   * carries the session cookie and lets this stay behind the guard. The
+   * cache-busting term lives in the URL's query string, so the response can be
+   * revalidated with an ETag rather than refetched.
+   */
+  @Get("me/avatar")
+  async getAvatar(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const avatar = await this.profileService.findAvatar(user.id);
+
+    if (!avatar) {
+      response.status(404).end();
+      return;
+    }
+
+    const etag = `"${avatar.etag}"`;
+
+    response.setHeader("Content-Type", avatar.contentType);
+    response.setHeader("ETag", etag);
+    // Private: an avatar is personal data and must not be held by a shared
+    // cache. `must-revalidate` keeps the browser asking, which the ETag then
+    // answers with a 304 in the common case.
+    response.setHeader("Cache-Control", "private, max-age=0, must-revalidate");
+
+    if (request.headers["if-none-match"] === etag) {
+      response.status(304).end();
+      return;
+    }
+
+    response.setHeader("Content-Length", String(avatar.bytes.byteLength));
+    response.status(200).send(avatar.bytes);
+  }
+
   @Post("me/avatar")
   @UseInterceptors(FileInterceptor("file"))
   async uploadAvatar(
