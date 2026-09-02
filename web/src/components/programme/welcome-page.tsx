@@ -3,12 +3,26 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, CheckSquare, Clock3, RotateCw } from "lucide-react";
+import { Birthstone } from "next/font/google";
+import {
+  AlertCircle,
+  CheckSquare,
+  Clock3,
+  Play,
+  RotateCw,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useBeginProgrammeMutation } from "@/hooks/challenge-setup/use-challenge-setup-mutations";
 import { getWelcomeContent } from "@/services/challenge-setup.service";
 import type { Programme } from "@/schemas/challenge-setup.schema";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+const birthstone = Birthstone({
+  subsets: ["latin"],
+  weight: "400",
+});
 
 interface WelcomePageProps {
   name: string;
@@ -17,9 +31,6 @@ interface WelcomePageProps {
 export function WelcomePage({ name }: WelcomePageProps) {
   const router = useRouter();
 
-  // Reads the assigned programme's authored content from the app-Postgres
-  // mirror via the API — never Payload on the hot path. Drives loading /
-  // error+retry states.
   const content = useQuery({
     queryKey: ["welcome-content"],
     queryFn: getWelcomeContent,
@@ -28,9 +39,6 @@ export function WelcomePage({ name }: WelcomePageProps) {
 
   const begin = useBeginProgrammeMutation();
 
-  // Begin is idempotent server-side; the client also guards against
-  // double-taps while the request is in flight. On success (first start or a
-  // repeat) the user is routed to the dashboard.
   function handleBegin() {
     if (!content.data || begin.isPending) {
       return;
@@ -50,40 +58,14 @@ export function WelcomePage({ name }: WelcomePageProps) {
   }
 
   return (
-    <main className="flex min-h-dvh w-full flex-col items-center overflow-hidden bg-background text-foreground">
-      <section className="relative flex min-h-[85vh] w-full items-center justify-center overflow-hidden bg-immersive-surface">
-        <Image
-          alt=""
-          aria-hidden="true"
-          className="object-cover"
-          fill
-          priority
-          src="/brand/challenge-hero-bg.jpg"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-linear-to-b from-black/50 via-black/20 to-black/70"
-        />
-        <div className="relative z-2 mx-6 w-[90%] max-w-160 rounded-2xl border border-white/10 bg-white/[0.08] px-8 py-12 text-center shadow-lifted backdrop-blur-xl md:px-13">
-          <p className="mb-1 text-base font-medium uppercase tracking-wide text-background/70">
-            Welcome to your first challenge,
-          </p>
-          <p className="mb-3 font-georgia text-5xl italic leading-normal text-accent">
-            {name}!
-          </p>
-          <h1 className="mx-auto mb-4 max-w-[520px] text-fluid-xl font-bold leading-tight tracking-tighter text-background text-balance">
-            {content.data.title}
-          </h1>
-          <p className="mx-auto mb-7 max-w-[480px] text-lg leading-loose text-background/70">
-            This challenge is broken down into daily tasks designed to help you
-            see results!
-          </p>
-          <BeginButton isPending={begin.isPending} onClick={handleBegin}>
-            Get Started
-          </BeginButton>
-          {begin.isError ? <BeginError /> : null}
-        </div>
-      </section>
+    <main className="flex min-h-dvh w-full flex-col items-center overflow-y-auto bg-background text-foreground">
+      <WelcomeHero
+        beginError={begin.isError}
+        isPending={begin.isPending}
+        name={name}
+        onBegin={handleBegin}
+        programme={content.data}
+      />
 
       <WelcomeContent
         isPending={begin.isPending}
@@ -91,6 +73,62 @@ export function WelcomePage({ name }: WelcomePageProps) {
         programme={content.data}
       />
     </main>
+  );
+}
+
+function WelcomeHero({
+  beginError,
+  isPending,
+  name,
+  onBegin,
+  programme,
+}: {
+  beginError: boolean;
+  isPending: boolean;
+  name: string;
+  onBegin: () => void;
+  programme: Programme;
+}) {
+  return (
+    <section className="relative flex min-h-[85vh] w-full items-center justify-center overflow-hidden bg-immersive-surface">
+      <Image
+        alt=""
+        aria-hidden="true"
+        className="object-cover"
+        fill
+        priority
+        src="/brand/challenge-hero-bg.jpg"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.5)_0%,rgba(0,0,0,0.2)_40%,rgba(0,0,0,0.4)_70%,rgba(0,0,0,0.7)_100%)]"
+      />
+
+      <div className="relative z-2 mx-6 w-[90%] max-w-160 rounded-[28px] border border-white/12 bg-white/8 px-13 py-12 text-center shadow-lifted backdrop-blur-xl dark:border-white/8 dark:bg-black/40">
+        <p className="mb-1 text-[15px] font-medium uppercase tracking-[0.04em] text-immersive-fg/70">
+          Welcome to your first challenge,
+        </p>
+        <p
+          className={cn(
+            birthstone.className,
+            "mb-3 text-[42px] leading-none text-[#ff5a1f]",
+          )}
+        >
+          {name}!
+        </p>
+        <h1 className="mx-auto mb-4 max-w-130 text-[clamp(2.625rem,6vw,4.25rem)] font-bold leading-[1.08] tracking-[-0.03em] text-immersive-fg text-balance">
+          {programmeTitle(programme.title)}
+        </h1>
+        <p className="mx-auto mb-7 max-w-120 text-[17px] leading-relaxed text-immersive-fg/70">
+          This challenge is broken down into daily tasks designed to help you
+          see results!
+        </p>
+        <BeginButton isPending={isPending} onClick={onBegin}>
+          Get Started
+        </BeginButton>
+        {beginError ? <BeginError /> : null}
+      </div>
+    </section>
   );
 }
 
@@ -104,31 +142,40 @@ function WelcomeContent({
   programme: Programme;
 }) {
   return (
-    <div className="mt-20">
-      <section className="mx-6 mb-12 w-[calc(100%-3rem)] max-w-[1000px] rounded-4xl bg-surface-raised px-12 py-12 shadow-raised max-md:px-7 max-md:py-9">
-        <div className="grid grid-cols-[1fr_1px_1fr_1px_1fr] items-stretch gap-8 max-md:grid-cols-1 max-md:gap-7">
+    <>
+      <section className="mx-6 mt-15 mb-12 w-[calc(100%-3rem)] max-w-250 rounded-4xl bg-surface-raised px-12 py-12 shadow-raised max-md:px-7 max-md:py-9">
+        <div className="grid grid-cols-[1fr_1px_1fr_1px_1fr] items-stretch gap-8 max-md:grid-cols-1 max-md:gap-6">
           <OverviewItem
-            body={programme.description}
-            icon={<Clock3 />}
+            body={overviewPurpose(programme)}
+            icon={<Clock3 aria-hidden className="size-4.5 opacity-50" />}
             title="Purpose:"
           />
-          <div className="bg-border max-md:hidden" />
+          <div className="bg-[#eee] max-md:hidden dark:bg-[#333]" />
           <OverviewItem
             body={`${programme.durationDays} days, ${programme.durationDays} small wins.`}
-            icon={<Clock3 />}
+            icon={<Clock3 aria-hidden className="size-4.5 opacity-50" />}
             title="Duration:"
           />
-          <div className="bg-border max-md:hidden" />
+          <div className="bg-[#eee] max-md:hidden dark:bg-[#333]" />
           <OverviewItem
             body="Each day unlocks a bite-sized challenge, tutorial, and tip to help you improve and post consistently."
-            icon={<CheckSquare />}
+            icon={<CheckSquare aria-hidden className="size-4.5 opacity-50" />}
             title="Format:"
           />
         </div>
       </section>
 
-      <section className="mx-6 mb-16 grid w-[calc(100%-3rem)] max-w-[1000px] grid-cols-[0.6fr_1fr] items-start gap-12 max-md:grid-cols-1 max-md:gap-8">
-        <h2 className="font-georgia text-fluid-xl font-normal italic leading-tight text-foreground-soft">
+      <section className="mx-6 mb-6 flex w-[calc(100%-3rem)] max-w-250 items-center gap-4">
+        <div className="relative h-1.5 flex-1 rounded-full bg-surface dark:bg-[#333]">
+          <div className="absolute inset-y-0 left-0 w-[20%] rounded-full bg-[#ff5a1f]" />
+        </div>
+        <span className="whitespace-nowrap text-sm font-semibold text-foreground">
+          Day 1/{programme.durationDays} · Ready to begin
+        </span>
+      </section>
+
+      <section className="mx-6 mb-16 grid w-[calc(100%-3rem)] max-w-250 grid-cols-[0.6fr_1fr] items-start gap-12 max-md:grid-cols-1 max-md:gap-8">
+        <h2 className="font-georgia text-[clamp(3rem,7vw,4.5rem)] font-normal italic leading-[1.05] text-foreground">
           How it
           <br />
           works:
@@ -137,15 +184,15 @@ function WelcomeContent({
           <HowItem title="Daily Challenge Flow:">
             <ol className="list-decimal space-y-1 pl-5">
               <li>Unlock today&apos;s challenge.</li>
-              <li>Watch or read a short tutorial (1–2 min).</li>
+              <li>Watch/read a short tutorial (1–2 min).</li>
               <li>Create and post using the prompt or tip.</li>
               <li>Mark complete to earn streak points or badges.</li>
             </ol>
           </HowItem>
           <HowItem title="Win Streaks & Rewards:">
             <p>
-              Earn badges by completing each challenge. Build streak milestones
-              and unlock rewards for consistency.
+              Earn badges by completing each challenge. Get on a roll with streak
+              milestones. Unlock the exclusive Momentum Badge for consistency.
             </p>
           </HowItem>
           <HowItem title="Reminders & Guidance:">
@@ -158,41 +205,49 @@ function WelcomeContent({
       </section>
 
       {programme.founderVideo ? (
-        <section className="mx-6 mb-16 grid w-[calc(100%-3rem)] max-w-[1000px] grid-cols-2 overflow-hidden rounded-2xl border border-border max-md:grid-cols-1">
-          <div className="min-h-[300px] bg-immersive-bg">
+        <section className="mx-6 mb-16 grid w-[calc(100%-3rem)] max-w-250 grid-cols-2 overflow-hidden rounded-2xl border border-[#e8e8e8] dark:border-foreground max-md:grid-cols-1">
+          <div className="relative flex min-h-75 items-center justify-center bg-[#111]">
             <iframe
               allow="fullscreen; picture-in-picture"
               allowFullScreen
-              // The Vimeo player needs both flags to run; the pair is only a
-              // sandbox escape when the frame shares our origin, and it doesn't.
               // oxlint-disable-next-line iframe-missing-sandbox
               sandbox="allow-scripts allow-same-origin allow-presentation"
-              className="h-full min-h-[300px] w-full"
+              className="absolute inset-0 h-full min-h-75 w-full"
               src={`https://player.vimeo.com/video/${programme.founderVideo.vimeoId}`}
               title={programme.founderVideo.title ?? "Founder video"}
             />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-black/20"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none flex size-16 items-center justify-center rounded-full bg-white/20"
+            >
+              <Play className="size-6 fill-white text-white" />
+            </div>
           </div>
-          <div className="flex min-h-[300px] items-center bg-accent p-12 max-sm:min-h-[240px] max-sm:p-8">
-            <h2 className="text-fluid-md font-extrabold leading-heading text-background">
+          <div className="flex min-h-75 items-center bg-[#ff5a1f] p-12 max-sm:min-h-60 max-sm:p-8">
+            <h2 className="text-[clamp(1.75rem,4vw,2.5rem)] font-semibold leading-[1.15] text-white">
               Watch our
               <br />
               <em>breakdown</em>
               <br />
               video to get
               <br />
-              started.
+              started!
             </h2>
           </div>
         </section>
       ) : null}
 
-      <section className="relative w-full max-w-[900px] px-6 py-15 text-center">
+      <section className="relative w-full max-w-225 px-6 py-15 text-center">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[-80px] size-[500px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,var(--ds-accent-glow)_0%,transparent_70%)] max-md:size-[400px]"
+          className="pointer-events-none absolute -top-20 left-1/2 size-125 -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,rgb(255_90_31_/_0.08)_0%,transparent_70%)] max-md:size-100 dark:bg-[radial-gradient(ellipse,rgb(255_90_31_/_0.04)_0%,transparent_70%)]"
         />
-        <div className="relative z-[1]">
-          <h2 className="mb-8 text-fluid-lg font-extrabold leading-snug tracking-tight text-foreground-soft">
+        <div className="relative z-1">
+          <h2 className="mb-8 text-[clamp(2.25rem,5vw,3.25rem)] font-semibold leading-[1.1] text-foreground">
             Track your daily tasks.
           </h2>
           <BeginButton isPending={isPending} onClick={onBegin}>
@@ -200,8 +255,42 @@ function WelcomeContent({
           </BeginButton>
         </div>
       </section>
-    </div>
+    </>
   );
+}
+
+function programmeTitle(title: string) {
+  const words = title.trim().split(/\s+/);
+  if (words.length < 3) {
+    return title;
+  }
+
+  const breakAt = Math.ceil(words.length / 2);
+  return (
+    <>
+      {words.slice(0, breakAt).join(" ")}
+      <br />
+      {words.slice(breakAt).join(" ")}
+    </>
+  );
+}
+
+function overviewPurpose(programme: Programme) {
+  const focus = programme.snapshot?.find((item) => item.label === "Focus")?.value;
+  if (focus) {
+    return `This challenge helps you ${focus.toLowerCase()}.`;
+  }
+
+  if (programme.expectations?.body) {
+    return firstSentence(programme.expectations.body);
+  }
+
+  return firstSentence(programme.description);
+}
+
+function firstSentence(text: string) {
+  const match = text.match(/^[^.!?]+[.!?]/);
+  return match?.[0]?.trim() ?? text;
 }
 
 function OverviewItem({
@@ -210,20 +299,16 @@ function OverviewItem({
   title,
 }: {
   body: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   title: string;
 }) {
   return (
     <article className="text-center">
-      <div className="mx-auto mb-4 flex size-10 items-center justify-center rounded-full border-2 border-border text-muted [&_svg]:size-[18px]">
+      <div className="mx-auto mb-4 flex size-10 items-center justify-center rounded-full border-2 border-[#e0e0e0] text-muted dark:border-[#444]">
         {icon}
       </div>
-      <h2 className="mb-2 text-base font-bold text-foreground-soft">
-        {title}
-      </h2>
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {body}
-      </p>
+      <h2 className="mb-2 text-[15px] font-semibold text-foreground">{title}</h2>
+      <p className="text-sm leading-relaxed text-muted">{body}</p>
     </article>
   );
 }
@@ -232,17 +317,13 @@ function HowItem({
   children,
   title,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   title: string;
 }) {
   return (
     <article>
-      <h3 className="mb-2 text-base font-bold text-foreground-soft">
-        {title}
-      </h3>
-      <div className="text-base leading-loose text-muted-foreground">
-        {children}
-      </div>
+      <h3 className="mb-2 text-base font-semibold text-foreground">{title}</h3>
+      <div className="text-[15px] leading-relaxed text-muted">{children}</div>
     </article>
   );
 }
@@ -252,20 +333,20 @@ function BeginButton({
   isPending,
   onClick,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   isPending: boolean;
   onClick: () => void;
 }) {
   return (
-    <Button
-      className="min-h-0 px-12 py-4 text-lg"
+    <button
+      className="inline-flex min-h-0 items-center justify-center gap-2 rounded-full bg-[#ff5a1f] px-13 py-4 text-[17px] font-semibold text-white shadow-[0_8px_24px_rgb(255_90_31/0.3)] transition hover:-translate-y-0.5 hover:bg-[#e04e15] hover:shadow-[0_12px_32px_rgb(255_90_31/0.4)] disabled:pointer-events-none disabled:opacity-40"
       disabled={isPending}
       onClick={onClick}
-      variant="accent"
+      type="button"
     >
       {isPending ? <Spinner data-icon="inline-start" /> : null}
       {children}
-    </Button>
+    </button>
   );
 }
 
@@ -281,19 +362,24 @@ function WelcomeSkeleton({ name }: { name: string }) {
   return (
     <main className="flex min-h-dvh w-full animate-pulse flex-col items-center overflow-hidden bg-background">
       <section className="flex min-h-[85vh] w-full items-center justify-center bg-immersive-surface px-6">
-        <div className="mx-6 w-[90%] max-w-[640px] rounded-2xl border border-white/10 bg-white/[0.05] px-8 py-12 text-center">
-          <p className="text-base text-background/50">
+        <div className="mx-6 w-[90%] max-w-160 rounded-[28px] border border-white/12 bg-white/5 px-13 py-12 text-center dark:border-white/8 dark:bg-black/40">
+          <p className="text-[15px] uppercase tracking-[0.04em] text-immersive-fg/50">
             Welcome to your first challenge,
           </p>
-          <p className="mb-3 font-georgia text-5xl italic text-accent">
+          <p
+            className={cn(
+              birthstone.className,
+              "mb-3 text-[42px] leading-none text-[#ff5a1f]",
+            )}
+          >
             {name}!
           </p>
-          <div className="mx-auto mb-4 h-16 w-full max-w-[420px] rounded-4xl bg-white/10" />
-          <div className="mx-auto mb-7 h-6 w-full max-w-[360px] rounded-2xl bg-white/10" />
+          <div className="mx-auto mb-4 h-16 w-full max-w-105 rounded-4xl bg-white/10" />
+          <div className="mx-auto mb-7 h-6 w-full max-w-90 rounded-2xl bg-white/10" />
           <div className="mx-auto h-14 w-40 rounded-full bg-white/10" />
         </div>
       </section>
-      <div className="my-12 grid w-full max-w-[1000px] grid-cols-3 gap-8 rounded-4xl bg-surface p-12 max-md:grid-cols-1">
+      <div className="my-12 grid w-full max-w-250 grid-cols-3 gap-8 rounded-4xl bg-surface p-12 max-md:grid-cols-1">
         {Array.from({ length: 3 }).map((_, index) => (
           <div className="h-28 rounded-4xl bg-background" key={index} />
         ))}
@@ -305,7 +391,7 @@ function WelcomeSkeleton({ name }: { name: string }) {
 function ContentError({ onRetry }: { onRetry: () => void }) {
   return (
     <main className="flex min-h-dvh w-full items-center justify-center bg-background px-6">
-      <div className="flex w-full max-w-[560px] flex-col items-center gap-4 rounded-2xl bg-surface p-10 text-center">
+      <div className="flex w-full max-w-140 flex-col items-center gap-4 rounded-2xl bg-surface p-10 text-center">
         <AlertCircle className="size-8 text-destructive" />
         <div>
           <p className="font-semibold text-foreground">

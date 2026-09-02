@@ -7,18 +7,18 @@ import { useRouter } from "next/navigation";
 import {
   InstagramIcon,
   LinkedInIcon,
-  PlatformIcon,
   TikTokIcon,
   YouTubeIcon,
 } from "@/components/settings/platform-icons";
 import {
+  PlatformBrandTile,
+  SettingsOutlineButton,
   SettingsSectionLabel,
   SettingsStatusBadge,
+  SettingsToggle,
 } from "@/components/settings/settings-ui";
-import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { AnalyticsSnapshotResponse } from "@/lib/analytics-snapshot";
-import { cn } from "@/lib/utils";
 import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
 import type { InstagramConnectionResponse } from "@/lib/instagram-connection";
 import {
@@ -27,9 +27,6 @@ import {
   setInstagramConsent,
 } from "@/services/instagram.service";
 
-const compactOutlineButtonClass =
-  "min-h-0 rounded-full border-border px-4 py-2 text-sm font-semibold text-muted";
-
 type PlatformGlyph = (props: { className?: string }) => React.ReactElement;
 
 const comingSoonPlatforms: ReadonlyArray<{
@@ -37,22 +34,15 @@ const comingSoonPlatforms: ReadonlyArray<{
   name: string;
   tone: string;
 }> = [
-  { icon: YouTubeIcon, name: "YouTube", tone: "bg-tint-red-soft text-tint-red" },
-  { icon: TikTokIcon, name: "TikTok", tone: "bg-control text-foreground" },
+  { icon: YouTubeIcon, name: "YouTube", tone: "text-[#FF0000]" },
+  { icon: TikTokIcon, name: "TikTok", tone: "text-foreground" },
   {
     icon: LinkedInIcon,
     name: "LinkedIn",
-    tone: "bg-tint-indigo-soft text-tint-indigo",
+    tone: "text-[#0A66C2]",
   },
 ];
 
-/**
- * The per-platform data-consent switch.
- *
- * Withdrawing consent is not the same as disconnecting: the connection and the
- * history stay, and the daily pull stops. That distinction is the reason both
- * controls exist on this card — one pauses, the other deletes.
- */
 function DataConsentRow({ granted }: { granted: boolean }) {
   const router = useRouter();
   const [consent, setConsent] = React.useState(granted);
@@ -64,8 +54,6 @@ function DataConsentRow({ granted }: { granted: boolean }) {
 
     setSaving(true);
     setError("");
-    // Optimistic: the switch is the feedback, and a spinner on a toggle reads
-    // as a broken toggle.
     setConsent(next);
 
     try {
@@ -84,7 +72,7 @@ function DataConsentRow({ granted }: { granted: boolean }) {
   }
 
   return (
-    <div className="border-y border-border py-3.5">
+    <div className="mb-4 border-y border-border py-3.5">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">Data Consent</p>
@@ -94,26 +82,12 @@ function DataConsentRow({ granted }: { granted: boolean }) {
               : "Paused — your history is kept, but nothing new is collected"}
           </p>
         </div>
-        <button
-          aria-checked={consent}
-          aria-label="Allow Contentual to pull and store your Instagram data"
-          className={cn(
-            "flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors",
-            consent ? "bg-accent" : "bg-control",
-            saving && "opacity-60",
-          )}
+        <SettingsToggle
+          checked={consent}
           disabled={saving}
-          onClick={() => void toggle()}
-          role="switch"
-          type="button"
-        >
-          <span
-            className={cn(
-              "size-5 rounded-full bg-background transition-transform",
-              consent && "translate-x-5",
-            )}
-          />
-        </button>
+          label="Allow Contentual to pull and store your Instagram data"
+          onChange={() => void toggle()}
+        />
       </div>
       {error ? (
         <p className="mt-2 text-xs font-semibold text-destructive" role="alert">
@@ -158,16 +132,15 @@ function ConnectedInstagramCard({
   }
 
   return (
-    <div className="mb-4 rounded-xl bg-surface p-6">
+    <div className="mb-4 rounded-[22px] bg-surface p-6">
       <div className="mb-4 flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <PlatformIcon
-            icon={InstagramIcon}
-            tone="bg-tint-purple-soft text-tint-purple"
-          />
+          <PlatformBrandTile title="Instagram">
+            <InstagramIcon className="size-[22px] text-[#E4405F]" />
+          </PlatformBrandTile>
           <div className="min-w-0">
             <p className="text-base font-bold text-foreground">Instagram</p>
-            <p className="truncate text-sm text-muted">
+            <p className="truncate text-[13px] text-muted">
               {username ? `@${username}` : "Account connected"}
             </p>
           </div>
@@ -175,7 +148,7 @@ function ConnectedInstagramCard({
         <SettingsStatusBadge variant="connected">Connected</SettingsStatusBadge>
       </div>
 
-      <div className="mb-5 flex items-center gap-2 text-sm text-muted">
+      <div className="mb-5 flex items-center gap-2 text-[13px] text-muted">
         <Clock aria-hidden className="size-3.5" />
         <span>
           {connectedSince
@@ -187,12 +160,10 @@ function ConnectedInstagramCard({
       <DataConsentRow granted={dataConsent} />
 
       {confirming ? (
-        <div className="mt-4 rounded-2xl border border-destructive p-4">
+        <div className="rounded-2xl border border-destructive p-4">
           <p className="mb-2 text-sm font-semibold text-foreground">
             Disconnect Instagram and delete your data?
           </p>
-          {/* Spelled out rather than softened: this is irreversible, and the
-              follower badges going is the part people do not expect. */}
           <p className="mb-4 text-sm text-muted">
             This permanently deletes your growth history, your daily snapshots,
             your post metrics and every badge you earned from follower
@@ -200,26 +171,22 @@ function ConnectedInstagramCard({
             progress and the badges you earned by doing the work are kept.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Button
-              className="min-h-0 rounded-full border-destructive px-4 py-2 text-sm font-semibold text-destructive"
+            <SettingsOutlineButton
+              destructive
               disabled={disconnecting}
               onClick={() => void disconnect()}
-              size="sm"
               type="button"
-              variant="outline"
             >
               {disconnecting ? <Spinner className="size-4" /> : null}
               {disconnecting ? "Disconnecting…" : "Yes, delete my Instagram data"}
-            </Button>
-            <Button
+            </SettingsOutlineButton>
+            <SettingsOutlineButton
               disabled={disconnecting}
               onClick={() => setConfirming(false)}
-              size="sm"
               type="button"
-              variant="outline"
             >
               Cancel
-            </Button>
+            </SettingsOutlineButton>
           </div>
           {error ? (
             <p className="mt-3 text-sm font-semibold text-destructive" role="alert">
@@ -228,17 +195,9 @@ function ConnectedInstagramCard({
           ) : null}
         </div>
       ) : (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button
-            className="min-h-0 rounded-full border-destructive px-4 py-2 text-sm font-semibold text-destructive"
-            onClick={() => setConfirming(true)}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            Disconnect
-          </Button>
-        </div>
+        <SettingsOutlineButton destructive onClick={() => setConfirming(true)} type="button">
+          Disconnect
+        </SettingsOutlineButton>
       )}
     </div>
   );
@@ -246,35 +205,32 @@ function ConnectedInstagramCard({
 
 function DisconnectedInstagramCard() {
   return (
-    <div className="mb-4 rounded-xl bg-surface p-6">
+    <div className="mb-4 rounded-[22px] bg-surface p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <PlatformIcon
-            icon={InstagramIcon}
-            tone="bg-tint-purple-soft text-tint-purple"
-          />
+          <PlatformBrandTile title="Instagram">
+            <InstagramIcon className="size-[22px] text-[#E4405F]" />
+          </PlatformBrandTile>
           <div className="min-w-0">
             <p className="text-base font-bold text-foreground">Instagram</p>
-            <p className="text-sm text-muted">
+            <p className="text-[13px] text-muted">
               Connect Instagram to unlock follower insights and analytics.
             </p>
           </div>
         </div>
-        <Button
-          asChild
-          className={compactOutlineButtonClass}
-          size="sm"
-          variant="outline"
+        <Link
+          className="inline-flex min-h-0 items-center justify-center rounded-full border border-border bg-transparent px-4 py-2 text-[13px] font-semibold text-muted transition-colors hover:border-muted-foreground hover:text-foreground"
+          href="/platforms"
         >
-          <Link href="/platforms">Connect</Link>
-        </Button>
+          Connect
+        </Link>
       </div>
     </div>
   );
 }
 
 function ComingSoonCard({
-  icon,
+  icon: Icon,
   name,
   tone,
 }: {
@@ -283,19 +239,25 @@ function ComingSoonCard({
   tone: string;
 }) {
   return (
-    <div className="mb-4 rounded-xl bg-surface p-6 opacity-50 last:mb-0">
+    <div className="pointer-events-none mb-4 rounded-[22px] bg-surface p-6 opacity-50 last:mb-0">
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <PlatformIcon icon={icon} tone={tone} />
+          <PlatformBrandTile title={name}>
+            <Icon className={cnIcon(tone)} />
+          </PlatformBrandTile>
           <div className="min-w-0">
             <p className="text-base font-bold text-foreground">{name}</p>
-            <p className="text-sm text-muted">Coming soon</p>
+            <p className="text-[13px] text-muted">Coming soon</p>
           </div>
         </div>
         <SettingsStatusBadge>Coming soon</SettingsStatusBadge>
       </div>
     </div>
   );
+}
+
+function cnIcon(tone: string) {
+  return `size-[22px] ${tone}`;
 }
 
 export function LinkedAccountsSettings({
@@ -307,9 +269,6 @@ export function LinkedAccountsSettings({
   connection: InstagramConnectionResponse | null;
   setup: ChallengeSetupStatus | null;
 }) {
-  // The connection endpoint is authoritative — it is the only source that knows
-  // about consent and account type. The snapshot and the setup answer remain as
-  // fallbacks for a user whose connection read failed.
   const connected =
     connection?.connected ??
     analytics?.connected ??

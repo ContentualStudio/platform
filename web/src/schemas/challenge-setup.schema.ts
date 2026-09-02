@@ -56,7 +56,11 @@ const stage2AnswersFields = {
     message: "Please choose one.",
   }),
   instagramConnected: z.boolean(),
-  milestone: z.string().trim().max(500),
+  milestone: z
+    .string()
+    .trim()
+    .min(1, "Tell us your milestone to continue.")
+    .max(500),
 };
 
 export const stage2AnswersSchema = z

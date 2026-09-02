@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -19,7 +20,9 @@ import { WeeklyMomentumCard } from "@/components/dashboard/weekly-momentum-card"
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
-  calendarWindow,
+  calendarDateKey,
+  calendarStripAroundToday,
+  type CalendarStripDay,
   type ChallengeDay,
   type ChallengeProgress,
 } from "@/lib/challenge-progress";
@@ -33,14 +36,42 @@ import { cn } from "@/lib/utils";
 import type { ProgrammeTask } from "@/schemas/programme-task.schema";
 
 interface DailyCockpitDashboardProps {
-  firstName: string;
   programmeTitle: string;
   programmeDescription: string;
   progress: ChallengeProgress;
   tasks: ProgrammeTask[];
+  timezone: string | null;
 }
 
 type Outcome = "completed" | "skipped";
+type DashboardVariant = "daily" | "visual" | "momentum";
+
+const DASHBOARD_VARIANT_KEY = "contentual-dashboard-variant-v1";
+
+const DASHBOARD_VARIANTS: Record<
+  DashboardVariant,
+  { number: string; label: string; title: string; description: string }
+> = {
+  daily: {
+    number: "01",
+    label: "Daily cockpit",
+    title: "01 · Daily cockpit",
+    description: "Balanced around one task, one check-in and one next step.",
+  },
+  visual: {
+    number: "02",
+    label: "Visual focus",
+    title: "02 · Visual focus",
+    description: "Image-led and editorial, with the weekly pulse kept close at hand.",
+  },
+  momentum: {
+    number: "03",
+    label: "Momentum board",
+    title: "03 · Momentum board",
+    description:
+      "Compact and progress-led, with status and supporting signals up front.",
+  },
+};
 
 interface SavedCheckIn {
   outcome: Outcome;
@@ -48,15 +79,22 @@ interface SavedCheckIn {
 }
 
 export function DailyCockpitDashboard({
-  firstName,
   programmeTitle,
   programmeDescription,
   progress,
   tasks,
+  timezone,
 }: DailyCockpitDashboardProps) {
-  const [selectedDay, setSelectedDay] = React.useState(
-    progress.currentDay || 1,
+  const todayDateKey = React.useMemo(
+    () => calendarDateKey(timezone),
+    [timezone],
   );
+  const defaultDay = React.useMemo(
+    () => resolveSelectedDay(progress, todayDateKey),
+    [progress, todayDateKey],
+  );
+  const [variant, setVariant] = React.useState<DashboardVariant>("daily");
+  const [selectedDay, setSelectedDay] = React.useState(defaultDay);
   const selectedCalendarDay = progress.days[selectedDay - 1];
   const selectedTask = taskForDay(tasks, selectedDay);
   const steps = selectedTask ? checklistStepsFromTask(selectedTask) : [];
@@ -70,7 +108,10 @@ export function DailyCockpitDashboard({
     null,
   );
 
-  const visibleDays = calendarWindow(progress.days, selectedDay);
+  const visibleDays = React.useMemo(
+    () => calendarStripAroundToday(progress.days, timezone),
+    [progress.days, timezone],
+  );
   const nextTask = nextTaskForDay(tasks, selectedDay);
   const stepCount = checkedSteps.filter(Boolean).length;
   const stepProgress =
@@ -78,6 +119,29 @@ export function DailyCockpitDashboard({
   const dayState = selectedCalendarDay?.state ?? "upcoming";
   const canInteract = dayState === "active" && Boolean(selectedTask);
   const streakDays = Math.max(0, progress.currentDay - 1);
+  const variantMeta = DASHBOARD_VARIANTS[variant];
+  const isVisual = variant === "visual";
+  const isMomentum = variant === "momentum";
+
+  React.useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(DASHBOARD_VARIANT_KEY);
+
+      if (
+        stored === "daily" ||
+        stored === "visual" ||
+        stored === "momentum"
+      ) {
+        setVariant(stored);
+      }
+    } catch {
+      // Switching still works without storage.
+    }
+  }, []);
+
+  React.useEffect(() => {
+    setSelectedDay(resolveSelectedDay(progress, todayDateKey));
+  }, [progress, todayDateKey]);
 
   React.useEffect(() => {
     if (!selectedTask) {
@@ -151,354 +215,774 @@ export function DailyCockpitDashboard({
     setFeedback("Save activity to record today's outcome.");
   }
 
-  return (
-    <main className="w-full">
-      <div className="mb-6">
-        <p className="text-sm font-medium text-muted">
-          {formatTodayLabel(selectedCalendarDay)}
-        </p>
-        <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-          {greeting()}, {firstName}
-        </h1>
-      </div>
+  function switchVariant(next: DashboardVariant) {
+    setVariant(next);
 
-      <section
-        aria-label="This week's programme activity"
-        className="mb-6 grid grid-cols-7 gap-1 rounded-3xl bg-surface p-2 sm:gap-2 sm:p-3"
-      >
-        {visibleDays.map((day) => (
-          <DayButton
-            day={day}
-            key={day.date}
-            onSelect={() => setSelectedDay(day.dayNumber)}
-            selected={day.dayNumber === selectedDay}
-          />
-        ))}
-      </section>
+    try {
+      window.localStorage.setItem(DASHBOARD_VARIANT_KEY, next);
+    } catch {
+      // Preference is optional.
+    }
+  }
 
-      <section
-        aria-label="Your current programme status"
-        className="mb-6 grid gap-2 sm:grid-cols-3"
-      >
-        <StatusPill
-          icon={CalendarDays}
-          label="Current programme"
-          value={`Day ${progress.currentDay} of ${progress.totalDays}`}
+  const visualStatusPills = (
+    <div className="grid min-h-44 flex-1 grid-cols-2 grid-rows-[auto_minmax(0,1fr)] gap-2 min-[1100px]:min-h-0 min-[1100px]:grid-rows-[88px_minmax(0,1fr)]">
+      <StatusPill
+        icon={CalendarDays}
+        label="Current programme"
+        progressBar
+        progressPercent={Math.max(progress.progressPercent, 4)}
+        value={`Day ${progress.currentDay || 1} of ${progress.totalDays}`}
+        variant="visual"
+      />
+      <StatusPill
+        icon={Flame}
+        label="Current rhythm"
+        value={`${streakDays} day streak`}
+        variant="visual"
+      />
+      <StatusPill
+        icon={Clock}
+        label={programmeTitle}
+        value={`${progress.progressPercent}% complete`}
+        variant="visual"
+      />
+    </div>
+  );
+
+  const statusPills = isVisual ? (
+    visualStatusPills
+  ) : (
+    <>
+      <StatusPill
+        icon={CalendarDays}
+        label="Current programme"
+        value={`Day ${progress.currentDay || 1} of ${progress.totalDays}`}
+        variant={variant}
+      />
+      <StatusPill
+        icon={Flame}
+        label="Current rhythm"
+        value={`${streakDays} day streak`}
+        variant={variant}
+      />
+      <StatusPill
+        icon={Clock}
+        label={programmeTitle}
+        value={`${progress.progressPercent}% complete`}
+        variant={variant}
+      />
+    </>
+  );
+
+  const calendarStrip = (
+    <div
+      aria-label="This week's programme activity"
+      className={cn(
+        "grid grid-cols-7 gap-2 rounded-[24px] border border-border bg-background p-2.5",
+        isVisual && "gap-1 p-1.75",
+        isMomentum && "bg-surface",
+      )}
+    >
+      {visibleDays.map((day) => (
+        <DayButton
+          compact={isVisual}
+          day={day}
+          key={day.date}
+          onSelect={() => {
+            if (day.dayNumber) {
+              setSelectedDay(day.dayNumber);
+            }
+          }}
+          selected={day.dayNumber === selectedDay}
+          todayDateKey={todayDateKey}
         />
-        <StatusPill
-          icon={Flame}
-          label="Current rhythm"
-          value={`${streakDays} day streak`}
-        />
-        <StatusPill
-          icon={Clock}
-          label={programmeTitle}
-          value={`${progress.progressPercent}% complete`}
-        />
-      </section>
+      ))}
+    </div>
+  );
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(320px,0.88fr)]">
-        <section
-          aria-labelledby="today-task-title"
-          className="rounded-4xl bg-surface p-6 sm:p-8"
-        >
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-widest text-accent">
-            Today&apos;s task
-          </p>
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2
-                className="text-3xl font-black leading-tight tracking-tight text-foreground"
-                id="today-task-title"
-              >
-                {selectedTask?.title ?? "No task scheduled"}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                {selectedTask
-                  ? taskDescription(selectedTask, programmeDescription)
-                  : "Tasks for this day will appear once programme content is available."}
-              </p>
-            </div>
-            <TaskStateBadge
-              outcome={savedCheckIn?.outcome ?? null}
-              state={dayState}
-            />
-          </div>
-
-          {steps.length > 0 ? (
-            <>
-              <div className="mb-2 flex justify-between text-xs font-semibold text-muted">
-                <span>
-                  {stepCount} of {steps.length} steps complete
-                </span>
-                {typeof (selectedTask as Record<string, unknown>)
-                  .timeEstimateMinutes === "number" ? (
-                  <span>
-                    About{" "}
-                    {
-                      (selectedTask as Record<string, unknown>)
-                        .timeEstimateMinutes as number
-                    }{" "}
-                    min
-                  </span>
-                ) : null}
-              </div>
-              <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-border">
-                <div
-                  className="h-full rounded-full bg-accent transition-[width] duration-300"
-                  style={{ width: `${stepProgress}%` }}
-                />
-              </div>
-              <div
-                aria-label="Task checklist"
-                className="mb-6 grid gap-2 sm:grid-cols-2"
-              >
-                {steps.map((step, index) => {
-                  const complete = checkedSteps[index] ?? false;
-
-                  return (
-                    <button
-                      aria-pressed={complete}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-2xl bg-background px-3 py-3 text-left text-xs font-semibold transition-colors",
-                        complete
-                          ? "text-foreground"
-                          : "text-muted hover:text-foreground",
-                        !canInteract && "cursor-default opacity-70",
-                      )}
-                      disabled={!canInteract}
-                      key={step}
-                      onClick={() => toggleStep(index)}
-                      type="button"
-                    >
-                      <span
-                        className={cn(
-                          "flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-surface",
-                          complete &&
-                            "border-success bg-success text-primary-foreground",
-                        )}
-                      >
-                        {complete ? (
-                          <Check aria-hidden className="size-3.5" strokeWidth={3} />
-                        ) : null}
-                      </span>
-                      {step}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : null}
-
-          <Button
-            asChild
-            className="rounded-full bg-accent text-accent-foreground hover:opacity-90"
-          >
-            <Link href="/programs?tab=tasks">
-              Open daily task
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
-          </Button>
-        </section>
-
-        <section
-          aria-labelledby="daily-checkin-title"
+  const editorialStrip = (
+    <section
+      aria-label="Today's programme focus"
+      className={cn(
+        "relative flex min-h-46 items-end overflow-hidden rounded-[28px] px-7 py-6.5 text-white",
+        !isMomentum && !isVisual && "mb-5.5",
+        isVisual &&
+          "mb-5.5 min-h-87.5 px-9 py-9 min-[1100px]:mb-0 min-[1100px]:h-full",
+      )}
+    >
+      <Image
+        alt=""
+        aria-hidden
+        className={cn(
+          "object-cover object-[center_45%]",
+          isVisual && "object-[58%_center]",
+        )}
+        fill
+        priority
+        sizes="(min-width: 1024px) 900px, 100vw"
+        src="/brand/auth-creator-phone.jpg"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-[linear-gradient(90deg,rgba(13,9,7,0.9)_0%,rgba(13,9,7,0.58)_43%,rgba(13,9,7,0.08)_100%)]"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-[linear-gradient(135deg,rgba(249,86,22,0.22),transparent_52%)]"
+      />
+      <div className={cn("relative z-1 max-w-140", isVisual && "max-w-120")}>
+        <div className="mb-2.5 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.1em]">
+          <i className="size-1.5 rounded-full bg-accent" />
+          Day {progress.currentDay || 1} · {programmeTitle}
+        </div>
+        <h2
           className={cn(
-            "relative overflow-hidden rounded-4xl bg-surface p-6 sm:p-8",
-            isCelebrating && "motion-safe:animate-[pulse_720ms_ease-out_1]",
+            "mb-1.5 text-[29px] leading-[1.08] tracking-tight",
+            isVisual && "max-w-97.5 text-[42px]",
           )}
         >
-          {isCelebrating ? (
+          {selectedTask?.title ?? "One clear action today."}
+        </h2>
+        <p
+          className={cn(
+            "max-w-120 text-sm text-white/78",
+            isVisual && "max-w-92.5 text-[15px]",
+          )}
+        >
+          {selectedTask
+            ? taskDescription(selectedTask, programmeDescription)
+            : "Shape today's work so tomorrow feels simple."}
+        </p>
+      </div>
+    </section>
+  );
+
+  const taskCard = (
+    <section
+      aria-labelledby="today-task-title"
+      className={cn(
+        "relative min-h-115 w-full overflow-hidden rounded-[30px] bg-surface p-7.5",
+        isVisual && "shadow-[inset_4px_0_0_var(--accent)]",
+        isMomentum && "bg-accent text-white",
+      )}
+    >
+      {isMomentum ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-11 -bottom-18 size-65 rounded-full border-[48px] border-white/9"
+        />
+      ) : null}
+      <p
+        className={cn(
+          "relative mb-2 text-[11px] font-extrabold uppercase tracking-[0.09em] text-accent",
+          isMomentum && "text-white",
+        )}
+      >
+        Today&apos;s task
+      </p>
+      <div className="relative mb-4 flex flex-wrap items-start justify-between gap-5">
+        <div>
+          <h2
+            className={cn(
+              "text-[30px] font-bold leading-[1.12] tracking-tight text-foreground",
+              isMomentum && "text-white",
+            )}
+            id="today-task-title"
+          >
+            {selectedTask?.title ?? "No task scheduled"}
+          </h2>
+          <p
+            className={cn(
+              "mt-2 text-sm leading-relaxed text-muted",
+              isMomentum && "text-white/78",
+            )}
+          >
+            {selectedTask
+              ? taskDescription(selectedTask, programmeDescription)
+              : "Tasks for this day will appear once programme content is available."}
+          </p>
+        </div>
+        <TaskStateBadge
+          inverted={isMomentum}
+          outcome={savedCheckIn?.outcome ?? null}
+          state={dayState}
+        />
+      </div>
+
+      {steps.length > 0 ? (
+        <>
+          <div
+            className={cn(
+              "relative mb-2 flex justify-between gap-3.5 text-xs font-semibold text-muted",
+              isMomentum && "text-white/78",
+            )}
+          >
+            <span>
+              {stepCount} of {steps.length} steps complete
+            </span>
+            {typeof (selectedTask as Record<string, unknown>).timeEstimateMinutes ===
+            "number" ? (
+              <span>
+                About{" "}
+                {
+                  (selectedTask as Record<string, unknown>)
+                    .timeEstimateMinutes as number
+                }{" "}
+                min
+              </span>
+            ) : null}
+          </div>
+          <div
+            className={cn(
+              "relative mb-5 h-1.5 overflow-hidden rounded-full bg-border",
+              isMomentum && "bg-white/28",
+            )}
+          >
             <div
-              aria-hidden
-              className="pointer-events-none absolute right-5 top-5 flex size-14 items-center justify-center rounded-full bg-success text-primary-foreground shadow-soft"
-            >
-              <Check className="size-5" strokeWidth={2.8} />
+              className={cn(
+                "h-full rounded-full bg-accent transition-[width] duration-300",
+                isMomentum && "bg-white",
+              )}
+              style={{ width: `${stepProgress}%` }}
+            />
+          </div>
+          <div
+            aria-label="Task checklist"
+            className="relative mb-6 grid grid-cols-1 gap-2.25 sm:grid-cols-2"
+          >
+            {steps.map((step, index) => {
+              const complete = checkedSteps[index] ?? false;
+
+              return (
+                <button
+                  aria-pressed={complete}
+                  className={cn(
+                    "flex min-w-0 items-center gap-2.5 rounded-[17px] border border-transparent bg-background px-3.25 py-3.25 text-left text-xs font-semibold leading-snug transition-colors",
+                    complete
+                      ? "text-foreground"
+                      : "text-muted hover:border-border hover:text-foreground",
+                    isMomentum &&
+                      "bg-black/14 text-white/72 hover:border-transparent hover:text-white",
+                    isMomentum && complete && "text-white",
+                    !canInteract && "cursor-default opacity-70",
+                  )}
+                  disabled={!canInteract}
+                  key={step}
+                  onClick={() => toggleStep(index)}
+                  type="button"
+                >
+                  <span
+                    className={cn(
+                      "flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-transparent",
+                      complete && "border-success bg-success text-white",
+                      isMomentum &&
+                        "border-white/32 bg-black/12 text-transparent",
+                      isMomentum &&
+                        complete &&
+                        "border-white bg-white text-accent",
+                    )}
+                  >
+                    {complete ? (
+                      <Check aria-hidden className="size-3.5" strokeWidth={3} />
+                    ) : null}
+                  </span>
+                  {step}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : null}
+
+      <Button
+        asChild
+        className={cn(
+          "relative h-11.5 rounded-full bg-accent px-5.5 text-sm font-bold text-white hover:opacity-90",
+          isMomentum && "bg-[#111] hover:opacity-100",
+        )}
+      >
+        <Link href="/programs?tab=tasks">
+          Open daily task
+          <ArrowRight aria-hidden className="size-4" />
+        </Link>
+      </Button>
+    </section>
+  );
+
+  const checkInCard = (
+    <section
+      aria-labelledby="daily-checkin-title"
+      className={cn(
+        "relative isolate min-h-115 w-full overflow-hidden rounded-[30px] bg-surface p-7.5",
+        isCelebrating && "motion-safe:animate-[pulse_720ms_ease-out_1]",
+      )}
+    >
+      {isCelebrating ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-5 top-5 flex size-14 items-center justify-center rounded-full bg-success text-primary-foreground shadow-soft"
+        >
+          <Check className="size-5" strokeWidth={2.8} />
+        </div>
+      ) : null}
+      <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.09em] text-accent">
+        Daily check-in
+      </p>
+      <h2
+        className="text-[30px] font-bold leading-[1.12] tracking-tight text-foreground"
+        id="daily-checkin-title"
+      >
+        Log activity
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
+        How did today&apos;s{" "}
+        {selectedTask?.title.toLowerCase().includes("script")
+          ? "script task"
+          : "task"}{" "}
+        go?
+      </p>
+
+      <div
+        aria-label="Choose an activity outcome"
+        className="my-4.5 grid grid-cols-2 gap-2.5"
+        role="group"
+      >
+        <OutcomeButton
+          active={outcome === "completed"}
+          disabled={!canInteract}
+          icon={CircleCheck}
+          label="Completed"
+          onClick={() => selectOutcome("completed")}
+        />
+        <OutcomeButton
+          active={outcome === "skipped"}
+          disabled={!canInteract}
+          icon={CircleX}
+          label="Skipped"
+          onClick={() => selectOutcome("skipped")}
+        />
+      </div>
+
+      <label
+        className="mb-2 block text-xs font-bold text-muted"
+        htmlFor="daily-reflection"
+      >
+        Quick reflection <span className="font-medium">(optional)</span>
+      </label>
+      <textarea
+        className="min-h-15 w-full resize-y rounded-2xl border border-border bg-background px-3.5 py-3 text-xs font-medium leading-snug text-foreground outline-none focus:border-accent focus:ring-[3px] focus:ring-accent/10"
+        disabled={!canInteract}
+        id="daily-reflection"
+        maxLength={180}
+        onChange={(event) => setReflection(event.target.value)}
+        placeholder="Anything you want to remember for tomorrow?"
+        value={reflection}
+      />
+
+      <Button
+        className="mt-3 h-11.5 w-full rounded-full bg-accent text-sm font-bold text-white hover:opacity-90"
+        disabled={!canInteract || !outcome || isSaving}
+        onClick={() => void saveActivity()}
+        type="button"
+      >
+        {isSaving ? <Spinner className="size-4" /> : null}
+        Save activity
+      </Button>
+
+      <p
+        aria-live="polite"
+        className={cn(
+          "mt-3 min-h-4 text-xs font-semibold",
+          savedCheckIn ? "text-success" : "text-muted",
+        )}
+        role="status"
+      >
+        {feedback ??
+          (canInteract
+            ? "Choose an outcome to log today's task."
+            : "Check-in opens on your active programme day.")}
+      </p>
+
+      {savedCheckIn ? (
+        <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-border pt-4">
+          <MiniStat
+            icon={Flame}
+            label="Current streak"
+            value={`${streakDays} days`}
+          />
+          <MiniStat
+            icon={Clock}
+            label="Challenge progress"
+            value={`${progress.progressPercent}%`}
+          />
+        </div>
+      ) : null}
+    </section>
+  );
+
+  const lowerGrid = (
+    <div
+      className={cn(
+        "grid gap-5.5 lg:grid-cols-[1.12fr_0.88fr]",
+        isMomentum && "mb-4",
+        isVisual && "min-[1100px]:col-span-2",
+      )}
+    >
+      <section
+        className={cn(
+          "flex min-h-31.5 items-center justify-between gap-5.5 rounded-[30px] bg-surface px-6.5 py-6",
+          isMomentum && "bg-foreground text-background",
+        )}
+      >
+        <div>
+          <p
+            className={cn(
+              "text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted",
+              isMomentum && "text-background/58",
+            )}
+          >
+            Up next
+          </p>
+          <p
+            className={cn(
+              "mt-1 text-[22px] font-extrabold tracking-tight text-foreground",
+              isMomentum && "text-background",
+            )}
+          >
+            {nextTask?.title ?? "Programme complete"}
+          </p>
+          <p
+            className={cn(
+              "mt-1 text-xs text-muted",
+              isMomentum && "text-background/58",
+            )}
+          >
+            {nextTask
+              ? `Unlocks on day ${dayNumberOf(nextTask)}`
+              : "You have reached the final day."}
+          </p>
+        </div>
+        {nextTask ? (
+          <Button
+            aria-label="Preview next task"
+            className={cn(
+              "size-11.5 shrink-0 rounded-full bg-background hover:bg-accent hover:text-white",
+              isMomentum && "bg-accent text-white hover:opacity-90",
+            )}
+            onClick={() => setSelectedDay(dayNumberOf(nextTask))}
+            size="icon"
+            type="button"
+            variant="outline"
+          >
+            <ArrowRight aria-hidden className="size-4" />
+          </Button>
+        ) : null}
+      </section>
+
+      <WeeklyMomentumCard />
+    </div>
+  );
+
+  return (
+    <main className="w-full pb-14" data-dashboard-variant={variant}>
+      <div
+        className={cn(
+          "flex flex-col gap-5.5",
+          isVisual &&
+            "min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1.4fr)_minmax(310px,0.6fr)] min-[1100px]:items-stretch",
+        )}
+      >
+        <section
+          aria-label="Dashboard concept switcher"
+          className={cn(
+            "flex flex-col items-start justify-between gap-3 rounded-[22px] border border-border bg-surface p-3.5 pl-5 pr-4 lg:flex-row lg:items-center lg:gap-6",
+            isVisual && "min-[1100px]:col-span-2",
+          )}
+        >
+          <div aria-live="polite" className="min-w-55">
+            <span className="mb-0.5 block text-[9px] font-extrabold uppercase tracking-[0.1em] text-accent">
+              Compare dashboard concepts
+            </span>
+            <strong className="block text-[15px] leading-tight text-foreground">
+              {variantMeta.title}
+            </strong>
+            <p className="mt-0.5 text-[11px] leading-snug text-muted">
+              {variantMeta.description}
+            </p>
+          </div>
+          <div
+            aria-label="Choose a dashboard concept"
+            className="flex w-full items-center gap-1.5 rounded-[18px] bg-background p-1 lg:w-auto"
+            role="tablist"
+          >
+            {(Object.keys(DASHBOARD_VARIANTS) as DashboardVariant[]).map((key) => (
+              <VariantTab
+                active={variant === key}
+                key={key}
+                label={DASHBOARD_VARIANTS[key].label}
+                number={DASHBOARD_VARIANTS[key].number}
+                onSelect={() => switchVariant(key)}
+              />
+            ))}
+          </div>
+        </section>
+
+        {!isMomentum ? editorialStrip : null}
+
+        <section
+          aria-label="Your current programme status"
+          className={cn(
+            "gap-4.5",
+            !isVisual &&
+              !isMomentum &&
+              "mb-5.5 grid grid-cols-1 items-center xl:grid-cols-[minmax(0,1fr)_auto]",
+            isVisual &&
+              "mb-5.5 flex min-h-0 flex-col gap-3 rounded-[28px] bg-surface p-4.5 min-[1100px]:mb-0 min-[1100px]:min-h-87.5",
+            isMomentum &&
+              "mb-4 grid grid-cols-1 rounded-[28px] bg-surface p-4 xl:grid-cols-[minmax(370px,0.9fr)_minmax(440px,1.1fr)]",
+          )}
+        >
+          {isMomentum ? (
+            <div className="grid h-22.5 grid-cols-3 gap-2 xl:order-1">
+              {statusPills}
             </div>
           ) : null}
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-widest text-accent">
-            Daily check-in
-          </p>
-          <h2
-            className="text-3xl font-black leading-tight tracking-tight text-foreground"
-            id="daily-checkin-title"
-          >
-            Log activity
-          </h2>
-          <p className="mt-2 text-sm text-muted">
-            How did today&apos;s task go?
-          </p>
 
-          <div
-            aria-label="Choose an activity outcome"
-            className="my-4 grid grid-cols-2 gap-2"
-            role="group"
-          >
-            <OutcomeButton
-              active={outcome === "completed"}
-              disabled={!canInteract}
-              icon={CircleCheck}
-              label="Completed"
-              onClick={() => selectOutcome("completed")}
-            />
-            <OutcomeButton
-              active={outcome === "skipped"}
-              disabled={!canInteract}
-              icon={CircleX}
-              label="Skipped"
-              onClick={() => selectOutcome("skipped")}
-            />
+          <div className={cn("shrink-0", isMomentum && "xl:order-2")}>
+            {calendarStrip}
           </div>
 
-          <label
-            className="mb-2 block text-xs font-bold text-muted"
-            htmlFor="daily-reflection"
-          >
-            Quick reflection <span className="font-medium">(optional)</span>
-          </label>
-          <textarea
-            className="min-h-15 w-full resize-y rounded-2xl border border-border bg-background px-3.5 py-3 text-xs text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/10"
-            disabled={!canInteract}
-            id="daily-reflection"
-            maxLength={180}
-            onChange={(event) => setReflection(event.target.value)}
-            placeholder="Anything you want to remember for tomorrow?"
-            value={reflection}
-          />
-
-          <Button
-            className="mt-3 w-full rounded-full"
-            disabled={!canInteract || !outcome || isSaving}
-            onClick={() => void saveActivity()}
-            type="button"
-          >
-            {isSaving ? <Spinner className="size-4" /> : null}
-            Save activity
-          </Button>
-
-          <p
-            aria-live="polite"
-            className={cn(
-              "mt-3 min-h-4 text-xs font-semibold",
-              savedCheckIn ? "text-success" : "text-muted",
-            )}
-            role="status"
-          >
-            {feedback ??
-              (canInteract
-                ? "Choose an outcome to log today's task."
-                : "Check-in opens on your active programme day.")}
-          </p>
-
-          <div className="mt-5 grid grid-cols-2 gap-2 border-t border-border pt-5">
-            <MiniStat
-              icon={Flame}
-              label="Current streak"
-              value={`${streakDays} days`}
-            />
-            <MiniStat
-              icon={Clock}
-              label="Challenge progress"
-              value={`${progress.progressPercent}%`}
-            />
-          </div>
-        </section>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1.12fr_0.88fr]">
-        <section className="flex min-h-32 items-center justify-between gap-4 rounded-4xl bg-surface px-6 py-5">
-          <div>
-            <p className="text-2xs font-extrabold uppercase tracking-widest text-muted">
-              Up next
-            </p>
-            <p className="mt-1 text-xl font-extrabold tracking-tight text-foreground">
-              {nextTask?.title ?? "Programme complete"}
-            </p>
-            <p className="mt-1 text-xs text-muted">
-              {nextTask
-                ? `Unlocks on day ${dayNumberOf(nextTask)}`
-                : "You have reached the final day."}
-            </p>
-          </div>
-          {nextTask ? (
-            <Button
-              aria-label="Preview next task"
-              className="size-11 shrink-0 rounded-full"
-              onClick={() => setSelectedDay(dayNumberOf(nextTask))}
-              size="icon"
-              type="button"
-              variant="outline"
-            >
-              <ArrowRight aria-hidden className="size-4" />
-            </Button>
+          {!isMomentum && !isVisual ? (
+            <div className="flex items-stretch gap-2 max-xl:grid max-xl:grid-cols-3">
+              {statusPills}
+            </div>
           ) : null}
+
+          {isVisual ? statusPills : null}
         </section>
 
-        <WeeklyMomentumCard />
+        {isMomentum ? lowerGrid : null}
+
+        <div
+          className={cn(
+            "grid gap-5.5 lg:grid-cols-[minmax(0,1.12fr)_minmax(360px,0.88fr)]",
+            isVisual && "min-[1100px]:col-span-2",
+            isMomentum && "mb-0",
+            !isMomentum && "mb-5.5",
+          )}
+        >
+          {taskCard}
+          {checkInCard}
+        </div>
+
+        {!isMomentum ? lowerGrid : null}
       </div>
     </main>
+  );
+}
+
+function resolveSelectedDay(
+  progress: ChallengeProgress,
+  todayDateKey: string,
+): number {
+  if (progress.currentDay > 0) {
+    return progress.currentDay;
+  }
+
+  return (
+    progress.days.find((day) => day.date === todayDateKey)?.dayNumber ?? 1
+  );
+}
+
+function VariantTab({
+  active = false,
+  label,
+  number,
+  onSelect,
+}: {
+  active?: boolean;
+  label: string;
+  number: string;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      aria-selected={active}
+      className={cn(
+        "flex min-h-10.5 flex-1 items-center justify-center gap-2 rounded-[14px] px-3.25 py-2.25 text-[11px] font-bold transition-colors lg:flex-none",
+        active
+          ? "bg-foreground text-background shadow-[0_7px_18px_rgba(0,0,0,0.1)]"
+          : "text-muted hover:text-foreground",
+      )}
+      onClick={onSelect}
+      role="tab"
+      type="button"
+    >
+      <span
+        className={cn(
+          "grid size-5.5 place-items-center rounded-lg text-[9px]",
+          active ? "bg-accent text-white" : "bg-surface text-muted",
+        )}
+      >
+        {number}
+      </span>
+      {label}
+    </button>
   );
 }
 
 function DayButton({
   day,
   selected,
+  todayDateKey,
   onSelect,
+  compact = false,
 }: {
-  day: ChallengeDay;
+  day: CalendarStripDay;
   selected: boolean;
+  todayDateKey: string;
   onSelect: () => void;
+  compact?: boolean;
 }) {
-  const statusLabel =
-    day.state === "active"
-      ? "Today"
-      : day.state === "elapsed"
-        ? "Done"
-        : day.state === "completed"
-          ? "Done"
-          : "Rest";
+  const isToday = day.date === todayDateKey;
+  const statusLabel = dayStatusLabel(day, todayDateKey);
 
   return (
     <button
-      aria-current={selected ? "date" : undefined}
-      aria-label={`${day.weekdayLabel} ${day.dayOfMonth}, day ${day.dayNumber}`}
+      aria-current={isToday ? "date" : undefined}
+      aria-label={`${day.weekdayLabel} ${day.dayOfMonth}${
+        day.dayNumber ? `, day ${day.dayNumber}` : ""
+      }${isToday ? ", today" : ""}`}
       className={cn(
-        "flex h-14 flex-col items-center justify-center rounded-2xl px-1 text-center transition-colors sm:h-16",
-        selected
-          ? "bg-accent text-accent-foreground"
-          : day.state === "elapsed"
-            ? "bg-background text-foreground"
-            : "bg-background text-muted hover:text-foreground",
+        "flex min-w-0 flex-col items-center justify-center gap-px rounded-[18px] border-0 font-inherit transition-[transform,background,color,box-shadow] duration-200",
+        compact ? "h-15.25 rounded-[14px]" : "h-17",
+        isToday
+          ? "bg-accent text-white shadow-[0_10px_24px_rgba(249,86,22,0.2)]"
+          : "bg-surface",
+        !isToday &&
+          (day.state === "elapsed" ||
+            day.state === "completed" ||
+            day.date < todayDateKey)
+          ? "text-foreground hover:-translate-y-0.5"
+          : !isToday && "text-muted hover:-translate-y-0.5 hover:text-foreground",
+        selected && !isToday && "ring-2 ring-accent/40",
+        !day.dayNumber && "cursor-default",
       )}
+      disabled={!day.dayNumber}
       onClick={onSelect}
       type="button"
     >
-      <span className="text-2xs font-extrabold uppercase">{day.weekdayLabel}</span>
-      <span className="text-lg font-bold leading-none">{day.dayOfMonth}</span>
-      <span className="hidden text-2xs font-extrabold uppercase sm:inline">
-        {statusLabel}
+      <span className="text-[9px] font-extrabold uppercase">
+        {isToday && compact ? "Today" : day.weekdayLabel}
       </span>
+      <span
+        className={cn(
+          "font-bold leading-none",
+          compact ? "text-[17px]" : "text-[21px]",
+        )}
+      >
+        {day.dayOfMonth}
+      </span>
+      {!compact ? (
+        <span className="mt-0.5 min-h-2.75 text-[8px] font-extrabold uppercase tracking-wide">
+          {statusLabel}
+        </span>
+      ) : null}
     </button>
   );
+}
+
+function dayStatusLabel(day: CalendarStripDay, todayDateKey: string): string {
+  if (day.date === todayDateKey) {
+    return "Today";
+  }
+
+  if (!day.isProgrammeDay) {
+    return "Rest";
+  }
+
+  if (day.state === "elapsed" || day.state === "completed") {
+    return "Done";
+  }
+
+  if (day.date < todayDateKey) {
+    return "Done";
+  }
+
+  return "Rest";
 }
 
 function StatusPill({
   icon: Icon,
   label,
   value,
+  variant = "daily",
+  progressBar = false,
+  progressPercent = 0,
 }: {
   icon: typeof CalendarDays;
   label: string;
   value: string;
+  variant?: DashboardVariant;
+  progressBar?: boolean;
+  progressPercent?: number;
 }) {
+  const isVisual = variant === "visual";
+  const isMomentum = variant === "momentum";
+
+  if (isVisual && progressBar) {
+    return (
+      <div className="relative col-span-2 flex min-h-22 items-center gap-2.5 overflow-hidden rounded-[20px] border border-border bg-background px-3.5 py-3.5 pb-5.75">
+        <span className="grid size-8.5 shrink-0 place-items-center rounded-xl bg-surface text-accent">
+          <Icon aria-hidden className="size-4.25" />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold leading-tight text-foreground">
+            {value}
+          </p>
+          <p className="mt-0.5 text-[10px] text-muted">{label}</p>
+        </div>
+        <div
+          aria-hidden
+          className="absolute right-3.5 bottom-2.75 left-3.5 h-1 overflow-hidden rounded-full bg-border"
+        >
+          <div
+            className="h-full rounded-full bg-accent"
+            style={{ width: `${progressPercent}%` }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (isVisual) {
+    return (
+      <div className="flex h-full min-h-0 flex-col justify-center gap-1.75 rounded-[20px] border border-border bg-background p-3.5">
+        <span className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-surface text-accent">
+          <Icon aria-hidden className="size-4.25" />
+        </span>
+        <p className="text-lg font-bold leading-tight text-foreground">{value}</p>
+        <p className="text-[10px] text-muted">{label}</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center gap-2.5 rounded-3xl border border-border bg-background px-3.5 py-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface text-accent">
-        <Icon aria-hidden className="size-4" />
+    <div
+      className={cn(
+        "relative flex min-w-28 items-center gap-2.5 rounded-[20px] border border-border bg-background px-3.5 py-3.25",
+        isMomentum && "h-full min-w-0",
+      )}
+    >
+      <span className="grid size-8.5 shrink-0 place-items-center rounded-xl bg-surface text-accent">
+        <Icon aria-hidden className="size-4.25" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-bold text-foreground">{value}</p>
-        <p className="text-2xs text-muted">{label}</p>
+        <p className="truncate text-sm font-bold leading-tight text-foreground">
+          {value}
+        </p>
+        <p className="mt-0.5 text-[10px] text-muted">{label}</p>
       </div>
     </div>
   );
@@ -507,13 +991,20 @@ function StatusPill({
 function TaskStateBadge({
   state,
   outcome,
+  inverted = false,
 }: {
   state: ChallengeDay["state"];
   outcome: Outcome | null;
+  inverted?: boolean;
 }) {
   if (outcome === "completed") {
     return (
-      <span className="rounded-full bg-success/15 px-3 py-2 text-2xs font-extrabold uppercase text-success">
+      <span
+        className={cn(
+          "rounded-full bg-success/15 px-3 py-2 text-2xs font-extrabold uppercase text-success",
+          inverted && "bg-black/18 text-white",
+        )}
+      >
         Logged
       </span>
     );
@@ -521,14 +1012,24 @@ function TaskStateBadge({
 
   if (outcome === "skipped") {
     return (
-      <span className="rounded-full bg-control px-3 py-2 text-2xs font-extrabold uppercase text-muted">
+      <span
+        className={cn(
+          "rounded-full bg-control px-3 py-2 text-2xs font-extrabold uppercase text-muted",
+          inverted && "bg-black/18 text-white",
+        )}
+      >
         Skipped
       </span>
     );
   }
 
   return (
-    <span className="rounded-full bg-background px-3 py-2 text-2xs font-extrabold uppercase text-muted">
+    <span
+      className={cn(
+        "rounded-full bg-background px-3 py-2 text-2xs font-extrabold uppercase text-muted",
+        inverted && "bg-black/18 text-white",
+      )}
+    >
       {state === "active"
         ? "In progress"
         : state === "upcoming"
@@ -555,8 +1056,9 @@ function OutcomeButton({
     <button
       aria-pressed={active}
       className={cn(
-        "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-background text-xs font-bold transition-colors",
-        active && "border-accent bg-accent/10 text-accent",
+        "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-[19px] border border-border bg-background text-xs font-bold transition-[border-color,background,transform] duration-200",
+        active && "border-accent bg-accent/10 text-accent shadow-[0_0_0_2px_rgba(249,86,22,0.08)]",
+        !active && "hover:-translate-y-px hover:border-accent",
         disabled && "cursor-not-allowed opacity-60",
       )}
       disabled={disabled}
@@ -579,46 +1081,16 @@ function MiniStat({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl bg-background px-3 py-3">
-      <Icon aria-hidden className="size-5 shrink-0 text-accent" />
+    <div className="flex items-center gap-2.5 rounded-[17px] bg-background px-3 py-3">
+      <Icon aria-hidden className="size-5.75 shrink-0 text-accent" />
       <div>
-        <p className="text-lg font-extrabold leading-none text-foreground">
+        <p className="text-[19px] font-extrabold leading-none text-foreground">
           {value}
         </p>
-        <p className="mt-1 text-2xs font-bold uppercase text-muted">{label}</p>
+        <p className="mt-1 text-[9px] font-bold uppercase text-muted">{label}</p>
       </div>
     </div>
   );
-}
-
-function greeting() {
-  const hour = new Date().getHours();
-
-  if (hour < 12) {
-    return "Good Morning";
-  }
-
-  if (hour < 18) {
-    return "Good Afternoon";
-  }
-
-  return "Good Evening";
-}
-
-function formatTodayLabel(day: ChallengeDay | undefined) {
-  if (!day) {
-    return "Today";
-  }
-
-  const date = new Date(`${day.date}T12:00:00Z`);
-
-  return `Today — ${new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date)}`;
 }
 
 function taskDescription(task: ProgrammeTask, fallback: string) {

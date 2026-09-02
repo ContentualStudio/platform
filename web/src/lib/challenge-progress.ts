@@ -44,6 +44,66 @@ export const CALENDAR_WINDOW_DAYS = 7;
  * long when the programme is longer than a week. The last week slides back so
  * a 15- or 30-day programme still fills the strip on its final day.
  */
+/** A calendar-strip cell — programme day or a rest day on the real calendar. */
+export interface CalendarStripDay {
+  dayNumber: number | null;
+  date: string;
+  weekdayLabel: string;
+  dayOfMonth: string;
+  state: ChallengeDayState;
+  isProgrammeDay: boolean;
+}
+
+/**
+ * The seven calendar days ending on today in the user's timezone. Programme days
+ * are merged in when they fall on those dates; other dates render as rest days.
+ * This matches the design export, which always highlights today's column.
+ */
+export function calendarStripAroundToday(
+  days: ChallengeDay[],
+  timezone: string | null,
+  now = new Date(),
+): CalendarStripDay[] {
+  const todayKey = calendarDateKey(timezone, now);
+  const todayDate = parseDateKey(todayKey);
+  const programmeByDate = new Map(days.map((day) => [day.date, day]));
+
+  return Array.from({ length: CALENDAR_WINDOW_DAYS }, (_unused, index) => {
+    const offset = index - (CALENDAR_WINDOW_DAYS - 1);
+    const date = addDays(todayDate, offset);
+    const dateKey = date.toISOString().slice(0, 10);
+    const programmeDay = programmeByDate.get(dateKey);
+
+    if (programmeDay) {
+      return {
+        dayNumber: programmeDay.dayNumber,
+        date: programmeDay.date,
+        weekdayLabel: programmeDay.weekdayLabel,
+        dayOfMonth: programmeDay.dayOfMonth,
+        state: programmeDay.state,
+        isProgrammeDay: true,
+      };
+    }
+
+    return {
+      dayNumber: null,
+      date: dateKey,
+      weekdayLabel: new Intl.DateTimeFormat("en-GB", {
+        weekday: "short",
+        timeZone: "UTC",
+      }).format(date),
+      dayOfMonth: String(date.getUTCDate()).padStart(2, "0"),
+      state:
+        dateKey < todayKey
+          ? "elapsed"
+          : dateKey === todayKey
+            ? "active"
+            : "upcoming",
+      isProgrammeDay: false,
+    };
+  });
+}
+
 export function calendarWindow(
   days: ChallengeDay[],
   currentDay: number,
@@ -59,6 +119,16 @@ export function calendarWindow(
   const start = Math.min(weekStart, days.length - CALENDAR_WINDOW_DAYS);
 
   return days.slice(start, start + CALENDAR_WINDOW_DAYS);
+}
+
+/** The programme-day strip keys days by YYYY-MM-DD in the user's timezone. */
+export function calendarDateKey(
+  timezone: string | null,
+  now = new Date(),
+): string {
+  const zone = resolveTimezone(timezone);
+  const parts = zonedParts(now, zone);
+  return toUtcMidnight(parts).toISOString().slice(0, 10);
 }
 
 interface DateParts {
@@ -96,6 +166,12 @@ function toUtcMidnight(parts: DateParts): Date {
 
 function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * MS_PER_DAY);
+}
+
+function parseDateKey(dateKey: string): Date {
+  const [year, month, day] = dateKey.split("-").map(Number);
+
+  return new Date(Date.UTC(year, month - 1, day));
 }
 
 function clamp(value: number, min: number, max: number): number {

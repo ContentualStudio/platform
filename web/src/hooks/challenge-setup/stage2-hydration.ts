@@ -1,6 +1,7 @@
 import {
   stage2AnswersSchema,
   type ChallengeSetupStatus,
+  type PlatformOption,
   type Stage2PartialAnswers,
 } from "../../schemas/challenge-setup.schema";
 import {
@@ -24,25 +25,29 @@ export function parseIfValid<T>(
   return result.success ? (result.data as T) : undefined;
 }
 
+export function resolvePrimaryPlatformForSelection(
+  platforms: readonly PlatformOption[],
+  currentPrimary?: PlatformOption | null,
+): PlatformOption | null {
+  if (platforms.length === 0) {
+    return null;
+  }
+
+  if (platforms.length === 1) {
+    return platforms[0];
+  }
+
+  if (currentPrimary && platforms.includes(currentPrimary)) {
+    return currentPrimary;
+  }
+
+  return platforms[0];
+}
+
 export function isStage2FieldValid(
   field: Stage2FieldName,
   answers: Stage2FormState,
 ): boolean {
-  if (field === "primaryPlatform") {
-    const platforms = answers.platforms;
-    const primary = answers.primaryPlatform;
-
-    // The schema defaults omitted legacy single-platform values to null for
-    // server compatibility. The UI still requires a concrete choice here so
-    // two-platform users cannot advance with an implicit primary.
-    return (
-      Array.isArray(platforms) &&
-      platforms.length > 0 &&
-      typeof primary === "string" &&
-      platforms.includes(primary)
-    );
-  }
-
   return stage2AnswersSchema.shape[field].safeParse(answers[field]).success;
 }
 
@@ -69,9 +74,9 @@ export function findResumeIndex(answers: Stage2FormState): number {
  * null, and a user who later picked a second platform was refused at the last
  * step with nothing left to answer.
  *
- * The inference itself is still right, and still happens — in
- * `PrimaryPlatformStep`, which preselects the only option. The difference is
- * that the step runs, so Continue persists it.
+ * The inference itself still happens — in `stage2StepPayload` when the
+ * platforms step saves, so completion always receives a primary for one- or
+ * two-platform selections without a dedicated questionnaire step.
  */
 export function hydrateStage2Answers(
   source: ChallengeSetupStatus["answers"],
@@ -122,14 +127,65 @@ export function stage2StepPayload(
     return { [field]: value } as Stage2PartialAnswers;
   }
 
-  const selected = Array.isArray(value) ? (value as string[]) : [];
-  const primary = answers.primaryPlatform;
+  const selected = Array.isArray(value) ? (value as PlatformOption[]) : [];
+  const storedPrimary = answers.primaryPlatform;
   const primaryStillValid =
-    typeof primary === "string" && selected.includes(primary);
+    typeof storedPrimary === "string" && selected.includes(storedPrimary);
 
-  return (
-    primaryStillValid || primary == null
-      ? { platforms: selected }
-      : { platforms: selected, primaryPlatform: null }
-  ) as Stage2PartialAnswers;
+  return {
+    platforms: selected,
+    primaryPlatform: resolvePrimaryPlatformForSelection(
+      selected,
+      primaryStillValid ? storedPrimary : null,
+    ),
+  } as Stage2PartialAnswers;
+}
+
+/**
+ * Before matching, replay every answered field from local state so the server
+ * holds a complete snapshot even when an earlier step save was skipped or
+ * drifted (for example `primaryPlatform` after removing the dedicated step).
+ */
+export function buildFinalStage2SavePayload(
+  answers: Stage2FormState,
+): Stage2PartialAnswers {
+  const platforms = answers.platforms;
+  const payload: Stage2PartialAnswers = {};
+
+  if (platforms?.length) {
+    payload.platforms = platforms;
+    payload.primaryPlatform = resolvePrimaryPlatformForSelection(
+      platforms,
+      answers.primaryPlatform ?? null,
+    );
+  }
+  if (answers.postingGoal !== undefined) {
+    payload.postingGoal = answers.postingGoal;
+  }
+  if (answers.weeklyCommitment !== undefined) {
+    payload.weeklyCommitment = answers.weeklyCommitment;
+  }
+  if (answers.availableDays !== undefined) {
+    payload.availableDays = answers.availableDays;
+  }
+  if (answers.sawTestimonial !== undefined) {
+    payload.sawTestimonial = answers.sawTestimonial;
+  }
+  if (answers.nicheDefined !== undefined) {
+    payload.nicheDefined = answers.nicheDefined;
+  }
+  if (answers.contentType !== undefined) {
+    payload.contentType = answers.contentType;
+  }
+  if (answers.followerRange !== undefined) {
+    payload.followerRange = answers.followerRange;
+  }
+  if (answers.instagramConnected !== undefined) {
+    payload.instagramConnected = answers.instagramConnected;
+  }
+  if (answers.milestone !== undefined) {
+    payload.milestone = answers.milestone;
+  }
+
+  return payload;
 }

@@ -4,10 +4,14 @@ import * as React from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/dashboard/user-avatar";
-import { SettingsSectionLabel } from "@/components/settings/settings-ui";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import {
+  SettingsFieldLabel,
+  SettingsOutlineButton,
+  SettingsPrimaryButton,
+  SettingsSectionLabel,
+  settingsFieldClass,
+} from "@/components/settings/settings-ui";
+import { Field, FieldError } from "@/components/ui/field";
 import { countries } from "@/lib/countries";
 import { profileTimezones } from "@/lib/profile-timezones";
 import {
@@ -29,15 +33,6 @@ type FormValues = {
   region: string;
   timezone: string;
 };
-
-const controlClass =
-  "h-11 w-full rounded-[10px] border border-border bg-control px-3.5 text-sm text-foreground transition-[border-color,box-shadow,background] duration-150 focus:border-foreground focus:bg-background focus:outline-none focus:ring-[3px] focus:ring-foreground/10 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50";
-
-const compactPrimaryButtonClass =
-  "min-h-0 rounded-full px-4 py-2 text-sm font-semibold focus-visible:ring-foreground";
-
-const compactOutlineButtonClass =
-  "min-h-0 rounded-full border-border px-4 py-2 text-sm font-semibold text-muted focus-visible:ring-foreground";
 
 export function ProfileSettingsForm({
   profile,
@@ -196,8 +191,8 @@ export function ProfileSettingsForm({
 
         <div className="mb-4 flex flex-wrap items-center gap-4">
           <UserAvatar
-            className="size-16 bg-border text-muted-foreground dark:bg-control dark:text-foreground"
-            fallback="icon"
+            className="size-16 bg-foreground text-background dark:bg-accent"
+            fallback="initials"
             image={avatarImage}
             name={values.name}
           />
@@ -212,40 +207,37 @@ export function ProfileSettingsForm({
               ref={fileInput}
               type="file"
             />
-            <Button
-              className={compactPrimaryButtonClass}
+            <SettingsPrimaryButton
               disabled={busy}
               onClick={() => fileInput.current?.click()}
-              size="sm"
               type="button"
             >
               {status === "uploading" ? (
                 <LoaderCircle className="size-4 animate-spin" />
               ) : null}
               Upload
-            </Button>
-            <Button
-              className={compactOutlineButtonClass}
+            </SettingsPrimaryButton>
+            <SettingsOutlineButton
               disabled={!avatarImage || busy}
               onClick={() => void handleRemoveAvatar()}
-              size="sm"
               type="button"
-              variant="outline"
             >
               {status === "removing" ? (
                 <LoaderCircle className="size-4 animate-spin" />
               ) : null}
               Remove
-            </Button>
+            </SettingsOutlineButton>
           </div>
         </div>
 
         <div className="grid gap-4">
           <Field>
-            <FieldLabel htmlFor="profile-name">Display name</FieldLabel>
-            <Input
+            <SettingsFieldLabel htmlFor="profile-name">
+              Display name
+            </SettingsFieldLabel>
+            <input
               aria-invalid={Boolean(fieldErrors.name)}
-              className={controlClass}
+              className={settingsFieldClass}
               disabled={busy}
               id="profile-name"
               onChange={(event) => setValue("name", event.target.value)}
@@ -255,29 +247,34 @@ export function ProfileSettingsForm({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="profile-email">Email</FieldLabel>
-            <Input
-              className="h-11 rounded-md bg-control text-sm"
+            <SettingsFieldLabel htmlFor="profile-email">Email</SettingsFieldLabel>
+            <input
+              className={settingsFieldClass}
               disabled
               id="profile-email"
               value={profile.user.email}
             />
+            <p className="mt-0.5 text-[11px] text-muted">
+              Used for sign-in and notifications. Not editable here.
+            </p>
           </Field>
 
           <Field>
-            <div className="flex items-baseline justify-between gap-4">
-              <FieldLabel htmlFor="profile-bio">Bio</FieldLabel>
-            </div>
-            <Input
+            <SettingsFieldLabel htmlFor="profile-bio">Bio</SettingsFieldLabel>
+            <textarea
               aria-invalid={Boolean(fieldErrors.bio)}
-              className={controlClass}
+              className={cnTextarea(settingsFieldClass)}
               disabled={busy}
               id="profile-bio"
               maxLength={280}
               onChange={(event) => setValue("bio", event.target.value)}
               placeholder="Tell us about yourself..."
+              rows={3}
               value={values.bio}
             />
+            <p className="mt-0.5 text-[11px] text-muted">
+              {values.bio.length}/280
+            </p>
             {fieldErrors.bio ? <FieldError>{fieldErrors.bio}</FieldError> : null}
           </Field>
         </div>
@@ -289,10 +286,10 @@ export function ProfileSettingsForm({
         </SettingsSectionLabel>
         <div className="grid gap-4">
           <Field>
-            <FieldLabel htmlFor="profile-region">Country</FieldLabel>
+            <SettingsFieldLabel htmlFor="profile-region">Country</SettingsFieldLabel>
             <select
               aria-invalid={Boolean(fieldErrors.region)}
-              className={controlClass}
+              className={settingsFieldClass}
               disabled={busy}
               id="profile-region"
               onChange={(event) => setValue("region", event.target.value)}
@@ -309,10 +306,10 @@ export function ProfileSettingsForm({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="profile-timezone">Timezone</FieldLabel>
+            <SettingsFieldLabel htmlFor="profile-timezone">Timezone</SettingsFieldLabel>
             <select
               aria-invalid={Boolean(fieldErrors.timezone)}
-              className={controlClass}
+              className={settingsFieldClass}
               disabled={busy}
               id="profile-timezone"
               onChange={(event) => setValue("timezone", event.target.value)}
@@ -325,6 +322,9 @@ export function ProfileSettingsForm({
                 </option>
               ))}
             </select>
+            <p className="mt-0.5 text-[11px] text-muted">
+              Used to deliver your daily tasks at 7 AM local time.
+            </p>
             {fieldErrors.timezone ? (
               <FieldError>{fieldErrors.timezone}</FieldError>
             ) : null}
@@ -339,26 +339,25 @@ export function ProfileSettingsForm({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          className={compactPrimaryButtonClass}
-          disabled={busy}
-          size="sm"
-          type="submit"
-        >
+        <SettingsPrimaryButton disabled={busy} type="submit">
           {status === "saving" ? (
             <LoaderCircle className="size-4 animate-spin" />
           ) : null}
           Save changes
-        </Button>
+        </SettingsPrimaryButton>
         {status === "saved" ? (
           <span
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-success"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-success"
             role="status"
           >
-            <Check className="size-4" /> Saved
+            <Check className="size-4" /> Changes saved successfully
           </span>
         ) : null}
       </div>
     </form>
   );
+}
+
+function cnTextarea(base: string) {
+  return `${base} min-h-20 resize-y py-2.5 leading-normal`;
 }

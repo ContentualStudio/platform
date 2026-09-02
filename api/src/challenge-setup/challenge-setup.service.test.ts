@@ -116,7 +116,12 @@ function buildService(parts: ServiceParts) {
     (parts.setupRepository ?? {}) as never,
     (parts.profileRepository ?? {}) as never,
     (parts.matcher ?? { match: unreachable("matcher.match") }) as never,
-    (parts.assignments ?? { record: async () => ({}) }) as never,
+    (parts.assignments ?? {
+      record: async () => ({ id: "assignment-1" }),
+      supersedeActiveIfPresent: async () => undefined,
+      resolveInitialAttemptId: async (_manager: unknown, userId: string) =>
+        `initial:${userId}`,
+    }) as never,
     (parts.dataSource ?? {
       transaction: unreachable("dataSource.transaction"),
     }) as never,

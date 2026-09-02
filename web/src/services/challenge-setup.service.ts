@@ -40,13 +40,29 @@ export async function getChallengeSetupStatus(): Promise<ChallengeSetupStatus> {
 export async function saveStage2Partial(
   input: Stage2PartialAnswers,
 ): Promise<ChallengeSetupStatus> {
-  const body = stage2PartialAnswersSchema.parse(input);
+  const parsedInput = stage2PartialAnswersSchema.safeParse(input);
+  if (!parsedInput.success) {
+    throw new ChallengeSetupServiceError(
+      parsedInput.error.issues[0]?.message ??
+        "The setup answers are invalid.",
+      "INVALID_STAGE2_PAYLOAD",
+    );
+  }
+
   const payload = await request("/challenge-setup/stage2", {
     method: "POST",
-    body: JSON.stringify(body),
+    body: JSON.stringify(parsedInput.data),
   });
 
-  return challengeSetupStatusSchema.parse(payload);
+  const parsedStatus = challengeSetupStatusSchema.safeParse(payload);
+  if (!parsedStatus.success) {
+    throw new ChallengeSetupServiceError(
+      "We saved your answer but couldn't read the server response. Please refresh and try again.",
+      "INVALID_STAGE2_STATUS",
+    );
+  }
+
+  return parsedStatus.data;
 }
 
 // Authored content for the Welcome Page. Separate from status so the page can

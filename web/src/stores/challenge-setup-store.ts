@@ -5,7 +5,6 @@ export type Stage2FieldName = keyof Stage2Answers;
 
 export const stage2Steps: Stage2FieldName[] = [
   "platforms",
-  "primaryPlatform",
   "postingGoal",
   "weeklyCommitment",
   "availableDays",

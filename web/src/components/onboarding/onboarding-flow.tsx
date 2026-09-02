@@ -1,11 +1,10 @@
 "use client";
 
 import { ArrowRight, ChevronLeft } from "lucide-react";
-import { CeeMascot } from "@/components/brand/cee-mascot";
+import { QuestionnaireProgressHeader } from "@/components/onboarding/questionnaire-progress-header";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useOnboardingFlow } from "@/hooks/onboarding/use-onboarding-flow";
-import { cn } from "@/lib/utils";
 import {
   biggestChallengeOptions,
   experienceLevelOptions,
@@ -35,31 +34,10 @@ export function OnboardingFlow({ initialStage1 }: OnboardingFlowProps) {
         className="mx-auto flex min-h-screen w-full max-w-[840px] flex-col justify-center px-6 py-16"
         inert={flow.isWelcomeVideoOpen || undefined}
       >
-        <div className="relative mb-10 flex flex-col items-center gap-3 pt-24">
-          <CeeMascot
-            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
-            expression="looking"
-            size={124}
-          />
-          <span className="text-sm font-medium text-muted">
-            Step {flow.stepIndex + 1} of {flow.totalSteps}
-          </span>
-          <div className="flex w-full gap-1.5">
-            {Array.from({ length: flow.totalSteps }).map((_, index) => (
-              <div
-                className={cn(
-                  "h-1 flex-1 rounded-full transition-colors",
-                  index < flow.stepIndex
-                    ? "bg-accent"
-                    : index === flow.stepIndex
-                      ? "bg-accent/50"
-                      : "bg-border",
-                )}
-                key={index}
-              />
-            ))}
-          </div>
-        </div>
+        <QuestionnaireProgressHeader
+          stepIndex={flow.stepIndex}
+          totalSteps={flow.totalSteps}
+        />
 
         <div className="auth-screen-enter" key={flow.stepIndex}>
           {renderStep(flow)}

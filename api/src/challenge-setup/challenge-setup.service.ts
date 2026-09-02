@@ -339,6 +339,21 @@ export class ChallengeSetupService {
 
     const completedAt = new Date();
 
+    // A dev reset can clear challenge_setup while an active assignment row
+    // remains. Supersede it before inserting so the one-active-per-user index
+    // and the per-attempt uniqueness both stay satisfied.
+    await this.assignments.supersedeActiveIfPresent(manager, {
+      userId: user.id,
+      supersededAt: completedAt,
+      actor: `user:${user.id}`,
+      reason: "superseded by questionnaire completion",
+    });
+
+    const attemptId = await this.assignments.resolveInitialAttemptId(
+      manager,
+      user.id,
+    );
+
     // The assignment row is written before the completion flag, inside the same
     // transaction. Its partial unique index on active rows is what makes two
     // concurrent completions resolve to one assignment: the loser raises here
@@ -347,7 +362,7 @@ export class ChallengeSetupService {
       userId: user.id,
       matchedAt: completedAt,
       result,
-      attemptId: `initial:${user.id}`,
+      attemptId,
       attemptActor: `user:${user.id}`,
       attemptReason: "initial onboarding assignment",
     });

@@ -15,7 +15,7 @@ const validAnswers = {
   contentType: "Educational",
   followerRange: "1,001–5,000",
   instagramConnected: false,
-  milestone: "",
+  milestone: "Reach 5,000 followers",
 } as const;
 
 test("Stage 2 rejects more than two focus platforms", () => {
@@ -27,8 +27,15 @@ test("Stage 2 rejects more than two focus platforms", () => {
   assert.equal(result.success, false);
 });
 
-test("Instagram connection and milestone remain optional for completion", () => {
+test("Instagram connection remains optional but milestone is required", () => {
   assert.equal(stage2AnswersSchema.safeParse(validAnswers).success, true);
+
+  const withoutMilestone = stage2AnswersSchema.safeParse({
+    ...validAnswers,
+    milestone: "",
+  });
+
+  assert.equal(withoutMilestone.success, false);
 });
 
 test("two focus platforms require an explicit primary platform", () => {

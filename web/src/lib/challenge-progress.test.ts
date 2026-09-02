@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  calendarStripAroundToday,
   calendarWindow,
   deriveChallengeProgress,
 } from "./challenge-progress";
@@ -204,6 +205,27 @@ test("day arithmetic survives a DST transition", () => {
 
   assert.equal(progress?.currentDay, 9);
   assert.equal(progress?.days[8].date, "2025-10-28");
+});
+
+test("the dashboard strip always ends on today and highlights the current date", () => {
+  const progress = deriveChallengeProgress({
+    day1ScheduledFor: day1London,
+    durationDays: 30,
+    timezone: "Europe/London",
+    now: new Date("2025-09-30T20:00:00.000Z"),
+  });
+
+  const strip = calendarStripAroundToday(
+    progress?.days ?? [],
+    "Europe/London",
+    new Date("2025-09-30T20:00:00.000Z"),
+  );
+
+  assert.equal(strip.length, 7);
+  assert.equal(strip.at(-1)?.date, "2025-09-30");
+  assert.equal(strip.at(-1)?.dayOfMonth, "30");
+  assert.equal(strip.at(-1)?.isProgrammeDay, false);
+  assert.equal(strip.at(-1)?.state, "active");
 });
 
 test("an unusable timezone falls back to UTC rather than throwing", () => {

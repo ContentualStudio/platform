@@ -2,9 +2,10 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ChallengeSetupStatus } from "../../schemas/challenge-setup.schema";
 import {
+  buildFinalStage2SavePayload,
   findResumeIndex,
   hydrateStage2Answers,
-  isStage2FieldValid,
+  resolvePrimaryPlatformForSelection,
   stage2StepPayload,
 } from "./stage2-hydration";
 
@@ -24,20 +25,17 @@ const emptySaved: SavedAnswers = {
   milestone: null,
 };
 
-test("a single saved platform does not stand in for an unanswered primary", () => {
+test("a single saved platform resumes at posting goal", () => {
   const answers = hydrateStage2Answers({
     ...emptySaved,
     platforms: ["Instagram"],
   });
 
-  // Inferring it here is what let the flow resume past the step that saves it,
-  // leaving the column null and completion refusing a user with nothing left
-  // to answer.
   assert.equal(answers.primaryPlatform, undefined);
   assert.equal(findResumeIndex(answers), 1);
 });
 
-test("a saved primary hydrates and resume moves past it", () => {
+test("a saved primary hydrates and resume moves past platforms", () => {
   const answers = hydrateStage2Answers({
     ...emptySaved,
     platforms: ["Instagram", "YouTube"],
@@ -45,18 +43,31 @@ test("a saved primary hydrates and resume moves past it", () => {
   });
 
   assert.equal(answers.primaryPlatform, "Instagram");
-  assert.equal(findResumeIndex(answers), 2);
+  assert.equal(findResumeIndex(answers), 1);
 });
 
-test("a stored primary outside the saved platforms is not treated as answered", () => {
-  const answers = hydrateStage2Answers({
-    ...emptySaved,
-    platforms: ["TikTok", "YouTube"],
-    primaryPlatform: "Instagram",
-  });
+test("resolvePrimaryPlatformForSelection picks the sole platform", () => {
+  assert.equal(
+    resolvePrimaryPlatformForSelection(["Instagram"], "TikTok"),
+    "Instagram",
+  );
+});
 
-  assert.equal(isStage2FieldValid("primaryPlatform", answers), false);
-  assert.equal(findResumeIndex(answers), 1);
+test("resolvePrimaryPlatformForSelection keeps a valid explicit primary", () => {
+  assert.equal(
+    resolvePrimaryPlatformForSelection(
+      ["Instagram", "TikTok"],
+      "TikTok",
+    ),
+    "TikTok",
+  );
+});
+
+test("resolvePrimaryPlatformForSelection defaults to the first selection", () => {
+  assert.equal(
+    resolvePrimaryPlatformForSelection(["Instagram", "TikTok"], null),
+    "Instagram",
+  );
 });
 
 test("an ordinary step sends only its own field", () => {
@@ -65,13 +76,30 @@ test("an ordinary step sends only its own field", () => {
   });
 });
 
+test("the platforms step persists an inferred primary when one platform is selected", () => {
+  assert.deepEqual(stage2StepPayload("platforms", ["Instagram"], {}), {
+    platforms: ["Instagram"],
+    primaryPlatform: "Instagram",
+  });
+});
+
+test("the platforms step persists the first selection as primary for two platforms", () => {
+  assert.deepEqual(
+    stage2StepPayload("platforms", ["Instagram", "TikTok"], {}),
+    {
+      platforms: ["Instagram", "TikTok"],
+      primaryPlatform: "Instagram",
+    },
+  );
+});
+
 test("narrowing the platforms clears a primary they no longer contain", () => {
   assert.deepEqual(
     stage2StepPayload("platforms", ["TikTok"], {
       platforms: ["Instagram", "TikTok"],
       primaryPlatform: "Instagram",
     }),
-    { platforms: ["TikTok"], primaryPlatform: null },
+    { platforms: ["TikTok"], primaryPlatform: "TikTok" },
   );
 });
 
@@ -81,12 +109,40 @@ test("a still-valid primary survives a platforms change", () => {
       platforms: ["Instagram"],
       primaryPlatform: "Instagram",
     }),
-    { platforms: ["Instagram", "YouTube"] },
+    { platforms: ["Instagram", "YouTube"], primaryPlatform: "Instagram" },
+  );
+});
+
+test("the final save replays every answered field including inferred primary", () => {
+  assert.deepEqual(
+    buildFinalStage2SavePayload({
+      availableDays: ["Monday", "Wednesday"],
+      contentType: "Educational",
+      followerRange: "0–100",
+      instagramConnected: false,
+      milestone: "Reach 5,000 followers",
+      nicheDefined: "Yes",
+      platforms: ["Instagram", "TikTok"],
+      postingGoal: "Daily",
+      sawTestimonial: true,
+      weeklyCommitment: 3,
+    }),
+    {
+      availableDays: ["Monday", "Wednesday"],
+      contentType: "Educational",
+      followerRange: "0–100",
+      instagramConnected: false,
+      milestone: "Reach 5,000 followers",
+      nicheDefined: "Yes",
+      platforms: ["Instagram", "TikTok"],
+      postingGoal: "Daily",
+      primaryPlatform: "Instagram",
+      sawTestimonial: true,
+      weeklyCommitment: 3,
+    },
   );
 });
 
 test("an unanswered field is never written as an explicit null", () => {
-  // `primaryPlatform` defaults to null in the schema, so passing an undefined
-  // answer through would post a null and erase whatever the server holds.
   assert.deepEqual(stage2StepPayload("primaryPlatform", undefined, {}), {});
 });

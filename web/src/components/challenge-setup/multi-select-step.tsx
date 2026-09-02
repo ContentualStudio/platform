@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Check } from "lucide-react";
 import { OnboardingHeading } from "@/components/onboarding/onboarding-heading";
+import { PlatformOptionMark } from "@/components/settings/platform-icons";
+import { getPlatformMark } from "@/lib/platform-marks";
 import { cn } from "@/lib/utils";
 import {
   MAX_FOCUS_PLATFORMS,
@@ -45,6 +47,7 @@ export function MultiSelectStep<T extends string>({
       <div className="mb-12 flex w-full flex-col gap-2">
         {options.map((option) => {
           const selected = value.includes(option);
+          const mark = getPlatformMark(option);
 
           return (
             <button
@@ -58,20 +61,15 @@ export function MultiSelectStep<T extends string>({
               onClick={() => toggle(option)}
               type="button"
             >
-              <span className="flex items-center gap-2">
-                <span>{option}</span>
-                {option !== "Instagram" ? (
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide",
-                      selected
-                        ? "bg-accent-foreground/15 text-accent-foreground"
-                        : "bg-background text-muted",
-                    )}
-                  >
-                    Coming soon
-                  </span>
+              <span className="flex min-w-0 items-center gap-3">
+                {mark?.icon ? (
+                  <PlatformOptionMark
+                    brandColor={mark.brandColor}
+                    icon={mark.icon}
+                    selected={selected}
+                  />
                 ) : null}
+                <span>{option}</span>
               </span>
               {selected ? <Check className="size-5 shrink-0" /> : null}
             </button>

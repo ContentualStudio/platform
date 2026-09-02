@@ -58,6 +58,56 @@ export class ProgrammeAssignmentRepository {
     });
   }
 
+  /**
+   * Closes a stale active row when onboarding is being completed again — for
+   * example after a dev reset cleared challenge_setup but not assignment history.
+   */
+  async supersedeActiveIfPresent(
+    manager: EntityManager,
+    input: {
+      userId: string;
+      supersededAt: Date;
+      actor: string;
+      reason: string;
+    },
+  ): Promise<void> {
+    const active = await manager.findOne(ProgrammeAssignmentEntity, {
+      where: { userId: input.userId, active: true },
+      lock: { mode: "pessimistic_write" },
+    });
+
+    if (!active) {
+      return;
+    }
+
+    const closed = await manager
+      .createQueryBuilder()
+      .update(ProgrammeAssignmentEntity)
+      .set({
+        active: false,
+        supersededAt: input.supersededAt,
+        resetReason: input.reason,
+        resetActor: input.actor,
+      })
+      .where('"id" = :id', { id: active.id })
+      .andWhere('"active"')
+      .execute();
+
+    if ((closed.affected ?? 0) !== 1) {
+      throw new Error("The active assignment changed before it could be superseded.");
+    }
+  }
+
+  /** Reuses the canonical initial attempt id unless that row already exists. */
+  async resolveInitialAttemptId(
+    manager: EntityManager,
+    userId: string,
+  ): Promise<string> {
+    const base = `initial:${userId}`;
+    const existing = await this.findByAttempt(manager, userId, base);
+    return existing ? `${base}:retry:${Date.now()}` : base;
+  }
+
   // Plain insert, deliberately. The partial unique index on active rows is the
   // concurrency guard: a second concurrent completion raises here instead of
   // creating a second assignment, and the caller's transaction rolls back with

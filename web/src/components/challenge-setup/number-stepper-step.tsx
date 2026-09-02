@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Minus, Plus } from "lucide-react";
 import { OnboardingHeading } from "@/components/onboarding/onboarding-heading";
 
@@ -15,13 +16,21 @@ interface NumberStepperStepProps {
 export function NumberStepperStep({
   heading,
   accent,
-  value = 1,
+  value,
   min = 1,
   max = 7,
   onChange,
 }: NumberStepperStepProps) {
+  const current = value ?? min;
+
+  React.useEffect(() => {
+    if (value === undefined) {
+      onChange(min);
+    }
+  }, [min, onChange, value]);
+
   function adjust(delta: number) {
-    const next = Math.min(max, Math.max(min, value + delta));
+    const next = Math.min(max, Math.max(min, current + delta));
     onChange(next);
   }
 
@@ -36,7 +45,7 @@ export function NumberStepperStep({
         <button
           aria-label="Decrease days per week"
           className="flex size-11 items-center justify-center rounded-full border border-border bg-surface text-xl font-semibold text-foreground transition-colors hover:bg-control disabled:cursor-not-allowed disabled:opacity-40"
-          disabled={value <= min}
+          disabled={current <= min}
           onClick={() => adjust(-1)}
           type="button"
         >
@@ -46,12 +55,12 @@ export function NumberStepperStep({
           aria-live="polite"
           className="min-w-12 text-center text-3xl font-bold leading-none text-foreground"
         >
-          {value}
+          {current}
         </span>
         <button
           aria-label="Increase days per week"
           className="flex size-11 items-center justify-center rounded-full border border-border bg-surface text-xl font-semibold text-foreground transition-colors hover:bg-control disabled:cursor-not-allowed disabled:opacity-40"
-          disabled={value >= max}
+          disabled={current >= max}
           onClick={() => adjust(1)}
           type="button"
         >

@@ -15,3 +15,22 @@ export function parseSettingsSection(
     settingsSections.find((section) => section.slug === value)?.slug ?? null
   );
 }
+
+export function settingsSectionFromPathname(
+  pathname: string,
+): SettingsSection | null {
+  const segments = pathname.split("/").filter(Boolean);
+  const settingsIndex = segments.indexOf("settings");
+
+  if (settingsIndex === -1) {
+    return null;
+  }
+
+  return parseSettingsSection(segments[settingsIndex + 1]);
+}
+
+export function settingsSectionLabel(section: SettingsSection): string {
+  return (
+    settingsSections.find((item) => item.slug === section)?.label ?? "Profile"
+  );
+}

@@ -65,18 +65,14 @@ async function DashboardContent({
   // design export).
   if (programme && progress) {
     const tasks = await getProgrammeTasksServer();
-    const firstName =
-      profile.stage1.name?.split(" ")[0] ||
-      profile.user.name.split(" ")[0] ||
-      profile.user.name;
 
     return (
       <DailyCockpitDashboard
-        firstName={firstName}
         programmeDescription={programme.description}
         programmeTitle={programme.title}
         progress={progress}
         tasks={tasks}
+        timezone={profile.stage1.timezone}
       />
     );
   }

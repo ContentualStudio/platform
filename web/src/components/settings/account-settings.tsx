@@ -4,21 +4,16 @@ import * as React from "react";
 import { ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
+  SettingsOutlineButton,
+  SettingsPrimaryButton,
   SettingsRow,
   SettingsSectionLabel,
 } from "@/components/settings/settings-ui";
-import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme/theme-provider";
 import {
   ProfileServiceError,
   updateThemePreference,
 } from "@/services/profile.service";
-
-const compactPrimaryButtonClass =
-  "min-h-0 rounded-full px-4 py-2 text-sm font-semibold";
-
-const compactOutlineButtonClass =
-  "min-h-0 rounded-full border-border px-4 py-2 text-sm font-semibold text-muted";
 
 export function AccountSettings({
   savedTheme,
@@ -61,9 +56,9 @@ export function AccountSettings({
         <SettingsSectionLabel>Subscription</SettingsSectionLabel>
         <SettingsRow
           action={
-            <Button className={compactPrimaryButtonClass} disabled size="sm">
+            <SettingsPrimaryButton disabled type="button">
               Upgrade
-            </Button>
+            </SettingsPrimaryButton>
           }
           description="Basic analytics and weekly growth tracking"
           title="Free Plan"
@@ -74,19 +69,14 @@ export function AccountSettings({
         <SettingsSectionLabel>Referral</SettingsSectionLabel>
         <SettingsRow
           action={
-            <Button
-              className={compactOutlineButtonClass}
-              disabled
-              size="sm"
-              variant="outline"
-            >
+            <SettingsOutlineButton disabled type="button">
               Copy
-            </Button>
+            </SettingsOutlineButton>
           }
           description="cee.app/r/james-creates"
           title="Your referral link"
         />
-        <div className="flex gap-8 py-3 text-sm text-muted">
+        <div className="mt-3 flex gap-8 text-[13px] text-muted">
           <span>2 referred</span>
           <span>1 converted</span>
           <span>50 XP rewarded</span>
@@ -97,17 +87,15 @@ export function AccountSettings({
         <SettingsSectionLabel>Appearance</SettingsSectionLabel>
         <SettingsRow
           action={
-            <Button
-              className={compactOutlineButtonClass}
+            <SettingsOutlineButton
               disabled={savingTheme}
               onClick={() =>
                 void saveTheme(preference === "dark" ? "light" : "dark")
               }
-              size="sm"
-              variant="outline"
+              type="button"
             >
               Toggle theme
-            </Button>
+            </SettingsOutlineButton>
           }
           description="Light / Dark / Follow system"
           title="Theme"
@@ -122,7 +110,7 @@ export function AccountSettings({
       <section>
         <SettingsSectionLabel>Data &amp; Privacy</SettingsSectionLabel>
         <SettingsRow
-          action={<ChevronRight className="size-4 text-muted opacity-40" />}
+          action={<ChevronRight className="size-4 text-muted opacity-30" />}
           description="Download all your activity and profile data"
           title="Export my data"
         />

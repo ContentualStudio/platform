@@ -14,7 +14,7 @@ test("web validation rejects more than two focus platforms", () => {
     contentType: "Educational",
     followerRange: "101–500",
     instagramConnected: false,
-    milestone: "",
+    milestone: "Reach 5,000 followers",
   });
 
   assert.equal(result.success, false);
@@ -38,6 +38,23 @@ test("a step save never carries a primaryPlatform the user did not answer", () =
   );
 });
 
+test("milestone is required before completion", () => {
+  const result = stage2AnswersSchema.safeParse({
+    platforms: ["Instagram"],
+    postingGoal: "Daily",
+    weeklyCommitment: 5,
+    availableDays: ["Monday"],
+    sawTestimonial: true,
+    nicheDefined: "Yes",
+    contentType: "Educational",
+    followerRange: "0–100",
+    instagramConnected: false,
+    milestone: "",
+  });
+
+  assert.equal(result.success, false);
+});
+
 test("a full answer set still defaults an absent primaryPlatform to null", () => {
   const parsed = stage2AnswersSchema.parse({
     platforms: ["Instagram"],
@@ -49,7 +66,7 @@ test("a full answer set still defaults an absent primaryPlatform to null", () =>
     contentType: "Educational",
     followerRange: "0–100",
     instagramConnected: false,
-    milestone: "",
+    milestone: "Reach 5,000 followers",
   });
 
   assert.equal(parsed.primaryPlatform, null);

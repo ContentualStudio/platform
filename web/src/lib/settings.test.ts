@@ -1,6 +1,10 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseSettingsSection, settingsSections } from "./settings";
+import {
+  parseSettingsSection,
+  settingsSectionFromPathname,
+  settingsSections,
+} from "./settings";
 
 test("settingsSections preserves the design handoff order", () => {
   assert.deepEqual(
@@ -16,4 +20,11 @@ test("parseSettingsSection accepts a supported section", () => {
 test("parseSettingsSection rejects an unsupported section", () => {
   assert.equal(parseSettingsSection("security"), null);
   assert.equal(parseSettingsSection(undefined), null);
+});
+
+test("settingsSectionFromPathname resolves the active settings tab from the URL", () => {
+  assert.equal(settingsSectionFromPathname("/settings/journey"), "journey");
+  assert.equal(settingsSectionFromPathname("/settings/profile"), "profile");
+  assert.equal(settingsSectionFromPathname("/settings/linked"), "linked");
+  assert.equal(settingsSectionFromPathname("/dashboard"), null);
 });

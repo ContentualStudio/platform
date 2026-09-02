@@ -2,12 +2,10 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
-import {
-  ProgramsView,
-  type ProgramsTab,
-} from "@/components/programs/programs-view";
+import { ProgramsView } from "@/components/programs/programs-view";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
+import { parseProgramsTab } from "@/lib/programs";
 import { getProgrammeTasksServer } from "@/lib/server-programme-tasks";
 import { loadStageContext } from "@/lib/stage-gate";
 
@@ -58,20 +56,10 @@ async function ProgramsContent({
 
   return (
     <ProgramsView
-      initialTab={parseTab(params.tab)}
+      initialTab={parseProgramsTab(params.tab)}
       programme={programme}
       progress={progress}
       tasks={tasks}
     />
   );
-}
-
-function parseTab(value: string | string[] | undefined): ProgramsTab {
-  const tab = Array.isArray(value) ? value[0] : value;
-
-  if (tab === "tasks" || tab === "achievements") {
-    return tab;
-  }
-
-  return "overview";
 }

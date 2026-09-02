@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
+import { SettingsContentSkeleton } from "@/components/settings/settings-content-skeleton";
 import { RetryBoundary } from "@/components/error/retry-boundary";
-import { SettingsShell } from "@/components/settings/settings-shell";
+import { SettingsSectionPanel } from "@/components/settings/settings-shell";
 import { getAnalyticsSnapshotServer } from "@/lib/server-analytics-snapshot";
 import { getChallengeSetupServer } from "@/lib/server-challenge-setup";
 import { getNotificationPreferencesServer } from "@/lib/server-notifications";
@@ -15,7 +15,7 @@ import { parseSettingsSection } from "@/lib/settings";
 export default function SettingsSectionPage({ params }: PageProps<"/settings/[section]">) {
   return (
     <RetryBoundary description="We couldn't load your settings. Please try again.">
-      <Suspense fallback={<PageSkeleton />}>
+      <Suspense fallback={<SettingsContentSkeleton />}>
         <SettingsSectionContent params={params} />
       </Suspense>
     </RetryBoundary>
@@ -46,7 +46,7 @@ async function SettingsSectionContent({
   }
 
   return (
-    <SettingsShell
+    <SettingsSectionPanel
       analytics={analytics}
       connection={connection}
       notifications={notifications}

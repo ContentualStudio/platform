@@ -7,7 +7,10 @@ import {
   setNotificationPreferenceAction,
 } from "@/actions/notifications";
 import { Button } from "@/components/ui/button";
-import { SettingsSectionLabel } from "@/components/settings/settings-ui";
+import {
+  SettingsSectionLabel,
+  SettingsToggle,
+} from "@/components/settings/settings-ui";
 import {
   notificationPreferenceKey,
   toggleNotificationPreference,
@@ -69,30 +72,23 @@ function PreferenceToggle({
   saved: boolean;
 }) {
   return (
-    <div className="flex min-w-[96px] items-center justify-center px-2 py-1.5">
+    <div className="flex min-w-[44px] items-center justify-center px-2 py-1.5">
       {saved ? (
         <span className="sr-only" role="status">
           Saved
         </span>
       ) : null}
-      <button
-        aria-busy={saving}
-        aria-checked={!channel.optedOut}
-        aria-label={`${preference.label} ${channel.label} notification`}
-        className={cn(
-          "relative h-6 w-11 rounded-full bg-border transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-soft after:transition-transform",
-          !channel.optedOut && "bg-success after:translate-x-5",
-          saving && "cursor-wait opacity-70",
-        )}
-        disabled={disabled}
-        onClick={onToggle}
-        role="switch"
-        type="button"
-      >
+      <div className="relative">
+        <SettingsToggle
+          checked={!channel.optedOut}
+          disabled={disabled || saving}
+          label={`${preference.label} ${channel.label} notification`}
+          onChange={onToggle}
+        />
         {saving ? (
-          <LoaderCircle className="absolute inset-0 m-auto size-3.5 animate-spin text-muted" />
+          <LoaderCircle className="pointer-events-none absolute inset-0 m-auto size-3.5 animate-spin text-muted" />
         ) : null}
-      </button>
+      </div>
     </div>
   );
 }
@@ -313,44 +309,32 @@ export function NotificationsSettings({
       {!loading && preferences ? (
         channelColumns.length > 0 ? (
           <>
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-border pb-2 sm:gap-6">
-              <span />
-              <div
-                className={cn(
-                  "grid gap-2",
-                  channelColumns.length > 1 ? "grid-cols-2" : "grid-cols-1",
-                )}
-              >
-                {channelColumns.map((channel) => (
-                  <span
-                    className="min-w-[96px] text-center text-xs font-semibold uppercase tracking-wide text-muted"
-                    key={channel.channel}
-                  >
-                    {channel.label}
-                  </span>
-                ))}
-              </div>
+            <div className="mb-2 flex justify-end gap-6 text-xs font-bold uppercase tracking-[0.06em] text-muted">
+              {channelColumns.map((channel) => (
+                <span className="min-w-[44px] text-center" key={channel.channel}>
+                  {channel.channel === "email" ? "Email" : "In-App"}
+                </span>
+              ))}
             </div>
             {preferences.map((preference) => (
               <div
-                className="border-b border-border py-2 last:border-0"
+                className="flex min-h-[52px] items-center justify-between gap-5 border-b border-border py-3 last:border-0"
                 key={preference.type}
               >
-                <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-6">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground">
-                      {preference.label}
-                    </p>
-                    <p className="mt-0.5 text-sm leading-5 text-muted">
-                      {preference.description}
-                    </p>
-                  </div>
-                  <div
-                    className={cn(
-                      "grid w-fit gap-2 self-end",
-                      channelColumns.length > 1 ? "grid-cols-2" : "grid-cols-1",
-                    )}
-                  >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">
+                    {preference.label}
+                  </p>
+                  <p className="mt-0.5 text-[13px] leading-5 text-muted">
+                    {preference.description}
+                  </p>
+                </div>
+                <div
+                  className={cn(
+                    "flex shrink-0 gap-6",
+                    channelColumns.length > 1 ? "gap-6" : "gap-0",
+                  )}
+                >
                     {channelColumns.map(({ channel }) => {
                       const preferenceChannel = preference.channels.find(
                         (item) => item.channel === channel,
@@ -379,7 +363,6 @@ export function NotificationsSettings({
                         />
                       );
                     })}
-                  </div>
                 </div>
               </div>
             ))}

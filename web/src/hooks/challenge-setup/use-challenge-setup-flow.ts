@@ -16,7 +16,9 @@ import { resolveStage2Back } from "@/components/challenge-setup/flow-navigation"
 import {
   findResumeIndex,
   hydrateStage2Answers,
+  buildFinalStage2SavePayload,
   isStage2FieldValid,
+  resolvePrimaryPlatformForSelection,
   stage2StepPayload,
 } from "./stage2-hydration";
 import {
@@ -69,14 +71,7 @@ export function useChallengeSetupFlow({
     [answers],
   );
 
-  const canContinue = isLastStep
-    ? stage2AnswersSchema.safeParse({
-        ...answers,
-        primaryPlatform: answers.primaryPlatform ?? null,
-        instagramConnected: answers.instagramConnected ?? false,
-        milestone: answers.milestone ?? "",
-      }).success
-    : isFieldValid(field);
+  const canContinue = isFieldValid(field);
 
   // Saves just the current step's answer so progress survives an abandoned
   // session. Only the final action calls the completion/matching Server Action.
@@ -91,24 +86,38 @@ export function useChallengeSetupFlow({
       }
 
       const value = hasOverride ? override![field] : answers[field];
+      const payload = isLastStep
+        ? buildFinalStage2SavePayload({
+            ...answers,
+            ...(hasOverride ? { [field]: override![field] } : {}),
+          })
+        : stage2StepPayload(field, value, answers);
+
+      if (
+        payload.platforms?.length &&
+        payload.primaryPlatform !== undefined
+      ) {
+        setAnswer("primaryPlatform", payload.primaryPlatform);
+      }
 
       try {
-        await saveMutation.mutateAsync(stage2StepPayload(field, value, answers));
+        await saveMutation.mutateAsync(payload);
+      } catch (error) {
+        setSubmitError(formatChallengeSetupFlowError(error, "save"));
+        return;
+      }
 
-        if (isLastStep) {
+      if (isLastStep) {
+        try {
           const completedStatus = await completeMutation.mutateAsync();
           onComplete(completedStatus);
-          return;
+        } catch (error) {
+          setSubmitError(formatChallengeSetupFlowError(error, "complete"));
         }
-
-        nextStep();
-      } catch (error) {
-        setSubmitError(
-          error instanceof ChallengeSetupServiceError
-            ? error.message
-            : "Something went wrong saving your answer. Please try again.",
-        );
+        return;
       }
+
+      nextStep();
     },
     [
       answers,
@@ -119,6 +128,7 @@ export function useChallengeSetupFlow({
       nextStep,
       onComplete,
       saveMutation,
+      setAnswer,
       setSubmitError,
     ],
   );
@@ -130,11 +140,7 @@ export function useChallengeSetupFlow({
           stage2StepPayload(field, answers[field], answers),
         );
       } catch (error) {
-        setSubmitError(
-          error instanceof ChallengeSetupServiceError
-            ? error.message
-            : "Something went wrong saving your answer. Please try again.",
-        );
+        setSubmitError(formatChallengeSetupFlowError(error, "save"));
         return;
       }
     }
@@ -181,4 +187,24 @@ export function useChallengeSetupFlow({
     submitError,
     totalSteps: stage2Steps.length,
   };
+}
+
+function formatChallengeSetupFlowError(
+  error: unknown,
+  phase: "save" | "complete",
+): string {
+  if (error instanceof ChallengeSetupServiceError) {
+    return error.message;
+  }
+
+  const fallback =
+    phase === "complete"
+      ? "We couldn't match your programme. Your answers are saved; try again."
+      : "Something went wrong saving your answer. Please try again.";
+
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  return fallback;
 }

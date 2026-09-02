@@ -38,6 +38,7 @@ export type ResetChallengeResult =
       deleted: {
         challengeSetup: number;
         contentEngineRows: number;
+        programmeAssignments: number;
       };
     };
 
@@ -96,6 +97,11 @@ export async function resetChallenge(
       [userId],
     );
 
+    const programmeAssignments = await database.query(
+      'DELETE FROM "programme_assignment" WHERE "userId" = $1',
+      [userId],
+    );
+
     await database.query("COMMIT");
     transactionOpen = false;
 
@@ -106,6 +112,7 @@ export async function resetChallenge(
       deleted: {
         challengeSetup: challengeSetup.rowCount ?? 0,
         contentEngineRows,
+        programmeAssignments: programmeAssignments.rowCount ?? 0,
       },
     };
   } catch (error) {
@@ -146,7 +153,8 @@ async function main() {
 
     console.info(`Reset challenge setup for ${result.email} (${result.userId}).`);
     console.info(
-      `Deleted ${result.deleted.challengeSetup} challenge_setup row(s) and ` +
+      `Deleted ${result.deleted.challengeSetup} challenge_setup row(s), ` +
+        `${result.deleted.programmeAssignments} programme_assignment row(s), and ` +
         `${result.deleted.contentEngineRows} Content Engine row(s). ` +
         "Stage 1 profile and session left intact.",
     );

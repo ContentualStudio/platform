@@ -56,6 +56,37 @@ export function XIcon({ className }: PlatformIconProps) {
   );
 }
 
+export function PinterestIcon({ className }: PlatformIconProps) {
+  return (
+    <svg aria-hidden="true" className={className} fill="currentColor" viewBox="0 0 24 24">
+      <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.424 7.618 11.174-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.965 1.406-5.965s-.359-.72-.359-1.779c0-1.666.967-2.911 2.169-2.911 1.024 0 1.518.769 1.518 1.69 0 1.029-.653 2.568-.992 3.992-.285 1.193.597 2.166 1.775 2.166 2.129 0 3.768-2.245 3.768-5.487 0-2.861-2.056-4.863-4.991-4.863-3.398 0-5.394 2.551-5.394 5.191 0 1.029.396 2.133.89 2.733.099.12.112.225.085.347-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.697-2.433-2.888-2.433-4.649 0-3.785 2.752-7.263 7.937-7.263 4.167 0 7.406 2.968 7.406 6.938 0 4.141-2.607 7.474-6.204 7.474-1.211 0-2.35-.629-2.738-1.373l-.745 2.838c-.269 1.038-1 2.335-1.49 3.129 1.123.345 2.316.533 3.553.533 6.62 0 11.987-5.367 11.987-11.987C24.014 5.367 18.637.001 12.017.001Z" />
+    </svg>
+  );
+}
+
+/**
+ * Brand glyph for questionnaire option rows — full brand color, no tile.
+ * Matches design `.option-platform .brand-mark` at 22px.
+ */
+export function PlatformOptionMark({
+  icon: Icon,
+  brandColor,
+  selected = false,
+}: {
+  icon: (props: { className?: string }) => React.ReactElement;
+  brandColor: string;
+  selected?: boolean;
+}) {
+  return (
+    <Icon
+      className={cn(
+        "size-[22px] shrink-0",
+        selected ? "text-inherit" : brandColor,
+      )}
+    />
+  );
+}
+
 /**
  * The rounded tile a platform glyph sits in.
  *

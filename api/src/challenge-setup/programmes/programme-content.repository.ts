@@ -3,6 +3,7 @@ import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import type { SqlQueryable } from "../../database/queryable";
 import type { Programme, ExpectationsCard, FounderVideo } from "./programme-content";
+import { findProgramme } from "./programme-content";
 import type { ProgrammeTask } from "./programme-task-content";
 import type {
   ProgrammeContentSnapshotLesson,
@@ -292,21 +293,25 @@ function taskDayType(
 
 function mapProgramme(row: ProgrammeMirrorRow): Programme {
   const durationDays = Number(row.durationDays ?? 0);
-  const durationLabel = durationDays
+  const slug = row.slug || row.sourceDocumentId;
+  const authored = findProgramme(slug);
+  const mirrorDurationLabel = durationDays
     ? `${durationDays} ${durationDays === 1 ? "day" : "days"}`
     : "";
 
   return {
-    id: row.slug || row.sourceDocumentId,
+    id: slug,
     title: row.title,
-    description: row.description ?? "",
-    features: durationDays
-      ? [{ icon: "clock", label: `${durationLabel} programme` }]
-      : [],
+    description: row.description ?? authored?.description ?? "",
+    features:
+      authored?.features ??
+      (durationDays
+        ? [{ icon: "clock", label: `${mirrorDurationLabel} programme` }]
+        : []),
     difficulty: difficultyNumber(row.difficulty),
-    level: levelName(row.experienceLevel),
-    durationLabel,
-    durationDays,
+    level: authored?.level ?? levelName(row.experienceLevel),
+    durationLabel: authored?.durationLabel ?? mirrorDurationLabel,
+    durationDays: durationDays || authored?.durationDays || 0,
     founderVideo: founderVideo(row.founderVideoUrl),
     expectations: expectations(row.expectations),
     ctaText: row.ctaText ?? undefined,

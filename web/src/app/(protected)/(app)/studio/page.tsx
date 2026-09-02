@@ -1,7 +1,10 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { StudioView } from "@/components/studio/studio-view";
+import { deriveChallengeProgress } from "@/lib/challenge-progress";
+import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
 import { getProgrammeTasksServer } from "@/lib/server-programme-tasks";
 import { getStudioLessonsServer } from "@/lib/server-studio-lessons";
 import { loadStageContext } from "@/lib/stage-gate";
@@ -17,11 +20,25 @@ export default function StudioPage() {
 }
 
 async function StudioContent() {
-  const [{ setup }, lessons, tasks] = await Promise.all([
+  const [{ profile, setup }, lessons, tasks] = await Promise.all([
     loadStageContext(),
     getStudioLessonsServer(),
     getProgrammeTasksServer(),
   ]);
+
+  const programme = setup?.assignedProgramme ?? null;
+  const progress = programme
+    ? deriveChallengeProgress({
+        day1ScheduledFor: setup?.day1ScheduledFor ?? null,
+        durationDays: programme.durationDays,
+        timezone: profile.stage1.timezone,
+        now: await getDashboardRenderTime(),
+      })
+    : null;
+
+  if (programme && !setup?.programmeStarted) {
+    redirect("/challenge-setup/welcome");
+  }
 
   const recommendedLessonIds = [
     ...new Set(
@@ -34,11 +51,21 @@ async function StudioContent() {
     ),
   ];
 
+  const platform =
+    setup?.answers.primaryPlatform ??
+    setup?.answers.platforms?.[0] ??
+    profile.stage1.platforms?.[0] ??
+    "Instagram";
+
   return (
     <StudioView
+      currentDay={progress?.currentDay ?? 0}
       lessons={lessons}
-      programmeTitle={setup?.assignedProgramme?.title ?? null}
+      platformLabel={platform}
+      programmeTitle={programme?.title ?? null}
+      progressPercent={progress?.progressPercent ?? 0}
       recommendedLessonIds={recommendedLessonIds}
+      totalDays={progress?.totalDays ?? programme?.durationDays ?? 0}
     />
   );
 }

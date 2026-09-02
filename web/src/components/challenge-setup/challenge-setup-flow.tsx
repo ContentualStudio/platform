@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowRight, ChevronLeft } from "lucide-react";
-import { CeeMascot } from "@/components/brand/cee-mascot";
+import { QuestionnaireProgressHeader } from "@/components/onboarding/questionnaire-progress-header";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { SingleSelectStep } from "@/components/onboarding/single-select-step";
 import { useChallengeSetupFlow } from "@/hooks/challenge-setup/use-challenge-setup-flow";
+import { resolvePrimaryPlatformForSelection } from "@/hooks/challenge-setup/stage2-hydration";
 import { cn } from "@/lib/utils";
 import {
   contentTypeOptions,
@@ -18,7 +19,6 @@ import {
 import { ConnectInstagramStep } from "./connect-instagram-step";
 import { MilestoneStep } from "./milestone-step";
 import { MultiSelectStep } from "./multi-select-step";
-import { PrimaryPlatformStep } from "./primary-platform-step";
 import { NumberStepperStep } from "./number-stepper-step";
 import { TestimonialStep } from "./testimonial-step";
 import { WeekdayStep } from "./weekday-step";
@@ -44,64 +44,54 @@ export function ChallengeSetupFlow({
   return (
     <div
       className={cn(
-        "mx-auto flex min-h-screen w-full max-w-[840px] flex-col px-6 pb-16 pt-16 md:pt-20",
-        isTestimonialStep ? "justify-center" : "justify-start",
+        "relative mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-[840px] flex-col px-6 pb-16",
+        isTestimonialStep
+          ? "items-center justify-center pt-10 text-center md:pt-16"
+          : "justify-start pt-16 md:pt-20",
       )}
     >
-      <div
-        className={cn(
-          "relative mb-10 flex flex-col items-center gap-3",
-          isTestimonialStep ? "" : "pt-24",
-        )}
-      >
-        {!isTestimonialStep ? (
-          <CeeMascot
-            className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2"
-            expression="looking"
-            size={124}
-          />
-        ) : null}
-        {!isTestimonialStep ? (
-          <>
-            <span className="text-sm font-medium text-muted">
-              Step {flow.stepIndex + 1} of {flow.totalSteps}
-            </span>
-            <div className="flex w-full gap-1.5">
-              {Array.from({ length: flow.totalSteps }).map((_, index) => (
-                <div
-                  className={cn(
-                    "h-1 flex-1 rounded-full transition-colors",
-                    index < flow.stepIndex
-                      ? "bg-accent"
-                      : index === flow.stepIndex
-                        ? "bg-accent/50"
-                        : "bg-border",
-                  )}
-                  key={index}
-                />
-              ))}
-            </div>
-          </>
-        ) : null}
-      </div>
+      {isTestimonialStep ? (
+        <QuestionnaireProgressHeader
+          mascotLayout="inline"
+          showProgress={false}
+          showStepLabel={false}
+          stepIndex={flow.stepIndex}
+          totalSteps={flow.totalSteps}
+        />
+      ) : (
+        <QuestionnaireProgressHeader
+          stepIndex={flow.stepIndex}
+          totalSteps={flow.totalSteps}
+        />
+      )}
 
-      <div className="auth-screen-enter" key={flow.stepIndex}>
+      <div
+        className={cn("auth-screen-enter w-full", isTestimonialStep && "relative z-1")}
+        key={flow.stepIndex}
+      >
         {renderStep(flow)}
       </div>
 
       {flow.submitError ? (
-        <p className="mb-4 text-sm text-destructive">{flow.submitError}</p>
+        <p className="relative z-1 mb-4 text-sm text-destructive">{flow.submitError}</p>
       ) : null}
 
       {!isConnectStep ? (
-        <div
-          className={cn(
-            "flex items-center",
-            isTestimonialStep ? "justify-center" : "justify-between",
-          )}
-        >
-          <div className="flex items-center gap-4">
-            {!isTestimonialStep ? (
+        isTestimonialStep ? (
+          <div className="relative z-1 mt-8 flex justify-center md:mt-14">
+            <Button
+              className="min-w-[170px]"
+              disabled={!flow.canContinue || flow.isSubmitting}
+              onClick={() => void flow.continueFlow()}
+            >
+              {flow.isSubmitting ? <Spinner data-icon="inline-start" /> : null}
+              <span>Next</span>
+              {!flow.isSubmitting ? <ArrowRight className="size-4" /> : null}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
               <button
                 aria-label={
                   flow.isFirstStep ? "Back to dashboard" : "Previous question"
@@ -113,26 +103,20 @@ export function ChallengeSetupFlow({
               >
                 <ChevronLeft className="size-5" />
               </button>
-            ) : null}
-            {!isTestimonialStep ? (
-              <span className="text-sm font-medium text-muted">
-                {flow.stepIndex + 1} / {flow.totalSteps}
-              </span>
-            ) : null}
-          </div>
+            </div>
 
-          <Button
-            disabled={!flow.canContinue || flow.isSubmitting}
-            onClick={() => void flow.continueFlow()}
-            variant={isTestimonialStep ? "accent" : "default"}
-          >
-            {flow.isSubmitting ? <Spinner data-icon="inline-start" /> : null}
-            <span>{flow.isLastStep ? "Finish & Match Me" : "Continue"}</span>
-            {!flow.isSubmitting ? <ArrowRight className="size-4" /> : null}
-          </Button>
-        </div>
+            <Button
+              disabled={!flow.canContinue || flow.isSubmitting}
+              onClick={() => void flow.continueFlow()}
+            >
+              {flow.isSubmitting ? <Spinner data-icon="inline-start" /> : null}
+              <span>{flow.isLastStep ? "Finish & Match Me" : "Continue"}</span>
+              {!flow.isSubmitting ? <ArrowRight className="size-4" /> : null}
+            </Button>
+          </div>
+        )
       ) : null}
-      {!flow.canContinue && !isConnectStep ? (
+      {!flow.canContinue && !isConnectStep && !isTestimonialStep ? (
         <p className="mt-3 text-right text-sm text-destructive" role="alert">
           {flow.fieldError}
         </p>
@@ -148,17 +132,18 @@ function renderStep(flow: ReturnType<typeof useChallengeSetupFlow>) {
         <MultiSelectStep
           accent="platform(s)"
           heading="Which platform(s) do you focus on?"
-          onChange={(value) => flow.setAnswer("platforms", value)}
+          onChange={(value) => {
+            flow.setAnswer("platforms", value);
+            flow.setAnswer(
+              "primaryPlatform",
+              resolvePrimaryPlatformForSelection(
+                value,
+                flow.answers.primaryPlatform,
+              ),
+            );
+          }}
           options={platformOptions}
           value={flow.answers.platforms}
-        />
-      );
-    case "primaryPlatform":
-      return (
-        <PrimaryPlatformStep
-          onChange={(value) => flow.setAnswer("primaryPlatform", value)}
-          platforms={flow.answers.platforms ?? []}
-          value={flow.answers.primaryPlatform}
         />
       );
     case "postingGoal":

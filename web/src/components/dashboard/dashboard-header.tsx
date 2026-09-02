@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { InstagramIcon } from "@/components/settings/platform-icons";
+import { cn } from "@/lib/utils";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
 interface DashboardHeaderProps {
@@ -86,6 +87,7 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
   const displayName = profile.stage1.name || profile.user.name;
   const pageTitle = pageTitleFromPath(pathname);
   const now = useClientNow();
+  const isPrograms = pathname === "/programs";
 
   const formattedDate = now
     ? new Intl.DateTimeFormat("en-GB", {
@@ -98,18 +100,23 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
   return (
     <header className="mb-8 flex items-start justify-between gap-6">
       <div className="min-w-0">
-        <p className="mb-1 text-base font-semibold text-muted">
-          <span className="text-foreground">Today</span>{" "}
-          {/* Held open with a non-breaking space so the line keeps its height
-              between the server render and the first client one. */}
-          <span>{formattedDate ?? "\u00a0"}</span>
+        <p className="mb-2 text-[15px] font-semibold text-muted">
+          <span className="text-foreground">Today</span>
+          {formattedDate ? ` — ${formattedDate}` : null}
         </p>
         {pageTitle ? (
-          <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+          <h1
+            className={cn(
+              "leading-[1.15] tracking-[-0.03em] text-foreground",
+              isPrograms
+                ? "text-[32px] font-semibold"
+                : "text-[40px] font-extrabold",
+            )}
+          >
             {pageTitle}
           </h1>
         ) : (
-          <h1 className="text-5xl font-extrabold tracking-tight text-foreground">
+          <h1 className="text-[40px] font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground">
             {now ? `${timeGreeting(now)}, ` : ""}
             {firstNameFromProfile(profile)}
           </h1>

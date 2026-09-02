@@ -5,19 +5,19 @@ const TESTIMONIAL =
 
 export function TestimonialStep() {
   return (
-    <div className="relative flex min-h-70 w-full flex-col items-center justify-center overflow-hidden px-4 py-10 text-center">
+    <>
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[url('/brand/testimonial-bg.png')] bg-[length:auto] bg-[center_bottom] bg-no-repeat opacity-80"
+        className="pointer-events-none fixed inset-0 z-0 bg-[url('/brand/testimonial-bg.png')] bg-[length:auto] bg-[center_bottom] bg-no-repeat opacity-80"
       />
-      <div className="relative z-1 max-w-180">
-        <h2 className="text-fluid-md font-extrabold uppercase italic leading-normal tracking-tight text-foreground">
+      <div className="relative z-1 flex w-full flex-col items-center px-4 text-center">
+        <h2 className="max-w-4xl text-[clamp(30px,4vw,48px)] font-extrabold uppercase italic leading-tight tracking-tight text-foreground">
           &ldquo;{TESTIMONIAL}&rdquo;
         </h2>
-        <p className="mt-3 text-sm font-semibold uppercase tracking-widest text-muted">
+        <p className="mt-2.5 text-sm font-bold uppercase tracking-[0.08em] text-muted">
           CreatorIQ
         </p>
       </div>
-    </div>
+    </>
   );
 }

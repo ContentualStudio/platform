@@ -110,3 +110,95 @@ test("repeating an attempt id is idempotent and does not close another row", asy
   assert.equal(response.assignment, existing);
   assert.equal(queryBuilderCalls, 0);
 });
+
+test("supersedeActiveIfPresent closes an active row when one exists", async () => {
+  const active = { id: "assignment-old", userId: "user-1", active: true };
+  let closed: Record<string, unknown> | null = null;
+
+  const manager = {
+    findOne: async () => active,
+    createQueryBuilder: () => {
+      const builder = {
+        update: () => builder,
+        set: (values: Record<string, unknown>) => {
+          closed = values;
+          return builder;
+        },
+        where: () => builder,
+        andWhere: () => builder,
+        execute: async () => {
+          active.active = false;
+          return { affected: 1 };
+        },
+      };
+      return builder;
+    },
+  };
+
+  await new ProgrammeAssignmentRepository().supersedeActiveIfPresent(
+    manager as never,
+    {
+      userId: "user-1",
+      supersededAt: new Date("2026-08-27T12:00:00.000Z"),
+      actor: "user:user-1",
+      reason: "superseded by questionnaire completion",
+    },
+  );
+
+  assert.equal(active.active, false);
+  assert.deepEqual(closed, {
+    active: false,
+    supersededAt: new Date("2026-08-27T12:00:00.000Z"),
+    resetReason: "superseded by questionnaire completion",
+    resetActor: "user:user-1",
+  });
+});
+
+test("supersedeActiveIfPresent is a no-op when nothing is active", async () => {
+  let queryBuilderCalls = 0;
+  const manager = {
+    findOne: async () => null,
+    createQueryBuilder: () => {
+      queryBuilderCalls += 1;
+      throw new Error("must not update when no active assignment exists");
+    },
+  };
+
+  await new ProgrammeAssignmentRepository().supersedeActiveIfPresent(
+    manager as never,
+    {
+      userId: "user-1",
+      supersededAt: new Date(),
+      actor: "user:user-1",
+      reason: "superseded by questionnaire completion",
+    },
+  );
+
+  assert.equal(queryBuilderCalls, 0);
+});
+
+test("resolveInitialAttemptId reuses the canonical id when no row exists", async () => {
+  const manager = {
+    findOne: async () => null,
+  };
+
+  const attemptId = await new ProgrammeAssignmentRepository().resolveInitialAttemptId(
+    manager as never,
+    "user-1",
+  );
+
+  assert.equal(attemptId, "initial:user-1");
+});
+
+test("resolveInitialAttemptId suffixes a retry when the canonical row exists", async () => {
+  const manager = {
+    findOne: async () => ({ attemptId: "initial:user-1" }),
+  };
+
+  const attemptId = await new ProgrammeAssignmentRepository().resolveInitialAttemptId(
+    manager as never,
+    "user-1",
+  );
+
+  assert.match(attemptId, /^initial:user-1:retry:\d+$/);
+});

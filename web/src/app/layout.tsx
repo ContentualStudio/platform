@@ -37,7 +37,11 @@ const ivyPresto = localFont({
 
 export const metadata: Metadata = {
   title: "Contentual",
-  description: "Contentual web app"
+  description: "Contentual web app",
+  icons: {
+    icon: [{ url: "/brand/contentual-favicon.png", type: "image/png" }],
+    apple: [{ url: "/brand/contentual-favicon.png", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({

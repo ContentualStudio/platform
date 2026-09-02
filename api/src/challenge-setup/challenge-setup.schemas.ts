@@ -63,7 +63,11 @@ const stage2AnswersFields = {
   contentType: z.enum(contentTypeOptions),
   followerRange: z.enum(followerRangeOptions),
   instagramConnected: z.boolean(),
-  milestone: z.string().trim().max(500),
+  milestone: z
+    .string()
+    .trim()
+    .min(1, "Tell us your milestone to continue.")
+    .max(500),
 };
 
 export const stage2AnswersSchema = z

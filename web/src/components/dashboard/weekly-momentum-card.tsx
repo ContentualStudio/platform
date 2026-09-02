@@ -49,12 +49,12 @@ export function WeeklyMomentumCard() {
   }, []);
 
   return (
-    <section className="flex min-h-32 items-center justify-between gap-4 rounded-4xl bg-surface px-6 py-5">
+    <section className="flex min-h-31.5 items-center justify-between gap-5.5 rounded-[30px] bg-surface px-6.5 py-6">
       <div>
-        <p className="text-2xs font-extrabold uppercase tracking-widest text-muted">
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted">
           Weekly momentum
         </p>
-        <p className="mt-1 text-3xl font-black tracking-tight text-accent">
+        <p className="mt-1 text-[31px] font-black leading-none tracking-tight text-accent">
           {loading ? "—" : label ?? "Connect accounts"}
           {!loading && label ? (
             <span className="ml-2 text-lg font-bold text-foreground">
@@ -69,7 +69,7 @@ export function WeeklyMomentumCard() {
       <Button
         aria-label="Open analytics"
         asChild
-        className={cn("size-11 shrink-0 rounded-full")}
+        className={cn("size-11.5 shrink-0 rounded-full bg-background hover:bg-accent hover:text-white")}
         size="icon"
         variant="outline"
       >

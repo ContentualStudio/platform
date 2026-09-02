@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Check } from "lucide-react";
 import { OnboardingHeading } from "@/components/onboarding/onboarding-heading";
+import { PlatformOptionMark } from "@/components/settings/platform-icons";
+import { getPlatformMark } from "@/lib/platform-marks";
 import { cn } from "@/lib/utils";
 import type { PlatformOption } from "@/schemas/challenge-setup.schema";
 
@@ -39,6 +41,7 @@ export function PrimaryPlatformStep({
       <div className="mb-12 flex w-full flex-col gap-2">
         {platforms.map((platform) => {
           const selected = value === platform;
+          const mark = getPlatformMark(platform);
 
           return (
             <button
@@ -52,7 +55,16 @@ export function PrimaryPlatformStep({
               onClick={() => onChange(platform)}
               type="button"
             >
-              <span>{platform}</span>
+              <span className="flex min-w-0 items-center gap-3">
+                {mark?.icon ? (
+                  <PlatformOptionMark
+                    brandColor={mark.brandColor}
+                    icon={mark.icon}
+                    selected={selected}
+                  />
+                ) : null}
+                <span>{platform}</span>
+              </span>
               {selected ? <Check className="size-5 shrink-0" /> : null}
             </button>
           );
