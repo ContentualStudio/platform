@@ -11,6 +11,7 @@ import { ProgrammeAssignmentRepository } from "./programmes/programme-assignment
 import { ProgrammeMatcher } from "./programmes/programme-matcher";
 import { ProgrammeContentModule } from "./programmes/programme-content.module";
 import { ProgrammeMatchingModule } from "./programmes/programme-matching.module";
+import { ProgrammeEnrolmentModule } from "../programme-enrolment/programme-enrolment.module";
 import {
   EnvironmentLegacyProgrammeMatcher,
   LEGACY_PROGRAMME_MATCHER,
@@ -22,6 +23,7 @@ import {
   imports: [
     AuthModule,
     ProgrammeContentModule,
+    ProgrammeEnrolmentModule,
     // The published matching snapshot is its own module: it is read on the
     // completion path and, later, by preview and support tooling, none of
     // which should have to import the whole challenge-setup module to get it.

@@ -45,6 +45,8 @@ import {
   MATCHING_ROLLOUT,
   MatchingRollout,
 } from "./programmes/matching-rollout";
+import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
+import { localDateFor } from "../common/timezone";
 
 export interface ChallengeSetupStatus {
   setupCompleted: boolean;
@@ -163,6 +165,7 @@ export class ChallengeSetupService {
     private readonly eventDispatcher: ContentEventDispatcher,
     @Inject(PROGRAMME_CONTENT_READER)
     private readonly contentReader: ProgrammeContentReader,
+    private readonly enrolments: ProgrammeEnrolmentService,
     @Optional()
     @Inject(MATCHING_ROLLOUT)
     rollout?: MatchingRollout,
@@ -295,6 +298,12 @@ export class ChallengeSetupService {
     setup.programmeStartedAt = null;
     setup.day1ScheduledFor = null;
     setup.programmeCompletedAt = null;
+
+    await this.enrolments.abandonActiveInTransaction(
+      manager,
+      request.userId,
+      matchedAt,
+    );
 
     return { setup: await manager.save(setup), created: true };
   }
@@ -590,7 +599,8 @@ export class ChallengeSetupService {
       });
     }
 
-    if (!(await this.findAssignedProgramme(setup, manager))) {
+    const programme = await this.findAssignedProgramme(setup, manager);
+    if (!programme) {
       throw new NotFoundException({
         code: "PROGRAMME_CONTENT_UNAVAILABLE",
         message: "The assigned programme is not currently published.",
@@ -607,6 +617,7 @@ export class ChallengeSetupService {
     const timezone = profile?.timezone ?? "UTC";
     const now = new Date();
     const day1 = scheduleDayOne(now, timezone);
+    const day1LocalDate = localDateFor(day1, timezone);
 
     // Conditional write guards the idempotency race: a concurrent second
     // request finds programmeStartedAt already set and updates nothing.
@@ -623,6 +634,16 @@ export class ChallengeSetupService {
       // the event; emitting here too would double-count the same start.
       return manager.findOneBy(ChallengeSetupEntity, { userId: user.id });
     }
+
+    await this.enrolments.startInTransaction(manager, {
+      userId: user.id,
+      programmeSlug: setup.assignedProgrammeId,
+      programmeVersionId: setup.assignedProgrammeVersionId,
+      assignmentId: setup.assignedProgrammeAssignmentId,
+      startedAt: now,
+      day1ScheduledFor: day1LocalDate,
+      durationDays: programme.durationDays,
+    });
 
     // Derived from the fact, not generated: a retried request produces the same
     // ID and the outbox insert becomes a no-op instead of a second event.

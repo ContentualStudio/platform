@@ -54,6 +54,8 @@ function buildDailyTasks(
       contentType: contentTypeFor(day),
       weekIndex: Math.ceil(day / 7),
       dayIndex: ((day - 1) % 7) + 1,
+      dayNumber: day,
+      orderWithinDay: 1,
     });
   }
 

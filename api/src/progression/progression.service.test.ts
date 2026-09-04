@@ -56,6 +56,12 @@ function buildManager(options: ManagerOptions = {}) {
       match: (sql) => sql.includes('UPDATE "challenge_setup" SET "programmeCompletedAt"'),
       handle: () => [[], 1],
     },
+    {
+      match: (sql) =>
+        sql.includes('UPDATE "programme_enrolment"') &&
+        sql.includes("'completed'"),
+      handle: () => [[], 1],
+    },
   ]);
 
   return { query };
@@ -65,11 +71,15 @@ function buildService(managerOptions: ManagerOptions = {}) {
   const harness = createTransactionHarness(buildManager(managerOptions));
   const emitter = fakeEmitter();
   const dispatcher = fakeDispatcher({ isTransactionOpen: harness.isTransactionOpen });
+  const enrolments = {
+    completeActiveInTransaction: async () => undefined,
+  };
 
   const service = new ProgressionService(
     harness.dataSource as never,
     emitter as never,
     dispatcher as never,
+    enrolments as never,
   );
 
   return { service, emitter, dispatcher };

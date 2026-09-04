@@ -61,6 +61,11 @@ function buildService() {
     { emit: async () => ({ id: "unused" }) } as never,
     { dispatch: async () => ({ eventId: "unused", delivered: true }) } as never,
     new ProgrammeContentRepository(dataSource),
+    {
+      startInTransaction: async () => ({ id: "enrolment-1", created: true }),
+      abandonActiveInTransaction: async () => undefined,
+      completeActiveInTransaction: async () => undefined,
+    } as never,
   );
 }
 

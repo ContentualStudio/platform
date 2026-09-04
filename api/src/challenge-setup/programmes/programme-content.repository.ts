@@ -20,8 +20,18 @@ export interface ProgrammeContentReader {
     key: string,
     queryable?: ProgrammeContentQueryable,
   ): Promise<Programme | undefined>;
+  /** Programmes offered for new enrolment / library — eligibility-gated. */
+  listActiveProgrammes(
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<Programme[]>;
   tasksForProgramme(
     key: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeTask[]>;
+  /** Linear delivery lookup: scheduled tasks for one programme day. */
+  tasksForProgrammeDay(
+    programmeKey: string,
+    dayNumber: number,
     queryable?: ProgrammeContentQueryable,
   ): Promise<ProgrammeTask[]>;
   findProgrammeTask(
@@ -55,6 +65,11 @@ export interface ProgrammeContentReader {
   ): Promise<Programme | undefined>;
   tasksForProgrammeVersion(
     programmeVersionId: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeTask[]>;
+  tasksForProgrammeDayVersion(
+    programmeVersionId: string,
+    dayNumber: number,
     queryable?: ProgrammeContentQueryable,
   ): Promise<ProgrammeTask[]>;
   findProgrammeTaskForVersion(
@@ -159,6 +174,13 @@ export interface ProgrammeContent {
   tasks: ProgrammeTask[];
 }
 
+const PROGRAMME_SELECT_COLUMNS = `
+  programme."ctaText", programme."description", programme."difficulty",
+  programme."durationDays", programme."expectations", programme."experienceLevel",
+  programme."founderVideoUrl", programme."insightMoments", programme."milestones",
+  programme."slug", programme."sourceDocumentId", programme."title", programme."track"
+`;
+
 const PROGRAMME_SQL = `
   SELECT
     "ctaText", "description", "difficulty", "durationDays",
@@ -168,6 +190,16 @@ const PROGRAMME_SQL = `
   FROM "programme"
   WHERE ("slug" = $1 OR "sourceDocumentId" = $1)
   LIMIT 1
+`;
+
+// Eligibility is the fail-closed "active" gate for new enrolment / library.
+const LIST_ACTIVE_PROGRAMMES_SQL = `
+  SELECT ${PROGRAMME_SELECT_COLUMNS}
+  FROM "programme" AS programme
+  JOIN "programme_matching_target_eligibility" AS eligibility
+    ON eligibility."sourceDocumentId" = programme."sourceDocumentId"
+  WHERE eligibility."eligible" = true
+  ORDER BY programme."slug", programme."sourceDocumentId"
 `;
 
 const TASK_SELECT_SQL = `
@@ -291,6 +323,17 @@ function taskDayType(
     : null;
 }
 
+function sortTasks(tasks: ProgrammeTask[]): ProgrammeTask[] {
+  return [...tasks].sort(
+    (left, right) =>
+      (left.dayNumber ?? Number.MAX_SAFE_INTEGER) -
+        (right.dayNumber ?? Number.MAX_SAFE_INTEGER) ||
+      (left.orderWithinDay ?? Number.MAX_SAFE_INTEGER) -
+        (right.orderWithinDay ?? Number.MAX_SAFE_INTEGER) ||
+      left.id.localeCompare(right.id),
+  );
+}
+
 function mapProgramme(row: ProgrammeMirrorRow): Programme {
   const durationDays = Number(row.durationDays ?? 0);
   const slug = row.slug || row.sourceDocumentId;
@@ -402,6 +445,16 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
     return mapProgramme(row);
   }
 
+  async listActiveProgrammes(
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<Programme[]> {
+    const rows = (await queryable.query(
+      LIST_ACTIVE_PROGRAMMES_SQL,
+    )) as ProgrammeMirrorRow[];
+
+    return rows.map(mapProgramme);
+  }
+
   async tasksForProgramme(
     key: string,
     queryable: ProgrammeContentQueryable = this.dataSource,
@@ -411,17 +464,34 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
       [key],
     )) as ProgrammeTaskMirrorRow[];
 
-    return rows
-      .map(mapTask)
-      .filter((task): task is ProgrammeTask => task !== undefined)
-      .sort(
-        (left, right) =>
-          (left.dayNumber ?? Number.MAX_SAFE_INTEGER) -
-            (right.dayNumber ?? Number.MAX_SAFE_INTEGER) ||
-          (left.orderWithinDay ?? Number.MAX_SAFE_INTEGER) -
-            (right.orderWithinDay ?? Number.MAX_SAFE_INTEGER) ||
-          left.id.localeCompare(right.id),
-      );
+    return sortTasks(
+      rows
+        .map(mapTask)
+        .filter((task): task is ProgrammeTask => task !== undefined),
+    );
+  }
+
+  async tasksForProgrammeDay(
+    programmeKey: string,
+    dayNumber: number,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeTask[]> {
+    if (!Number.isInteger(dayNumber) || dayNumber < 1) {
+      return [];
+    }
+
+    const rows = (await queryable.query(
+      `${TASK_SELECT_SQL}
+        AND task."dayNumber" = $2
+       ${TASK_ORDER_SQL}`,
+      [programmeKey, dayNumber],
+    )) as ProgrammeTaskMirrorRow[];
+
+    return sortTasks(
+      rows
+        .map(mapTask)
+        .filter((task): task is ProgrammeTask => task !== undefined),
+    );
   }
 
   async findProgrammeTask(
@@ -528,6 +598,20 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
   ): Promise<ProgrammeTask[]> {
     const version = await this.versions.findById(programmeVersionId, queryable);
     return version ? mapSnapshotTasks(version.snapshot.tasks) : [];
+  }
+
+  async tasksForProgrammeDayVersion(
+    programmeVersionId: string,
+    dayNumber: number,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeTask[]> {
+    if (!Number.isInteger(dayNumber) || dayNumber < 1) {
+      return [];
+    }
+
+    return (await this.tasksForProgrammeVersion(programmeVersionId, queryable)).filter(
+      (task) => task.dayNumber === dayNumber,
+    );
   }
 
   async findProgrammeTaskForVersion(

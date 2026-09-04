@@ -12,6 +12,7 @@ import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
 import { contentEventIds } from "../content-engine/event-ids";
 import { returnedRows } from "../content-engine/returned-rows";
+import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
 
 // Locks this user's setup row for the duration of their completion work,
 // which is what makes the minted completionOrdinal exact under concurrency.
@@ -58,6 +59,7 @@ export class ProgressionService {
     private readonly dataSource: DataSource,
     private readonly eventEmitter: ContentEventEmitter,
     private readonly eventDispatcher: ContentEventDispatcher,
+    private readonly enrolments: ProgrammeEnrolmentService,
   ) {}
 
   async completeProgramme(
@@ -116,6 +118,7 @@ export class ProgressionService {
 
     // Bookkeeping only, written after the gate.
     await manager.query(UPDATE_COMPLETED_AT_SQL, [userId]);
+    await this.enrolments.completeActiveInTransaction(manager, userId);
 
     const completedEvent = await this.eventEmitter.emit(manager, {
       eventId: contentEventIds.programmeCompleted({

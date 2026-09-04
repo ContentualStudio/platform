@@ -7,6 +7,7 @@ import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import { ChallengeSetupService } from "../challenge-setup/challenge-setup.service";
 import { ProgrammeAssignmentRepository } from "../challenge-setup/programmes/programme-assignment.repository";
 import { staticProgrammeContentReader } from "../challenge-setup/programmes/programme-content.testing";
+import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
 import databaseConfig from "../config/database.config";
 // Imported for its module side effect: it populates process.env from
 // .env.local / .env, so databaseConfig() below reports the developer's real
@@ -82,6 +83,7 @@ function buildService(options: { emitter?: ContentEventEmitter } = {}) {
       emitter,
       dispatcher,
       staticProgrammeContentReader,
+      new ProgrammeEnrolmentService(dataSource, staticProgrammeContentReader),
     ),
   };
 }

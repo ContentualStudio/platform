@@ -24,7 +24,10 @@ const programmeForVersion = (programmeVersionId: string): Programme | undefined 
 // fixture. Production modules inject ProgrammeContentRepository instead.
 export const staticProgrammeContentReader: ProgrammeContentReader = {
   findProgramme: async (key) => findProgramme(key),
+  listActiveProgrammes: async () => programmeContent.filter(Boolean),
   tasksForProgramme: async (key) => tasksForProgramme(key),
+  tasksForProgrammeDay: async (programmeKey, dayNumber) =>
+    tasksForProgramme(programmeKey).filter((task) => task.dayNumber === dayNumber),
   findProgrammeTask: async (programmeKey, taskKey) =>
     findProgrammeTask(programmeKey, taskKey),
   tasksForWeek: async (programmeKey, weekIndex) =>
@@ -46,6 +49,12 @@ export const staticProgrammeContentReader: ProgrammeContentReader = {
   tasksForProgrammeVersion: async (programmeVersionId) => {
     const key = programmeKeyForVersion(programmeVersionId);
     return key ? tasksForProgramme(key) : [];
+  },
+  tasksForProgrammeDayVersion: async (programmeVersionId, dayNumber) => {
+    const key = programmeKeyForVersion(programmeVersionId);
+    return key
+      ? tasksForProgramme(key).filter((task) => task.dayNumber === dayNumber)
+      : [];
   },
   findProgrammeTaskForVersion: async (programmeVersionId, taskKey) => {
     const key = programmeKeyForVersion(programmeVersionId);
@@ -133,12 +142,16 @@ export class RecordingProgrammeContentReader implements ProgrammeContentReader {
   }
 
   tasksForProgramme = staticProgrammeContentReader.tasksForProgramme;
+  listActiveProgrammes = staticProgrammeContentReader.listActiveProgrammes;
+  tasksForProgrammeDay = staticProgrammeContentReader.tasksForProgrammeDay;
   findProgrammeTask = staticProgrammeContentReader.findProgrammeTask;
   tasksForWeek = staticProgrammeContentReader.tasksForWeek;
   modulesForProgramme = staticProgrammeContentReader.modulesForProgramme;
   lessonsForModule = staticProgrammeContentReader.lessonsForModule;
   contentForProgramme = staticProgrammeContentReader.contentForProgramme;
   tasksForProgrammeVersion = staticProgrammeContentReader.tasksForProgrammeVersion;
+  tasksForProgrammeDayVersion =
+    staticProgrammeContentReader.tasksForProgrammeDayVersion;
   findProgrammeTaskForVersion =
     staticProgrammeContentReader.findProgrammeTaskForVersion;
   tasksForWeekVersion = staticProgrammeContentReader.tasksForWeekVersion;

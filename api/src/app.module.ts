@@ -26,6 +26,8 @@ import { ProgrammeMatchingAdminModule } from "./programme-matching-admin/program
 import { ProgressionModule } from "./progression/progression.module";
 import { SchedulingModule } from "./scheduling/scheduling.module";
 import { InstagramDailyPullJob } from "./instagram/instagram-daily-pull.job";
+import { ProgrammeEnrolmentModule } from "./programme-enrolment/programme-enrolment.module";
+import { ProgrammeDayServeJob } from "./programme-enrolment/programme-day-serve.job";
 import { StorageModule } from "./storage/storage.module";
 
 @Module({
@@ -59,11 +61,12 @@ import { StorageModule } from "./storage/storage.module";
     StudioModule,
     ProgrammeMatchingAdminModule,
     ProgressionModule,
+    ProgrammeEnrolmentModule,
     // The generic 7am-local dispatcher. Feature modules contribute the jobs;
     // the scheduler itself knows about none of them.
     SchedulingModule.forRoot({
-      imports: [InstagramModule],
-      inject: [InstagramDailyPullJob],
+      imports: [InstagramModule, ProgrammeEnrolmentModule],
+      inject: [InstagramDailyPullJob, ProgrammeDayServeJob],
     }),
     StorageModule,
     EmailModule,

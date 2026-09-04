@@ -86,6 +86,11 @@ function buildServices() {
       emitter,
       dispatcher,
       staticProgrammeContentReader,
+      {
+        startInTransaction: async () => ({ id: "enrolment-1", created: true }),
+        abandonActiveInTransaction: async () => undefined,
+        completeActiveInTransaction: async () => undefined,
+      } as never,
     ),
     taskService: new ProgrammeTaskService(
       dataSource,

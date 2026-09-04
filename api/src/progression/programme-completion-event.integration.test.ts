@@ -42,7 +42,16 @@ function buildService() {
     noopProductAnalytics,
   );
 
-  return { service: new ProgressionService(dataSource, emitter, dispatcher) };
+  return {
+    service: new ProgressionService(
+      dataSource,
+      emitter,
+      dispatcher,
+      {
+        completeActiveInTransaction: async () => undefined,
+      } as never,
+    ),
+  };
 }
 
 async function assignProgramme(programmeId: string) {

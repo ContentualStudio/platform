@@ -91,6 +91,11 @@ function buildService(emitter: ContentEventEmitter = new ContentEventEmitter()) 
       emitter,
       dispatcher,
       staticProgrammeContentReader,
+      {
+        startInTransaction: async () => ({ id: "enrolment-1", created: true }),
+        abandonActiveInTransaction: async () => undefined,
+        completeActiveInTransaction: async () => undefined,
+      } as never,
     ),
   };
 }

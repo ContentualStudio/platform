@@ -107,6 +107,7 @@ interface ServiceParts {
   emitter?: unknown;
   dispatcher?: unknown;
   contentReader?: unknown;
+  enrolments?: unknown;
 }
 
 // Single construction site so the constructor's shape is stated once. Anything
@@ -131,6 +132,11 @@ function buildService(parts: ServiceParts) {
     }) as never,
     (parts.contentReader ??
       new RecordingProgrammeContentReader(["first-take"])) as never,
+    (parts.enrolments ?? {
+      startInTransaction: async () => ({ id: "enrolment-1", created: true }),
+      abandonActiveInTransaction: async () => undefined,
+      completeActiveInTransaction: async () => undefined,
+    }) as never,
   );
 }
 
