@@ -390,17 +390,34 @@ function normalizeTask(
     id,
     key,
     title,
-    instructions: document.instructions ?? null,
     contentType,
     programmeId,
-    moduleId: relationshipSourceId(document.module),
-    lessonId: relationshipSourceId(document.lesson),
     dayNumber,
     orderWithinDay,
+    ...taskPresentation(document),
+  };
+}
+
+/**
+ * The authored fields the daily task card renders. Split out from
+ * `normalizeTask` so the identity-and-schedule guard above stays readable as
+ * the card grows fields; every one of these is optional in the CMS and
+ * projects to null when the content team left it blank.
+ */
+function taskPresentation(document: Record<string, unknown>) {
+  return {
+    instructions: document.instructions ?? null,
+    moduleId: relationshipSourceId(document.module),
+    lessonId: relationshipSourceId(document.lesson),
     dayType: nullableString(document.dayType),
     timeEstimateMinutes: nullableNumber(document.timeEstimateMinutes),
     publishSlot: document.publishSlot === true,
     postNumber: nullableNumber(document.postNumber),
+    platform: nullableString(document.platform),
+    cameraRequired: document.cameraRequired === true,
+    objective: nullableString(document.objective),
+    openingLine: nullableString(document.openingLine),
+    whyItMatters: document.whyItMatters ?? null,
     pausePrompt: document.pausePrompt ?? null,
     outputDescription: document.outputDescription ?? null,
   };

@@ -9,22 +9,31 @@ import { getProgrammeTasksServer } from "@/lib/server-programme-tasks";
 import { getStudioLessonsServer } from "@/lib/server-studio-lessons";
 import { loadStageContext } from "@/lib/stage-gate";
 
-export default function StudioPage() {
+export default function StudioPage({ searchParams }: PageProps<"/studio">) {
   return (
     <RetryBoundary description="We couldn't load Studio. Please try again.">
       <Suspense fallback={<PageSkeleton />}>
-        <StudioContent />
+        <StudioContent searchParams={searchParams} />
       </Suspense>
     </RetryBoundary>
   );
 }
 
-async function StudioContent() {
-  const [{ profile, setup }, lessons, tasks] = await Promise.all([
+async function StudioContent({
+  searchParams,
+}: {
+  searchParams: PageProps<"/studio">["searchParams"];
+}) {
+  const [{ profile, setup }, lessons, tasks, params] = await Promise.all([
     loadStageContext(),
     getStudioLessonsServer(),
     getProgrammeTasksServer(),
+    searchParams as Promise<Record<string, string | string[] | undefined>>,
   ]);
+
+  const requestedLesson = params.lesson;
+  const initialLessonId =
+    typeof requestedLesson === "string" ? requestedLesson : null;
 
   const programme = setup?.assignedProgramme ?? null;
   const progress = programme
@@ -60,6 +69,7 @@ async function StudioContent() {
   return (
     <StudioView
       currentDay={progress?.currentDay ?? 0}
+      initialLessonId={initialLessonId}
       lessons={lessons}
       platformLabel={platform}
       programmeTitle={programme?.title ?? null}

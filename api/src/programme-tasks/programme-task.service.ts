@@ -30,7 +30,25 @@ const INSERT_TASK_PROGRESS_SQL = `
     ("assignmentId", "userId", "programmeId", "taskId", "outcome", "weekIndex", "contentType", "localDate")
   VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date)
   ON CONFLICT ("assignmentId", "taskId", "outcome", "localDate") DO NOTHING
-  RETURNING "id"
+  RETURNING "id", "recordedAt"
+`;
+
+// The retry path: a second complete/skip of an already-resolved day resolves
+// to the event already on record rather than writing a new one.
+const SELECT_TASK_PROGRESS_SQL = `
+  SELECT "outcome", "localDate"::text AS "localDate", "recordedAt"
+  FROM "programme_task_progress"
+  WHERE "assignmentId" = $1 AND "taskId" = $2 AND "outcome" = $3 AND "localDate" = $4::date
+  LIMIT 1
+`;
+
+// Everything this assignment has resolved, so the card can open in its
+// completed/skipped state instead of trusting browser storage.
+const LIST_TASK_PROGRESS_SQL = `
+  SELECT "taskId", "outcome", "localDate"::text AS "localDate", "recordedAt"
+  FROM "programme_task_progress"
+  WHERE "assignmentId" = $1
+  ORDER BY "recordedAt"
 `;
 
 // DISTINCT matters: a task redone on a later day must not double-count
@@ -70,8 +88,18 @@ const COUNT_SKIPS_SINCE_LAST_COMPLETION_SQL = `
     )
 `;
 
+export type TaskOutcome = "completed" | "skipped";
+
+export interface TaskProgressRecord {
+  readonly taskId: string;
+  readonly outcome: TaskOutcome;
+  readonly localDate: string;
+  readonly recordedAt: string;
+}
+
 export interface RecordOutcomeResult {
   readonly recorded: boolean;
+  readonly progress: TaskProgressRecord;
 }
 
 @Injectable()
@@ -93,18 +121,40 @@ export class ProgrammeTaskService {
     );
   }
 
+  /** Outcomes already on record for the user's active assignment. */
+  async listProgress(user: AuthenticatedUser): Promise<TaskProgressRecord[]> {
+    return this.dataSource.transaction(async (manager) => {
+      const assigned = await this.assignedProgramme(manager, user);
+      const rows = (await manager.query(LIST_TASK_PROGRESS_SQL, [
+        assigned.assignmentId,
+      ])) as {
+        taskId: string;
+        outcome: TaskOutcome;
+        localDate: string;
+        recordedAt: Date;
+      }[];
+
+      return rows.map((row) => ({
+        taskId: row.taskId,
+        outcome: row.outcome,
+        localDate: row.localDate,
+        recordedAt: new Date(row.recordedAt).toISOString(),
+      }));
+    });
+  }
+
   async completeTask(
     user: AuthenticatedUser,
     taskId: string,
   ): Promise<RecordOutcomeResult> {
     const batch = new ContentEventBatch();
-    const recorded = await this.dataSource.transaction((manager) =>
+    const result = await this.dataSource.transaction((manager) =>
       this.recordCompletion(manager, batch, user, taskId),
     );
 
     await dispatchAfterCommit(this.eventDispatcher, this.logger, batch.eventIds);
 
-    return { recorded };
+    return result;
   }
 
   async skipTask(
@@ -112,13 +162,13 @@ export class ProgrammeTaskService {
     taskId: string,
   ): Promise<RecordOutcomeResult> {
     const batch = new ContentEventBatch();
-    const recorded = await this.dataSource.transaction((manager) =>
+    const result = await this.dataSource.transaction((manager) =>
       this.recordSkip(manager, batch, user, taskId),
     );
 
     await dispatchAfterCommit(this.eventDispatcher, this.logger, batch.eventIds);
 
-    return { recorded };
+    return result;
   }
 
   private async loadContext(
@@ -232,17 +282,18 @@ export class ProgrammeTaskService {
   }
 
   // The idempotency gate shared by completion and skip — identical insert,
-  // differing only by outcome.
+  // differing only by outcome. A losing insert reads back the event already
+  // on record so a retry resolves to it instead of reporting a fresh write.
   private async insertProgress(
     manager: EntityManager,
     user: AuthenticatedUser,
     assignmentId: string,
     programmeId: string,
     task: ProgrammeTask,
-    outcome: "completed" | "skipped",
+    outcome: TaskOutcome,
     localDate: string,
-  ): Promise<boolean> {
-    const [inserted] = returnedRows<{ id: string }>(
+  ): Promise<{ recorded: boolean; progress: TaskProgressRecord }> {
+    const [inserted] = returnedRows<{ id: string; recordedAt: Date }>(
       await manager.query(INSERT_TASK_PROGRESS_SQL, [
         assignmentId,
         user.id,
@@ -255,7 +306,34 @@ export class ProgrammeTaskService {
       ]),
     );
 
-    return Boolean(inserted);
+    if (inserted) {
+      return {
+        recorded: true,
+        progress: {
+          taskId: task.id,
+          outcome,
+          localDate,
+          recordedAt: new Date(inserted.recordedAt).toISOString(),
+        },
+      };
+    }
+
+    const [existing] = (await manager.query(SELECT_TASK_PROGRESS_SQL, [
+      assignmentId,
+      task.id,
+      outcome,
+      localDate,
+    ])) as { outcome: TaskOutcome; localDate: string; recordedAt: Date }[];
+
+    return {
+      recorded: false,
+      progress: {
+        taskId: task.id,
+        outcome,
+        localDate,
+        recordedAt: new Date(existing?.recordedAt ?? Date.now()).toISOString(),
+      },
+    };
   }
 
   private async recordCompletion(
@@ -263,15 +341,25 @@ export class ProgrammeTaskService {
     batch: ContentEventBatch,
     user: AuthenticatedUser,
     taskId: string,
-  ): Promise<boolean> {
+  ): Promise<RecordOutcomeResult> {
     const { assignmentId, programmeId, programmeVersionId, task, localDate } = await this.loadContext(
       manager,
       user,
       taskId,
     );
 
-    if (!(await this.insertProgress(manager, user, assignmentId, programmeId, task, "completed", localDate))) {
-      return false;
+    const outcome = await this.insertProgress(
+      manager,
+      user,
+      assignmentId,
+      programmeId,
+      task,
+      "completed",
+      localDate,
+    );
+
+    if (!outcome.recorded) {
+      return outcome;
     }
 
     const completedEvent = await this.eventEmitter.emit(manager, {
@@ -314,7 +402,7 @@ export class ProgrammeTaskService {
       lifetimeTaskCompletions: Number(lifetimeCompletions),
     });
 
-    return true;
+    return outcome;
   }
 
   private async maybeCompleteWeek(
@@ -378,15 +466,25 @@ export class ProgrammeTaskService {
     batch: ContentEventBatch,
     user: AuthenticatedUser,
     taskId: string,
-  ): Promise<boolean> {
+  ): Promise<RecordOutcomeResult> {
     const { assignmentId, programmeId, programmeVersionId, task, localDate } = await this.loadContext(
       manager,
       user,
       taskId,
     );
 
-    if (!(await this.insertProgress(manager, user, assignmentId, programmeId, task, "skipped", localDate))) {
-      return false;
+    const outcome = await this.insertProgress(
+      manager,
+      user,
+      assignmentId,
+      programmeId,
+      task,
+      "skipped",
+      localDate,
+    );
+
+    if (!outcome.recorded) {
+      return outcome;
     }
 
     // Run after the insert so this skip is counted.
@@ -414,6 +512,6 @@ export class ProgrammeTaskService {
     });
     batch.add(skippedEvent.id);
 
-    return true;
+    return outcome;
   }
 }

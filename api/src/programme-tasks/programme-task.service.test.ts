@@ -26,6 +26,7 @@ const PROGRAMME_ID = "15-day-jumpstart";
 const FIRST_TASK_ID = `${PROGRAMME_ID}-day-1`;
 const WEEK1_TASK_COUNT = tasksForWeek(PROGRAMME_ID, 1).length;
 const TODAY = localDateFor(new Date(), "UTC");
+const RECORDED_AT = new Date("2026-01-02T03:04:05.000Z");
 
 interface ManagerOptions {
   setup?: {
@@ -40,6 +41,7 @@ interface ManagerOptions {
   weekCompletionInserted?: boolean;
   lifetimeCompletions?: number;
   skipCount?: number;
+  progressRows?: { taskId: string; outcome: string; localDate: string }[];
 }
 
 function buildManager(options: ManagerOptions = {}) {
@@ -58,7 +60,32 @@ function buildManager(options: ManagerOptions = {}) {
   const query = queryRouter([
     {
       match: (sql) => sql.includes('INSERT INTO "programme_task_progress"'),
-      handle: () => (options.taskProgressInserted === false ? [[], 0] : [{ id: "row-1" }]),
+      handle: () =>
+        options.taskProgressInserted === false
+          ? [[], 0]
+          : [{ id: "row-1", recordedAt: RECORDED_AT }],
+    },
+    {
+      // The card's opening state: everything this assignment has resolved.
+      match: (sql) => sql.includes('SELECT "taskId", "outcome"'),
+      handle: () =>
+        (options.progressRows ?? []).map((row) => ({
+          ...row,
+          recordedAt: RECORDED_AT,
+        })),
+    },
+    {
+      // The read-back a losing insert falls through to.
+      match: (sql) =>
+        sql.includes('FROM "programme_task_progress"') &&
+        sql.includes('"outcome" = $3'),
+      handle: (_sql, params) => [
+        {
+          outcome: params[2],
+          localDate: params[3],
+          recordedAt: RECORDED_AT,
+        },
+      ],
     },
     {
       match: (sql) => sql.includes('COUNT(DISTINCT "taskId")'),
@@ -304,4 +331,64 @@ test("a replayed skip (lost gate) emits nothing", async () => {
 
   assert.equal(result.recorded, false);
   assert.deepEqual(emitter.emitted, []);
+});
+
+test("a resolved outcome carries the record the card renders", async () => {
+  const { service } = buildService({ lifetimeCompletions: 1 });
+
+  const result = await service.completeTask(user, FIRST_TASK_ID);
+
+  assert.deepEqual(result.progress, {
+    taskId: FIRST_TASK_ID,
+    outcome: "completed",
+    localDate: TODAY,
+    recordedAt: RECORDED_AT.toISOString(),
+  });
+});
+
+test("a replayed completion resolves to the event already on record", async () => {
+  const { service } = buildService({ taskProgressInserted: false });
+
+  const result = await service.completeTask(user, FIRST_TASK_ID);
+
+  assert.equal(result.recorded, false);
+  assert.deepEqual(result.progress, {
+    taskId: FIRST_TASK_ID,
+    outcome: "completed",
+    localDate: TODAY,
+    recordedAt: RECORDED_AT.toISOString(),
+  });
+});
+
+test("progress lists the assignment's recorded outcomes", async () => {
+  const { service } = buildService({
+    progressRows: [
+      { taskId: FIRST_TASK_ID, outcome: "completed", localDate: TODAY },
+      { taskId: `${PROGRAMME_ID}-day-2`, outcome: "skipped", localDate: TODAY },
+    ],
+  });
+
+  assert.deepEqual(await service.listProgress(user), [
+    {
+      taskId: FIRST_TASK_ID,
+      outcome: "completed",
+      localDate: TODAY,
+      recordedAt: RECORDED_AT.toISOString(),
+    },
+    {
+      taskId: `${PROGRAMME_ID}-day-2`,
+      outcome: "skipped",
+      localDate: TODAY,
+      recordedAt: RECORDED_AT.toISOString(),
+    },
+  ]);
+});
+
+test("progress without an assigned programme throws NO_ASSIGNED_PROGRAMME", async () => {
+  const { service } = buildService({ setup: null });
+
+  await assert.rejects(
+    () => service.listProgress(user),
+    /NO_ASSIGNED_PROGRAMME|No programme has been assigned/,
+  );
 });

@@ -123,9 +123,14 @@ export interface ProgrammeTaskMirrorRow {
   lessonId: string | null;
   moduleId: string | null;
   orderWithinDay: number | null;
+  cameraRequired: boolean;
+  objective: string | null;
+  openingLine: string | null;
   outputDescription: unknown;
   pausePrompt: unknown;
+  platform: string | null;
   postNumber: number | null;
+  whyItMatters: unknown;
   programmeId: string | null;
   publishSlot: boolean;
   slug: string;
@@ -204,11 +209,13 @@ const LIST_ACTIVE_PROGRAMMES_SQL = `
 
 const TASK_SELECT_SQL = `
   SELECT
-    task."contentType", task."dayNumber", task."dayType", task."instructions",
-    task."lessonId", task."moduleId", task."orderWithinDay",
-    task."outputDescription", task."pausePrompt", task."postNumber",
+    task."cameraRequired", task."contentType", task."dayNumber", task."dayType",
+    task."instructions", task."lessonId", task."moduleId", task."objective",
+    task."openingLine", task."orderWithinDay", task."outputDescription",
+    task."pausePrompt", task."platform", task."postNumber",
     task."programmeId", task."publishSlot", task."slug",
-    task."sourceDocumentId", task."timeEstimateMinutes", task."title"
+    task."sourceDocumentId", task."timeEstimateMinutes", task."title",
+    task."whyItMatters"
   FROM "programme_tasks" AS task
   JOIN "programme" AS programme
     ON programme."sourceDocumentId" = task."programmeId"
@@ -323,6 +330,24 @@ function taskDayType(
     : null;
 }
 
+// Fail closed the same way taskDayType does: a value the card has no chip for
+// is drift in the mirror, not content to render.
+const TASK_PLATFORMS = [
+  "instagram",
+  "tiktok",
+  "youtube",
+  "linkedin",
+  "facebook",
+  "x",
+  "pinterest",
+] as const;
+
+function taskPlatform(value: string | null): string | null {
+  return TASK_PLATFORMS.includes(value as (typeof TASK_PLATFORMS)[number])
+    ? value
+    : null;
+}
+
 function sortTasks(tasks: ProgrammeTask[]): ProgrammeTask[] {
   return [...tasks].sort(
     (left, right) =>
@@ -388,8 +413,14 @@ function mapTask(row: ProgrammeTaskMirrorRow): ProgrammeTask | undefined {
     timeEstimateMinutes: row.timeEstimateMinutes,
     publishSlot: row.publishSlot,
     postNumber: row.postNumber,
+    platform: taskPlatform(row.platform),
+    cameraRequired: row.cameraRequired === true,
+    objective: row.objective,
+    openingLine: row.openingLine,
+    whyItMatters: row.whyItMatters,
     pausePrompt: row.pausePrompt,
     outputDescription: row.outputDescription,
+    instructions: row.instructions,
   };
 }
 
@@ -763,15 +794,19 @@ function mapTaskFromSnapshot(
   row: ProgrammeContentSnapshotTask,
 ): ProgrammeTask | undefined {
   return mapTask({
+    cameraRequired: row.cameraRequired,
     contentType: row.contentType,
     dayNumber: row.dayNumber,
     dayType: row.dayType,
     instructions: row.instructions,
     lessonId: row.lessonId,
     moduleId: row.moduleId,
+    objective: row.objective,
+    openingLine: row.openingLine,
     orderWithinDay: row.orderWithinDay,
     outputDescription: row.outputDescription,
     pausePrompt: row.pausePrompt,
+    platform: row.platform,
     postNumber: row.postNumber,
     programmeId: row.programmeId,
     publishSlot: row.publishSlot,
@@ -779,6 +814,7 @@ function mapTaskFromSnapshot(
     sourceDocumentId: row.id,
     timeEstimateMinutes: row.timeEstimateMinutes,
     title: row.title,
+    whyItMatters: row.whyItMatters,
   });
 }
 

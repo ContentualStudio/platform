@@ -61,6 +61,11 @@ export interface ProgrammeContentSnapshotTask {
   timeEstimateMinutes: number | null;
   publishSlot: boolean;
   postNumber: number | null;
+  platform: string | null;
+  cameraRequired: boolean;
+  objective: string | null;
+  openingLine: string | null;
+  whyItMatters: unknown;
   pausePrompt: unknown;
   outputDescription: unknown;
 }

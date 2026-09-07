@@ -8,6 +8,38 @@ import {
   type ProgrammeTaskMirrorRow,
 } from "./programme-content.repository";
 
+// The mirror carries every authored column on every row; a fixture only needs
+// to say what the case under test is about, so the rest default to "the
+// content team left it blank".
+function taskRow(
+  overrides: Partial<ProgrammeTaskMirrorRow>,
+): ProgrammeTaskMirrorRow {
+  return {
+    cameraRequired: false,
+    contentType: null,
+    dayNumber: null,
+    dayType: null,
+    instructions: null,
+    lessonId: null,
+    moduleId: null,
+    objective: null,
+    openingLine: null,
+    orderWithinDay: null,
+    outputDescription: null,
+    pausePrompt: null,
+    platform: null,
+    postNumber: null,
+    programmeId: null,
+    publishSlot: false,
+    slug: "",
+    sourceDocumentId: "",
+    timeEstimateMinutes: null,
+    title: "",
+    whyItMatters: null,
+    ...overrides,
+  };
+}
+
 function dataSource(options: {
   programmeRows?: ProgrammeMirrorRow[];
   moduleRows?: ProgrammeModuleMirrorRow[];
@@ -80,7 +112,7 @@ test("reads published programme metadata from the typed mirror", async () => {
 test("returns ordered same-day tasks and retains schedule metadata", async () => {
   const db = dataSource({
     taskRows: [
-      {
+      taskRow({
         contentType: "video",
         dayNumber: 2,
         dayType: "protect",
@@ -97,8 +129,8 @@ test("returns ordered same-day tasks and retains schedule metadata", async () =>
         sourceDocumentId: "task-2",
         timeEstimateMinutes: 30,
         title: "Review",
-      },
-      {
+      }),
+      taskRow({
         contentType: "photo",
         dayNumber: 2,
         dayType: "push",
@@ -115,7 +147,7 @@ test("returns ordered same-day tasks and retains schedule metadata", async () =>
         sourceDocumentId: "task-1",
         timeEstimateMinutes: 45,
         title: "Post",
-      },
+      }),
     ],
   });
   const reader = new ProgrammeContentRepository(db as never);
@@ -242,7 +274,7 @@ test("does not expose a module whose published mirror is missing a lesson", asyn
 test("keeps two finale tasks distinct by authored order and post number", async () => {
   const db = dataSource({
     taskRows: [
-      {
+      taskRow({
         contentType: "photo",
         dayNumber: 21,
         dayType: "push",
@@ -259,8 +291,8 @@ test("keeps two finale tasks distinct by authored order and post number", async 
         sourceDocumentId: "task-10",
         timeEstimateMinutes: 60,
         title: "Post 10",
-      },
-      {
+      }),
+      taskRow({
         contentType: "video",
         dayNumber: 21,
         dayType: "push",
@@ -277,7 +309,7 @@ test("keeps two finale tasks distinct by authored order and post number", async 
         sourceDocumentId: "task-9",
         timeEstimateMinutes: 60,
         title: "Post 9",
-      },
+      }),
     ],
   });
   const reader = new ProgrammeContentRepository(db as never);

@@ -19,6 +19,12 @@ export class ProgrammeTaskController {
     return this.taskService.listTasks(user);
   }
 
+  // Declared ahead of the ":taskId" routes so "progress" is never read as an id.
+  @Get("progress")
+  async progress(@CurrentUser() user: AuthenticatedUser) {
+    return this.taskService.listProgress(user);
+  }
+
   @Post(":taskId/complete")
   async complete(
     @CurrentUser() user: AuthenticatedUser,

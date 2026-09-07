@@ -365,6 +365,40 @@ export interface Task {
   timeEstimateMinutes: number;
   publishSlot?: boolean | null;
   postNumber?: number | null;
+  /**
+   * Where this task's output is published. Shown on the daily task card.
+   */
+  platform?: ('instagram' | 'tiktok' | 'youtube' | 'linkedin' | 'facebook' | 'x' | 'pinterest') | null;
+  /**
+   * Surfaces a camera indicator so the creator knows to have one ready.
+   */
+  cameraRequired?: boolean | null;
+  /**
+   * What this task is meant to achieve, in the creator's terms.
+   */
+  objective?: string | null;
+  /**
+   * A suggested first line for the post, script or caption.
+   */
+  openingLine?: string | null;
+  /**
+   * The reason this task is worth doing today.
+   */
+  whyItMatters?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
   pausePrompt?: {
     root: {
       type: string;
@@ -838,6 +872,11 @@ export interface TasksSelect<T extends boolean = true> {
   timeEstimateMinutes?: T;
   publishSlot?: T;
   postNumber?: T;
+  platform?: T;
+  cameraRequired?: T;
+  objective?: T;
+  openingLine?: T;
+  whyItMatters?: T;
   pausePrompt?: T;
   outputDescription?: T;
   lesson?: T;

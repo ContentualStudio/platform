@@ -27,6 +27,8 @@ import { cn } from "@/lib/utils";
 
 interface StudioViewProps {
   currentDay: number;
+  /** Lesson to open on arrival — the daily task card's Studio link. */
+  initialLessonId?: string | null;
   lessons: StudioLessonSummary[];
   platformLabel: string;
   programmeTitle: string | null;
@@ -37,6 +39,7 @@ interface StudioViewProps {
 
 export function StudioView({
   currentDay,
+  initialLessonId = null,
   lessons,
   platformLabel,
   programmeTitle,
@@ -77,6 +80,20 @@ export function StudioView({
 
     return picked.length > 0 ? picked : cards.slice(0, 3);
   }, [cards, recommendedLessonIds]);
+
+  // The daily task card deep-links here with ?lesson=<id>; back returns to
+  // the dashboard, so the link only decides what opens on arrival.
+  React.useEffect(() => {
+    if (!initialLessonId) {
+      return;
+    }
+
+    const card = cards.find((candidate) => candidate.id === initialLessonId);
+
+    if (card) {
+      setSelectedLesson(card);
+    }
+  }, [cards, initialLessonId]);
 
   const filteredCards = React.useMemo(() => {
     const normalized = query.trim().toLowerCase();

@@ -5,12 +5,15 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
+  BookOpen,
   CalendarDays,
+  Camera,
   Check,
   CircleCheck,
   CircleX,
   Clock,
   Flame,
+  Send,
 } from "lucide-react";
 import {
   completeProgrammeTaskAction,
@@ -28,17 +31,23 @@ import {
 } from "@/lib/challenge-progress";
 import {
   checklistStepsFromTask,
+  dailyTaskEmptyState,
   dayNumberOf,
   nextTaskForDay,
+  richTextText,
   taskForDay,
 } from "@/lib/programme-tasks";
 import { cn } from "@/lib/utils";
-import type { ProgrammeTask } from "@/schemas/programme-task.schema";
+import type {
+  ProgrammeTask,
+  ProgrammeTaskProgress,
+} from "@/schemas/programme-task.schema";
 
 interface DailyCockpitDashboardProps {
   programmeTitle: string;
   programmeDescription: string;
   progress: ChallengeProgress;
+  taskProgress: ProgrammeTaskProgress[];
   tasks: ProgrammeTask[];
   timezone: string | null;
 }
@@ -73,15 +82,29 @@ const DASHBOARD_VARIANTS: Record<
   },
 };
 
-interface SavedCheckIn {
-  outcome: Outcome;
-  reflection: string;
-}
+const DAY_TYPE_LABELS: Record<string, string> = {
+  push: "Push",
+  protect: "Protect",
+  recharge: "Recharge",
+};
+
+// The CMS stores machine values so the event contract stays stable; the card
+// is the one place that turns them back into the platform's own spelling.
+const PLATFORM_LABELS: Record<string, string> = {
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+  x: "X",
+  pinterest: "Pinterest",
+};
 
 export function DailyCockpitDashboard({
   programmeTitle,
   programmeDescription,
   progress,
+  taskProgress,
   tasks,
   timezone,
 }: DailyCockpitDashboardProps) {
@@ -104,20 +127,34 @@ export function DailyCockpitDashboard({
   const [feedback, setFeedback] = React.useState<string | null>(null);
   const [isCelebrating, setIsCelebrating] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
-  const [savedCheckIn, setSavedCheckIn] = React.useState<SavedCheckIn | null>(
-    null,
+  // The server is the source of truth for whether a day is resolved: browser
+  // storage would re-enable the actions on a new device, and the write would
+  // then be silently refused.
+  const [recordedOutcomes, setRecordedOutcomes] = React.useState(
+    () => recordsByTask(taskProgress),
   );
+  const checkInRef = React.useRef<HTMLElement | null>(null);
+  const completeButtonRef = React.useRef<HTMLButtonElement | null>(null);
 
   const visibleDays = React.useMemo(
     () => calendarStripAroundToday(progress.days, timezone),
     [progress.days, timezone],
   );
   const nextTask = nextTaskForDay(tasks, selectedDay);
+  const recordedOutcome = selectedTask
+    ? (recordedOutcomes[selectedTask.id] ?? null)
+    : null;
+  // A day the programme deliberately left empty, as opposed to a programme
+  // whose content has not arrived — the two read very differently to a user
+  // who is wondering whether something is broken.
+  const isRestDay = !selectedTask && tasks.length > 0;
   const stepCount = checkedSteps.filter(Boolean).length;
   const stepProgress =
     steps.length > 0 ? Math.round((stepCount / steps.length) * 100) : 0;
   const dayState = selectedCalendarDay?.state ?? "upcoming";
-  const canInteract = dayState === "active" && Boolean(selectedTask);
+  const emptyState = dailyTaskEmptyState(dayState, tasks.length > 0);
+  const canInteract =
+    dayState === "active" && Boolean(selectedTask) && !recordedOutcome;
   const streakDays = Math.max(0, progress.currentDay - 1);
   const variantMeta = DASHBOARD_VARIANTS[variant];
   const isVisual = variant === "visual";
@@ -144,25 +181,29 @@ export function DailyCockpitDashboard({
   }, [progress, todayDateKey]);
 
   React.useEffect(() => {
+    setRecordedOutcomes(recordsByTask(taskProgress));
+  }, [taskProgress]);
+
+  React.useEffect(() => {
     if (!selectedTask) {
       setCheckedSteps([]);
       setOutcome(null);
       setReflection("");
-      setSavedCheckIn(null);
       setFeedback(null);
       return;
     }
 
+    // The checklist and the reflection are per-device conveniences; the
+    // outcome itself comes from the server record.
     setCheckedSteps(readChecklist(selectedTask.id, steps.length));
-    const saved = readCheckIn(selectedTask.id);
-    setSavedCheckIn(saved);
-    setOutcome(saved?.outcome ?? null);
-    setReflection(saved?.reflection ?? "");
-    setFeedback(saved ? savedFeedbackCopy(saved.outcome) : null);
-  }, [selectedTask, steps.length]);
+    const recorded = recordedOutcomes[selectedTask.id] ?? null;
+    setOutcome(recorded?.outcome ?? null);
+    setReflection(readReflection(selectedTask.id));
+    setFeedback(recorded ? resolvedCopy(recorded) : null);
+  }, [recordedOutcomes, selectedTask, steps.length]);
 
   async function saveActivity() {
-    if (!selectedTask || !outcome || isSaving) {
+    if (!selectedTask || !outcome || isSaving || recordedOutcome) {
       return;
     }
 
@@ -176,21 +217,30 @@ export function DailyCockpitDashboard({
 
     setIsSaving(false);
 
+    // A failure leaves the day unresolved, so the actions stay live and a
+    // retry writes at most once — the server's own gate is what guarantees it.
     if (!result.ok) {
       setFeedback(result.message);
       return;
     }
 
-    const saved: SavedCheckIn = { outcome, reflection };
-    writeCheckIn(selectedTask.id, saved);
-    setSavedCheckIn(saved);
+    const record = result.data.progress;
+    writeReflection(selectedTask.id, reflection);
+    setRecordedOutcomes((current) => ({ ...current, [record.taskId]: record }));
+    setOutcome(record.outcome);
 
-    if (outcome === "completed") {
+    // Only a first write is worth celebrating; a retry that resolved to the
+    // event already on record is not new news.
+    if (result.data.recorded && record.outcome === "completed") {
       setIsCelebrating(true);
       window.setTimeout(() => setIsCelebrating(false), 820);
     }
 
-    setFeedback(savedFeedbackCopy(outcome));
+    setFeedback(
+      result.data.recorded
+        ? savedFeedbackCopy(record.outcome)
+        : resolvedCopy(record),
+    );
   }
 
   function toggleStep(index: number) {
@@ -204,6 +254,13 @@ export function DailyCockpitDashboard({
       writeChecklist(selectedTask.id, next);
       return next;
     });
+  }
+
+  // Moves the user to the actions rather than to another page: scrolled into
+  // view for everyone, focused for anyone driving this from the keyboard.
+  function focusCheckIn() {
+    checkInRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    completeButtonRef.current?.focus({ preventScroll: true });
   }
 
   function selectOutcome(next: Outcome) {
@@ -358,6 +415,11 @@ export function DailyCockpitDashboard({
     </section>
   );
 
+  const taskCtaClass = cn(
+    "relative h-11.5 rounded-full bg-accent px-5.5 text-sm font-bold text-white hover:opacity-90",
+    isMomentum && "bg-[#111] hover:opacity-100",
+  );
+
   const taskCard = (
     <section
       aria-labelledby="today-task-title"
@@ -390,7 +452,7 @@ export function DailyCockpitDashboard({
             )}
             id="today-task-title"
           >
-            {selectedTask?.title ?? "No task scheduled"}
+            {selectedTask?.title ?? emptyState.title}
           </h2>
           <p
             className={cn(
@@ -400,15 +462,20 @@ export function DailyCockpitDashboard({
           >
             {selectedTask
               ? taskDescription(selectedTask, programmeDescription)
-              : "Tasks for this day will appear once programme content is available."}
+              : emptyState.body}
           </p>
         </div>
         <TaskStateBadge
           inverted={isMomentum}
-          outcome={savedCheckIn?.outcome ?? null}
+          isRestDay={isRestDay}
+          outcome={recordedOutcome?.outcome ?? null}
           state={dayState}
         />
       </div>
+
+      {selectedTask ? (
+        <TaskMeta inverted={isMomentum} task={selectedTask} />
+      ) : null}
 
       {steps.length > 0 ? (
         <>
@@ -421,16 +488,8 @@ export function DailyCockpitDashboard({
             <span>
               {stepCount} of {steps.length} steps complete
             </span>
-            {typeof (selectedTask as Record<string, unknown>).timeEstimateMinutes ===
-            "number" ? (
-              <span>
-                About{" "}
-                {
-                  (selectedTask as Record<string, unknown>)
-                    .timeEstimateMinutes as number
-                }{" "}
-                min
-              </span>
+            {typeof selectedTask?.timeEstimateMinutes === "number" ? (
+              <span>About {selectedTask.timeEstimateMinutes} min</span>
             ) : null}
           </div>
           <div
@@ -495,24 +554,32 @@ export function DailyCockpitDashboard({
         </>
       ) : null}
 
-      <Button
-        asChild
-        className={cn(
-          "relative h-11.5 rounded-full bg-accent px-5.5 text-sm font-bold text-white hover:opacity-90",
-          isMomentum && "bg-[#111] hover:opacity-100",
-        )}
-      >
-        <Link href="/programs?tab=tasks">
-          Open daily task
+      {/*
+        Complete and skip live in the check-in card beside this one, so the
+        card's own action moves to them rather than off the surface. Once the
+        day is resolved there is nothing left to log and the link becomes the
+        way back out to the whole plan.
+      */}
+      {canInteract ? (
+        <Button className={taskCtaClass} onClick={focusCheckIn} type="button">
+          Log today&apos;s task
           <ArrowRight aria-hidden className="size-4" />
-        </Link>
-      </Button>
+        </Button>
+      ) : (
+        <Button asChild className={taskCtaClass}>
+          <Link href="/programs?tab=tasks">
+            View your programme
+            <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        </Button>
+      )}
     </section>
   );
 
   const checkInCard = (
     <section
       aria-labelledby="daily-checkin-title"
+      ref={checkInRef}
       className={cn(
         "relative isolate min-h-115 w-full overflow-hidden rounded-[30px] bg-surface p-7.5",
         isCelebrating && "motion-safe:animate-[pulse_720ms_ease-out_1]",
@@ -550,6 +617,7 @@ export function DailyCockpitDashboard({
       >
         <OutcomeButton
           active={outcome === "completed"}
+          buttonRef={completeButtonRef}
           disabled={!canInteract}
           icon={CircleCheck}
           label="Completed"
@@ -594,17 +662,19 @@ export function DailyCockpitDashboard({
         aria-live="polite"
         className={cn(
           "mt-3 min-h-4 text-xs font-semibold",
-          savedCheckIn ? "text-success" : "text-muted",
+          recordedOutcome ? "text-success" : "text-muted",
         )}
         role="status"
       >
         {feedback ??
           (canInteract
             ? "Choose an outcome to log today's task."
-            : "Check-in opens on your active programme day.")}
+            : isRestDay
+              ? "Nothing to log on a rest day."
+              : "Check-in opens on your active programme day.")}
       </p>
 
-      {savedCheckIn ? (
+      {recordedOutcome ? (
         <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-border pt-4">
           <MiniStat
             icon={Flame}
@@ -988,12 +1058,191 @@ function StatusPill({
   );
 }
 
+/**
+ * The authored fields that sit alongside the title. Every one is optional in
+ * the CMS, so each renders only when the content team populated it and the row
+ * disappears entirely when none of them did — no empty placeholders.
+ */
+function TaskMeta({
+  inverted,
+  task,
+}: {
+  inverted: boolean;
+  task: ProgrammeTask;
+}) {
+  const dayType = task.dayType ? DAY_TYPE_LABELS[task.dayType] : null;
+  const platform = task.platform ? PLATFORM_LABELS[task.platform] : null;
+  const objective = task.objective?.trim();
+  const openingLine = task.openingLine?.trim();
+  const whyItMatters = richTextText(task.whyItMatters);
+  const pausePrompt = richTextText(task.pausePrompt);
+  const lessonId = task.lessonId ?? null;
+  const chips: React.ReactNode[] = [];
+
+  if (dayType) {
+    chips.push(
+      <span
+        className={cn(
+          "rounded-full px-3 py-1.5 text-2xs font-extrabold uppercase",
+          task.dayType === "push" && "bg-accent/12 text-accent",
+          task.dayType === "protect" && "bg-success/15 text-success",
+          task.dayType === "recharge" && "bg-control text-muted",
+          inverted && "bg-black/18 text-background",
+        )}
+        key="day-type"
+      >
+        {dayType}
+      </span>,
+    );
+  }
+
+  if (platform) {
+    chips.push(
+      <span
+        className={cn(
+          "rounded-full bg-background px-3 py-1.5 text-2xs font-bold text-muted",
+          inverted && "bg-black/18 text-background",
+        )}
+        key="platform"
+      >
+        {platform}
+      </span>,
+    );
+  }
+
+  if (task.cameraRequired) {
+    chips.push(
+      <span
+        className={cn(
+          "flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-2xs font-bold text-muted",
+          inverted && "bg-black/18 text-background",
+        )}
+        key="camera"
+      >
+        <Camera aria-hidden className="size-3.5" />
+        Camera needed
+      </span>,
+    );
+  }
+
+  if (task.publishSlot) {
+    chips.push(
+      <span
+        className={cn(
+          "flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-2xs font-bold text-muted",
+          inverted && "bg-black/18 text-background",
+        )}
+        key="publish-slot"
+      >
+        <Send aria-hidden className="size-3.5" />
+        Publish slot
+      </span>,
+    );
+  }
+
+  if (typeof task.postNumber === "number") {
+    chips.push(
+      <span
+        className={cn(
+          "rounded-full bg-background px-3 py-1.5 text-2xs font-bold text-muted",
+          inverted && "bg-black/18 text-background",
+        )}
+        key="post-number"
+      >
+        Post {task.postNumber}
+      </span>,
+    );
+  }
+
+  if (lessonId) {
+    chips.push(
+      <Link
+        className={cn(
+          "flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-2xs font-bold text-accent hover:underline",
+          inverted && "bg-black/18 text-background",
+        )}
+        href={`/studio?lesson=${encodeURIComponent(lessonId)}`}
+        key="studio-module"
+      >
+        <BookOpen aria-hidden className="size-3.5" />
+        Open in Studio
+      </Link>,
+    );
+  }
+
+  const notes: { key: string; label: string; body: string }[] = [];
+
+  if (objective) {
+    notes.push({ key: "objective", label: "Objective", body: objective });
+  }
+
+  if (whyItMatters) {
+    notes.push({
+      key: "why-it-matters",
+      label: "Why it matters",
+      body: whyItMatters,
+    });
+  }
+
+  if (openingLine) {
+    notes.push({ key: "opening-line", label: "Opening line", body: openingLine });
+  }
+
+  if (pausePrompt) {
+    notes.push({ key: "pause-prompt", label: "Pause on", body: pausePrompt });
+  }
+
+  if (chips.length === 0 && notes.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="relative mb-4">
+      {chips.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">{chips}</div>
+      ) : null}
+      {notes.length > 0 ? (
+        <dl className="mt-3 flex flex-col gap-2.5">
+          {notes.map((note) => (
+            <div
+              className={cn(
+                "border-l-2 border-accent pl-3",
+                inverted && "border-background/40",
+              )}
+              key={note.key}
+            >
+              <dt
+                className={cn(
+                  "text-2xs font-extrabold uppercase text-accent",
+                  inverted && "text-background/78",
+                )}
+              >
+                {note.label}
+              </dt>
+              <dd
+                className={cn(
+                  "text-xs font-medium leading-loose text-muted",
+                  inverted && "text-background/78",
+                )}
+              >
+                {note.body}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </div>
+  );
+}
+
 function TaskStateBadge({
   state,
+  isRestDay = false,
   outcome,
   inverted = false,
 }: {
   state: ChallengeDay["state"];
+  isRestDay?: boolean;
   outcome: Outcome | null;
   inverted?: boolean;
 }) {
@@ -1030,23 +1279,27 @@ function TaskStateBadge({
         inverted && "bg-black/18 text-white",
       )}
     >
-      {state === "active"
-        ? "In progress"
-        : state === "upcoming"
-          ? "Upcoming"
-          : "Complete"}
+      {isRestDay
+        ? "Rest"
+        : state === "active"
+          ? "In progress"
+          : state === "upcoming"
+            ? "Upcoming"
+            : "Complete"}
     </span>
   );
 }
 
 function OutcomeButton({
   active,
+  buttonRef,
   disabled,
   icon: Icon,
   label,
   onClick,
 }: {
   active: boolean;
+  buttonRef?: React.Ref<HTMLButtonElement>;
   disabled: boolean;
   icon: typeof CircleCheck;
   label: string;
@@ -1055,6 +1308,7 @@ function OutcomeButton({
   return (
     <button
       aria-pressed={active}
+      ref={buttonRef}
       className={cn(
         "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-[19px] border border-border bg-background text-xs font-bold transition-[border-color,background,transform] duration-200",
         active && "border-accent bg-accent/10 text-accent shadow-[0_0_0_2px_rgba(249,86,22,0.08)]",
@@ -1094,13 +1348,28 @@ function MiniStat({
 }
 
 function taskDescription(task: ProgrammeTask, fallback: string) {
-  const output = (task as Record<string, unknown>).outputDescription;
+  return richTextText(task.outputDescription) || fallback;
+}
 
-  if (typeof output === "string" && output.trim()) {
-    return output;
-  }
+function recordsByTask(
+  records: ProgrammeTaskProgress[],
+): Record<string, ProgrammeTaskProgress> {
+  return Object.fromEntries(records.map((record) => [record.taskId, record]));
+}
 
-  return fallback;
+/** What the card says once a day is resolved, on this device or another. */
+function resolvedCopy(record: ProgrammeTaskProgress) {
+  const at = new Date(record.recordedAt);
+  const stamp = Number.isNaN(at.getTime())
+    ? null
+    : at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+
+  const what =
+    record.outcome === "completed"
+      ? "Completed"
+      : "Skipped — this day is at risk, and the programme carries on";
+
+  return stamp ? `${what} at ${stamp}.` : `${what}.`;
 }
 
 function savedFeedbackCopy(outcome: Outcome) {
@@ -1131,22 +1400,29 @@ function writeChecklist(taskId: string, values: boolean[]) {
   );
 }
 
-function readCheckIn(taskId: string): SavedCheckIn | null {
+function readReflection(taskId: string): string {
   if (typeof window === "undefined") {
-    return null;
+    return "";
   }
 
   try {
-    const raw = window.localStorage.getItem(`contentual:dashboard:checkin:${taskId}`);
-    return raw ? (JSON.parse(raw) as SavedCheckIn) : null;
+    return (
+      window.localStorage.getItem(
+        `contentual:dashboard:reflection:${taskId}`,
+      ) ?? ""
+    );
   } catch {
-    return null;
+    return "";
   }
 }
 
-function writeCheckIn(taskId: string, value: SavedCheckIn) {
-  window.localStorage.setItem(
-    `contentual:dashboard:checkin:${taskId}`,
-    JSON.stringify(value),
-  );
+function writeReflection(taskId: string, value: string) {
+  try {
+    window.localStorage.setItem(
+      `contentual:dashboard:reflection:${taskId}`,
+      value,
+    );
+  } catch {
+    // The reflection is a convenience; losing it must not fail the save.
+  }
 }

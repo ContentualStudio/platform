@@ -3,12 +3,15 @@ import { AlignJustify, Clock } from "lucide-react";
 import Link from "next/link";
 import { DailyCockpitDashboard } from "@/components/dashboard/daily-cockpit-dashboard";
 import { DashboardArrivalFade } from "@/components/dashboard/dashboard-arrival-fade";
-import { PageSkeleton } from "@/components/dashboard/shell-skeletons";
+import { DashboardSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { Button } from "@/components/ui/button";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
-import { getProgrammeTasksServer } from "@/lib/server-programme-tasks";
+import {
+  getProgrammeTaskProgressServer,
+  getProgrammeTasksServer,
+} from "@/lib/server-programme-tasks";
 import { loadStageContext } from "@/lib/stage-gate";
 
 // The page itself renders synchronously so it prerenders into the shell; the
@@ -21,7 +24,7 @@ export default function DashboardPage({
       description="We couldn't load your challenge. Please try again."
       title="Something went wrong"
     >
-      <Suspense fallback={<PageSkeleton />}>
+      <Suspense fallback={<DashboardSkeleton />}>
         <DashboardContent searchParams={searchParams} />
       </Suspense>
     </RetryBoundary>
@@ -64,13 +67,17 @@ async function DashboardContent({
   // first-challenge prompt otherwise (mirrors showHome()/showDashboard() in the
   // design export).
   if (programme && progress) {
-    const tasks = await getProgrammeTasksServer();
+    const [tasks, taskProgress] = await Promise.all([
+      getProgrammeTasksServer(),
+      getProgrammeTaskProgressServer(),
+    ]);
 
     return (
       <DailyCockpitDashboard
         programmeDescription={programme.description}
         programmeTitle={programme.title}
         progress={progress}
+        taskProgress={taskProgress}
         tasks={tasks}
         timezone={profile.stage1.timezone}
       />

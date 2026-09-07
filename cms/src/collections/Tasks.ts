@@ -4,6 +4,7 @@ import {
   positiveIntegerValidator,
   taskContentTypeOptions,
   taskDayTypeOptions,
+  taskPlatformOptions,
   validateTaskBeforePublish,
 } from "./content-validation";
 
@@ -103,6 +104,45 @@ export const Tasks: CollectionConfig = {
       type: "number",
       min: 1,
       validate: positiveIntegerValidator("postNumber"),
+    },
+    {
+      name: "platform",
+      type: "select",
+      options: optionsFrom(taskPlatformOptions),
+      admin: {
+        description:
+          "Where this task's output is published. Shown on the daily task card.",
+      },
+    },
+    {
+      name: "cameraRequired",
+      type: "checkbox",
+      defaultValue: false,
+      admin: {
+        description:
+          "Surfaces a camera indicator so the creator knows to have one ready.",
+      },
+    },
+    {
+      name: "objective",
+      type: "textarea",
+      admin: {
+        description: "What this task is meant to achieve, in the creator's terms.",
+      },
+    },
+    {
+      name: "openingLine",
+      type: "textarea",
+      admin: {
+        description: "A suggested first line for the post, script or caption.",
+      },
+    },
+    {
+      name: "whyItMatters",
+      type: "richText",
+      admin: {
+        description: "The reason this task is worth doing today.",
+      },
     },
     {
       name: "pausePrompt",

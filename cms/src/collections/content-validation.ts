@@ -30,6 +30,19 @@ export const taskContentTypeOptions = [
   "story",
 ] as const;
 
+// The platform a task's output is published to. Machine-readable for the same
+// reason as taskContentTypeOptions: the admin label can change, the value the
+// card and the engine read cannot.
+export const taskPlatformOptions = [
+  "instagram",
+  "tiktok",
+  "youtube",
+  "linkedin",
+  "facebook",
+  "x",
+  "pinterest",
+] as const;
+
 export const insightMomentTriggerOptions = [
   "day",
   "task_completed",
@@ -122,6 +135,17 @@ export function validateTaskFields(
     !isPositiveInteger(input.timeEstimateMinutes)
   ) {
     errors.push("timeEstimateMinutes must be a positive integer");
+  }
+
+  if (
+    isPresent(input.platform) &&
+    !taskPlatformOptions.includes(
+      input.platform as (typeof taskPlatformOptions)[number],
+    )
+  ) {
+    errors.push(
+      `platform must be one of ${taskPlatformOptions.join(", ")}`,
+    );
   }
 
   if (input.publishSlot === true && !isPresent(input.postNumber)) {
