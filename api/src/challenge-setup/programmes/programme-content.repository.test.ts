@@ -339,3 +339,105 @@ test("does not return a task outside the assigned programme or module", async ()
     "task-from-another-programme",
   ]);
 });
+
+// "first-take" is one of the slugs the authored catalogue in
+// programme-content.ts still carries. The mirror is the only source the
+// production mapper reads, so the catalogue's copy must not leak back in when
+// the content team changes a programme in Payload.
+test("a programme whose slug is in the authored catalogue still reads from the mirror", async () => {
+  const db = dataSource({
+    programmeRows: [
+      {
+        ctaText: null,
+        description: "Rewritten in Payload after the catalogue was frozen.",
+        difficulty: "hard",
+        durationDays: 28,
+        expectations: null,
+        experienceLevel: "advanced",
+        founderVideoUrl: null,
+        insightMoments: [],
+        milestones: [],
+        slug: "first-take",
+        sourceDocumentId: "programme-1",
+        title: "First Take, Second Edition",
+        track: "starter",
+      },
+    ],
+  });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  const programme = await reader.findProgramme("first-take");
+
+  assert.equal(
+    programme?.description,
+    "Rewritten in Payload after the catalogue was frozen.",
+  );
+  assert.equal(programme?.title, "First Take, Second Edition");
+  assert.equal(programme?.durationDays, 28);
+  assert.equal(programme?.durationLabel, "28 days");
+  assert.equal(programme?.level, "Advanced");
+  assert.deepEqual(programme?.features, [
+    { icon: "clock", label: "28 days programme" },
+  ]);
+});
+
+test("a programme the authored catalogue never knew about maps the same way", async () => {
+  const db = dataSource({
+    programmeRows: [
+      {
+        ctaText: null,
+        description: null,
+        difficulty: null,
+        durationDays: 1,
+        expectations: null,
+        experienceLevel: null,
+        founderVideoUrl: null,
+        insightMoments: [],
+        milestones: [],
+        slug: "a-programme-authored-last-week",
+        sourceDocumentId: "programme-9",
+        title: "Brand New",
+        track: null,
+      },
+    ],
+  });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  const programme = await reader.findProgramme("a-programme-authored-last-week");
+
+  assert.equal(programme?.description, "");
+  assert.equal(programme?.durationLabel, "1 day");
+  assert.equal(programme?.level, "Beginner");
+  assert.deepEqual(programme?.features, [
+    { icon: "clock", label: "1 day programme" },
+  ]);
+});
+
+test("a programme with no authored duration carries no duration copy", async () => {
+  const db = dataSource({
+    programmeRows: [
+      {
+        ctaText: null,
+        description: null,
+        difficulty: null,
+        durationDays: null,
+        expectations: null,
+        experienceLevel: null,
+        founderVideoUrl: null,
+        insightMoments: [],
+        milestones: [],
+        slug: "15-day-jumpstart",
+        sourceDocumentId: "programme-2",
+        title: "Jumpstart",
+        track: null,
+      },
+    ],
+  });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  const programme = await reader.findProgramme("15-day-jumpstart");
+
+  assert.equal(programme?.durationDays, 0);
+  assert.equal(programme?.durationLabel, "");
+  assert.deepEqual(programme?.features, []);
+});

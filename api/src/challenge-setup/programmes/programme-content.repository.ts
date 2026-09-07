@@ -3,7 +3,6 @@ import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import type { SqlQueryable } from "../../database/queryable";
 import type { Programme, ExpectationsCard, FounderVideo } from "./programme-content";
-import { findProgramme } from "./programme-content";
 import type { ProgrammeTask } from "./programme-task-content";
 import type {
   ProgrammeContentSnapshotLesson,
@@ -24,6 +23,17 @@ export interface ProgrammeContentReader {
   listActiveProgrammes(
     queryable?: ProgrammeContentQueryable,
   ): Promise<Programme[]>;
+  /**
+   * The same active set as `listActiveProgrammes`, as identity pairs.
+   *
+   * Effect rows reference a programme by its mirror `sourceDocumentId`, while
+   * everything user-facing keys off the slug. Callers resolving one to the
+   * other need the mapping to pass through the same eligibility gate, or a
+   * retired programme would come back reachable by document id.
+   */
+  activeProgrammeIdentities(
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ProgrammeIdentity[]>;
   tasksForProgramme(
     key: string,
     queryable?: ProgrammeContentQueryable,
@@ -98,6 +108,13 @@ export interface ProgrammeContentReader {
 }
 
 export type ProgrammeContentQueryable = SqlQueryable;
+
+export interface ProgrammeIdentity {
+  /** The user-facing key every surface and enrolment row uses. */
+  slug: string;
+  /** The mirror key effect rows and CMS references carry. */
+  sourceDocumentId: string;
+}
 
 export interface ProgrammeMirrorRow {
   ctaText: string | null;
@@ -359,27 +376,35 @@ function sortTasks(tasks: ProgrammeTask[]): ProgrammeTask[] {
   );
 }
 
+/**
+ * Every value here comes from the mirror row and nothing else.
+ *
+ * This used to fall back to the authored catalogue in `programme-content.ts`
+ * by slug, which put four real programme slugs and their copy on the
+ * production read path: a programme the content team renamed, re-described or
+ * re-levelled in Payload would keep serving the hardcoded text, and a
+ * programme absent from that file got different treatment from one present in
+ * it. A field the mirror does not carry is now simply absent, which is what
+ * the Welcome Page already handles.
+ */
 function mapProgramme(row: ProgrammeMirrorRow): Programme {
   const durationDays = Number(row.durationDays ?? 0);
   const slug = row.slug || row.sourceDocumentId;
-  const authored = findProgramme(slug);
-  const mirrorDurationLabel = durationDays
+  const durationLabel = durationDays
     ? `${durationDays} ${durationDays === 1 ? "day" : "days"}`
     : "";
 
   return {
     id: slug,
     title: row.title,
-    description: row.description ?? authored?.description ?? "",
-    features:
-      authored?.features ??
-      (durationDays
-        ? [{ icon: "clock", label: `${mirrorDurationLabel} programme` }]
-        : []),
+    description: row.description ?? "",
+    features: durationDays
+      ? [{ icon: "clock", label: `${durationLabel} programme` }]
+      : [],
     difficulty: difficultyNumber(row.difficulty),
-    level: authored?.level ?? levelName(row.experienceLevel),
-    durationLabel: authored?.durationLabel ?? mirrorDurationLabel,
-    durationDays: durationDays || authored?.durationDays || 0,
+    level: levelName(row.experienceLevel),
+    durationLabel,
+    durationDays,
     founderVideo: founderVideo(row.founderVideoUrl),
     expectations: expectations(row.expectations),
     ctaText: row.ctaText ?? undefined,
@@ -484,6 +509,19 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
     )) as ProgrammeMirrorRow[];
 
     return rows.map(mapProgramme);
+  }
+
+  async activeProgrammeIdentities(
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ProgrammeIdentity[]> {
+    const rows = (await queryable.query(
+      LIST_ACTIVE_PROGRAMMES_SQL,
+    )) as ProgrammeMirrorRow[];
+
+    return rows.map((row) => ({
+      slug: row.slug || row.sourceDocumentId,
+      sourceDocumentId: row.sourceDocumentId,
+    }));
   }
 
   async tasksForProgramme(

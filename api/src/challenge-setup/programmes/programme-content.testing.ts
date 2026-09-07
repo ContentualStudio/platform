@@ -25,6 +25,12 @@ const programmeForVersion = (programmeVersionId: string): Programme | undefined 
 export const staticProgrammeContentReader: ProgrammeContentReader = {
   findProgramme: async (key) => findProgramme(key),
   listActiveProgrammes: async () => programmeContent.filter(Boolean),
+  // The fixture catalogue is keyed by slug and carries no separate mirror
+  // document id, so identity is the slug on both sides.
+  activeProgrammeIdentities: async () =>
+    programmeContent
+      .filter(Boolean)
+      .map((programme) => ({ slug: programme.id, sourceDocumentId: programme.id })),
   tasksForProgramme: async (key) => tasksForProgramme(key),
   tasksForProgrammeDay: async (programmeKey, dayNumber) =>
     tasksForProgramme(programmeKey).filter((task) => task.dayNumber === dayNumber),
@@ -143,6 +149,8 @@ export class RecordingProgrammeContentReader implements ProgrammeContentReader {
 
   tasksForProgramme = staticProgrammeContentReader.tasksForProgramme;
   listActiveProgrammes = staticProgrammeContentReader.listActiveProgrammes;
+  activeProgrammeIdentities =
+    staticProgrammeContentReader.activeProgrammeIdentities;
   tasksForProgrammeDay = staticProgrammeContentReader.tasksForProgrammeDay;
   findProgrammeTask = staticProgrammeContentReader.findProgrammeTask;
   tasksForWeek = staticProgrammeContentReader.tasksForWeek;

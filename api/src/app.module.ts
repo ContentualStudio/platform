@@ -4,6 +4,7 @@ import { AppService } from "./app.service";
 import { ConfigModule } from "@nestjs/config";
 import awsConfig from "./config/aws.config";
 import authConfig from "./config/auth.config";
+import billingConfig from "./config/billing.config";
 import contentEngineAdminConfig from "./config/content-engine-admin.config";
 import databaseConfig from "./config/database.config";
 import emailConfig from "./config/email.config";
@@ -11,6 +12,7 @@ import instagramConfig from "./config/instagram.config";
 import posthogConfig from "./config/posthog.config";
 import programmeMatchingConfig from "./config/programme-matching.config";
 import { AuthModule } from "./auth/auth.module";
+import { BillingModule } from "./billing/billing.module";
 import { ChallengeSetupModule } from "./challenge-setup/challenge-setup.module";
 import { ContentEngineModule } from "./content-engine/content-engine.module";
 import { DatabaseModule } from "./database/database.module";
@@ -37,6 +39,7 @@ import { StorageModule } from "./storage/storage.module";
       load: [
         awsConfig,
         authConfig,
+        billingConfig,
         contentEngineAdminConfig,
         databaseConfig,
         emailConfig,
@@ -52,6 +55,7 @@ import { StorageModule } from "./storage/storage.module";
     DatabaseModule,
     AuthModule,
     ProfileModule,
+    BillingModule,
     ChallengeSetupModule,
     ContentEngineModule,
     GamificationModule,

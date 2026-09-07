@@ -1,0 +1,48 @@
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
+import { eligibleProgrammeSchema } from "../schemas/eligible-programme.schema";
+
+const base = {
+  slug: "first-take",
+  title: "First Take",
+  track: "starter",
+  durationDays: 21,
+  durationLabel: "21 days",
+  description: "The entry point.",
+  unlocked: false,
+  unlockedAt: null,
+  newlyUnlocked: false,
+  active: false,
+};
+
+test("an eligible programme parses into the shape the card renders", () => {
+  const programme = eligibleProgrammeSchema.parse(base);
+
+  assert.equal(programme.slug, "first-take");
+  assert.equal(programme.track, "starter");
+  assert.equal(programme.active, false);
+});
+
+test("a programme with no track parses, so the card can omit the chip", () => {
+  const programme = eligibleProgrammeSchema.parse({ ...base, track: null });
+
+  assert.equal(programme.track, null);
+});
+
+test("an unlocked programme carries its unlock timestamp", () => {
+  const programme = eligibleProgrammeSchema.parse({
+    ...base,
+    unlocked: true,
+    unlockedAt: "2026-09-01T10:00:00.000Z",
+    newlyUnlocked: true,
+  });
+
+  assert.equal(programme.unlocked, true);
+  assert.equal(programme.newlyUnlocked, true);
+});
+
+test("a payload missing the slug is rejected rather than rendered without a key", () => {
+  const { slug: _slug, ...withoutSlug } = base;
+
+  assert.equal(eligibleProgrammeSchema.safeParse(withoutSlug).success, false);
+});

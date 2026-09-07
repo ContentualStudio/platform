@@ -101,3 +101,30 @@ function TaskCardSkeleton() {
     </div>
   );
 }
+
+/** The eligible-programmes list: a header and a grid of programme cards. */
+export function EligibleProgrammesSkeleton() {
+  return (
+    <div aria-hidden data-skeleton className="w-full pb-14">
+      <div className="mb-6">
+        <div className="mb-2 h-3 w-28 rounded-full bg-foreground/5" />
+        <div className="mb-3 h-8 w-64 rounded-lg bg-foreground/5" />
+        <div className="h-4 w-full max-w-xl rounded-lg bg-foreground/5" />
+      </div>
+      <div className="grid grid-cols-1 gap-5.5 md:grid-cols-2 xl:grid-cols-3">
+        {["one", "two", "three"].map((item) => (
+          <div className="min-h-64 rounded-2xl bg-surface p-6" key={item}>
+            <div className="mb-3 flex gap-2">
+              <div className="h-7 w-20 rounded-full bg-foreground/5" />
+              <div className="h-7 w-24 rounded-full bg-foreground/5" />
+            </div>
+            <div className="mb-3 h-6 w-3/4 rounded-lg bg-foreground/5" />
+            <div className="mb-2 h-4 w-full rounded-lg bg-foreground/5" />
+            <div className="h-4 w-2/3 rounded-lg bg-foreground/5" />
+            <div className="mt-8 h-11.5 w-full rounded-full bg-foreground/5" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
