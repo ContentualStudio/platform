@@ -29,7 +29,7 @@ export const EXPRESSIONS = {
   idle:    { frames: 51,  fps: 24, seconds: 2.13, loops: true },
   looking: { frames: 100, fps: 24, seconds: 4.17, loops: true },
   yes:     { frames: 60,  fps: 24, seconds: 2.50, loops: false },
-  idea:    { frames: 100, fps: 24, seconds: 4.17, loops: false },
+  idea:    { frames: 100, fps: 24, seconds: 4.17, loops: false, holdFrame: 92 },
 };
 
 const BALL_FRACTION = 0.346;          // the ball's share of the 1200 px comp
@@ -82,15 +82,17 @@ export function mountCee(host, options = {}) {
     stage.style.left = stage.style.top = `${off}px`;
   }
 
-  function load(name, { loop, onComplete, onLoopComplete }) {
+  function load(name, { loop, onComplete, onLoopComplete, initialSegment }) {
     if (anim) anim.destroy();
-    anim = opt.lottie.loadAnimation({
+    const config = {
       container: stage,
       renderer: 'svg',                          // required — see the note above
       loop,
       autoplay: true,
       path: url(name),
-    });
+    };
+    if (initialSegment) config.initialSegment = initialSegment;
+    anim = opt.lottie.loadAnimation(config);
     if (onComplete) anim.addEventListener('complete', onComplete);
     if (onLoopComplete) anim.addEventListener('loopComplete', onLoopComplete);
     applySize();
@@ -119,6 +121,23 @@ export function mountCee(host, options = {}) {
       // back. This lands on the same state 'complete' would, a beat later.
       clearTimeout(handback);
       handback = setTimeout(toIdle, EXPRESSIONS[name].seconds * 1000 + 400);
+    },
+    /** Play a one-shot and keep its final frame visible until another expression starts. */
+    playAndHold(name) {
+      if (destroyed) return;
+      if (!ONE_SHOT.has(name)) throw new Error(`cee.js: "${name}" is not a one-shot expression`);
+      const frame = EXPRESSIONS[name].holdFrame ?? EXPRESSIONS[name].frames - 1;
+      let held = false;
+      function holdFinalFrame() {
+        if (held || destroyed || !anim) return;
+        held = true;
+        clearTimeout(handback);
+        handback = null;
+        anim.goToAndStop(frame, true);
+      }
+      load(name, { loop: false, initialSegment: [0, frame + 1], onComplete: holdFinalFrame });
+      clearTimeout(handback);
+      handback = setTimeout(holdFinalFrame, ((frame + 1) / EXPRESSIONS[name].fps) * 1000 + 200);
     },
     /** Play a looping expression a fixed number of times, then hand control back. */
     playLoops(name, count, onComplete) {
