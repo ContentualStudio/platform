@@ -394,57 +394,51 @@ main {
 .dashboard.active { display: flex; }
 .db-header { position:relative; z-index:1; }
 .db-avatar { width:44px; height:44px; border-radius:50%; background:#111; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:17px; flex-shrink:0; overflow:hidden; }
-.db-content { width:100%; padding:44px clamp(28px,4vw,52px) 0; position:relative; z-index:1; }
-.db-content.db-daily-content { padding-top:0; padding-bottom:56px; }
+.db-content { width:min(100%,1760px); margin-inline:auto; padding:44px clamp(28px,3vw,48px) 0; position:relative; z-index:1; }
+.db-content.db-daily-content { container-name:dashboard; container-type:inline-size; padding-top:0; padding-bottom:64px; }
 .db-date { margin-bottom:8px; color:var(--muted); font-size:15px; font-weight:600; }
 .db-date strong { color:var(--fg); }
-.db-greeting { margin:0; color:var(--fg); font-family:'Inter','Metropolis',-apple-system,sans-serif; font-size:40px; font-weight:800; line-height:1.15; letter-spacing:-.03em; }
-.db-variant-picker { display:flex; align-items:center; justify-content:space-between; gap:24px; margin:22px 0; padding:14px 16px 14px 20px; border:1px solid var(--border-soft); border-radius:22px; background:var(--surface); }
-.db-variant-summary { min-width:220px; }
-.db-variant-summary span { display:block; margin-bottom:3px; color:var(--accent); font-size:9px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
-.db-variant-summary strong { display:block; color:var(--fg); font-size:15px; line-height:1.2; }
-.db-variant-summary p { margin-top:3px; color:var(--muted); font-size:11px; line-height:1.35; }
-.db-variant-tabs { display:flex; align-items:center; gap:7px; padding:4px; border-radius:18px; background:var(--bg); }
-.db-variant-tab { display:flex; min-height:42px; align-items:center; gap:8px; padding:9px 13px; border:0; border-radius:14px; background:transparent; color:var(--muted); font:700 11px/1 'Inter','Metropolis',sans-serif; cursor:pointer; transition:background var(--transition-base),color var(--transition-base),transform var(--transition-base); }
-.db-variant-tab:hover { color:var(--fg); transform:translateY(-1px); }
-.db-variant-tab:focus { outline:0; }
-.db-variant-tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.db-variant-tab span { display:grid; width:22px; height:22px; place-items:center; border-radius:8px; background:var(--surface); color:var(--muted); font-size:9px; }
-.db-variant-tab.active { background:var(--fg); color:var(--bg); box-shadow:0 7px 18px rgba(0,0,0,.1); }
-.db-variant-tab.active span { background:var(--accent); color:#fff; }
-.db-editorial-strip { position:relative; display:flex; min-height:184px; align-items:flex-end; overflow:hidden; margin-bottom:22px; padding:26px 28px; border-radius:28px; background:linear-gradient(90deg,rgba(13,9,7,.9) 0%,rgba(13,9,7,.58) 43%,rgba(13,9,7,.08) 100%),url('assets/tristan/auth-creator-phone.jpg') center 45%/cover no-repeat; color:#fff; }
+.db-heading-row { display:flex; align-items:center; justify-content:space-between; gap:24px; }
+.db-header-actions { display:flex; flex:0 0 auto; align-items:center; gap:var(--space-3); }
+.db-greeting { margin:0; color:var(--fg); font-family:'Inter','Metropolis',-apple-system,sans-serif; font-size:clamp(36px,2vw,44px); font-weight:800; line-height:1.1; letter-spacing:-.035em; }
+.db-editorial-strip { position:relative; display:flex; min-height:240px; align-items:flex-end; overflow:hidden; margin:22px 0 16px; padding:28px 30px; border-radius:28px; background:linear-gradient(90deg,rgba(13,9,7,.9) 0%,rgba(13,9,7,.58) 43%,rgba(13,9,7,.08) 100%),url('assets/tristan/auth-creator-phone.jpg') center 45%/cover no-repeat; color:#fff; }
 .db-editorial-strip::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(249,86,22,.22),transparent 52%); pointer-events:none; }
 .db-editorial-copy { position:relative; z-index:1; max-width:560px; }
 .db-editorial-kicker { display:inline-flex; align-items:center; gap:9px; margin-bottom:10px; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
 .db-editorial-kicker i { width:6px; height:6px; border-radius:50%; background:var(--accent); }
-.db-editorial-copy h2 { margin:0 0 6px; font-size:29px; line-height:1.08; letter-spacing:-.025em; }
-.db-editorial-copy p { color:rgba(255,255,255,.78); font-size:14px; }
-.db-week-overview { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; align-items:center; margin-bottom:22px; }
+.db-editorial-copy h2 { margin:0 0 6px; font-size:clamp(27px,1.5vw,34px); line-height:1.08; letter-spacing:-.025em; }
+.db-editorial-copy p { color:rgba(255,255,255,.78); font-size:15px; line-height:1.45; }
+.db-week-overview { display:grid; grid-template-columns:minmax(440px,1.1fr) minmax(370px,.9fr); gap:12px; align-items:stretch; margin-bottom:16px; padding:16px; border-radius:28px; background:var(--surface); }
 .db-calendar { display:grid; grid-template-columns:repeat(7,minmax(56px,1fr)); gap:8px; padding:10px; border:1px solid var(--border-soft); border-radius:24px; background:var(--bg); }
 .db-day { display:flex; min-width:0; height:68px; flex-direction:column; align-items:center; justify-content:center; gap:1px; border:0; border-radius:18px; background:var(--surface); color:var(--muted); font-family:inherit; cursor:pointer; transition:transform var(--transition-base),background var(--transition-base),color var(--transition-base); }
 .db-day:hover { transform:translateY(-2px); color:var(--fg); }
-.db-day.completed { color:var(--fg); }
+.db-day.completed { background:#e9f8ed; color:#197637; }
+[data-theme="dark"] .db-day.completed { background:#173823; color:#77dc91; }
+.db-day.rest { background:var(--surface); color:var(--muted); }
+.db-day.missed { background:#eef0f3; color:#626975; }
+[data-theme="dark"] .db-day.missed { background:#2b2e33; color:#b7bdc7; }
 .db-day.active { background:var(--accent); color:#fff; box-shadow:0 10px 24px rgba(249,86,22,.2); }
 .db-day.active.logged { background:var(--accent-green); box-shadow:0 10px 24px rgba(52,199,89,.18); }
 .db-day.active.skipped { background:#6d737c; box-shadow:0 10px 24px rgba(82,88,98,.14); }
 .db-day-label { font-size:9px; font-weight:800; text-transform:uppercase; }
 .db-day-num { font-size:21px; font-weight:700; line-height:1; }
 .db-day-status { min-height:11px; margin-top:2px; font-size:8px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; }
-.db-status-pills { display:flex; align-items:stretch; gap:8px; }
-.db-status-pill { display:flex; min-width:112px; align-items:center; gap:10px; padding:13px 14px; border:1px solid var(--border-soft); border-radius:20px; background:var(--bg); }
+.db-status-pills { display:grid; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.db-status-pill { display:flex; min-width:0; min-height:90px; align-items:center; gap:10px; padding:13px 14px; border:1px solid var(--border-soft); border-radius:20px; background:var(--bg); }
 .db-status-row { display:flex; width:100%; min-width:0; align-items:flex-start; gap:10px; }
 .db-status-copy { min-width:0; }
 .db-status-icon { display:grid; width:34px; height:34px; flex:0 0 auto; place-items:center; border-radius:12px; background:var(--surface); color:var(--accent); }
 .db-status-icon svg { width:17px; height:17px; }
 .db-status-pill strong { display:block; color:var(--fg); font-size:14px; line-height:1.2; }
 .db-status-copy > span { display:block; margin-top:2px; color:var(--muted); font-size:10px; }
+.db-status-pill strong,.db-status-copy > span { overflow-wrap:anywhere; }
 .db-daily-grid { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(360px,.88fr); gap:22px; align-items:start; margin-bottom:22px; }
 .db-task-card,.db-log-card,.db-next-card,.db-momentum-card { border-radius:30px; background:var(--surface); }
 .db-task-card,.db-log-card { width:100%; min-height:460px; padding:30px; }
 .db-log-card { position:relative; overflow:hidden; isolation:isolate; }
 .db-card-eyebrow { margin-bottom:8px; color:var(--accent); font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
 .db-task-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
-.db-task-card h2,.db-log-card h2 { margin:0; color:var(--fg); font-size:30px; line-height:1.12; letter-spacing:-.025em; }
+.db-task-card h2,.db-log-card h2 { margin:0; color:var(--fg); font-size:clamp(27px,1.45vw,32px); line-height:1.12; letter-spacing:-.025em; }
 .db-task-copy,.db-log-copy { margin-top:8px; color:var(--muted); font-size:14px; line-height:1.55; }
 .db-task-state { display:inline-flex; flex:0 0 auto; align-items:center; gap:7px; padding:8px 11px; border-radius:999px; background:var(--bg); color:var(--muted); font-size:10px; font-weight:800; text-transform:uppercase; }
 .db-task-state.logged { background:#e9f8ed; color:#197637; }
@@ -467,7 +461,8 @@ main {
 .db-primary-action svg { width:17px; height:17px; }
 .db-outcome-group { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0 15px; }
 .db-outcome { display:flex; min-height:64px; flex-direction:column; align-items:center; justify-content:center; gap:6px; border:1px solid var(--border-soft); border-radius:19px; background:var(--bg); color:var(--fg); font:700 12px/1 'Inter','Metropolis',sans-serif; cursor:pointer; transition:border-color var(--transition-base),background var(--transition-base),transform var(--transition-base); }
-.db-outcome:hover { transform:translateY(-1px); border-color:var(--accent); }
+.db-outcome:hover:not(:disabled) { transform:translateY(-1px); border-color:var(--accent); }
+.db-outcome:disabled { cursor:not-allowed; opacity:.42; }
 .db-outcome svg { width:20px; height:20px; }
 .db-outcome.selected { border-color:var(--accent); background:#fff0e9; color:var(--accent); box-shadow:0 0 0 2px rgba(249,86,22,.08); }
 [data-theme="dark"] .db-outcome.selected { background:#3b2017; }
@@ -497,133 +492,85 @@ main {
 .db-log-stat svg { width:23px; height:23px; flex:0 0 auto; color:var(--accent); }
 .db-log-stat strong { display:block; color:var(--fg); font-size:19px; line-height:1; }
 .db-log-stat span { display:block; margin-top:4px; color:var(--muted); font-size:9px; font-weight:700; text-transform:uppercase; }
-.db-lower-grid { display:grid; grid-template-columns:1.12fr .88fr; gap:22px; }
+.db-lower-grid { display:grid; grid-template-columns:1.12fr .88fr; gap:22px; margin-bottom:22px; }
 .db-next-card,.db-momentum-card { display:flex; min-height:126px; align-items:center; justify-content:space-between; gap:22px; padding:24px 26px; }
 .db-lower-label { margin-bottom:5px; color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
-.db-lower-title { color:var(--fg); font-size:22px; font-weight:800; letter-spacing:-.02em; }
-.db-lower-meta { margin-top:3px; color:var(--muted); font-size:12px; }
+.db-lower-title { color:var(--fg); font-size:clamp(21px,1.1vw,25px); font-weight:800; line-height:1.15; letter-spacing:-.02em; }
+.db-lower-meta { margin-top:5px; color:var(--muted); font-size:13px; line-height:1.35; }
 .db-circle-action { display:grid; width:46px; height:46px; flex:0 0 auto; place-items:center; border:0; border-radius:50%; background:var(--bg); color:var(--fg); cursor:pointer; transition:background var(--transition-base),transform var(--transition-base); }
 .db-circle-action:hover { background:var(--accent); color:#fff; transform:translateX(2px); }
 .db-circle-action svg { width:19px; height:19px; }
+.db-circle-action.is-labeled { display:inline-flex; width:auto; align-items:center; justify-content:center; padding:0 15px; gap:8px; border-radius:999px; font:800 10px/1 'Inter','Metropolis',sans-serif; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
 .db-momentum-number { color:var(--accent); font-size:31px; font-weight:900; line-height:1; letter-spacing:-.03em; }
 .db-momentum-number span { color:var(--fg); font-size:18px; font-weight:700; }
+.db-next-card { background:var(--fg); }
+.db-next-card .db-lower-label,.db-next-card .db-lower-meta { color:rgba(255,255,255,.58); }
+.db-next-card .db-lower-title { color:var(--bg); }
+.db-next-card .db-circle-action { background:var(--accent); color:#fff; }
+[data-theme="dark"] .db-next-card .db-lower-label,[data-theme="dark"] .db-next-card .db-lower-meta { color:rgba(0,0,0,.52); }
+[data-theme="dark"] .db-next-card .db-lower-title { color:#111; }
 
-/* Dashboard concept 02 — image-led visual brief. */
-.dashboard[data-dashboard-variant="visual"] .db-daily-content { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(310px,.6fr); gap:22px; }
-.dashboard[data-dashboard-variant="visual"] .db-variant-picker { grid-column:1/-1; margin-bottom:0; }
-.dashboard[data-dashboard-variant="visual"] .db-editorial-strip { grid-column:1; min-height:350px; margin:0; padding:36px; align-items:flex-end; background-position:58% center; }
-.dashboard[data-dashboard-variant="visual"] .db-editorial-copy { max-width:480px; }
-.dashboard[data-dashboard-variant="visual"] .db-editorial-copy h2 { max-width:390px; font-size:42px; }
-.dashboard[data-dashboard-variant="visual"] .db-editorial-copy p { max-width:370px; font-size:15px; }
-.dashboard[data-dashboard-variant="visual"] .db-week-overview { grid-column:2; display:flex; flex-direction:column; align-items:stretch; gap:12px; margin:0; padding:18px; border-radius:28px; background:var(--surface); }
-.dashboard[data-dashboard-variant="visual"] .db-calendar { grid-template-columns:repeat(7,minmax(30px,1fr)); gap:4px; padding:7px; background:var(--bg); }
-.dashboard[data-dashboard-variant="visual"] .db-day { height:61px; border-radius:14px; }
-.dashboard[data-dashboard-variant="visual"] .db-day-num { font-size:17px; }
-.dashboard[data-dashboard-variant="visual"] .db-day-status { display:none; }
-.dashboard[data-dashboard-variant="visual"] .db-status-pills { display:grid; flex:1; grid-template-columns:1fr 1fr; grid-template-rows:88px minmax(0,1fr); gap:8px; }
-.dashboard[data-dashboard-variant="visual"] .db-status-pill { position:relative; min-width:0; min-height:0; flex-direction:column; align-items:flex-start; justify-content:center; gap:7px; padding:14px; overflow:hidden; background:var(--bg); }
-.dashboard[data-dashboard-variant="visual"] .db-status-pill:first-child { grid-column:1/-1; flex-direction:row; align-items:center; justify-content:flex-start; padding-bottom:23px; }
-.dashboard[data-dashboard-variant="visual"] .db-status-pill:first-child::after { content:''; position:absolute; right:14px; bottom:11px; left:14px; height:4px; border-radius:999px; background:linear-gradient(90deg,var(--accent) 0 20%,var(--border-soft) 20% 100%); }
-.dashboard[data-dashboard-variant="visual"] .db-status-pill:not(:first-child) .db-status-row { flex-direction:column; gap:7px; }
-.dashboard[data-dashboard-variant="visual"] .db-status-pill:not(:first-child) .db-status-icon { width:38px; height:38px; }
-.dashboard[data-dashboard-variant="visual"] .db-status-pill:not(:first-child) strong { font-size:18px; }
-.dashboard[data-dashboard-variant="visual"] .db-daily-grid { grid-column:1/-1; grid-template-columns:minmax(0,1.25fr) minmax(350px,.75fr); margin:0; }
-.dashboard[data-dashboard-variant="visual"] .db-lower-grid { grid-column:1/-1; }
-.dashboard[data-dashboard-variant="visual"] .db-task-card { box-shadow:inset 4px 0 0 var(--accent); }
-
-/* Dashboard concept 03 — compact momentum board. */
-.dashboard[data-dashboard-variant="momentum"] .db-daily-content { display:flex; flex-direction:column; }
-.dashboard[data-dashboard-variant="momentum"] .db-editorial-strip { display:none; }
-.dashboard[data-dashboard-variant="momentum"] .db-week-overview { order:1; grid-template-columns:minmax(370px,.9fr) minmax(440px,1.1fr); margin-bottom:16px; padding:16px; border-radius:28px; background:var(--surface); }
-.dashboard[data-dashboard-variant="momentum"] .db-calendar { order:2; background:var(--surface); }
-.dashboard[data-dashboard-variant="momentum"] .db-status-pills { display:grid; width:100%; height:90px; order:1; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-.dashboard[data-dashboard-variant="momentum"] .db-status-pill { display:flex; width:100%; min-width:0; height:90px; align-items:center; background:var(--bg); }
-.dashboard[data-dashboard-variant="momentum"] .db-status-row { align-items:flex-start; }
-.dashboard[data-dashboard-variant="momentum"] .db-status-pill .db-status-icon { margin:0; }
-.dashboard[data-dashboard-variant="momentum"] .db-status-pill strong { min-height:0; }
-.dashboard[data-dashboard-variant="momentum"] .db-lower-grid { order:2; grid-template-columns:1fr 1fr; margin-bottom:16px; }
-.dashboard[data-dashboard-variant="momentum"] .db-daily-grid { order:3; grid-template-columns:minmax(0,1.4fr) minmax(340px,.6fr); margin:0; }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card { position:relative; overflow:hidden; background:var(--accent); color:#fff; }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card::after { content:''; position:absolute; right:-44px; bottom:-74px; width:260px; height:260px; border:48px solid rgba(255,255,255,.09); border-radius:50%; pointer-events:none; }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card > * { position:relative; z-index:1; }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-card-eyebrow,.dashboard[data-dashboard-variant="momentum"] .db-task-card h2,.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-copy,.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-progress-row { color:#fff; }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-copy,.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-progress-row { opacity:.78; }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-state { background:rgba(0,0,0,.18); color:#fff; }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-progress { background:rgba(255,255,255,.28); }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-progress span { background:#fff; }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-step { background:rgba(0,0,0,.14); color:rgba(255,255,255,.72); }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-step.complete { color:#fff; }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-step-mark { border-color:rgba(255,255,255,.32); background:rgba(0,0,0,.12); }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-task-step.complete .db-task-step-mark { border-color:#fff; background:#fff; color:var(--accent); }
-.dashboard[data-dashboard-variant="momentum"] .db-task-card .db-primary-action { background:#111; }
-.dashboard[data-dashboard-variant="momentum"] .db-next-card { background:var(--fg); }
-.dashboard[data-dashboard-variant="momentum"] .db-next-card .db-lower-label,.dashboard[data-dashboard-variant="momentum"] .db-next-card .db-lower-meta { color:rgba(255,255,255,.58); }
-.dashboard[data-dashboard-variant="momentum"] .db-next-card .db-lower-title { color:var(--bg); }
-.dashboard[data-dashboard-variant="momentum"] .db-next-card .db-circle-action { background:var(--accent); color:#fff; }
-[data-theme="dark"] .dashboard[data-dashboard-variant="momentum"] .db-next-card .db-lower-label,[data-theme="dark"] .dashboard[data-dashboard-variant="momentum"] .db-next-card .db-lower-meta { color:rgba(0,0,0,.52); }
-[data-theme="dark"] .dashboard[data-dashboard-variant="momentum"] .db-next-card .db-lower-title { color:#111; }
-
-@media (max-width:1180px) {
-  .db-variant-picker { align-items:flex-start; flex-direction:column; gap:12px; }
-  .db-variant-tabs { width:100%; }
-  .db-variant-tab { flex:1; justify-content:center; }
+@container dashboard (max-width:1120px) {
   .db-week-overview { grid-template-columns:1fr; }
-  .db-status-pills { display:grid; grid-template-columns:repeat(3,1fr); }
   .db-status-pill { min-width:0; }
-  .dashboard[data-dashboard-variant="visual"] .db-daily-content { grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr); }
-  .dashboard[data-dashboard-variant="visual"] .db-editorial-strip { min-height:330px; }
-  .dashboard[data-dashboard-variant="visual"] .db-daily-grid,.dashboard[data-dashboard-variant="momentum"] .db-daily-grid { grid-template-columns:1fr 1fr; }
-  .dashboard[data-dashboard-variant="momentum"] .db-week-overview { grid-template-columns:1fr; }
 }
-@media (max-width:1100px) {
+@container dashboard (max-width:1000px) {
   .db-daily-grid { grid-template-columns:1fr; }
   .db-task-card,.db-log-card { min-height:0; }
-  .dashboard[data-dashboard-variant="visual"] .db-daily-content { display:flex; flex-direction:column; }
-  .dashboard[data-dashboard-variant="visual"] .db-editorial-strip { min-height:290px; }
-  .dashboard[data-dashboard-variant="visual"] .db-week-overview { display:grid; grid-template-columns:1fr; }
-  .dashboard[data-dashboard-variant="visual"] .db-status-pills { grid-template-columns:1fr 1fr; }
-  .dashboard[data-dashboard-variant="visual"] .db-daily-grid,.dashboard[data-dashboard-variant="momentum"] .db-daily-grid { grid-template-columns:1fr; }
+}
+@container dashboard (max-width:720px) {
+  .db-week-overview { gap:10px; padding:10px; border-radius:24px; }
+  .db-calendar { gap:5px; padding:7px; border-radius:20px; }
+  .db-day { height:60px; border-radius:15px; }
+  .db-day-num { font-size:18px; }
+  .db-status-pills { gap:8px; }
+  .db-status-pill { min-height:92px; align-items:flex-start; gap:7px; padding:12px 10px; border-radius:18px; }
+  .db-status-row { gap:7px; }
+  .db-status-icon { width:30px; height:30px; }
+  .db-status-pill strong { font-size:13px; }
+  .db-lower-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .db-next-card,.db-momentum-card { position:relative; min-height:136px; align-items:flex-start; padding:18px; border-radius:24px; }
+  .db-next-card > div:first-child,.db-momentum-card > div:first-child { min-width:0; padding-right:42px; }
+  .db-lower-title { font-size:18px; }
+  .db-lower-meta { margin-top:7px; font-size:11px; }
+  .db-circle-action { position:absolute; top:16px; right:16px; width:40px; height:40px; }
+  .db-circle-action.is-labeled { width:40px; padding:0; }
+  .db-circle-action.is-labeled span { display:none; }
+  .db-momentum-number { font-size:28px; }
+  .db-momentum-number span { display:block; margin-top:4px; font-size:14px; }
+  .db-task-card,.db-log-card { padding:24px; border-radius:26px; }
+  .db-task-head { flex-direction:column; gap:14px; }
+  .db-task-card h2,.db-log-card h2 { font-size:26px; }
+  .db-task-steps { grid-template-columns:1fr; }
+}
+@container dashboard (max-width:400px) {
+  .db-status-pill { min-height:116px; }
+  .db-status-row { flex-direction:column; align-items:flex-start; }
+  .db-status-pill strong { font-size:12px; }
+  .db-status-copy > span { font-size:9px; }
+  .db-lower-grid { grid-template-columns:1fr; }
+  .db-next-card,.db-momentum-card { min-height:108px; align-items:center; }
+  .db-next-card > div:first-child,.db-momentum-card > div:first-child { padding-right:46px; }
+  .db-momentum-number span { display:inline; margin-top:0; }
 }
 @media (max-width:920px) {
   .db-content { padding:32px 24px 0; }
-  .db-content.db-daily-content { padding-bottom:110px; }
+  .db-content.db-daily-content { padding-bottom:132px; }
 }
 @media (max-width:600px) {
-  .db-content { padding:26px 18px 0; }
-  .db-content.db-daily-content { padding-bottom:104px; }
-  .db-greeting { font-size:29px; }
-  .db-variant-picker { flex-direction:column; gap:12px; margin:18px 0; padding:15px; }
-  .db-variant-summary { min-width:0; }
-  .db-variant-tabs { width:100%; }
-  .db-variant-tab { flex:1; justify-content:center; padding:8px 7px; }
-  .db-variant-tab span { display:none; }
-  .db-editorial-strip { min-height:172px; padding:22px; border-radius:24px; background-position:60% center; }
+  .db-content { padding:24px 16px 0; }
+  .db-content.db-daily-content { padding-bottom:128px; }
+  .db-date { margin-bottom:7px; font-size:14px; }
+  .db-heading-row { gap:12px; }
+  .db-header-actions { gap:6px; }
+  .db-greeting { font-size:clamp(27px,7vw,31px); }
+  .db-editorial-strip { min-height:210px; margin-top:20px; padding:22px; border-radius:24px; background-position:60% center; }
   .db-editorial-copy h2 { font-size:24px; }
-  .db-calendar { grid-template-columns:repeat(7,minmax(38px,1fr)); gap:4px; padding:7px; border-radius:20px; }
+  .db-calendar { grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; padding:7px; border-radius:20px; }
   .db-day { height:58px; border-radius:14px; }
   .db-day-num { font-size:17px; }
   .db-day-status { display:none; }
   .db-status-pills { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); overflow:visible; padding:0; }
-  .db-status-pill { min-width:0; align-items:flex-start; gap:7px; padding:12px 10px; }
-  .db-status-icon { width:30px; height:30px; }
-  .db-status-pill strong { font-size:13px; }
-  .db-task-card,.db-log-card { min-height:0; padding:22px; border-radius:25px; }
-  .db-task-card h2,.db-log-card h2 { font-size:25px; }
-  .db-task-head { flex-direction:column; }
-  .db-task-steps { grid-template-columns:1fr; }
-  .db-lower-grid,.dashboard[data-dashboard-variant="momentum"] .db-lower-grid { grid-template-columns:1fr; }
-  .db-next-card,.db-momentum-card { min-height:112px; padding:21px; border-radius:24px; }
-  .dashboard[data-dashboard-variant="visual"] .db-editorial-strip { min-height:280px; padding:26px; }
-  .dashboard[data-dashboard-variant="visual"] .db-editorial-copy h2 { font-size:31px; }
-  .dashboard[data-dashboard-variant="visual"] .db-week-overview { padding:14px; }
-  .dashboard[data-dashboard-variant="visual"] .db-status-pills { display:grid; flex:none; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:1fr; overflow:visible; }
-  .dashboard[data-dashboard-variant="visual"] .db-status-pill,.dashboard[data-dashboard-variant="visual"] .db-status-pill:first-child { min-width:0; min-height:0; grid-column:auto; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:7px; padding:12px 10px; }
-  .dashboard[data-dashboard-variant="visual"] .db-status-pill:first-child::after { display:none; }
-  .dashboard[data-dashboard-variant="visual"] .db-status-pill:not(:first-child) .db-status-icon { width:30px; height:30px; }
-  .dashboard[data-dashboard-variant="visual"] .db-status-pill:not(:first-child) strong { font-size:13px; }
-  .dashboard[data-dashboard-variant="momentum"] .db-week-overview { padding:14px; }
-  .dashboard[data-dashboard-variant="momentum"] .db-status-pills { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); overflow:visible; }
-  .dashboard[data-dashboard-variant="momentum"] .db-status-pill { min-width:0; }
 }
 @media (prefers-reduced-motion:reduce) {
   .db-log-card.is-celebrating,.db-log-card.is-celebrating .db-log-feedback,.db-log-card.is-acknowledging .db-log-feedback { animation:none; }
@@ -820,7 +767,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 .theme-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; opacity: 0.4; }
 .theme-toggle:hover .theme-icon { opacity: 1; }
 
-.home-content { flex: 1; min-width: 0; overflow-y: auto; padding: 0; margin-left: 240px; }
+.home-content { flex: 1; min-width: 0; overflow-y: auto; padding: 0; margin-left: 240px; scrollbar-gutter:stable; }
 
 @media (min-width: 1421px) and (max-width: 1550px) {
   .home-inner { padding: 50px 40px 0; }
@@ -1847,11 +1794,13 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 .cee-pg h1 { margin:12px 0 16px; font-size:clamp(38px,6vw,70px); line-height:1; letter-spacing:-.04em; }
 .cee-pg p { color:var(--muted); max-width:580px; font-size:18px; }
 
-.welcome-video { position:fixed; inset:0; z-index:140; display:flex; align-items:center; justify-content:center; padding:32px; background:transparent; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .45s ease,visibility 0s linear .45s,background-color .8s ease; }
-.welcome-video.active { opacity:1; visibility:visible; pointer-events:auto; transition:opacity .45s ease,visibility 0s,background-color .8s ease; }
-.welcome-video.active.is-video { background:#000; }
+.welcome-video { position:fixed; inset:0; z-index:140; display:flex; align-items:center; justify-content:center; isolation:isolate; padding:32px; background:rgba(8,8,8,0); opacity:0; visibility:hidden; pointer-events:none; -webkit-backdrop-filter:blur(0) saturate(1) brightness(1); backdrop-filter:blur(0) saturate(1) brightness(1); transition:opacity .45s ease,visibility 0s linear .45s,background-color .65s ease,-webkit-backdrop-filter .65s ease,backdrop-filter .65s ease; }
+.welcome-video::before { content:''; position:absolute; z-index:0; inset:0; background:radial-gradient(circle at 50% 46%,rgba(255,255,255,.03) 0 24%,rgba(0,0,0,.18) 62%,rgba(0,0,0,.42) 100%); opacity:0; pointer-events:none; transition:opacity .65s ease; }
+.welcome-video.active { background:rgba(8,8,8,.3); opacity:1; visibility:visible; pointer-events:auto; -webkit-backdrop-filter:blur(16px) saturate(.82) brightness(.8); backdrop-filter:blur(16px) saturate(.82) brightness(.8); transition:opacity .45s ease,visibility 0s,background-color .65s ease,-webkit-backdrop-filter .65s ease,backdrop-filter .65s ease; }
+.welcome-video.active::before { opacity:1; }
+.welcome-video.active.is-video { background:rgba(5,5,5,.38); }
 .welcome-video.leaving { opacity:0; pointer-events:none; }
-.welcome-bridge { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; padding:30px; background:var(--bg); opacity:0; text-align:center; transition:opacity .7s ease,transform .7s ease; }
+.welcome-bridge { position:absolute; z-index:1; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; padding:30px; background:transparent; opacity:0; text-align:center; transition:opacity .7s ease,transform .7s ease; }
 .welcome-video.active .welcome-bridge { opacity:1; }
 .welcome-video.is-video .welcome-bridge { opacity:0; transform:scale(.97); pointer-events:none; }
 .welcome-bridge-glow { position:absolute; left:50%; top:50%; width:560px; height:560px; border-radius:50%; background:radial-gradient(circle,rgba(249,86,22,.12),transparent 68%); opacity:.8; transform:translate(-50%,-50%); pointer-events:none; }
@@ -1886,7 +1835,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
   .studio-filter-bar { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .studio-filter-bar .studio-clear { grid-column:1/-1; justify-self:start; }
   .home-content { padding-bottom:76px; }
-  .mobile-app-nav { position:fixed; left:12px; right:12px; bottom:10px; z-index:120; display:grid; grid-template-columns:repeat(5,1fr); padding:7px; border-radius:22px; background:rgba(255,255,255,.94); box-shadow:0 14px 50px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06); backdrop-filter:blur(18px); }
+  .mobile-app-nav { position:fixed; left:50%; right:auto; bottom:max(10px,env(safe-area-inset-bottom)); z-index:120; display:grid; width:min(calc(100% - 24px),560px); grid-template-columns:repeat(5,1fr); padding:7px; border-radius:22px; background:rgba(255,255,255,.94); box-shadow:0 14px 50px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06); backdrop-filter:blur(18px); transform:translateX(-50%); }
   [data-theme="dark"] .mobile-app-nav { background:rgba(31,31,31,.94); box-shadow:0 14px 50px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.07); }
   .mobile-nav-item { display:flex; min-width:0; flex-direction:column; align-items:center; gap:4px; padding:8px 3px; border:0; border-radius:15px; background:transparent; color:var(--muted); font:700 9px/1 'Inter','Metropolis',sans-serif; cursor:pointer; }
   .mobile-nav-item svg { width:20px; height:20px; }
@@ -2426,13 +2375,13 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 </div>
         </div>
       </section>
-<section class="dashboard" id="dashboardScreen" data-dashboard-variant="daily">
+      <section class="dashboard" id="dashboardScreen">
         <div class="db-header">
           <div class="db-content">
             <div class="db-date"><strong>Today</strong> — 08 October 2025</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:24px;">
+            <div class="db-heading-row">
               <h1 class="db-greeting" id="dbGreeting">Good Morning, James</h1>
-              <div style="display:flex;align-items:center;gap:var(--space-3);flex-shrink:0;">
+              <div class="db-header-actions">
                 <button aria-label="Open notifications" style="width:40px;height:40px;border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;color:var(--fg);" onclick="toggleNotifications(event)">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                   <span style="position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--accent);"></span>
@@ -2443,18 +2392,6 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
           </div>
         </div>
         <div class="db-content db-daily-content">
-          <section class="db-variant-picker" aria-label="Dashboard concept switcher">
-            <div class="db-variant-summary" aria-live="polite">
-              <span>Compare dashboard concepts</span>
-              <strong id="dbVariantTitle">01 · Daily cockpit</strong>
-              <p id="dbVariantDescription">Balanced around one task, one check-in and one next step.</p>
-            </div>
-            <div class="db-variant-tabs" role="tablist" aria-label="Choose a dashboard concept">
-              <button class="db-variant-tab active" type="button" role="tab" aria-selected="true" data-dashboard-choice="daily" onclick="switchDashboardVariant('daily',this)"><span>01</span>Daily cockpit</button>
-              <button class="db-variant-tab" type="button" role="tab" aria-selected="false" data-dashboard-choice="visual" onclick="switchDashboardVariant('visual',this)"><span>02</span>Visual focus</button>
-              <button class="db-variant-tab" type="button" role="tab" aria-selected="false" data-dashboard-choice="momentum" onclick="switchDashboardVariant('momentum',this)"><span>03</span>Momentum board</button>
-            </div>
-          </section>
           <section class="db-editorial-strip" aria-label="Creator recording a video at a home studio">
             <div class="db-editorial-copy">
               <div class="db-editorial-kicker"><i></i>Day 3 · The Jump Start</div>
@@ -2468,7 +2405,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
               <button class="db-day completed" type="button" aria-label="Thursday 2 October, complete" onclick="showDashboardDay('Thursday: challenge complete')"><span class="db-day-label">Thu</span><span class="db-day-num">02</span><span class="db-day-status">Done</span></button>
               <button class="db-day completed" type="button" aria-label="Friday 3 October, complete" onclick="showDashboardDay('Friday: challenge complete')"><span class="db-day-label">Fri</span><span class="db-day-num">03</span><span class="db-day-status">Done</span></button>
               <button class="db-day completed" type="button" aria-label="Saturday 4 October, complete" onclick="showDashboardDay('Saturday: challenge complete')"><span class="db-day-label">Sat</span><span class="db-day-num">04</span><span class="db-day-status">Done</span></button>
-              <button class="db-day" type="button" aria-label="Sunday 5 October, rest day" onclick="showDashboardDay('Sunday: rest day')"><span class="db-day-label">Sun</span><span class="db-day-num">05</span><span class="db-day-status">Rest</span></button>
+              <button class="db-day rest" type="button" aria-label="Sunday 5 October, rest day" onclick="showDashboardDay('Sunday: rest day')"><span class="db-day-label">Sun</span><span class="db-day-num">05</span><span class="db-day-status">Rest</span></button>
               <button class="db-day completed" type="button" aria-label="Monday 6 October, complete" onclick="showDashboardDay('Monday: challenge complete')"><span class="db-day-label">Mon</span><span class="db-day-num">06</span><span class="db-day-status">Done</span></button>
               <button class="db-day completed" type="button" aria-label="Tuesday 7 October, complete" onclick="showDashboardDay('Tuesday: challenge complete')"><span class="db-day-label">Tue</span><span class="db-day-num">07</span><span class="db-day-status">Done</span></button>
               <button class="db-day active" id="dbTodayDay" type="button" aria-current="date" aria-label="Wednesday 8 October, today" onclick="showDashboardDay('Today: Write your first video script')"><span class="db-day-label">Wed</span><span class="db-day-num">08</span><span class="db-day-status" id="dbTodayState">Today</span></button>
@@ -2479,6 +2416,17 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
               <div class="db-status-pill"><div class="db-status-row"><span class="db-status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/></svg></span><div class="db-status-copy"><strong id="dbStatusCompletion">20% complete</strong><span>The Jump Start</span></div></div></div>
             </div>
           </section>
+
+          <div class="db-lower-grid">
+            <section class="db-next-card" aria-labelledby="dbNextTitle">
+              <div><div class="db-lower-label">Up next</div><div class="db-lower-title" id="dbNextTitle">Record your video</div><div class="db-lower-meta">Unlocks tomorrow · about 20 min</div></div>
+              <button class="db-circle-action" type="button" aria-label="Preview tomorrow's task" onclick="openDashboardTask()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            </section>
+            <section class="db-momentum-card" aria-labelledby="dbMomentumTitle">
+              <div><div class="db-lower-label">Weekly momentum</div><div class="db-momentum-number" id="dbMomentumTitle">+24 <span>followers</span></div><div class="db-lower-meta">Analytics stays secondary to today's work.</div></div>
+              <button class="db-circle-action is-labeled" type="button" aria-label="Open analytics" onclick="showAnalytics()"><span>View analytics</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            </section>
+          </div>
 
           <div class="db-daily-grid">
             <section class="db-task-card" aria-labelledby="dbTodayTaskTitle">
@@ -2510,13 +2458,13 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
               <h2 id="dbLogTitle">Log activity</h2>
               <p class="db-log-copy">How did today's script task go?</p>
               <div class="db-outcome-group" role="group" aria-label="Choose an activity outcome">
-                <button class="db-outcome" type="button" aria-pressed="false" data-outcome="completed" onclick="selectDashboardOutcome('completed',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Completed</button>
+                <button class="db-outcome" type="button" aria-pressed="false" data-outcome="completed" disabled onclick="selectDashboardOutcome('completed',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Completed</button>
                 <button class="db-outcome" type="button" aria-pressed="false" data-outcome="skipped" onclick="selectDashboardOutcome('skipped',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>Skipped</button>
               </div>
               <label class="db-note-label" for="dbActivityNote">Quick reflection <span style="font-weight:500;">(optional)</span></label>
               <textarea class="db-note" id="dbActivityNote" maxlength="180" placeholder="Anything you want to remember for tomorrow?" oninput="markDashboardActivityDirty()"></textarea>
               <button class="db-primary-action db-log-submit" id="dbSaveActivity" type="button" disabled onclick="saveDashboardActivity()">Save activity</button>
-              <p class="db-log-feedback" id="dbLogFeedback" role="status" aria-live="polite">Choose an outcome to log today's task.</p>
+              <p class="db-log-feedback" id="dbLogFeedback" role="status" aria-live="polite">Finish the checklist to complete, or choose skipped.</p>
               <div class="db-log-stats">
                 <div class="db-log-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><div><strong id="dbStreakValue">2 days</strong><span>Current streak</span></div></div>
                 <div class="db-log-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/></svg><div><strong id="dbCompletionValue">20%</strong><span>Challenge progress</span></div></div>
@@ -2524,16 +2472,6 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
             </section>
           </div>
 
-          <div class="db-lower-grid">
-            <section class="db-next-card" aria-labelledby="dbNextTitle">
-              <div><div class="db-lower-label">Up next</div><div class="db-lower-title" id="dbNextTitle">Record your video</div><div class="db-lower-meta">Unlocks tomorrow · about 20 min</div></div>
-              <button class="db-circle-action" type="button" aria-label="Preview tomorrow's task" onclick="openDashboardTask()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-            </section>
-            <section class="db-momentum-card" aria-labelledby="dbMomentumTitle">
-              <div><div class="db-lower-label">Weekly momentum</div><div class="db-momentum-number" id="dbMomentumTitle">+24 <span>followers</span></div><div class="db-lower-meta">Analytics stays secondary to today's work.</div></div>
-              <button class="db-circle-action" type="button" aria-label="Open analytics" onclick="showAnalytics()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg></button>
-            </section>
-          </div>
         </div>
       </section>
       <section class="challenge-pg" id="challengePage">
@@ -4014,50 +3952,7 @@ function showDashboard() {
 /* ─── Daily dashboard prototype interactions ─── */
 var dashboardOutcome = null;
 var dashboardActivityKey = 'contentual-dashboard-activity-v1';
-var dashboardVariantKey = 'contentual-dashboard-variant-v1';
 var dashboardCelebrationTimer = null;
-var dashboardVariants = {
-  daily: {
-    title: '01 · Daily cockpit',
-    description: 'Balanced around one task, one check-in and one next step.'
-  },
-  visual: {
-    title: '02 · Visual focus',
-    description: 'Image-led and editorial, with the weekly pulse kept close at hand.'
-  },
-  momentum: {
-    title: '03 · Momentum board',
-    description: 'Compact and progress-led, with status and supporting signals up front.'
-  }
-};
-
-function applyDashboardVariant(variant, persist) {
-  if (!dashboardVariants[variant]) variant = 'daily';
-  var dashboard = document.getElementById('dashboardScreen');
-  if (!dashboard) return;
-  dashboard.setAttribute('data-dashboard-variant', variant);
-  document.querySelectorAll('.db-variant-tab').forEach(function(tab) {
-    var selected = tab.getAttribute('data-dashboard-choice') === variant;
-    tab.classList.toggle('active', selected);
-    tab.setAttribute('aria-selected', selected ? 'true' : 'false');
-  });
-  document.getElementById('dbVariantTitle').textContent = dashboardVariants[variant].title;
-  document.getElementById('dbVariantDescription').textContent = dashboardVariants[variant].description;
-  if (persist) {
-    try { localStorage.setItem(dashboardVariantKey, variant); } catch (error) { /* Switching still works without storage. */ }
-  }
-}
-
-function switchDashboardVariant(variant) {
-  applyDashboardVariant(variant, true);
-  showStudioActionToast(dashboardVariants[variant].title + ' selected');
-}
-
-function hydrateDashboardVariant() {
-  var variant = 'daily';
-  try { variant = localStorage.getItem(dashboardVariantKey) || 'daily'; } catch (error) { variant = 'daily'; }
-  applyDashboardVariant(variant, false);
-}
 
 function showDashboardDay(message) {
   showStudioActionToast(message);
@@ -4071,6 +3966,7 @@ function openDashboardTask() {
 }
 
 function selectDashboardOutcome(outcome, button) {
+  if (button.disabled) return;
   dashboardOutcome = outcome;
   document.querySelectorAll('.db-outcome').forEach(function(option) {
     var selected = option === button;
@@ -4084,21 +3980,42 @@ function markDashboardActivityDirty() {
   var save = document.getElementById('dbSaveActivity');
   var feedback = document.getElementById('dbLogFeedback');
   if (!save || !feedback) return;
+  if (save.textContent === 'Activity saved') resetDashboardLoggedState();
   save.disabled = !dashboardOutcome;
   save.textContent = 'Save activity';
   feedback.classList.remove('success');
-  feedback.textContent = dashboardOutcome ? 'Ready to save your check-in.' : 'Choose an outcome to log today\'s task.';
+  var completeOption = document.querySelector('.db-outcome[data-outcome="completed"]');
+  feedback.textContent = dashboardOutcome
+    ? 'Ready to save your check-in.'
+    : completeOption && completeOption.disabled
+      ? 'Finish the checklist to complete, or choose skipped.'
+      : 'Choose an outcome to log today\'s task.';
+}
+
+function resetDashboardLoggedState() {
+  var taskState = document.getElementById('dbTaskState');
+  var today = document.getElementById('dbTodayDay');
+  var todayState = document.getElementById('dbTodayState');
+  taskState.classList.remove('logged','skipped');
+  taskState.textContent = 'In progress';
+  today.classList.remove('logged','skipped');
+  todayState.textContent = 'Today';
+  document.getElementById('dbStreakValue').textContent = '2 days';
+  document.getElementById('dbStatusStreak').textContent = '2 day streak';
+  document.getElementById('dbCompletionValue').textContent = '20%';
+  document.getElementById('dbStatusCompletion').textContent = '20% complete';
+  clearDashboardCelebration();
 }
 
 function toggleDashboardStep(button) {
   var complete = !button.classList.contains('complete');
   button.classList.toggle('complete', complete);
   button.setAttribute('aria-pressed', complete ? 'true' : 'false');
-  updateDashboardStepProgress();
-  if (document.querySelectorAll('.db-task-step.complete').length === 4) {
+  var allComplete = updateDashboardStepProgress();
+  if (allComplete && !dashboardOutcome) {
     var completedOutcome = document.querySelector('.db-outcome[data-outcome="completed"]');
     if (completedOutcome) selectDashboardOutcome('completed', completedOutcome);
-  } else if (dashboardOutcome) {
+  } else {
     markDashboardActivityDirty();
   }
 }
@@ -4110,6 +4027,17 @@ function updateDashboardStepProgress() {
   var progress = document.getElementById('dbStepProgress');
   if (count) count.textContent = complete + ' of ' + total + ' steps complete';
   if (progress) progress.style.width = Math.round((complete / total) * 100) + '%';
+  var allComplete = complete === total;
+  var completedOutcome = document.querySelector('.db-outcome[data-outcome="completed"]');
+  if (completedOutcome) completedOutcome.disabled = !allComplete;
+  if (!allComplete && dashboardOutcome === 'completed') {
+    dashboardOutcome = null;
+    document.querySelectorAll('.db-outcome').forEach(function(option) {
+      option.classList.remove('selected');
+      option.setAttribute('aria-pressed','false');
+    });
+  }
+  return allComplete;
 }
 
 function applyDashboardLoggedState(outcome) {
@@ -4167,6 +4095,7 @@ function acknowledgeDashboardActivity() {
 
 function saveDashboardActivity() {
   if (!dashboardOutcome) return;
+  if (dashboardOutcome === 'completed' && !updateDashboardStepProgress()) return;
   var state = {
     outcome: dashboardOutcome,
     note: document.getElementById('dbActivityNote').value,
@@ -4183,11 +4112,9 @@ function hydrateDashboardActivity() {
   try { state = JSON.parse(localStorage.getItem(dashboardActivityKey) || 'null'); } catch (error) { state = null; }
   if (!state || (state.outcome !== 'completed' && state.outcome !== 'skipped')) {
     updateDashboardStepProgress();
+    markDashboardActivityDirty();
     return;
   }
-  var selected = document.querySelector('.db-outcome[data-outcome="' + state.outcome + '"]');
-  if (selected) selectDashboardOutcome(state.outcome, selected);
-  if (typeof state.note === 'string') document.getElementById('dbActivityNote').value = state.note;
   if (Array.isArray(state.steps)) {
     document.querySelectorAll('.db-task-step').forEach(function(step, index) {
       var complete = state.steps[index] === true;
@@ -4195,11 +4122,18 @@ function hydrateDashboardActivity() {
       step.setAttribute('aria-pressed', complete ? 'true' : 'false');
     });
   }
-  updateDashboardStepProgress();
+  var allComplete = updateDashboardStepProgress();
+  if (state.outcome === 'completed' && !allComplete) {
+    try { localStorage.removeItem(dashboardActivityKey); } catch (error) { /* Invalid preview state is ignored even when storage cannot be changed. */ }
+    markDashboardActivityDirty();
+    return;
+  }
+  if (typeof state.note === 'string') document.getElementById('dbActivityNote').value = state.note;
+  var selected = document.querySelector('.db-outcome[data-outcome="' + state.outcome + '"]');
+  if (selected) selectDashboardOutcome(state.outcome, selected);
   applyDashboardLoggedState(state.outcome);
 }
 
-hydrateDashboardVariant();
 hydrateDashboardActivity();
 
 /* ─── Theme ─── */
@@ -4500,6 +4434,7 @@ function clearWelcomeTransitionTimers() {
 }
 
 function showWelcomeVideo() {
+  goToDashboard();
   document.getElementById('challengeLanding').classList.remove('active');
   clearWelcomeTransitionTimers();
   var modal = document.getElementById('welcomeVideo');
@@ -4522,7 +4457,7 @@ function finishWelcomeVideo() {
   var player = document.getElementById('welcomePlayer');
   player.pause();
   onboardContainer.style.display = 'none';
-  goToHomeScreen();
+  goToDashboard();
   modal.classList.add('leaving');
   window.setTimeout(function() {
     modal.classList.remove('active','is-video','leaving','cee-in','cee-celebrate','message-in');
