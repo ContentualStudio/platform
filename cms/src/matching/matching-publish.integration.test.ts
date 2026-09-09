@@ -141,6 +141,7 @@ function targetFor(
         key: programmeKey,
         title: programmeKey,
         description: null,
+      access: "open",
         durationDays: null,
         experienceLevel: null,
         difficulty: null,

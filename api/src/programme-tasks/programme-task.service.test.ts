@@ -44,19 +44,46 @@ interface ManagerOptions {
   progressRows?: { taskId: string; outcome: string; localDate: string }[];
 }
 
-function buildManager(options: ManagerOptions = {}) {
-  const setup =
-    options.setup === undefined
-      ? {
-          assignedProgrammeId: PROGRAMME_ID,
-          assignedProgrammeAssignmentId: "assignment-1",
-          assignedProgrammeVersionId: `${PROGRAMME_ID}-v1`,
-          programmeStartedAt: new Date(),
-        }
-      : options.setup
-        ? { assignedProgrammeAssignmentId: "assignment-1", ...options.setup }
-        : null;
+// The enrolment is now what the service resolves the journey from; the setup
+// row stays only as the questionnaire's record.
+function resolveSetup(options: ManagerOptions) {
+  return options.setup === undefined
+    ? {
+        assignedProgrammeId: PROGRAMME_ID,
+        assignedProgrammeAssignmentId: "assignment-1",
+        assignedProgrammeVersionId: `${PROGRAMME_ID}-v1`,
+        programmeStartedAt: new Date(),
+      }
+    : options.setup
+      ? { assignedProgrammeAssignmentId: "assignment-1", ...options.setup }
+      : null;
+}
 
+function fakeEnrolments(options: ManagerOptions = {}) {
+  const setup = resolveSetup(options);
+  const active =
+    setup?.assignedProgrammeId && setup.programmeStartedAt
+      ? {
+          id: "enrolment-1",
+          userId: "user-1",
+          programmeSlug: setup.assignedProgrammeId,
+          programmeVersionId: setup.assignedProgrammeVersionId ?? null,
+          assignmentId: setup.assignedProgrammeAssignmentId ?? null,
+          status: "active",
+          startedAt: new Date(),
+          currentDay: 1,
+          lastServedDay: null,
+          durationDays: 15,
+          day1ScheduledFor: TODAY,
+          completedAt: null,
+          abandonedAt: null,
+        }
+      : null;
+
+  return { findActiveForUser: async () => active };
+}
+
+function buildManager(options: ManagerOptions = {}) {
   const query = queryRouter([
     {
       match: (sql) => sql.includes('INSERT INTO "programme_task_progress"'),
@@ -106,12 +133,9 @@ function buildManager(options: ManagerOptions = {}) {
     },
   ]);
 
-  const findOneBy = async (entity: { name?: string }) => {
-    if ((entity?.name ?? "").includes("Profile")) {
-      return options.profile ?? null;
-    }
-    return setup;
-  };
+  // The service reads only the profile through the entity manager now; the
+  // journey comes from the enrolment fake.
+  const findOneBy = async () => options.profile ?? null;
 
   return { query, findOneBy };
 }
@@ -144,6 +168,7 @@ function buildService(
     emitter as never,
     dispatcher as never,
     gamification as never,
+    fakeEnrolments(managerOptions) as never,
     contentReader,
   );
 
@@ -273,23 +298,23 @@ test("a replayed completion (lost gate) emits nothing and touches no gamificatio
   assert.deepEqual(gamification.calls, []);
 });
 
-test("completing without an assigned programme throws NO_ASSIGNED_PROGRAMME", async () => {
+test("completing with no programme under way throws NO_ACTIVE_PROGRAMME", async () => {
   const { service } = buildService({ setup: null });
 
   await assert.rejects(
     () => service.completeTask(user, FIRST_TASK_ID),
-    /NO_ASSIGNED_PROGRAMME|No programme has been assigned/,
+    /NO_ACTIVE_PROGRAMME|No programme is currently under way/,
   );
 });
 
-test("completing before the programme has started throws PROGRAMME_NOT_STARTED", async () => {
+test("completing before the programme has started throws NO_ACTIVE_PROGRAMME", async () => {
   const { service } = buildService({
     setup: { assignedProgrammeId: PROGRAMME_ID, programmeStartedAt: null },
   });
 
   await assert.rejects(
     () => service.completeTask(user, FIRST_TASK_ID),
-    /PROGRAMME_NOT_STARTED|Begin the programme/,
+    /NO_ACTIVE_PROGRAMME|No programme is currently under way/,
   );
 });
 
@@ -384,11 +409,11 @@ test("progress lists the assignment's recorded outcomes", async () => {
   ]);
 });
 
-test("progress without an assigned programme throws NO_ASSIGNED_PROGRAMME", async () => {
+test("progress with no programme under way throws NO_ACTIVE_PROGRAMME", async () => {
   const { service } = buildService({ setup: null });
 
   await assert.rejects(
     () => service.listProgress(user),
-    /NO_ASSIGNED_PROGRAMME|No programme has been assigned/,
+    /NO_ACTIVE_PROGRAMME|No programme is currently under way/,
   );
 });

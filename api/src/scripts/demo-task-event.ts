@@ -7,6 +7,7 @@ import { ProgrammeAssignmentRepository } from "../challenge-setup/programmes/pro
 import { ContentEngineEventEntity } from "../content-engine/entities/content-engine-event.entity";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
+import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
 import { staticProgrammeContentReader } from "../challenge-setup/programmes/programme-content.testing";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import appDataSource from "../database/data-source";
@@ -97,6 +98,7 @@ function buildServices() {
       emitter,
       dispatcher,
       gamification,
+      new ProgrammeEnrolmentService(dataSource, staticProgrammeContentReader),
       staticProgrammeContentReader,
     ),
   };

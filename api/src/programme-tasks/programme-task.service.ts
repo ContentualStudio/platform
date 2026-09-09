@@ -1,14 +1,7 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
-import { ChallengeSetupEntity } from "../challenge-setup/entities/challenge-setup.entity";
 import {
   PROGRAMME_CONTENT_READER,
   type ProgrammeContentReader,
@@ -21,6 +14,8 @@ import { ContentEventEmitter } from "../content-engine/event-emitter";
 import { contentEventIds } from "../content-engine/event-ids";
 import { returnedRows } from "../content-engine/returned-rows";
 import { GamificationService } from "../gamification/gamification.service";
+import { ledgerKeyFor } from "../programme-enrolment/ledger-key";
+import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
 import { UserProfileEntity } from "../profile/entities/user-profile.entity";
 
 // The idempotency guarantee and the task.completed/task.skipped emit gate in
@@ -111,6 +106,7 @@ export class ProgrammeTaskService {
     private readonly eventEmitter: ContentEventEmitter,
     private readonly eventDispatcher: ContentEventDispatcher,
     private readonly gamification: GamificationService,
+    private readonly enrolments: ProgrammeEnrolmentService,
     @Inject(PROGRAMME_CONTENT_READER)
     private readonly contentReader: ProgrammeContentReader,
   ) {}
@@ -124,7 +120,7 @@ export class ProgrammeTaskService {
   /** Outcomes already on record for the user's active assignment. */
   async listProgress(user: AuthenticatedUser): Promise<TaskProgressRecord[]> {
     return this.dataSource.transaction(async (manager) => {
-      const assigned = await this.assignedProgramme(manager, user);
+      const assigned = await this.currentProgramme(manager, user);
       const rows = (await manager.query(LIST_TASK_PROGRESS_SQL, [
         assigned.assignmentId,
       ])) as {
@@ -182,7 +178,7 @@ export class ProgrammeTaskService {
     task: ProgrammeTask;
     localDate: string;
   }> {
-    const assigned = await this.assignedProgramme(manager, user);
+    const assigned = await this.currentProgramme(manager, user);
 
     const task = assigned.programmeVersionId
       ? await this.contentReader.findProgrammeTaskForVersion(
@@ -224,7 +220,7 @@ export class ProgrammeTaskService {
     manager: EntityManager,
     user: AuthenticatedUser,
   ): Promise<ProgrammeTask[]> {
-    const assigned = await this.assignedProgramme(manager, user);
+    const assigned = await this.currentProgramme(manager, user);
 
     return assigned.programmeVersionId
       ? this.contentReader.tasksForProgrammeVersion(
@@ -234,7 +230,21 @@ export class ProgrammeTaskService {
       : [];
   }
 
-  private async assignedProgramme(
+  /**
+   * The journey today's task belongs to.
+   *
+   * Resolves from the active enrolment, not from the questionnaire's
+   * assignment: a user on their second programme must get that programme's
+   * tasks, and a user who has finished one must get none at all rather than
+   * their old programme's. For a first programme the two agree.
+   *
+   * Deliberately does not load the programme's content. Every caller that
+   * needs content loads it immediately afterwards, and the snapshot is the
+   * whole programme — tasks, modules and lessons — parsed out of jsonb. A
+   * check here would read all of that and throw it away, so the readers that
+   * do want it are left to fail closed on their own missing content.
+   */
+  private async currentProgramme(
     manager: EntityManager,
     user: AuthenticatedUser,
   ): Promise<{
@@ -242,42 +252,19 @@ export class ProgrammeTaskService {
     programmeId: string;
     programmeVersionId?: string;
   }> {
-    const setup = await manager.findOneBy(ChallengeSetupEntity, {
-      userId: user.id,
-    });
+    const enrolment = await this.enrolments.findActiveForUser(user.id, manager);
 
-    if (!setup?.assignedProgrammeId || !setup.assignedProgrammeAssignmentId) {
+    if (!enrolment) {
       throw new NotFoundException({
-        code: "NO_ASSIGNED_PROGRAMME",
-        message: "No programme has been assigned yet.",
-      });
-    }
-
-    if (!setup.programmeStartedAt) {
-      throw new BadRequestException({
-        code: "PROGRAMME_NOT_STARTED",
-        message: "Begin the programme before recording tasks.",
-      });
-    }
-
-    const programme = setup.assignedProgrammeVersionId
-      ? await this.contentReader.findProgrammeVersion(
-          setup.assignedProgrammeVersionId,
-          manager,
-        )
-      : undefined;
-
-    if (!programme) {
-      throw new NotFoundException({
-        code: "PROGRAMME_CONTENT_UNAVAILABLE",
-        message: "The assigned programme content is unavailable.",
+        code: "NO_ACTIVE_PROGRAMME",
+        message: "No programme is currently under way.",
       });
     }
 
     return {
-      assignmentId: setup.assignedProgrammeAssignmentId,
-      programmeId: setup.assignedProgrammeId,
-      programmeVersionId: setup.assignedProgrammeVersionId ?? undefined,
+      assignmentId: ledgerKeyFor(enrolment),
+      programmeId: enrolment.programmeSlug,
+      programmeVersionId: enrolment.programmeVersionId ?? undefined,
     };
   }
 

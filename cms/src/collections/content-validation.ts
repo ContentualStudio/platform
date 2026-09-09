@@ -18,6 +18,11 @@ export const experienceLevelOptions = [
 
 export const difficultyOptions = ["easy", "medium", "hard"] as const;
 
+// Whether a programme can be started by anyone, or only by a user the engine
+// has recorded an unlock for. Nothing in Phase 1 is locked; the vocabulary
+// exists so gating a programme is a content edit rather than a build.
+export const programmeAccessOptions = ["open", "locked"] as const;
+
 export const taskDayTypeOptions = ["push", "protect", "recharge"] as const;
 
 // These values are the machine-readable vocabulary used by the First Take
@@ -85,6 +90,25 @@ export function positiveIntegerValidator(
       ? true
       : `${fieldName} must be a positive integer`;
 }
+
+/**
+ * "This field, when set, must be one of these values."
+ *
+ * The shape every authored vocabulary check in this file was writing out by
+ * hand. Generalised alongside `positiveIntegerValidator`, which already does
+ * the same job for the numeric case.
+ */
+export function oneOf(
+  field: string,
+  options: readonly string[],
+): (input: ContentRecord) => string[] {
+  return (input) =>
+    isPresent(input[field]) && !options.includes(input[field] as string)
+      ? [`${field} must be one of ${options.join(", ")}`]
+      : [];
+}
+
+export const validateProgrammeAccess = oneOf("access", programmeAccessOptions);
 
 export function validateTaskFields(
   input: ContentRecord,
@@ -182,7 +206,7 @@ export function validateModuleFields(input: ContentRecord): string[] {
 }
 
 export function validateProgrammeFields(input: ContentRecord): string[] {
-  const errors: string[] = [];
+  const errors: string[] = [...validateProgrammeAccess(input)];
   const durationDays = input.durationDays;
 
   if (isPresent(durationDays) && !isPositiveInteger(durationDays)) {

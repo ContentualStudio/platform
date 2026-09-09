@@ -3,8 +3,10 @@ import { DataSource } from "typeorm";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import {
   PROGRAMME_CONTENT_READER,
+  type ActiveProgramme,
   type ProgrammeContentReader,
 } from "../challenge-setup/programmes/programme-content.repository";
+import type { Programme } from "../challenge-setup/programmes/programme-content";
 import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
 
 // DISTINCT ON keeps the earliest unlock per programme: a rule that fires twice
@@ -38,6 +40,8 @@ export interface EligibleProgramme {
   readonly durationDays: number;
   readonly durationLabel: string;
   readonly description: string;
+  /** Whether the programme is gated at all, as authored in the CMS. */
+  readonly locked: boolean;
   /** True when an unlock record put this programme within reach. */
   readonly unlocked: boolean;
   readonly unlockedAt: string | null;
@@ -45,6 +49,44 @@ export interface EligibleProgramme {
   readonly newlyUnlocked: boolean;
   /** The user's running programme: shown as active, offered no start. */
   readonly active: boolean;
+}
+
+/**
+ * This user's unlocks, keyed by the slug everything user-facing uses.
+ *
+ * Effect rows reference the mirror document id, so the active set is what
+ * translates them. An unlock whose programme is missing or no longer active
+ * has no identity there and drops out silently — never an error.
+ */
+function unlocksBySlug(
+  unlocks: readonly { programmeId: string; createdAt: Date | string }[],
+  active: readonly ActiveProgramme[],
+): Map<string, Date> {
+  const slugForDocument = new Map(
+    active.map((entry) => [entry.sourceDocumentId, entry.programme.id]),
+  );
+  const unlockedAtBySlug = new Map<string, Date>();
+
+  for (const unlock of unlocks) {
+    const slug = slugForDocument.get(unlock.programmeId);
+
+    if (slug) {
+      unlockedAtBySlug.set(slug, new Date(unlock.createdAt));
+    }
+  }
+
+  return unlockedAtBySlug;
+}
+
+/**
+ * May this user start this programme? Open programmes always; locked ones
+ * only with an unlock on record.
+ */
+function isStartable(
+  programme: Programme,
+  unlockedAtBySlug: ReadonlyMap<string, Date>,
+): boolean {
+  return programme.access !== "locked" || unlockedAtBySlug.has(programme.id);
 }
 
 @Injectable()
@@ -57,74 +99,79 @@ export class EligibleProgrammesService {
   ) {}
 
   /**
-   * Every programme this user may currently start.
+   * Every programme this user may currently start: the open ones, plus the
+   * locked ones the engine has recorded an unlock for.
    *
-   * Note on gating: the ticket splits programmes into always-selectable and
-   * unlock-gated, but the mirror carries no gate flag yet, so every active
-   * programme is treated as always-selectable. Unlock records are still read,
-   * deduplicated and surfaced — they drive the unlocked and newly-unlocked
-   * treatment. When a gate flag lands, the only change here is filtering the
-   * gated rows out of `open` before the merge; the unlock half already works.
+   * Nothing in Phase 1 is locked, so in practice this is every active
+   * programme today. The gate is built anyway because locking one is then a
+   * content edit rather than a deploy.
    */
   async listForUser(user: AuthenticatedUser): Promise<EligibleProgramme[]> {
-    const [open, identities, unlocks, lastViewedAt, enrolment] =
-      await Promise.all([
-        this.contentReader.listActiveProgrammes(),
-        this.contentReader.activeProgrammeIdentities(),
-        this.unlocksFor(user.id),
-        this.lastViewedAt(user.id),
-        this.enrolments.findActiveForUser(user.id),
-      ]);
+    const [active, unlocks, lastViewedAt, enrolment] = await Promise.all([
+      this.contentReader.listActiveProgrammesWithIdentity(),
+      this.unlocksFor(user.id),
+      this.lastViewedAt(user.id),
+      this.enrolments.findActiveForUser(user.id),
+    ]);
 
-    // Effect rows reference the mirror document id; everything user-facing is
-    // keyed by slug. An unlock whose programme is missing or no longer active
-    // has no identity here and drops out silently — never an error.
-    const slugForDocument = new Map(
-      identities.map((identity) => [identity.sourceDocumentId, identity.slug]),
-    );
-
-    const unlockedAtBySlug = new Map<string, Date>();
-    for (const unlock of unlocks) {
-      const slug = slugForDocument.get(unlock.programmeId);
-
-      if (slug) {
-        unlockedAtBySlug.set(slug, unlock.createdAt);
-      }
-    }
+    const open = active.map((entry) => entry.programme);
+    const unlockedAtBySlug = unlocksBySlug(unlocks, active);
 
     const activeSlug = enrolment?.programmeSlug ?? null;
 
-    return open.map((programme) => {
-      const unlockedAt = unlockedAtBySlug.get(programme.id) ?? null;
+    // Two different questions, deliberately not one collection: what the user
+    // may *start*, and what this list *renders*. A locked programme the user
+    // is already running belongs on screen so it can carry its "currently
+    // active" treatment — but it must not thereby become startable, which is
+    // what folding it into the eligible set would have meant.
+    return open
+      .filter(
+        (programme) =>
+          isStartable(programme, unlockedAtBySlug) ||
+          programme.id === activeSlug,
+      )
+      .map((programme) => {
+        const unlockedAt = unlockedAtBySlug.get(programme.id) ?? null;
 
-      return {
-        slug: programme.id,
-        title: programme.title,
-        track: programme.track ?? null,
-        durationDays: programme.durationDays,
-        durationLabel: programme.durationLabel,
-        description: programme.description,
-        unlocked: unlockedAt !== null,
-        unlockedAt: unlockedAt?.toISOString() ?? null,
-        newlyUnlocked:
-          unlockedAt !== null &&
-          (lastViewedAt === null || unlockedAt > lastViewedAt),
-        active: programme.id === activeSlug,
-      };
-    });
+        return {
+          slug: programme.id,
+          title: programme.title,
+          track: programme.track ?? null,
+          durationDays: programme.durationDays,
+          durationLabel: programme.durationLabel,
+          description: programme.description,
+          locked: programme.access === "locked",
+          unlocked: unlockedAt !== null,
+          unlockedAt: unlockedAt?.toISOString() ?? null,
+          newlyUnlocked:
+            unlockedAt !== null &&
+            (lastViewedAt === null || unlockedAt > lastViewedAt),
+          active: programme.id === activeSlug,
+        };
+      });
   }
 
   /**
    * The single eligibility answer every start surface consults.
    *
-   * Deliberately derived from `listForUser` rather than a second query: two
-   * implementations of "may this user start this" would eventually disagree,
-   * and the one guarding enrolment is the one that must not be wrong.
+   * Reads the same open set and the same unlock records the list does, so the
+   * two cannot disagree — but asks only the start question. The list's extra
+   * "show the programme I am already on" rule deliberately does not apply
+   * here: being on a programme is not permission to start one.
    */
   async isEligible(user: AuthenticatedUser, slug: string): Promise<boolean> {
-    const eligible = await this.listForUser(user);
+    const [active, unlocks] = await Promise.all([
+      this.contentReader.listActiveProgrammesWithIdentity(),
+      this.unlocksFor(user.id),
+    ]);
 
-    return eligible.some((programme) => programme.slug === slug);
+    const programme = active.find(
+      (entry) => entry.programme.id === slug,
+    )?.programme;
+
+    return programme
+      ? isStartable(programme, unlocksBySlug(unlocks, active))
+      : false;
   }
 
   /** Moves the newly-unlocked watermark to now. */
@@ -134,16 +181,10 @@ export class EligibleProgrammesService {
 
   private async unlocksFor(
     userId: string,
-  ): Promise<{ programmeId: string; createdAt: Date }[]> {
-    const rows = (await this.dataSource.query(SELECT_UNLOCKS_SQL, [userId])) as {
-      programmeId: string;
-      createdAt: Date | string;
-    }[];
-
-    return rows.map((row) => ({
-      programmeId: row.programmeId,
-      createdAt: new Date(row.createdAt),
-    }));
+  ): Promise<{ programmeId: string; createdAt: Date | string }[]> {
+    return this.dataSource.query(SELECT_UNLOCKS_SQL, [userId]) as Promise<
+      { programmeId: string; createdAt: Date | string }[]
+    >;
   }
 
   private async lastViewedAt(userId: string): Promise<Date | null> {

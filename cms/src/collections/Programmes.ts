@@ -14,6 +14,7 @@ import {
   experienceLevelOptions,
   insightMomentTriggerOptions,
   positiveIntegerValidator,
+  programmeAccessOptions,
   programmeTrackOptions,
   validateProgrammeBeforePublish,
 } from "./content-validation";
@@ -70,6 +71,17 @@ export const Programmes: CollectionConfig = {
       required: true,
       defaultValue: "draft",
       options: optionsFrom(["draft", "live", "retired", "archived"]),
+    },
+    {
+      name: "access",
+      type: "select",
+      required: true,
+      defaultValue: "open",
+      options: optionsFrom(programmeAccessOptions),
+      admin: {
+        description:
+          "Open programmes can be started by anyone. Locked ones appear only for a user the engine has unlocked them for.",
+      },
     },
     {
       name: "slug",

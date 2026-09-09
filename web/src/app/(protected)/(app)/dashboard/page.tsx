@@ -8,6 +8,7 @@ import { RetryBoundary } from "@/components/error/retry-boundary";
 import { Button } from "@/components/ui/button";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
+import { getCurrentProgrammeServer } from "@/lib/server-current-programme";
 import {
   getProgrammeTaskProgressServer,
   getProgrammeTasksServer,
@@ -36,11 +37,14 @@ async function DashboardContent({
 }: {
   searchParams: PageProps<"/dashboard">["searchParams"];
 }) {
-  const { profile, setup } = await loadStageContext();
-  const params = (await searchParams) as Record<
-    string,
-    string | string[] | undefined
-  >;
+  // Started before the early return so the current-programme read overlaps
+  // the profile fetch rather than queueing behind it — it is the dashboard's
+  // critical path. The welcome-video branch below never awaits it.
+  const currentProgramme = getCurrentProgrammeServer();
+  const [{ profile }, params] = await Promise.all([
+    loadStageContext(),
+    searchParams as Promise<Record<string, string | string[] | undefined>>,
+  ]);
 
   // The welcome video always hands a new user to the calm first-use dashboard.
   // Normal Home navigation drops the query and resumes data-driven rendering.
@@ -53,11 +57,14 @@ async function DashboardContent({
     );
   }
 
-  const programme = setup?.assignedProgramme ?? null;
-  const progress = setup?.programmeStarted
+  // The programme under way, not the one the questionnaire assigned. For a
+  // first programme these are the same; from the second onward they diverge,
+  // and a user who has finished one has no current programme at all.
+  const current = await currentProgramme;
+  const progress = current
     ? deriveChallengeProgress({
-        day1ScheduledFor: setup.day1ScheduledFor,
-        durationDays: programme?.durationDays,
+        day1ScheduledFor: current.day1ScheduledFor,
+        durationDays: current.durationDays,
         timezone: profile.stage1.timezone,
         now: await getDashboardRenderTime(),
       })
@@ -66,7 +73,7 @@ async function DashboardContent({
   // Home shows the running challenge once a programme is under way, and the
   // first-challenge prompt otherwise (mirrors showHome()/showDashboard() in the
   // design export).
-  if (programme && progress) {
+  if (current && progress) {
     const [tasks, taskProgress] = await Promise.all([
       getProgrammeTasksServer(),
       getProgrammeTaskProgressServer(),
@@ -74,8 +81,8 @@ async function DashboardContent({
 
     return (
       <DailyCockpitDashboard
-        programmeDescription={programme.description}
-        programmeTitle={programme.title}
+        programmeDescription={current.programme.description}
+        programmeTitle={current.programme.title}
         progress={progress}
         taskProgress={taskProgress}
         tasks={tasks}

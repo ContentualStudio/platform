@@ -6,6 +6,7 @@ import * as migration_20260827_132946_matching_setups from './20260827_132946_ma
 import * as migration_20260827_143417_user_roles from './20260827_143417_user_roles';
 import * as migration_20260827_213523_programme_lifecycle from './20260827_213523_programme_lifecycle';
 import * as migration_20260907_123740_task_card_authored_fields from './20260907_123740_task_card_authored_fields';
+import * as migration_20260909_103813_programme_access_flag from './20260909_103813_programme_access_flag';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20260907_123740_task_card_authored_fields.up,
     down: migration_20260907_123740_task_card_authored_fields.down,
-    name: '20260907_123740_task_card_authored_fields'
+    name: '20260907_123740_task_card_authored_fields',
+  },
+  {
+    up: migration_20260909_103813_programme_access_flag.up,
+    down: migration_20260909_103813_programme_access_flag.down,
+    name: '20260909_103813_programme_access_flag'
   },
 ];

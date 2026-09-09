@@ -53,9 +53,14 @@ export function ActiveChallenge({
                 "Starting soon"
               )}
             </p>
-            <Button asChild className={cardButtonClass} size="sm">
-              <Link href="/programs?tab=tasks">View Daily Tasks</Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button asChild className={cardButtonClass} size="sm">
+                <Link href="/programs?tab=tasks">View Daily Tasks</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/week-ahead">Week Ahead</Link>
+              </Button>
+            </div>
           </div>
           <p className="text-base text-muted">
             {progress.hasStarted

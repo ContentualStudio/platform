@@ -2,8 +2,8 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import type {
+  ActiveProgramme,
   ProgrammeContentReader,
-  ProgrammeIdentity,
 } from "../challenge-setup/programmes/programme-content.repository";
 import type { Programme } from "../challenge-setup/programmes/programme-content";
 import { EligibleProgrammesService } from "./eligible-programmes.service";
@@ -20,6 +20,7 @@ function programme(slug: string, overrides: Partial<Programme> = {}): Programme 
   return {
     id: slug,
     title: slug,
+    access: "open",
     description: "",
     features: [],
     difficulty: 3,
@@ -34,15 +35,22 @@ function programme(slug: string, overrides: Partial<Programme> = {}): Programme 
 
 function build(options: {
   active?: Programme[];
-  identities?: ProgrammeIdentity[];
+  identities?: { slug: string; sourceDocumentId: string }[];
   unlocks?: { programmeId: string; createdAt: Date }[];
   lastViewedAt?: Date | null;
   activeSlug?: string | null;
 }) {
   const active = options.active ?? [];
-  const identities =
+  const bySlug = new Map(active.map((row) => [row.id, row]));
+  const withIdentity: ActiveProgramme[] = (
     options.identities ??
-    active.map((row) => ({ slug: row.id, sourceDocumentId: row.id }));
+    active.map((row) => ({ slug: row.id, sourceDocumentId: row.id }))
+  )
+    .map((identity) => ({
+      programme: bySlug.get(identity.slug),
+      sourceDocumentId: identity.sourceDocumentId,
+    }))
+    .filter((entry): entry is ActiveProgramme => Boolean(entry.programme));
   const writes: unknown[][] = [];
 
   const dataSource = {
@@ -68,8 +76,7 @@ function build(options: {
   };
 
   const reader: Partial<ProgrammeContentReader> = {
-    listActiveProgrammes: async () => active,
-    activeProgrammeIdentities: async () => identities,
+    listActiveProgrammesWithIdentity: async () => withIdentity,
   };
 
   const service = new EligibleProgrammesService(
@@ -201,4 +208,104 @@ test("marking seen writes the watermark for the authenticated user", async () =>
   await service.markSeen(user, seenAt);
 
   assert.deepEqual(writes, [["user-1", seenAt]]);
+});
+
+const locked = (slug: string) => programme(slug, { access: "locked" });
+
+test("a locked programme the user has no unlock for is absent from the list", async () => {
+  const { service } = build({
+    active: [programme("open-one"), locked("gated")],
+  });
+
+  assert.deepEqual(
+    (await service.listForUser(user)).map((row) => row.slug),
+    ["open-one"],
+  );
+});
+
+test("a locked programme the user has unlocked is present and flagged", async () => {
+  const { service } = build({
+    active: [locked("gated")],
+    unlocks: [{ programmeId: "gated", createdAt: new Date("2026-09-01Z") }],
+  });
+
+  const [row] = await service.listForUser(user);
+
+  assert.equal(row?.slug, "gated");
+  assert.equal(row?.locked, true);
+  assert.equal(row?.unlocked, true);
+});
+
+test("an open programme is listed without any unlock record", async () => {
+  const { service } = build({ active: [programme("open-one")] });
+
+  const [row] = await service.listForUser(user);
+
+  assert.equal(row?.locked, false);
+  assert.equal(row?.unlocked, false);
+});
+
+test("a programme locked after the user started it is still shown as active", async () => {
+  // Locking is a content edit and can happen mid-flight. Withholding the row
+  // would strand the "currently active" treatment on a programme the user is
+  // demonstrably already on.
+  const { service } = build({
+    active: [locked("gated")],
+    activeSlug: "gated",
+  });
+
+  const [row] = await service.listForUser(user);
+
+  assert.equal(row?.slug, "gated");
+  assert.equal(row?.active, true);
+});
+
+test("eligibility refuses a locked programme the user has not unlocked", async () => {
+  const { service } = build({ active: [locked("gated")] });
+
+  assert.equal(await service.isEligible(user, "gated"), false);
+});
+
+test("eligibility allows a locked programme the user has unlocked", async () => {
+  const { service } = build({
+    active: [locked("gated")],
+    unlocks: [{ programmeId: "gated", createdAt: new Date("2026-09-01Z") }],
+  });
+
+  assert.equal(await service.isEligible(user, "gated"), true);
+});
+
+test("an unlock for a locked programme whose mirror row is gone stays absent", async () => {
+  const { service } = build({
+    active: [locked("gated")],
+    identities: [{ slug: "gated", sourceDocumentId: "doc-gated" }],
+    unlocks: [{ programmeId: "doc-retired", createdAt: new Date() }],
+  });
+
+  assert.deepEqual(await service.listForUser(user), []);
+});
+
+test("being on a locked programme is not permission to start it", async () => {
+  // The list shows the running programme so it can carry its "currently
+  // active" treatment. That is a rendering rule, and it must not widen the
+  // start gate: without an unlock the programme is still not startable.
+  const { service } = build({
+    active: [locked("gated")],
+    activeSlug: "gated",
+  });
+
+  const [row] = await service.listForUser(user);
+
+  assert.equal(row?.slug, "gated");
+  assert.equal(row?.active, true);
+  assert.equal(await service.isEligible(user, "gated"), false);
+});
+
+test("an open programme the user is on stays startable", async () => {
+  const { service } = build({
+    active: [programme("open-one")],
+    activeSlug: "open-one",
+  });
+
+  assert.equal(await service.isEligible(user, "open-one"), true);
 });

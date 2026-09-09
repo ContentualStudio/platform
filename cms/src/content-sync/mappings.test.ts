@@ -31,6 +31,7 @@ function ruleDoc(overrides: Record<string, unknown> = {}) {
 test("projects a programme with stable source and relationship ids", () => {
   const projection = projectDocument("programmes", {
     _status: "published",
+    access: "locked",
     ctaText: "Start now",
     description: "A focused programme.",
     difficulty: "medium",
@@ -53,6 +54,7 @@ test("projects a programme with stable source and relationship ids", () => {
     columns: {
       ctaText: "text",
       description: "text",
+      access: "text",
       difficulty: "text",
       durationDays: "integer",
       expectations: "jsonb",
@@ -72,6 +74,7 @@ test("projects a programme with stable source and relationship ids", () => {
     values: {
       ctaText: "Start now",
       description: "A focused programme.",
+      access: "locked",
       difficulty: "medium",
       durationDays: 21,
       expectations: { root: { children: [{ text: "Show up" }] } },

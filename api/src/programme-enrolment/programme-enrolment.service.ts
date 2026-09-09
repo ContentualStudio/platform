@@ -260,7 +260,14 @@ export class ProgrammeEnrolmentService {
     return "succeeded";
   }
 
-  private async findActiveForUpdate(
+  /**
+   * The active enrolment, row-locked for the caller's transaction.
+   *
+   * Public because completion needs the same lock: the completion ordinal is
+   * minted against this row, and an unlocked read would let two concurrent
+   * completions mint the same number.
+   */
+  async findActiveForUpdate(
     manager: EntityManager,
     userId: string,
   ): Promise<ProgrammeEnrolmentEntity | null> {

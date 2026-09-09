@@ -9,6 +9,7 @@ export const eligibleProgrammeSchema = z.object({
   durationDays: z.number(),
   durationLabel: z.string(),
   description: z.string(),
+  locked: z.boolean(),
   unlocked: z.boolean(),
   unlockedAt: z.string().nullable(),
   newlyUnlocked: z.boolean(),

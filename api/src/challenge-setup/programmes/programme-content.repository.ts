@@ -24,16 +24,15 @@ export interface ProgrammeContentReader {
     queryable?: ProgrammeContentQueryable,
   ): Promise<Programme[]>;
   /**
-   * The same active set as `listActiveProgrammes`, as identity pairs.
+   * The active set with each programme's mirror document id alongside it.
    *
-   * Effect rows reference a programme by its mirror `sourceDocumentId`, while
-   * everything user-facing keys off the slug. Callers resolving one to the
-   * other need the mapping to pass through the same eligibility gate, or a
-   * retired programme would come back reachable by document id.
+   * Effect rows reference a programme by its `sourceDocumentId`, while
+   * everything user-facing keys off the slug. A caller needing both gets them
+   * from one read rather than querying the same eligibility-gated set twice.
    */
-  activeProgrammeIdentities(
+  listActiveProgrammesWithIdentity(
     queryable?: ProgrammeContentQueryable,
-  ): Promise<ProgrammeIdentity[]>;
+  ): Promise<ActiveProgramme[]>;
   tasksForProgramme(
     key: string,
     queryable?: ProgrammeContentQueryable,
@@ -109,14 +108,14 @@ export interface ProgrammeContentReader {
 
 export type ProgrammeContentQueryable = SqlQueryable;
 
-export interface ProgrammeIdentity {
-  /** The user-facing key every surface and enrolment row uses. */
-  slug: string;
+export interface ActiveProgramme {
+  programme: Programme;
   /** The mirror key effect rows and CMS references carry. */
   sourceDocumentId: string;
 }
 
 export interface ProgrammeMirrorRow {
+  access: string | null;
   ctaText: string | null;
   description: string | null;
   difficulty: string | number | null;
@@ -197,7 +196,7 @@ export interface ProgrammeContent {
 }
 
 const PROGRAMME_SELECT_COLUMNS = `
-  programme."ctaText", programme."description", programme."difficulty",
+  programme."access", programme."ctaText", programme."description", programme."difficulty",
   programme."durationDays", programme."expectations", programme."experienceLevel",
   programme."founderVideoUrl", programme."insightMoments", programme."milestones",
   programme."slug", programme."sourceDocumentId", programme."title", programme."track"
@@ -205,7 +204,7 @@ const PROGRAMME_SELECT_COLUMNS = `
 
 const PROGRAMME_SQL = `
   SELECT
-    "ctaText", "description", "difficulty", "durationDays",
+    "access", "ctaText", "description", "difficulty", "durationDays",
     "expectations", "experienceLevel", "founderVideoUrl",
     "insightMoments", "milestones", "slug",
     "sourceDocumentId", "title", "track"
@@ -310,6 +309,13 @@ function founderVideo(value: string | null): FounderVideo | undefined {
   return { title: "A word from our founder", vimeoId: match[1] };
 }
 
+// Fail closed: an access value the reader cannot interpret is drift in the
+// mirror, and the safe reading of an uninterpretable flag is "locked" — an
+// open default would offer a programme the content team meant to gate.
+function programmeAccess(value: string | null): "open" | "locked" {
+  return value === "open" ? "open" : "locked";
+}
+
 function difficultyNumber(value: string | number | null): number {
   if (typeof value === "number") {
     return value;
@@ -397,6 +403,7 @@ function mapProgramme(row: ProgrammeMirrorRow): Programme {
   return {
     id: slug,
     title: row.title,
+    access: programmeAccess(row.access),
     description: row.description ?? "",
     features: durationDays
       ? [{ icon: "clock", label: `${durationLabel} programme` }]
@@ -511,15 +518,15 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
     return rows.map(mapProgramme);
   }
 
-  async activeProgrammeIdentities(
+  async listActiveProgrammesWithIdentity(
     queryable: ProgrammeContentQueryable = this.dataSource,
-  ): Promise<ProgrammeIdentity[]> {
+  ): Promise<ActiveProgramme[]> {
     const rows = (await queryable.query(
       LIST_ACTIVE_PROGRAMMES_SQL,
     )) as ProgrammeMirrorRow[];
 
     return rows.map((row) => ({
-      slug: row.slug || row.sourceDocumentId,
+      programme: mapProgramme(row),
       sourceDocumentId: row.sourceDocumentId,
     }));
   }
@@ -798,6 +805,7 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
 
 function mapSnapshotProgramme(row: ProgrammeContentSnapshotProgramme): Programme {
   return mapProgramme({
+    access: row.access,
     ctaText: row.ctaText,
     description: row.description,
     difficulty: row.difficulty,

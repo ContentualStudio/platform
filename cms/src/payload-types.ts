@@ -237,6 +237,10 @@ export interface Programme {
    */
   key: string;
   lifecycleStatus: 'draft' | 'live' | 'retired' | 'archived';
+  /**
+   * Open programmes can be started by anyone. Locked ones appear only for a user the engine has unlocked them for.
+   */
+  access: 'open' | 'locked';
   slug: string;
   description?: string | null;
   durationDays: number;
@@ -811,6 +815,7 @@ export interface ProgrammesSelect<T extends boolean = true> {
   title?: T;
   key?: T;
   lifecycleStatus?: T;
+  access?: T;
   slug?: T;
   description?: T;
   durationDays?: T;

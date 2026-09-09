@@ -230,6 +230,7 @@ function programmeSnapshot(
     key: stringValue(document.key),
     title: stringValue(document.title),
     description: nullableString(document.description),
+    access: nullableString(document.access),
     durationDays: nullableNumber(document.durationDays),
     experienceLevel: nullableString(document.experienceLevel),
     difficulty: nullableStringOrNumber(document.difficulty),

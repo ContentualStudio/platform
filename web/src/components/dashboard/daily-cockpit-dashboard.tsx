@@ -732,6 +732,18 @@ export function DailyCockpitDashboard({
               ? `Unlocks on day ${dayNumberOf(nextTask)}`
               : "You have reached the final day."}
           </p>
+          {/* The planning surface: this card names one day, the week-ahead
+              view names the next six. */}
+          <Link
+            className={cn(
+              "mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent transition-opacity hover:opacity-80",
+              isMomentum && "text-background",
+            )}
+            href="/week-ahead"
+          >
+            See the week ahead
+            <ArrowRight aria-hidden className="size-3.5" />
+          </Link>
         </div>
         {nextTask ? (
           <Button

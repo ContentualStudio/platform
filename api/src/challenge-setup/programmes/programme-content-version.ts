@@ -17,6 +17,7 @@ export interface ProgrammeContentSnapshotProgramme {
   key: string;
   title: string;
   description: string | null;
+  access: string | null;
   durationDays: number | null;
   experienceLevel: string | null;
   difficulty: string | number | null;

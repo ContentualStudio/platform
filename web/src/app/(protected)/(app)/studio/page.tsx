@@ -5,6 +5,7 @@ import { RetryBoundary } from "@/components/error/retry-boundary";
 import { StudioView } from "@/components/studio/studio-view";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
+import { getCurrentProgrammeServer } from "@/lib/server-current-programme";
 import { getProgrammeTasksServer } from "@/lib/server-programme-tasks";
 import { getStudioLessonsServer } from "@/lib/server-studio-lessons";
 import { loadStageContext } from "@/lib/stage-gate";
@@ -24,10 +25,11 @@ async function StudioContent({
 }: {
   searchParams: PageProps<"/studio">["searchParams"];
 }) {
-  const [{ profile, setup }, lessons, tasks, params] = await Promise.all([
+  const [{ profile, setup }, lessons, tasks, current, params] = await Promise.all([
     loadStageContext(),
     getStudioLessonsServer(),
     getProgrammeTasksServer(),
+    getCurrentProgrammeServer(),
     searchParams as Promise<Record<string, string | string[] | undefined>>,
   ]);
 
@@ -35,17 +37,18 @@ async function StudioContent({
   const initialLessonId =
     typeof requestedLesson === "string" ? requestedLesson : null;
 
-  const programme = setup?.assignedProgramme ?? null;
-  const progress = programme
+  const progress = current
     ? deriveChallengeProgress({
-        day1ScheduledFor: setup?.day1ScheduledFor ?? null,
-        durationDays: programme.durationDays,
+        day1ScheduledFor: current.day1ScheduledFor,
+        durationDays: current.durationDays,
         timezone: profile.stage1.timezone,
         now: await getDashboardRenderTime(),
       })
     : null;
 
-  if (programme && !setup?.programmeStarted) {
+  // Assigned but never begun still belongs on the Welcome Page; between
+  // programmes, Studio simply renders without a programme header.
+  if (!current && setup?.assignedProgramme && !setup.programmeStarted) {
     redirect("/challenge-setup/welcome");
   }
 
@@ -72,10 +75,10 @@ async function StudioContent({
       initialLessonId={initialLessonId}
       lessons={lessons}
       platformLabel={platform}
-      programmeTitle={programme?.title ?? null}
+      programmeTitle={current?.programme.title ?? null}
       progressPercent={progress?.progressPercent ?? 0}
       recommendedLessonIds={recommendedLessonIds}
-      totalDays={progress?.totalDays ?? programme?.durationDays ?? 0}
+      totalDays={progress?.totalDays ?? current?.durationDays ?? 0}
     />
   );
 }

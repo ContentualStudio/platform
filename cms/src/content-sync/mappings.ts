@@ -128,6 +128,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       slug: "text",
       title: "text",
       description: "text",
+      access: "text",
       durationDays: "integer",
       experienceLevel: "text",
       difficulty: "text",
@@ -143,6 +144,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       slug: text(document.slug),
       title: text(document.title),
       description: text(document.description),
+      access: text(document.access),
       durationDays:
         typeof document.durationDays === "number" ? document.durationDays : null,
       experienceLevel: text(document.experienceLevel),

@@ -73,6 +73,7 @@ test("reads published programme metadata from the typed mirror", async () => {
   const db = dataSource({
     programmeRows: [
       {
+        access: "open",
         ctaText: "Begin the first take",
         description: "A three-week publishing sprint.",
         difficulty: "medium",
@@ -348,6 +349,7 @@ test("a programme whose slug is in the authored catalogue still reads from the m
   const db = dataSource({
     programmeRows: [
       {
+        access: "open",
         ctaText: null,
         description: "Rewritten in Payload after the catalogue was frozen.",
         difficulty: "hard",
@@ -385,6 +387,7 @@ test("a programme the authored catalogue never knew about maps the same way", as
   const db = dataSource({
     programmeRows: [
       {
+        access: "open",
         ctaText: null,
         description: null,
         difficulty: null,
@@ -417,6 +420,7 @@ test("a programme with no authored duration carries no duration copy", async () 
   const db = dataSource({
     programmeRows: [
       {
+        access: "open",
         ctaText: null,
         description: null,
         difficulty: null,

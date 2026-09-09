@@ -27,7 +27,12 @@ export function EligibleProgrammesView({
   // call that clears it. Without this the badges would vanish under the
   // reader's eyes the moment the page settled.
   const [newlyUnlocked] = React.useState(
-    () => new Set(programmes.filter((row) => row.newlyUnlocked).map((row) => row.slug)),
+    () =>
+      new Set(
+        programmes
+          .filter((row) => row.locked && row.newlyUnlocked)
+          .map((row) => row.slug),
+      ),
   );
   const [startingSlug, setStartingSlug] = React.useState<string | null>(null);
 
@@ -78,10 +83,8 @@ export function EligibleProgrammesView({
             onStart={() => setStartingSlug(programme.slug)}
             programme={programme}
             startable={programme.slug === assignedSlug}
+            busy={startingSlug !== null}
             starting={startingSlug === programme.slug}
-            startingElsewhere={
-              startingSlug !== null && startingSlug !== programme.slug
-            }
           />
         ))}
       </ul>
@@ -110,17 +113,19 @@ function EligibleHeader({ count }: { count: number }) {
 function EligibleProgrammeCard({
   isNew,
   onStart,
+  busy,
   programme,
   startable,
   starting,
-  startingElsewhere,
 }: {
   isNew: boolean;
   onStart: () => void;
+  /** A start is in flight somewhere in the list. */
+  busy: boolean;
   programme: EligibleProgramme;
   startable: boolean;
+  /** This card is the one starting, so it shows the spinner. */
   starting: boolean;
-  startingElsewhere: boolean;
 }) {
   return (
     <li
@@ -136,7 +141,12 @@ function EligibleProgrammeCard({
             Newly unlocked
           </span>
         ) : null}
-        {programme.unlocked && !isNew ? (
+        {/*
+          Only a gated programme is worth calling unlocked. An unlock record
+          against an always-open programme is real but says nothing to the
+          user — they could always have started it.
+        */}
+        {programme.locked && programme.unlocked && !isNew ? (
           <span className="rounded-full bg-background px-3 py-1.5 text-2xs font-bold text-muted">
             Unlocked
           </span>
@@ -172,7 +182,7 @@ function EligibleProgrammeCard({
           <Button
             asChild
             className="h-11.5 w-full rounded-full bg-accent text-sm font-bold text-accent-foreground hover:opacity-90"
-            disabled={starting || startingElsewhere}
+            disabled={busy}
           >
             <Link href="/challenge-setup/welcome" onClick={onStart}>
               {starting ? <Spinner className="size-4" /> : null}

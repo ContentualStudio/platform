@@ -9,6 +9,7 @@ const base = {
   durationDays: 21,
   durationLabel: "21 days",
   description: "The entry point.",
+  locked: false,
   unlocked: false,
   unlockedAt: null,
   newlyUnlocked: false,
@@ -45,4 +46,16 @@ test("a payload missing the slug is rejected rather than rendered without a key"
   const { slug: _slug, ...withoutSlug } = base;
 
   assert.equal(eligibleProgrammeSchema.safeParse(withoutSlug).success, false);
+});
+
+test("a locked programme reaching the list is one the user has unlocked", () => {
+  const programme = eligibleProgrammeSchema.parse({
+    ...base,
+    locked: true,
+    unlocked: true,
+    unlockedAt: "2026-09-01T10:00:00.000Z",
+  });
+
+  assert.equal(programme.locked, true);
+  assert.equal(programme.unlocked, true);
 });

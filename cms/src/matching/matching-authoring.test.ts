@@ -27,6 +27,7 @@ const liveTarget = {
       key: "first-take",
       title: "First Take",
       description: null,
+      access: "open",
       durationDays: null,
       experienceLevel: null,
       difficulty: null,
