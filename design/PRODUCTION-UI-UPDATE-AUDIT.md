@@ -30,7 +30,7 @@ This was a source-code comparison. Final implementation should still be verified
 | ID | Priority | Surface | Current production state | Required update | Dependency |
 |---|---|---|---|---|---|
 | UI-01 | P0 | Protected app shell | Sidebar is hidden below `md`; there is no replacement navigation. Shell padding remains `p-10` at all sizes. | Add the designed fixed five-item mobile bottom navigation, safe bottom spacing, compact mobile gutters, active orange treatment, dark mode, focus states, and route-aware selection. Hide the sidebar at the design threshold of 920px. | Frontend only. |
-| UI-02 | P0 | Active Home dashboard | `ActiveChallenge` shows a calendar, challenge summary, analytics snapshot, streak, and progress ring. | Replace it with the designed daily workflow: week/day selection, task state, task checklist, task CTA, daily outcome check-in, optional reflection, saved/celebration state, streak/progress, “Up next,” and weekly momentum. | Task APIs partly exist; read-state and reflection support are missing. See data notes. |
+| UI-02 | P0 | Active Home dashboard | `ActiveChallenge` shows a calendar, challenge summary, analytics snapshot, streak, and progress ring. | Replace it with the approved concept 1 + 3 hybrid: compact week/day and programme-status strip, “Up next” and weekly momentum before execution, then task state/checklist/CTA and the linked daily outcome check-in, optional reflection, saved/celebration state, streak and progress. | Task APIs partly exist; read-state and reflection support are missing. See data notes. |
 | UI-03 | P0 | Studio | `/studio` is a generic `SectionPlaceholder`. | Build the Studio home and Browse Library: programme context, “For You,” cards, skill/platform/topic/format filters, result counts, empty/loading/error states, lesson modal or sheet, video/reading/downloadable-resource bodies, premium gate, and task-to-lesson nudge. | CMS lessons exist, but the production read API and several filter fields do not. |
 | UI-04 | P0 | Cee | `/dashboard/cee-ai` promises future “AI-assisted planning” with a generic icon. Sidebar calls it “Cee AI.” | Replace it with the approved animated Cee screen: “Coming soon,” “Meet Cee.”, passive V1 copy, radial accent treatment, and no functional AI affordance or promise. Rename the nav item to “Cee” unless product explicitly keeps the old label. | Frontend only; Cee Lottie assets and a Cee component already exist. |
 | UI-05 | P1 | Programme matching and recommendation | Matching is a simple spinner and generic copy. Recommendation has a flat orange icon header. | Use animated Cee, the two-stage matching progress, transition to “Your personalised programme is ready,” then show the recommendation with Cee and the supplied challenge artwork. Preserve loading and reduced-motion states. | Frontend only for the visual sequence; keep existing assignment calls. |
@@ -69,7 +69,7 @@ Acceptance details:
 
 ### 2. Active dashboard
 
-Design reference: `#dashboardScreen`, its three dashboard variants, and the `applyDashboardVariant`, `showDashboardDay`, `toggleDashboardStep`, `selectDashboardOutcome`, and `saveDashboardActivity` functions in `design/index.html`.
+Design reference: `#dashboardScreen` and the `showDashboardDay`, `toggleDashboardStep`, `selectDashboardOutcome`, and `saveDashboardActivity` functions in `design/index.html`.
 
 Production files:
 
@@ -77,9 +77,7 @@ Production files:
 - `web/src/components/dashboard/active-challenge.tsx`
 - `web/src/components/dashboard/challenge-calendar.tsx`
 
-The current production component reflects an older dashboard. The current export is a daily execution surface, not just a progress summary. Build one shared state model first, then render the selected layout around that model.
-
-The export contains three layouts for comparison: **Daily cockpit**, **Visual focus**, and **Momentum board**. A production release normally should not expose a design-comparison control unless that is intentional. Pending a final selection, implement the shared workflow and use Daily cockpit as the default because it is the balanced base layout. Preserve the other two as variants only if product wants the live switcher shipped.
+The current production component reflects an older dashboard. The approved export is a daily execution surface, not just a progress summary. Implement the selected hybrid as one layout: use the **Daily cockpit** workflow and content model, pair it with the **Momentum board**'s compact week/status presentation, place the dates before the programme status tiles, and surface “Up next” plus weekly momentum before the task and check-in cards. Do not ship the design-comparison switcher.
 
 Data support found:
 
@@ -92,7 +90,7 @@ Data support still needed for full parity:
 - Return the current user’s persisted task outcomes with the task list or via a progress endpoint. Production currently derives calendar progress from dates, not recorded outcomes.
 - Define whether the UI checklist is merely local progress or durable per-step progress. The current API stores only complete/skip at task level.
 - Add a durable daily check-in/reflection contract if “Great / Average / Rough” and the optional note must survive navigation.
-- Decide whether dashboard layout preference is a local preference or whether only one final concept ships.
+- Gate the completed outcome until every checklist step is complete while keeping the skipped outcome available throughout.
 
 ### 3. Studio
 
@@ -207,7 +205,6 @@ These contradictions should be decided before the relevant production code is ch
 2. **Analytics platform.** The connected design is YouTube-specific while the design’s empty state and production integration are Instagram-specific.
 3. **Primary Platform step.** Production includes it; the current design does not.
 4. **Auth providers.** Design shows Google, Facebook, Apple, and email; production supports Google and email.
-5. **Dashboard concept switcher.** Confirm whether the comparison switcher itself ships or whether one dashboard concept is selected for production.
 
 ## Recommended implementation order
 

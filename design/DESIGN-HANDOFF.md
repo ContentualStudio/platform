@@ -13,7 +13,7 @@ This archive is the source of truth for turning the design into production code.
 - Social-platform surfaces use the current Instagram, TikTok, YouTube, Facebook, LinkedIn, X and Pinterest brand marks.
 - The journey profile uses a slightly larger identity and stats treatment.
 - Profile achievements use the refreshed medal-style badge set; achievement names and logic remain unchanged.
-- The active dashboard includes a live three-concept switcher: the balanced `Daily cockpit`, image-led `Visual focus`, and compact `Momentum board`. All three retain the same interactive task, activity logging, streak and navigation behavior so they can be compared directly.
+- The active dashboard uses the approved hybrid of concepts 1 and 3: the `Daily cockpit` workflow and content model, reordered with the `Momentum board`'s compact week/status treatment and supporting signals before task execution. The comparison switcher is design-only and must not ship in the product.
 
 New client assets are under `assets/tristan/`; the approved Cee Lottie handoff is under `assets/cee/`.
 
