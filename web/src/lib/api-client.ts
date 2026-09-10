@@ -38,7 +38,14 @@ export async function serverApiGet<T>(
     return null;
   }
 
-  return schema.parse(await response.json());
+  // Nest sends a controller's `null` as a 200 with an empty body, not the
+  // four characters "null", so `response.json()` throws "Unexpected end of
+  // JSON input" on every legitimate no-value read — /programmes/current for a
+  // user between programmes, which is what broke the dashboard. An empty body
+  // is that absent value; hand it to the schema as null.
+  const body = await response.text();
+
+  return schema.parse(body === "" ? null : JSON.parse(body));
 }
 
 export async function apiFetch(path: string, init?: RequestInit) {
