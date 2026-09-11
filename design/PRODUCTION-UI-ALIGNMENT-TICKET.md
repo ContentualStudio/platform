@@ -31,10 +31,8 @@ Sources:
 - Show the current task with its title, instructions or checklist, progress, status, and primary action.
 - Include a daily outcome check-in, optional reflection, save state, success or celebration feedback, streak, and programme progress.
 - Include “Up next” and weekly momentum summaries.
-- Use the approved concept 1 + 3 hybrid: Daily cockpit's task/check-in workflow with Momentum board's compact week/status presentation and hierarchy.
-- Present dates before programme status, then “Up next” and weekly momentum before the task/check-in row.
-- Gate the completed check-in until the task checklist is finished; keep skipped available as an explicit alternative.
-- Do not expose the design-comparison switcher in production.
+- Use one shared task/activity state across any approved dashboard layout variants.
+- Use Daily cockpit as the default presentation unless product selects another concept. Only expose the three-concept comparison switcher if it is explicitly approved for production.
 
 #### Studio
 
@@ -122,7 +120,7 @@ Sources:
 - Completing or skipping a task uses the existing production outcome workflow and reflects the persisted result after navigation or reload.
 - Checklist progress and daily reflection survive the intended navigation/reload boundary once their persistence scope is approved.
 - A saved daily check-in shows clear success feedback and any approved celebration without blocking the next action.
-- Dashboard task, check-in, reflection, streak, and progress state remain consistent as the user moves between days and product routes.
+- Switching an approved dashboard layout variant does not reset the selected day, task checklist, check-in, reflection, streak, or progress.
 - Studio filters can be combined, cleared, and recovered after an empty or failed result.
 - Opening and closing lesson details preserves Studio browse context and restores focus to the initiating control.
 - Programme task links open the correct Planning or Studio destination with enough context to continue the workflow.
@@ -149,7 +147,7 @@ Sources:
 - An active-programme user sees the designed daily dashboard workflow rather than the old summary-only dashboard.
 - Dashboard day selection, task state, checklist, completion or skip, check-in, reflection, streak, progress, “Up next,” and weekly momentum states are represented.
 - Persisted task outcomes remain correct after navigation and reload.
-- The dashboard ships as the single approved concept 1 + 3 hybrid with no comparison-only controls.
+- Any shipped dashboard variants share the same underlying activity state, and comparison-only controls are not exposed unless approved.
 - Studio no longer renders a generic placeholder and provides home, browse, filters, lesson detail, loading, error, empty, and gated-content states.
 - Studio lessons and task links use real authored data, and no prototype sample lesson is presented as production content.
 - Cee renders as the approved passive animated “Coming soon” experience with no V1 AI functionality or misleading AI promise.
@@ -193,6 +191,7 @@ Sources:
 - **Analytics platform:** connected design examples are YouTube-specific, while the design empty state and production integration are Instagram-specific.
 - **Primary Platform step:** production includes it; the current design does not.
 - **Authentication providers:** design shows Google, Facebook, Apple, and email; production currently supports Google and email.
+- **Dashboard concepts:** decide whether to ship one selected layout or the three-concept comparison switcher.
 - **Desktop sidebar width:** confirm whether the design’s 240px rail or production’s 300px rail is final.
 - **Empty Home analytics snapshot:** confirm whether the production-only snapshot remains.
 
