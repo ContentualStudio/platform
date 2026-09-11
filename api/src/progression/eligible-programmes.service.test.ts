@@ -6,6 +6,10 @@ import type {
   ProgrammeContentReader,
 } from "../challenge-setup/programmes/programme-content.repository";
 import type { Programme } from "../challenge-setup/programmes/programme-content";
+import {
+  freeEntitlements,
+  type Entitlements,
+} from "../billing/entitlement.service";
 import { EligibleProgrammesService } from "./eligible-programmes.service";
 
 const user: AuthenticatedUser = {
@@ -39,6 +43,7 @@ function build(options: {
   unlocks?: { programmeId: string; createdAt: Date }[];
   lastViewedAt?: Date | null;
   activeSlug?: string | null;
+  entitlements?: Partial<Entitlements>;
 }) {
   const active = options.active ?? [];
   const bySlug = new Map(active.map((row) => [row.id, row]));
@@ -79,10 +84,15 @@ function build(options: {
     listActiveProgrammesWithIdentity: async () => withIdentity,
   };
 
+  const entitlements = {
+    resolve: async () => ({ ...freeEntitlements, ...options.entitlements }),
+  };
+
   const service = new EligibleProgrammesService(
     dataSource as never,
     enrolments as never,
     reader as never,
+    entitlements as never,
   );
 
   return { service, writes };
@@ -210,7 +220,8 @@ test("marking seen writes the watermark for the authenticated user", async () =>
   assert.deepEqual(writes, [["user-1", seenAt]]);
 });
 
-const locked = (slug: string) => programme(slug, { access: "locked" });
+const locked = (slug: string, overrides: Partial<Programme> = {}) =>
+  programme(slug, { ...overrides, access: "locked" });
 
 test("a locked programme the user has no unlock for is absent from the list", async () => {
   const { service } = build({
@@ -308,4 +319,63 @@ test("an open programme the user is on stays startable", async () => {
   });
 
   assert.equal(await service.isEligible(user, "open-one"), true);
+});
+
+test("a programme above the user's plan is listed as requiring an upgrade and refused by isEligible", async () => {
+  const { service } = build({
+    active: [
+      programme("first-take"),
+      programme("brand-builder", { minimumTier: "creator" }),
+    ],
+  });
+
+  const eligible = await service.listForUser(user);
+  const gated = eligible.find((row) => row.slug === "brand-builder");
+
+  assert.equal(gated?.requiresUpgrade, true);
+  assert.equal(gated?.minimumTier, "creator");
+  assert.equal(
+    eligible.find((row) => row.slug === "first-take")?.requiresUpgrade,
+    false,
+  );
+  assert.equal(await service.isEligible(user, "brand-builder"), false);
+  assert.equal(await service.isEligible(user, "first-take"), true);
+});
+
+test("a paid plan opens the gated programme, and a higher plan opens a lower gate", async () => {
+  const { service } = build({
+    active: [programme("brand-builder", { minimumTier: "creator" })],
+    entitlements: { tier: "pro", paid: true },
+  });
+
+  const [row] = await service.listForUser(user);
+
+  assert.equal(row?.requiresUpgrade, false);
+  assert.equal(await service.isEligible(user, "brand-builder"), true);
+});
+
+test("a programme with no authored gate is open to a free user", async () => {
+  const { service } = build({ active: [programme("first-take")] });
+
+  const [row] = await service.listForUser(user);
+
+  assert.equal(row?.minimumTier, "free");
+  assert.equal(row?.requiresUpgrade, false);
+});
+
+test("an engine unlock does not stand in for the plan a programme requires", async () => {
+  // The two gates are independent: an unlock answers "may this user see it",
+  // the plan answers "may this user start it". Passing one says nothing
+  // about the other.
+  const { service } = build({
+    active: [locked("gated", { minimumTier: "creator" })],
+    unlocks: [{ programmeId: "gated", createdAt: new Date("2026-09-01Z") }],
+  });
+
+  const [row] = await service.listForUser(user);
+
+  assert.equal(row?.locked, true);
+  assert.equal(row?.unlocked, true);
+  assert.equal(row?.requiresUpgrade, true);
+  assert.equal(await service.isEligible(user, "gated"), false);
 });

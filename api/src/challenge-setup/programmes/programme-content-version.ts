@@ -22,6 +22,8 @@ export interface ProgrammeContentSnapshotProgramme {
   experienceLevel: string | null;
   difficulty: string | number | null;
   track: string | null;
+  /** Absent on snapshots published before the gate existed: read as "free". */
+  minimumTier?: string | null;
   founderVideoUrl: string | null;
   expectations: unknown;
   ctaText: string | null;
@@ -45,6 +47,8 @@ export interface ProgrammeContentSnapshotLesson {
   summary: string | null;
   body: unknown;
   attachmentsIds: string[];
+  /** Absent on snapshots published before the gate existed: read as open. */
+  paidOnly?: boolean;
 }
 
 export interface ProgrammeContentSnapshotTask {

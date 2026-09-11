@@ -44,6 +44,7 @@ export type BackfillRefusalReason =
   | "rule_not_found"
   | "rule_inactive"
   | "rule_invalid"
+  | "unsupported_event"
   | "unreconstructible_condition";
 
 export interface BackfillRefusal {
@@ -262,6 +263,13 @@ export class RuleBackfillService {
 
     const rule = lookup.parsed.rule;
     const scanner = backfillScannerFor(rule.triggerEvent);
+
+    if (scanner.unsupported) {
+      return {
+        reason: "unsupported_event",
+        detail: `${rule.triggerEvent} cannot be backfilled: ${scanner.unsupported}`,
+      };
+    }
 
     const unreadable = rule.conditions.filter(
       (condition) =>

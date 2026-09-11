@@ -1,6 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
+import { tierKeys } from "../billing/billing-tiers";
+import {
+  EntitlementService,
+  programmeAccessible,
+} from "../billing/entitlement.service";
 import {
   PROGRAMME_CONTENT_READER,
   type ActiveProgramme,
@@ -49,6 +54,15 @@ export interface EligibleProgramme {
   readonly newlyUnlocked: boolean;
   /** The user's running programme: shown as active, offered no start. */
   readonly active: boolean;
+  /** The lowest plan that may start it, as authored in the CMS. */
+  readonly minimumTier: string;
+  /**
+   * Listed but not startable on the user's current plan. Unlike `locked`,
+   * which hides a programme until the engine unlocks it, a programme above
+   * the user's tier stays in the list so the upgrade path is visible;
+   * `isEligible` refuses it, which is what the start path consults.
+   */
+  readonly requiresUpgrade: boolean;
 }
 
 /**
@@ -96,6 +110,7 @@ export class EligibleProgrammesService {
     private readonly enrolments: ProgrammeEnrolmentService,
     @Inject(PROGRAMME_CONTENT_READER)
     private readonly contentReader: ProgrammeContentReader,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   /**
@@ -105,14 +120,21 @@ export class EligibleProgrammesService {
    * Nothing in Phase 1 is locked, so in practice this is every active
    * programme today. The gate is built anyway because locking one is then a
    * content edit rather than a deploy.
+   *
+   * A second, independent gate is the plan: the CMS-authored `minimumTier`.
+   * A programme above the user's tier is still listed — the upgrade path
+   * must be visible — but flagged `requiresUpgrade` and refused by
+   * `isEligible`.
    */
   async listForUser(user: AuthenticatedUser): Promise<EligibleProgramme[]> {
-    const [active, unlocks, lastViewedAt, enrolment] = await Promise.all([
-      this.contentReader.listActiveProgrammesWithIdentity(),
-      this.unlocksFor(user.id),
-      this.lastViewedAt(user.id),
-      this.enrolments.findActiveForUser(user.id),
-    ]);
+    const [active, unlocks, lastViewedAt, enrolment, entitlements] =
+      await Promise.all([
+        this.contentReader.listActiveProgrammesWithIdentity(),
+        this.unlocksFor(user.id),
+        this.lastViewedAt(user.id),
+        this.enrolments.findActiveForUser(user.id),
+        this.entitlements.resolve(user.id),
+      ]);
 
     const open = active.map((entry) => entry.programme);
     const unlockedAtBySlug = unlocksBySlug(unlocks, active);
@@ -147,6 +169,11 @@ export class EligibleProgrammesService {
             unlockedAt !== null &&
             (lastViewedAt === null || unlockedAt > lastViewedAt),
           active: programme.id === activeSlug,
+          minimumTier: programme.minimumTier ?? tierKeys.free,
+          requiresUpgrade: !programmeAccessible(
+            entitlements,
+            programme.minimumTier,
+          ),
         };
       });
   }
@@ -154,15 +181,16 @@ export class EligibleProgrammesService {
   /**
    * The single eligibility answer every start surface consults.
    *
-   * Reads the same open set and the same unlock records the list does, so the
-   * two cannot disagree — but asks only the start question. The list's extra
-   * "show the programme I am already on" rule deliberately does not apply
-   * here: being on a programme is not permission to start one.
+   * Reads the same open set, the same unlock records and the same plan the
+   * list does, so the two cannot disagree — but asks only the start question.
+   * The list's extra "show the programme I am already on" rule deliberately
+   * does not apply here: being on a programme is not permission to start one.
    */
   async isEligible(user: AuthenticatedUser, slug: string): Promise<boolean> {
-    const [active, unlocks] = await Promise.all([
+    const [active, unlocks, entitlements] = await Promise.all([
       this.contentReader.listActiveProgrammesWithIdentity(),
       this.unlocksFor(user.id),
+      this.entitlements.resolve(user.id),
     ]);
 
     const programme = active.find(
@@ -170,7 +198,8 @@ export class EligibleProgrammesService {
     )?.programme;
 
     return programme
-      ? isStartable(programme, unlocksBySlug(unlocks, active))
+      ? isStartable(programme, unlocksBySlug(unlocks, active)) &&
+          programmeAccessible(entitlements, programme.minimumTier)
       : false;
   }
 

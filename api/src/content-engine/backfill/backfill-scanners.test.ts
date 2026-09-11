@@ -57,11 +57,21 @@ test("every candidate carries a payload the vocabulary schema accepts", async ()
     platform: "instagram",
     connectionOrdinal: 1,
     followerCount: 10_000,
+    stripeSubscriptionId: "sub_1",
+    tier: "creator",
+    isFoundingCreator: true,
   };
 
   for (const eventName of eventNames) {
     const scanner = backfillScannerFor(eventName);
     const page = await scanner.scanPage(fakeManager([row], []), null, 10);
+
+    // A family with no replayable history pages to nothing by design; the
+    // service refuses the rollout before it would ever scan.
+    if (scanner.unsupported) {
+      assert.equal(page.candidates.length, 0, `${eventName} must yield nothing`);
+      continue;
+    }
 
     assert.ok(
       page.candidates.length > 0,

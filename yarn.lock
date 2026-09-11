@@ -998,6 +998,7 @@ __metadata:
     reflect-metadata: "npm:latest"
     rxjs: "npm:latest"
     source-map-support: "npm:latest"
+    stripe: "npm:^22.6.2"
     ts-node: "npm:latest"
     tsconfig-paths: "npm:latest"
     typeorm: "npm:^0.3.28"
@@ -13255,6 +13256,18 @@ __metadata:
   version: 5.0.3
   resolution: "strip-json-comments@npm:5.0.3"
   checksum: 10c0/daaf20b29f69fb51112698f4a9a662490dbb78d5baf6127c75a0a83c2ac6c078a8c0f74b389ad5e0519d6fc359c4a57cb9971b1ae201aef62ce45a13247791e0
+  languageName: node
+  linkType: hard
+
+"stripe@npm:^22.6.2":
+  version: 22.6.2
+  resolution: "stripe@npm:22.6.2"
+  peerDependencies:
+    "@types/node": ">=18"
+  peerDependenciesMeta:
+    "@types/node":
+      optional: true
+  checksum: 10c0/ffc2f74903cc7a95d001b5487c78c1d820af0487ca5283dca0b4215c9771370aa39e43ba264dfb71ad496318f1300dc72b0ca6be576f07e30add3ed099cccd7d
   languageName: node
   linkType: hard
 

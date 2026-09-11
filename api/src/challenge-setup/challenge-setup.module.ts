@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { AuthModule } from "../auth/auth.module";
+import { BillingModule } from "../billing/billing.module";
 import { ContentEngineModule } from "../content-engine/content-engine.module";
 import { UserProfileEntity } from "../profile/entities/user-profile.entity";
 import { ChallengeSetupController } from "./challenge-setup.controller";
@@ -22,6 +23,8 @@ import {
 @Module({
   imports: [
     AuthModule,
+    // Beginning a programme is gated on the plan; only the controller reads it.
+    BillingModule,
     ProgrammeContentModule,
     ProgrammeEnrolmentModule,
     // The published matching snapshot is its own module: it is read on the

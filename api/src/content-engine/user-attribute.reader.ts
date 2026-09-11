@@ -6,24 +6,26 @@ import type {
   UserAttributeName,
   UserAttributeValueByName,
 } from "@contentual/content-engine-vocabulary";
+import { effectiveTierFor } from "../billing/subscription-state";
 import { taskProgressOutcomes } from "../programme-tasks/entities/programme-task-progress.entity";
 import { returnedRows } from "./returned-rows";
 
 // Counted with scalar subqueries rather than joins: a join to two one-to-many
 // tables would multiply rows against each other and inflate both counts.
 //
-// subscription_status and is_founding_creator are selected as literal NULL
-// because nothing in app Postgres owns them yet. Inferring them — from account
-// age, from a payments table that does not exist — would produce confident
-// wrong answers in authored rules, so they resolve to null until a product
-// decision gives them a home. A null actual value never matches a condition,
-// which is the safe default.
+// The billing attributes come from the two tables the Stripe webhook owns.
+// `subscription_status` is the raw Stripe status so a rule can ask "past
+// due?"; the tier it entitles is resolved in code by the same helper the
+// entitlement service uses, so a rule and a gate can never disagree about
+// what "paid" means. A user with no subscription reads as status "none" and
+// tier "free" — definite facts, not unknowns, so a rule on either matches.
 const ATTRIBUTES_SQL = `
   SELECT
-    NULL::text AS "subscription_status",
+    "subscription"."status" AS "subscription_status",
+    "subscription"."tier" AS "subscription_tier",
     "user_profile"."userType" AS "user_type",
     "user_profile"."experienceLevel" AS "experience_level",
-    NULL::boolean AS "is_founding_creator",
+    COALESCE("account"."isFoundingCreator", false) AS "is_founding_creator",
     (
       SELECT COUNT(*) FROM "programme_task_progress"
       WHERE "programme_task_progress"."userId" = "user"."id"
@@ -35,14 +37,19 @@ const ATTRIBUTES_SQL = `
     ) AS "programmes_completed"
   FROM "user"
   LEFT JOIN "user_profile" ON "user_profile"."userId" = "user"."id"
+  LEFT JOIN "billing_account" AS "account" ON "account"."userId" = "user"."id"
+  LEFT JOIN "user_subscription" AS "subscription" ON "subscription"."userId" = "user"."id"
   WHERE "user"."id" = $1
 `;
 
+const NO_SUBSCRIPTION_STATUS = "none";
+
 // A user the app has never seen has genuinely completed nothing, so the counts
-// are 0 rather than null. The three unresolvable attributes stay null so a
+// are 0 rather than null. The profile and billing attributes stay null so a
 // condition on them cannot accidentally match.
 const UNKNOWN_USER: UserAttributeValueByName = {
   subscription_status: null,
+  subscription_tier: null,
   user_type: null,
   experience_level: null,
   is_founding_creator: null,
@@ -64,7 +71,7 @@ function count(value: unknown): number {
 }
 
 /**
- * Resolves the six allowlisted user attributes from app Postgres.
+ * Resolves the allowlisted user attributes from app Postgres.
  *
  * One instance serves one evaluation run. Every condition across every rule in
  * that run reads the same user, so the row is fetched once and shared; the
@@ -119,14 +126,14 @@ export class UserAttributeReader implements AppPostgresUserAttributeReader {
       return UNKNOWN_USER;
     }
 
+    const status = text(row.subscription_status);
+
     return {
-      subscription_status: text(row.subscription_status),
+      subscription_status: status ?? NO_SUBSCRIPTION_STATUS,
+      subscription_tier: effectiveTierFor(status, text(row.subscription_tier)),
       user_type: text(row.user_type),
       experience_level: text(row.experience_level),
-      is_founding_creator:
-        typeof row.is_founding_creator === "boolean"
-          ? row.is_founding_creator
-          : null,
+      is_founding_creator: row.is_founding_creator === true,
       lifetime_task_completions: count(row.lifetime_task_completions),
       programmes_completed: count(row.programmes_completed),
     };

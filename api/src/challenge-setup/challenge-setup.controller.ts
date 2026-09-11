@@ -1,6 +1,18 @@
-import { Body, Controller, Get, Inject, Post, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Inject,
+  Post,
+  UseGuards,
+} from "@nestjs/common";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AuthenticatedUser, SessionGuard } from "../auth/guards/session.guard";
+import {
+  EntitlementService,
+  programmeAccessible,
+} from "../billing/entitlement.service";
 import { parseWithSchema } from "../common/zod-http";
 import {
   PRODUCT_ANALYTICS,
@@ -15,6 +27,7 @@ import { ChallengeSetupService } from "./challenge-setup.service";
 export class ChallengeSetupController {
   constructor(
     private readonly setupService: ChallengeSetupService,
+    private readonly entitlements: EntitlementService,
     @Inject(PRODUCT_ANALYTICS)
     private readonly analytics: ProductAnalytics,
   ) {}
@@ -81,6 +94,25 @@ export class ChallengeSetupController {
   // records the answer only on a successful return.
   @Post("begin")
   async begin(@CurrentUser() user: AuthenticatedUser) {
+    const status = await this.setupService.getStatus(user);
+
+    // Only a *new* start is gated on the plan. A programme already running is
+    // never interrupted by a downgrade or a lapse — the user keeps it to the
+    // end — so the idempotent re-begin of a started programme passes through.
+    if (!status.programmeStarted && status.assignedProgramme) {
+      const entitlements = await this.entitlements.resolve(user.id);
+
+      if (
+        !programmeAccessible(entitlements, status.assignedProgramme.minimumTier)
+      ) {
+        throw new ForbiddenException({
+          code: "PROGRAMME_REQUIRES_UPGRADE",
+          message:
+            "This programme is part of the Creator plan. Upgrade to start it.",
+        });
+      }
+    }
+
     return this.setupService.beginProgramme(user);
   }
 }

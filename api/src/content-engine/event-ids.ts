@@ -148,4 +148,26 @@ export const contentEventIds = {
 
   followerMilestone: (args: { userId: string; tier: number }) =>
     buildId(eventNameTokens.followerMilestone, args.userId, args.tier),
+
+  // All three billing transitions are keyed by the Stripe event that
+  // confirmed them. A Stripe event id is the stable identity of one fact:
+  // Stripe redelivers the same id on retry, and two different events can
+  // never describe the same transition because the transition is detected
+  // against our stored state, which the first delivery already moved.
+  subscriptionStarted: (args: { userId: string; stripeEventId: string }) =>
+    buildId(
+      eventNameTokens.subscriptionStarted,
+      args.userId,
+      args.stripeEventId,
+    ),
+
+  subscriptionChanged: (args: { userId: string; stripeEventId: string }) =>
+    buildId(
+      eventNameTokens.subscriptionChanged,
+      args.userId,
+      args.stripeEventId,
+    ),
+
+  subscriptionEnded: (args: { userId: string; stripeEventId: string }) =>
+    buildId(eventNameTokens.subscriptionEnded, args.userId, args.stripeEventId),
 } as const satisfies Record<keyof typeof eventNameTokens, (args: never) => string>;

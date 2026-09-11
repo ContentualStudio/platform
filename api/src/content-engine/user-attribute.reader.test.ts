@@ -29,9 +29,10 @@ function fakeManager(rowsByUser: Record<string, unknown[]>) {
 function row(overrides: Record<string, unknown> = {}) {
   return {
     subscription_status: null,
+    subscription_tier: null,
     user_type: "creator",
     experience_level: "beginner",
-    is_founding_creator: null,
+    is_founding_creator: false,
     // COUNT() arrives as a bigint string from the postgres driver.
     lifetime_task_completions: "12",
     programmes_completed: "3",
@@ -49,12 +50,30 @@ test("maps profile columns and counts onto the allowlisted attribute names", asy
   assert.equal(await reader.read("user-1", "programmes_completed"), 3);
 });
 
-test("resolves the two product-undecided attributes as null", async () => {
+test("a user with no subscription reads as status none, tier free, not founding", async () => {
   const { manager } = fakeManager({ "user-1": [row()] });
   const reader = new UserAttributeReader(manager);
 
-  assert.equal(await reader.read("user-1", "subscription_status"), null);
-  assert.equal(await reader.read("user-1", "is_founding_creator"), null);
+  assert.equal(await reader.read("user-1", "subscription_status"), "none");
+  assert.equal(await reader.read("user-1", "subscription_tier"), "free");
+  assert.equal(await reader.read("user-1", "is_founding_creator"), false);
+});
+
+test("a paid subscription resolves its tier; a lapsed one resolves to free", async () => {
+  const { manager } = fakeManager({
+    paying: [row({ subscription_status: "active", subscription_tier: "creator" })],
+    retrying: [row({ subscription_status: "past_due", subscription_tier: "pro" })],
+    lapsed: [row({ subscription_status: "canceled", subscription_tier: "creator" })],
+    founding: [row({ is_founding_creator: true })],
+  });
+  const reader = new UserAttributeReader(manager);
+
+  assert.equal(await reader.read("paying", "subscription_tier"), "creator");
+  assert.equal(await reader.read("paying", "subscription_status"), "active");
+  assert.equal(await reader.read("retrying", "subscription_tier"), "pro");
+  assert.equal(await reader.read("lapsed", "subscription_tier"), "free");
+  assert.equal(await reader.read("lapsed", "subscription_status"), "canceled");
+  assert.equal(await reader.read("founding", "is_founding_creator"), true);
 });
 
 test("counts completed task progress rows, not skipped ones", async () => {
@@ -70,13 +89,15 @@ test("counts completed task progress rows, not skipped ones", async () => {
   assert.match(queries[0].sql, /programme_completion/);
 });
 
-test("selects the two unresolvable attributes as literal NULL", async () => {
+test("reads the billing attributes from the tables the Stripe webhook owns", async () => {
   const { manager, queries } = fakeManager({ "user-1": [row()] });
 
   await new UserAttributeReader(manager).preload("user-1");
 
-  assert.match(queries[0].sql, /NULL::text AS "subscription_status"/);
-  assert.match(queries[0].sql, /NULL::boolean AS "is_founding_creator"/);
+  assert.match(queries[0].sql, /LEFT JOIN "billing_account"/);
+  assert.match(queries[0].sql, /LEFT JOIN "user_subscription"/);
+  assert.match(queries[0].sql, /AS "subscription_status"/);
+  assert.match(queries[0].sql, /AS "subscription_tier"/);
 });
 
 test("left joins the profile so a user without one still resolves", async () => {

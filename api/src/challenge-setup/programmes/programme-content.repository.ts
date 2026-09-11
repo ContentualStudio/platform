@@ -1,3 +1,4 @@
+import { tierKeyOrFree } from "../../billing/billing-tiers";
 import { Injectable } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
@@ -129,6 +130,7 @@ export interface ProgrammeMirrorRow {
   sourceDocumentId: string;
   title: string;
   track: string | null;
+  minimumTier?: string | null;
 }
 
 export interface ProgrammeTaskMirrorRow {
@@ -167,6 +169,7 @@ export interface ProgrammeModuleMirrorRow {
 export interface ProgrammeLessonMirrorRow {
   attachmentsIds: string[] | null;
   body: unknown;
+  paidOnly?: boolean | null;
   slug: string;
   sourceDocumentId: string;
   summary: string | null;
@@ -179,6 +182,8 @@ export interface ProgrammeLesson {
   summary: string | null;
   body: unknown;
   attachmentsIds: string[];
+  /** Body and downloads need a paid tier; the listing is open to everyone. */
+  paidOnly: boolean;
 }
 
 export interface ProgrammeModule {
@@ -199,7 +204,8 @@ const PROGRAMME_SELECT_COLUMNS = `
   programme."access", programme."ctaText", programme."description", programme."difficulty",
   programme."durationDays", programme."expectations", programme."experienceLevel",
   programme."founderVideoUrl", programme."insightMoments", programme."milestones",
-  programme."slug", programme."sourceDocumentId", programme."title", programme."track"
+  programme."slug", programme."sourceDocumentId", programme."title", programme."track",
+  programme."minimumTier"
 `;
 
 const PROGRAMME_SQL = `
@@ -207,7 +213,7 @@ const PROGRAMME_SQL = `
     "access", "ctaText", "description", "difficulty", "durationDays",
     "expectations", "experienceLevel", "founderVideoUrl",
     "insightMoments", "milestones", "slug",
-    "sourceDocumentId", "title", "track"
+    "sourceDocumentId", "title", "track", "minimumTier"
   FROM "programme"
   WHERE ("slug" = $1 OR "sourceDocumentId" = $1)
   LIMIT 1
@@ -265,7 +271,7 @@ const MODULE_SELECT_SQL = `
 
 const LESSON_SELECT_SQL = `
   SELECT
-    lesson."attachmentsIds", lesson."body", lesson."slug",
+    lesson."attachmentsIds", lesson."body", lesson."paidOnly", lesson."slug",
     lesson."sourceDocumentId", lesson."summary", lesson."title"
   FROM "studio_lessons" AS lesson
   WHERE lesson."sourceDocumentId" = ANY($1::text[])
@@ -416,6 +422,7 @@ function mapProgramme(row: ProgrammeMirrorRow): Programme {
     expectations: expectations(row.expectations),
     ctaText: row.ctaText ?? undefined,
     track: row.track ?? undefined,
+    minimumTier: tierKeyOrFree(row.minimumTier),
     milestones: arrayValue(row.milestones),
     insightMoments: arrayValue(row.insightMoments),
   };
@@ -463,6 +470,7 @@ function mapLesson(row: ProgrammeLessonMirrorRow): ProgrammeLesson {
     summary: row.summary,
     body: row.body,
     attachmentsIds: row.attachmentsIds ?? [],
+    paidOnly: row.paidOnly === true,
   };
 }
 
@@ -819,6 +827,7 @@ function mapSnapshotProgramme(row: ProgrammeContentSnapshotProgramme): Programme
     sourceDocumentId: row.id,
     title: row.title,
     track: row.track,
+    minimumTier: row.minimumTier ?? null,
   });
 }
 
@@ -868,6 +877,7 @@ function mapSnapshotLesson(row: ProgrammeContentSnapshotLesson): ProgrammeLesson
   return mapLesson({
     attachmentsIds: row.attachmentsIds,
     body: row.body,
+    paidOnly: row.paidOnly === true,
     slug: row.key,
     sourceDocumentId: row.id,
     summary: row.summary,
