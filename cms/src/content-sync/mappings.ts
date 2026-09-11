@@ -113,6 +113,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       summary: "text",
       body: "jsonb",
       attachmentsIds: "text[]",
+      paidOnly: "boolean",
     },
     project: (document) => ({
       slug: text(document.slug),
@@ -120,6 +121,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       summary: text(document.summary),
       body: document.body ?? null,
       attachmentsIds: relationIds(document.attachments),
+      paidOnly: boolean(document.paidOnly),
     }),
   },
   programmes: {
@@ -133,6 +135,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       experienceLevel: "text",
       difficulty: "text",
       track: "text",
+      minimumTier: "text",
       founderVideoUrl: "text",
       expectations: "jsonb",
       ctaText: "text",
@@ -150,6 +153,9 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       experienceLevel: text(document.experienceLevel),
       difficulty: text(document.difficulty),
       track: text(document.track),
+      // A programme published before the gate existed carries no value and
+      // must stay open, so the projection fills "free" rather than null.
+      minimumTier: text(document.minimumTier) ?? "free",
       founderVideoUrl: text(document.founderVideoUrl),
       expectations: document.expectations ?? null,
       ctaText: text(document.ctaText),

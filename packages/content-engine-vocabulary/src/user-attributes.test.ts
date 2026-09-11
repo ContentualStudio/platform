@@ -20,6 +20,7 @@ test("defines exactly one typed resolver for every allowlisted attribute", () =>
     ),
     {
       subscription_status: "string",
+      subscription_tier: "string",
       user_type: "string",
       experience_level: "string",
       is_founding_creator: "boolean",
@@ -32,6 +33,7 @@ test("defines exactly one typed resolver for every allowlisted attribute", () =>
 test("resolvers read values only through the app-Postgres reader", async () => {
   const values: UserAttributeValueByName = {
     subscription_status: "active",
+    subscription_tier: "creator",
     user_type: "creator",
     experience_level: "intermediate",
     is_founding_creator: true,
@@ -62,6 +64,7 @@ test("resolvers read values only through the app-Postgres reader", async () => {
 test("lookup helper resolves an allowlisted attribute", async () => {
   const values: UserAttributeValueByName = {
     subscription_status: null,
+    subscription_tier: null,
     user_type: null,
     experience_level: null,
     is_founding_creator: null,

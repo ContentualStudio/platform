@@ -15,6 +15,7 @@ import {
   insightMomentTriggerOptions,
   positiveIntegerValidator,
   programmeAccessOptions,
+  programmeTierOptions,
   programmeTrackOptions,
   validateProgrammeBeforePublish,
 } from "./content-validation";
@@ -118,6 +119,17 @@ export const Programmes: CollectionConfig = {
       type: "select",
       required: true,
       options: optionsFrom(programmeTrackOptions),
+    },
+    {
+      name: "minimumTier",
+      type: "select",
+      required: true,
+      defaultValue: "free",
+      options: optionsFrom(programmeTierOptions),
+      admin: {
+        description:
+          "The lowest plan that may start this programme. Free is open to everyone; Creator or Pro requires that plan or higher. A programme already in progress is never interrupted by this.",
+      },
     },
     {
       name: "founderVideoUrl",

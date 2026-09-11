@@ -13,6 +13,9 @@ export const eventNames = [
   "level.changed",
   "platform.connected",
   "follower.milestone",
+  "subscription.started",
+  "subscription.changed",
+  "subscription.ended",
 ] as const;
 
 export const operators = ["eq", "neq", "in", "gte", "lte"] as const;
@@ -33,6 +36,7 @@ export const dedupeScopes = [
 ] as const;
 export const userAttributeNames = [
   "subscription_status",
+  "subscription_tier",
   "user_type",
   "experience_level",
   "is_founding_creator",
@@ -79,6 +83,9 @@ export const eventNameTokens = {
   levelChanged: "level.changed",
   platformConnected: "platform.connected",
   followerMilestone: "follower.milestone",
+  subscriptionStarted: "subscription.started",
+  subscriptionChanged: "subscription.changed",
+  subscriptionEnded: "subscription.ended",
 } as const satisfies Record<string, (typeof eventNames)[number]>;
 
 export const operatorTokens = {
@@ -214,6 +221,27 @@ export const eventPayloadSchemas = {
       followerCount: nonNegativeInteger,
     })
     .strict(),
+  // Billing transitions, emitted by the Stripe webhook handler from the
+  // confirmed subscription state — never from a Checkout return. `tier` is the
+  // billing tier key (creator, pro); Free is not a subscription, so a return to
+  // Free is `subscription.ended` rather than a start with tier "free".
+  "subscription.started": z
+    .object({
+      userId: requiredId,
+      tier: requiredId,
+      foundingCreator: z.boolean(),
+    })
+    .strict(),
+  "subscription.changed": z
+    .object({
+      userId: requiredId,
+      tier: requiredId,
+      previousTier: requiredId,
+    })
+    .strict(),
+  "subscription.ended": z
+    .object({ userId: requiredId, previousTier: requiredId })
+    .strict(),
 } as const satisfies Record<EventName, z.ZodType>;
 
 const eventFields = {
@@ -269,10 +297,31 @@ const eventFields = {
     tier: { type: "number" },
     followerCount: { type: "number" },
   },
+  "subscription.started": {
+    userId: { type: "string" },
+    tier: { type: "string" },
+    foundingCreator: { type: "boolean" },
+  },
+  "subscription.changed": {
+    userId: { type: "string" },
+    tier: { type: "string" },
+    previousTier: { type: "string" },
+  },
+  "subscription.ended": {
+    userId: { type: "string" },
+    previousTier: { type: "string" },
+  },
 } as const satisfies Record<EventName, Record<string, FieldDefinition>>;
 
 export const userAttributeFields = {
+  // The Stripe subscription status of the user's current subscription
+  // ("active", "past_due", "canceled", ...) or "none" when they have never
+  // subscribed. Which plan that buys is `subscription_tier`.
   subscription_status: { type: "string" },
+  // The effective billing tier key: "free", "creator" or "pro". Resolved by
+  // Billing from stored subscription state, so a lapsed subscription reads as
+  // "free" here while `subscription_status` still says why.
+  subscription_tier: { type: "string" },
   user_type: { type: "string" },
   experience_level: { type: "string" },
   is_founding_creator: { type: "boolean" },

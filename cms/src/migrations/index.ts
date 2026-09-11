@@ -7,6 +7,8 @@ import * as migration_20260827_143417_user_roles from './20260827_143417_user_ro
 import * as migration_20260827_213523_programme_lifecycle from './20260827_213523_programme_lifecycle';
 import * as migration_20260907_123740_task_card_authored_fields from './20260907_123740_task_card_authored_fields';
 import * as migration_20260909_103813_programme_access_flag from './20260909_103813_programme_access_flag';
+import * as migration_20260911_120000_subscription_trigger_events from './20260911_120000_subscription_trigger_events';
+import * as migration_20260911_121000_programme_tier_gates from './20260911_121000_programme_tier_gates';
 
 export const migrations = [
   {
@@ -53,5 +55,15 @@ export const migrations = [
     up: migration_20260909_103813_programme_access_flag.up,
     down: migration_20260909_103813_programme_access_flag.down,
     name: '20260909_103813_programme_access_flag'
+  },
+  {
+    up: migration_20260911_120000_subscription_trigger_events.up,
+    down: migration_20260911_120000_subscription_trigger_events.down,
+    name: '20260911_120000_subscription_trigger_events'
+  },
+  {
+    up: migration_20260911_121000_programme_tier_gates.up,
+    down: migration_20260911_121000_programme_tier_gates.down,
+    name: '20260911_121000_programme_tier_gates'
   },
 ];

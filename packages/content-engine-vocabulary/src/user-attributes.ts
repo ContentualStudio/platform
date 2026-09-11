@@ -6,6 +6,7 @@ import {
 
 export interface UserAttributeValueByName {
   readonly subscription_status: string | null;
+  readonly subscription_tier: string | null;
   readonly user_type: string | null;
   readonly experience_level: string | null;
   readonly is_founding_creator: boolean | null;
