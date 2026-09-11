@@ -59,3 +59,23 @@ test("a locked programme reaching the list is one the user has unlocked", () => 
   assert.equal(programme.locked, true);
   assert.equal(programme.unlocked, true);
 });
+
+test("the plan gate defaults open, so an api without it changes nothing", () => {
+  const programme = eligibleProgrammeSchema.parse(base);
+
+  assert.equal(programme.minimumTier, "free");
+  assert.equal(programme.requiresUpgrade, false);
+});
+
+test("a programme above the user's plan carries the tier the card names", () => {
+  const programme = eligibleProgrammeSchema.parse({
+    ...base,
+    minimumTier: "creator",
+    requiresUpgrade: true,
+  });
+
+  assert.equal(programme.minimumTier, "creator");
+  assert.equal(programme.requiresUpgrade, true);
+  // Independent of the engine's unlock gate.
+  assert.equal(programme.locked, false);
+});

@@ -3,11 +3,15 @@
 import { usePathname } from "next/navigation";
 import { ProfileSettingsForm } from "@/components/settings/profile-settings-form";
 import { NotificationsSettings } from "@/components/settings/notifications-settings";
-import { AccountSettings } from "@/components/settings/account-settings";
+import {
+  AccountSettings,
+  type CheckoutReturnState,
+} from "@/components/settings/account-settings";
 import { JourneySettings } from "@/components/settings/journey-settings";
 import { LinkedAccountsSettings } from "@/components/settings/linked-accounts-settings";
 import type { AnalyticsSnapshotResponse } from "@/lib/analytics-snapshot";
 import type { InstagramConnectionResponse } from "@/lib/instagram-connection";
+import type { BillingCatalogue, BillingMe } from "@/schemas/billing.schema";
 import { settingsSectionFromPathname, type SettingsSection } from "@/lib/settings";
 import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
 import type { NotificationPreferencesResponse } from "@/schemas/notifications.schema";
@@ -15,6 +19,9 @@ import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
 export function SettingsSectionPanel({
   analytics,
+  billing,
+  catalogue,
+  checkoutState,
   connection,
   notifications,
   profile,
@@ -22,6 +29,9 @@ export function SettingsSectionPanel({
   setup,
 }: {
   analytics: AnalyticsSnapshotResponse | null;
+  billing: BillingMe | null;
+  catalogue: BillingCatalogue | null;
+  checkoutState: CheckoutReturnState;
   connection: InstagramConnectionResponse | null;
   profile: ProfileResponse;
   section: SettingsSection;
@@ -52,7 +62,12 @@ export function SettingsSectionPanel({
         <NotificationsSettings preferences={notifications} />
       ) : null}
       {section === "account" ? (
-        <AccountSettings savedTheme={profile.preferences.theme} />
+        <AccountSettings
+          billing={billing}
+          catalogue={catalogue}
+          checkoutState={checkoutState}
+          savedTheme={profile.preferences.theme}
+        />
       ) : null}
     </div>
   );

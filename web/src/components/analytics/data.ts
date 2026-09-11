@@ -9,35 +9,42 @@ export interface GrowthPoint {
   value: number;
 }
 
-export type Plan = "free" | "creator";
+export type Plan = "free" | "creator" | "pro";
+
+export const ALL_WINDOWS: readonly GrowthWindow[] = [7, 30, 90];
 
 export interface PlanEntitlements {
   windows: GrowthWindow[];
   defaultWindow: GrowthWindow;
   /** engagement rate / impressions / profile visits in the snapshot. */
   summaryMetrics: boolean;
-  /** full Recent Posts list (Free only sees Top 3 by views). */
+  /** full Recent Posts list. */
   recentPosts: boolean;
   /** max rows shown in Top Posts. */
   topPostsLimit: number;
 }
 
-export const PLAN_ENTITLEMENTS: Record<Plan, PlanEntitlements> = {
-  free: {
-    windows: [7],
-    defaultWindow: 7,
-    summaryMetrics: false,
-    recentPosts: false,
-    topPostsLimit: 3,
-  },
-  creator: {
-    windows: [7, 30, 90],
-    defaultWindow: 30,
-    summaryMetrics: true,
-    recentPosts: true,
-    topPostsLimit: Number.POSITIVE_INFINITY,
-  },
+// Analytics are on every tier; the one paid entitlement is the 90-day
+// history (decided at the 11 September 2026 design review). The other three
+// facts stay on the shape so the widgets keep one place to ask, but they are
+// identical across plans today. The api's `analyticsWindowsDays` is the
+// source of truth for the windows — see `entitlementsForPlan`.
+const FULL_VIEW = {
+  summaryMetrics: true,
+  recentPosts: true,
+  topPostsLimit: Number.POSITIVE_INFINITY,
 };
+
+export const PLAN_ENTITLEMENTS: Record<Plan, PlanEntitlements> = {
+  free: { windows: [7, 30], defaultWindow: 30, ...FULL_VIEW },
+  creator: { windows: [7, 30, 90], defaultWindow: 30, ...FULL_VIEW },
+  pro: { windows: [7, 30, 90], defaultWindow: 30, ...FULL_VIEW },
+};
+
+/** Narrows the api's tier key onto the analytics plan vocabulary. */
+export function planFromTier(tier: string | null | undefined): Plan {
+  return tier === "creator" || tier === "pro" ? tier : "free";
+}
 
 /** Default to 30d when permitted, else the longest permitted window. */
 export function defaultWindowForPlan(plan: Plan): GrowthWindow {
