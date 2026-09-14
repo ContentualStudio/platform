@@ -37,7 +37,6 @@ export interface AlphaOffer {
 
 export interface ReferralOffer {
   readonly enabled: boolean;
-  readonly stripeCouponId?: string;
   readonly linkBase: string;
 }
 
@@ -174,22 +173,16 @@ export class BillingConfigService {
     };
   }
 
-  /**
-   * The referral reward. The same rule as the alpha offer: no coupon, no
-   * reward — a conversion is still recorded, but nothing is promised that
-   * Stripe cannot deliver.
-   */
+  /** The referral reward: a month's credit on the referrer's Stripe balance. */
   referralOffer(): ReferralOffer {
-    const offer = this.config.get<ReferralOffer>("billing.offers.referral") ?? {
-      enabled: false,
-      linkBase: `${this.webOrigin}/r`,
-    };
-
-    return {
-      ...offer,
-      enabled: offer.enabled && Boolean(offer.stripeCouponId),
-    };
+    return (
+      this.config.get<ReferralOffer>("billing.offers.referral") ?? {
+        enabled: false,
+        linkBase: `${this.webOrigin}/r`,
+      }
+    );
   }
+
 
   /** The tier list a pricing UI may receive, with no price ids on it. */
   publicTiers(): readonly PublicTier[] {

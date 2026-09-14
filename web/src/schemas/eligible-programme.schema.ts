@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { billingTierKeySchema } from "./billing.schema";
 
 // GET /programmes/eligible — every programme the authenticated user may start.
 // Programmes are identified by slug throughout; no name is ever a key.
@@ -14,12 +15,8 @@ export const eligibleProgrammeSchema = z.object({
   unlockedAt: z.string().nullable(),
   newlyUnlocked: z.boolean(),
   active: z.boolean(),
-  /** The lowest plan that may start it; "free" when unauthored. */
-  minimumTier: z.string().default("free"),
-  /**
-   * Listed but not startable on the current plan. Distinct from `locked`,
-   * which is the engine's unlock gate: this one is answered by an upgrade.
-   */
+  minimumTier: billingTierKeySchema.catch("free"),
+  /** Above the user's plan; unlike `locked`, an upgrade opens it. */
   requiresUpgrade: z.boolean().default(false),
 });
 

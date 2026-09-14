@@ -2,6 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   ANALYTICS_FIXTURE,
+  defaultWindowFor,
   formatSignedPercent,
   growthSummaryLabel,
   periodChangePercent,
@@ -30,8 +31,6 @@ test("snapshot KPIs use Instagram metrics in the design order", () => {
   );
   assert.equal(kpis[0].title, "Total Impressions");
   assert.equal(kpis[3].title, "Followers");
-  assert.equal(kpis[3].gated, false);
-  assert.ok(kpis.slice(0, 3).every((kpi) => kpi.gated));
   assert.equal(kpis[3].changePercent?.toFixed(1), "2.7");
   assert.ok(kpis.slice(0, 3).every((kpi) => kpi.changePercent === null));
 });
@@ -46,4 +45,10 @@ test("the growth summary names the window and the follower change", () => {
     "-120 followers in the last 7 days (-4.1%)",
   );
   assert.equal(growthSummaryLabel(0, 0, 90), "No change in the last 90 days");
+});
+
+test("the default growth window is 30 days when allowed, else the longest", () => {
+  assert.equal(defaultWindowFor([7, 30, 90]), 30);
+  assert.equal(defaultWindowFor([7]), 7);
+  assert.equal(defaultWindowFor([7, 90]), 90);
 });

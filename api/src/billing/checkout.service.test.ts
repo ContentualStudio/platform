@@ -124,20 +124,7 @@ test("a tier without a configured price, and an unconfigured environment, both r
   const unpriced = harness({ prices: { creator: "price_creator" } });
   await assert.rejects(() => unpriced.service.start(testUser, "pro"), /cannot be purchased/);
 
-  const stub = harness();
-  stub.gateway.configured = false;
+  const stub = harness({ configured: false });
   await assert.rejects(() => stub.service.start(testUser, "creator"), /not available/);
 });
 
-test("offers report the founding availability and alpha terms the account page renders", async () => {
-  const { service, repository } = harness();
-  repository.claimed = 199;
-
-  assert.deepEqual(await service.offers(), {
-    founding: { available: true, appliesTo: "creator", cohortCap: 200, claimed: 199 },
-    alpha: { enabled: true, discountPercent: 50, durationMonths: 3 },
-  });
-
-  repository.claimed = 200;
-  assert.equal((await service.offers()).founding.available, false);
-});

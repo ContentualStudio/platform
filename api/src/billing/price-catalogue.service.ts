@@ -38,25 +38,18 @@ export interface PublicBillingCatalogue {
 }
 
 const PRICE_CACHE_MS = 5 * 60_000;
+const PRICE_RETRY_MS = 30_000;
 
 /**
- * The pricing table: tiers from configuration, amounts from Stripe.
- *
- * Prices are cached for a few minutes because every pricing surface — the
- * account page, the public landing page — would otherwise call Stripe on
- * every render. A reprice in Stripe shows up within the cache window, which
- * is the trade the blueprint asked for: change a price without a deploy.
- *
- * A paid tier with no configured price is left out entirely rather than
- * shown without a number: an unpriced Pro is a tier the product has not
- * launched yet, not a tier that is temporarily unavailable.
+ * Tiers from config, amounts from Stripe (cached briefly). A paid tier with no
+ * configured price is omitted.
  */
 @Injectable()
 export class PriceCatalogueService {
   private readonly logger = new Logger(PriceCatalogueService.name);
   private readonly cache = new Map<
     string,
-    { expiresAt: number; price: StripePriceSummary | undefined }
+    { expiresAt: number; price: Promise<StripePriceSummary | undefined> }
   >();
 
   constructor(
@@ -66,28 +59,28 @@ export class PriceCatalogueService {
   ) {}
 
   async catalogue(): Promise<PublicBillingCatalogue> {
-    const tiers: PublicTierWithPrice[] = [];
+    const pricedTiers = Promise.all(
+      this.config.publicTiers().map(async (entry): Promise<PublicTierWithPrice | null> => {
+        if (entry.key === tierKeys.free) {
+          return { ...entry, price: null };
+        }
 
-    for (const entry of this.config.publicTiers()) {
-      if (entry.key === tierKeys.free) {
-        tiers.push({ ...entry, price: null });
-        continue;
-      }
+        const priceId = this.config.priceIdFor(entry.key);
 
-      const priceId = this.config.priceIdFor(entry.key);
-
-      if (!priceId) {
-        continue;
-      }
-
-      tiers.push({
-        ...entry,
-        checkout: this.config.canCheckOut(entry.key),
-        price: toPublicPrice(await this.price(priceId)),
-      });
-    }
-
-    const founding = await this.founding.availability();
+        return priceId
+          ? {
+              ...entry,
+              checkout: this.config.canCheckOut(entry.key),
+              price: toPublicPrice(await this.price(priceId)),
+            }
+          : null;
+      }),
+    );
+    const [tierResults, founding] = await Promise.all([
+      pricedTiers,
+      this.founding.availability(),
+    ]);
+    const tiers = tierResults.filter((entry) => entry !== null);
     const foundingPriceId = this.config.foundingOffer().priceId;
     const alpha = this.config.alphaOffer();
 
@@ -112,26 +105,32 @@ export class PriceCatalogueService {
     };
   }
 
-  private async price(priceId: string): Promise<StripePriceSummary | undefined> {
+  /**
+   * Concurrent readers share one Stripe request. On failure the previous
+   * amount (if any) is served and retried after a short back-off, so an
+   * outage does not make every page load wait on Stripe.
+   */
+  private price(priceId: string): Promise<StripePriceSummary | undefined> {
     const cached = this.cache.get(priceId);
 
     if (cached && cached.expiresAt > Date.now()) {
       return cached.price;
     }
 
-    try {
-      const price = await this.gateway.retrievePrice(priceId);
-      this.cache.set(priceId, { expiresAt: Date.now() + PRICE_CACHE_MS, price });
-      return price;
-    } catch (error) {
-      // A pricing surface degrades to "amount unavailable" rather than failing
-      // the page; the stale entry, if any, is better than nothing.
+    const price = this.gateway.retrievePrice(priceId).catch(async (error) => {
       this.logger.warn(
         `Could not read Stripe price ${priceId}: ${error instanceof Error ? error.message : String(error)}`,
       );
-      return cached?.price;
-    }
+      this.cache.set(priceId, { expiresAt: Date.now() + PRICE_RETRY_MS, price });
+
+      return cached ? cached.price : undefined;
+    });
+
+    this.cache.set(priceId, { expiresAt: Date.now() + PRICE_CACHE_MS, price });
+
+    return price;
   }
+
 }
 
 function toPublicPrice(price: StripePriceSummary | undefined): PublicPrice | null {

@@ -4,25 +4,16 @@ import type {
   CreateCheckoutSessionInput,
   CreateCustomerInput,
   CreatePortalSessionInput,
+  CreditCustomerBalanceInput,
   StripeGateway,
   StripePriceSummary,
   StripeWebhookEvent,
 } from "./stripe-gateway.port";
 import type { StripeSubscriptionSnapshot } from "./subscription-state";
 
-/**
- * The gateway that binds when Stripe is not provisioned.
- *
- * Reads answer empty, so a pricing surface renders tiers with no live amount
- * rather than crashing; every mutation refuses with the same 503 the
- * controller would otherwise have to remember to check for. Nothing here
- * pretends a purchase happened — a stub that "succeeded" would let a test or
- * a dev environment grant entitlement that no webhook ever confirmed.
- */
+/** Bound when Stripe is not configured: reads are empty, mutations throw 503. */
 @Injectable()
 export class StubStripeGateway implements StripeGateway {
-  readonly configured = false;
-
   async retrievePrice(_priceId: string): Promise<StripePriceSummary | undefined> {
     return undefined;
   }
@@ -43,17 +34,10 @@ export class StubStripeGateway implements StripeGateway {
     throw billingUnavailableError();
   }
 
-  async applyCouponToSubscription(
-    _subscriptionId: string,
-    _couponId: string,
-  ): Promise<void> {
+  async creditCustomerBalance(
+    _input: CreditCustomerBalanceInput,
+  ): Promise<{ id: string }> {
     throw billingUnavailableError();
-  }
-
-  async retrieveSubscription(
-    _subscriptionId: string,
-  ): Promise<StripeSubscriptionSnapshot | undefined> {
-    return undefined;
   }
 
   async listCustomerSubscriptions(

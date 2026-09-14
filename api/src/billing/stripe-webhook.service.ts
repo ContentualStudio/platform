@@ -26,7 +26,6 @@ import {
   type StripeWebhookEvent,
 } from "./stripe-gateway.port";
 import {
-  denormalizeStripeSubscription,
   deriveSubscriptionState,
   effectiveTierFor,
   isPaidStatus,
@@ -48,22 +47,9 @@ export type ProcessedOutcome = WebhookOutcome | "duplicate";
 type AfterCommit = () => Promise<unknown>;
 
 /**
- * Keeps the app's subscription state in step with Stripe.
- *
- * The rules, in order of how much they matter:
- *
- * 1. Stripe is the source of truth and this handler is the only writer. A
- *    Checkout return never grants anything; the confirmed subscription event
- *    does.
- * 2. One event, one transaction. The ledger row, the subscription row, the
- *    founding grant, the referral conversion and the outbox events commit
- *    together or not at all — a failure rolls the ledger row back too, so
- *    Stripe's retry runs the event for real rather than finding it "done".
- * 3. Duplicates stop at the ledger; stale events stop at the row. Stripe
- *    redelivers and reorders freely, and neither may move state backwards.
- * 4. Side effects that talk to Stripe (the referral coupon) run after commit.
- *    They are idempotent on the referral row, so a failure there is retried
- *    on the referrer's next paid invoice rather than failing this event.
+ * The only writer of subscription state. Each event is one transaction
+ * (ledger, subscription, founding, referral, outbox); duplicates stop at the
+ * ledger and stale events at the row. Stripe calls run after commit.
  */
 @Injectable()
 export class StripeWebhookService {
@@ -88,7 +74,7 @@ export class StripeWebhookService {
   ): Promise<{ received: true; outcome: ProcessedOutcome }> {
     const secret = this.config.webhookSecret;
 
-    if (!this.gateway.configured || !secret) {
+    if (!this.config.configured || !secret) {
       throw billingUnavailableError();
     }
 
@@ -116,8 +102,41 @@ export class StripeWebhookService {
     return { received: true, outcome: await this.process(event) };
   }
 
-  /** Applies one verified event. Exposed for tests and the reconcile script. */
+  /** Applies one verified event. Exposed for tests. */
   async process(event: StripeWebhookEvent): Promise<ProcessedOutcome> {
+    return this.run(event, (manager, batch, afterCommit) =>
+      this.route(manager, event, batch, afterCommit),
+    );
+  }
+
+  /**
+   * Applies a subscription read from the Stripe API through the webhook path,
+   * recorded on the ledger under a synthetic event. For the reconcile script.
+   */
+  async reconcileSnapshot(
+    snapshot: StripeSubscriptionSnapshot,
+  ): Promise<ProcessedOutcome> {
+    const created = Math.floor(Date.now() / 1000);
+    const event = {
+      id: `reconcile_${snapshot.id}_${created}`,
+      type: "customer.subscription.updated",
+      created,
+      object: null,
+    };
+
+    return this.run(event, (manager, batch, afterCommit) =>
+      this.applySnapshot(manager, event, snapshot, batch, afterCommit),
+    );
+  }
+
+  private async run(
+    event: StripeWebhookEvent,
+    apply: (
+      manager: EntityManager,
+      batch: ContentEventBatch,
+      afterCommit: AfterCommit[],
+    ) => Promise<WebhookResult>,
+  ): Promise<ProcessedOutcome> {
     const batch = new ContentEventBatch();
     const afterCommit: AfterCommit[] = [];
 
@@ -128,7 +147,7 @@ export class StripeWebhookService {
         return "duplicate" as const;
       }
 
-      const result = await this.route(manager, event, batch, afterCommit);
+      const result = await apply(manager, batch, afterCommit);
       await this.repository.finishWebhookEvent(event.id, result, manager);
 
       return result.outcome;
@@ -157,26 +176,6 @@ export class StripeWebhookService {
     return outcome;
   }
 
-  /**
-   * Applies a subscription read straight from Stripe, through the same path a
-   * webhook takes. For the reconcile script and for environments where Stripe
-   * cannot reach the api; never called on a request path.
-   */
-  async reconcileSnapshot(
-    snapshot: StripeSubscriptionSnapshot,
-    livemode: boolean,
-  ): Promise<ProcessedOutcome> {
-    const created = Math.floor(Date.now() / 1000);
-
-    return this.process({
-      id: `reconcile_${snapshot.id}_${created}`,
-      type: "customer.subscription.updated",
-      created,
-      livemode,
-      object: denormalizeStripeSubscription(snapshot),
-    });
-  }
-
   private async route(
     manager: EntityManager,
     event: StripeWebhookEvent,
@@ -188,8 +187,13 @@ export class StripeWebhookService {
         return this.applyCheckoutCompleted(manager, event);
       case "customer.subscription.created":
       case "customer.subscription.updated":
-      case "customer.subscription.deleted":
-        return this.applySubscription(manager, event, batch, afterCommit);
+      case "customer.subscription.deleted": {
+        const snapshot = normalizeStripeSubscription(event.object);
+
+        return snapshot
+          ? this.applySnapshot(manager, event, snapshot, batch, afterCommit)
+          : { outcome: "ignored", detail: "unreadable subscription" };
+      }
       case "invoice.paid":
         return this.applyInvoicePaid(manager, event, afterCommit);
       default:
@@ -250,18 +254,13 @@ export class StripeWebhookService {
     return { outcome: "applied", userId, stripeCustomerId: invoice.customerId };
   }
 
-  private async applySubscription(
+  private async applySnapshot(
     manager: EntityManager,
     event: StripeWebhookEvent,
+    snapshot: StripeSubscriptionSnapshot,
     batch: ContentEventBatch,
     afterCommit: AfterCommit[],
   ): Promise<WebhookResult> {
-    const snapshot = normalizeStripeSubscription(event.object);
-
-    if (!snapshot) {
-      return { outcome: "ignored", detail: "unreadable subscription" };
-    }
-
     const userId = await this.resolveUser(
       manager,
       snapshot.customerId,
@@ -280,7 +279,7 @@ export class StripeWebhookService {
         new Error(
           `Stripe subscription ${snapshot.id} carries price ${snapshot.priceId ?? "(none)"}, which no tier is configured to sell.`,
         ),
-        { operation: "StripeWebhookService.applySubscription", userId },
+        { operation: "StripeWebhookService.applySnapshot", userId },
       );
       return {
         outcome: "unknown_price",
@@ -386,9 +385,9 @@ export class StripeWebhookService {
         at,
       });
 
-      foundingCreator = grant !== "cohort_full";
-
-      if (grant === "cohort_full") {
+      if (grant !== "cohort_full") {
+        foundingCreator = true;
+      } else {
         // Charged at the founding price by a Checkout session opened while a
         // seat was free. Never silent: the team decides whether to honour it.
         this.errorTracking.captureException(
@@ -409,9 +408,11 @@ export class StripeWebhookService {
     }
 
     if (firstPaid) {
-      const referrerUserId = await this.referral.recordConversionInTransaction(
+      const referrerUserId = await this.repository.markReferralConverted(
+        userId,
+        event.id,
+        at,
         manager,
-        { referredUserId: userId, stripeEventId: event.id, at },
       );
 
       if (referrerUserId) {
@@ -466,19 +467,19 @@ export class StripeWebhookService {
       return undefined;
     }
 
-    try {
-      const account = await this.repository.ensureAccount(metadataUserId, manager);
-
-      if (customerId && !account.stripeCustomerId) {
-        await this.repository.setStripeCustomerId(metadataUserId, customerId, manager);
-      }
-
-      return account.userId;
-    } catch {
-      // The reference names a user that does not exist: unattributed, not a
-      // crash, so the ledger records it and Stripe stops retrying.
+    // Checked up front rather than caught: a failed insert would abort the
+    // transaction and take the ledger write down with it.
+    if (!(await this.repository.userExists(metadataUserId, manager))) {
       return undefined;
     }
+
+    const account = await this.repository.ensureAccount(metadataUserId, manager);
+
+    if (customerId && !account.stripeCustomerId) {
+      await this.repository.setStripeCustomerId(metadataUserId, customerId, manager);
+    }
+
+    return account.userId;
   }
 
   private reportUnattributed(

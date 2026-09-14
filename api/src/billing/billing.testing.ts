@@ -6,16 +6,16 @@ import type {
   BillingAccountRow,
   BillingRepository,
   ReferralCounts,
-  ReferralRow,
   SubscriptionRow,
   WebhookOutcome,
 } from "./billing.repository";
 import { generateReferralCode } from "./billing.repository";
-import { referralStatuses } from "./entities/referral.entity";
+import { referralStatuses, type ReferralStatus } from "./entities/referral.entity";
 import type {
   CreateCheckoutSessionInput,
   CreateCustomerInput,
   CreatePortalSessionInput,
+  CreditCustomerBalanceInput,
   StripeGateway,
   StripePriceSummary,
   StripeWebhookEvent,
@@ -66,7 +66,6 @@ export function billingConfig(
       },
       referral: {
         enabled: true,
-        stripeCouponId: "coupon_referral",
         linkBase: "https://app.example/r",
       },
     },
@@ -89,6 +88,17 @@ export function billingConfig(
   return new BillingConfigService(config as never);
 }
 
+interface FakeReferral {
+  readonly id: string;
+  readonly referrerUserId: string;
+  readonly referredUserId: string;
+  readonly referralCode: string;
+  readonly status: ReferralStatus;
+  readonly createdAt: Date;
+  readonly convertedAt: Date | null;
+  readonly rewardedAt: Date | null;
+}
+
 export class FakeBillingRepository {
   readonly accounts = new Map<string, BillingAccountRow>();
   readonly subscriptions = new Map<string, SubscriptionRow>();
@@ -96,7 +106,7 @@ export class FakeBillingRepository {
     string,
     { type: string; created: number; outcome: WebhookOutcome; userId?: string | null }
   >();
-  readonly referrals: ReferralRow[] = [];
+  readonly referrals: FakeReferral[] = [];
   claimed = 0;
 
   seedAccount(userId: string, overrides: Partial<BillingAccountRow> = {}): BillingAccountRow {
@@ -151,10 +161,11 @@ export class FakeBillingRepository {
     return [...this.accounts.values()].find((row) => row.referralCode === code);
   }
 
+  async userExists(userId: string) {
+    return !userId.startsWith("missing-");
+  }
+
   async ensureAccount(userId: string) {
-    if (userId.startsWith("missing-")) {
-      throw Object.assign(new Error("violates foreign key constraint"), { code: "23503" });
-    }
     return this.accounts.get(userId) ?? this.seedAccount(userId);
   }
 
@@ -248,10 +259,6 @@ export class FakeBillingRepository {
     }
   }
 
-  async findReferralForReferred(referredUserId: string) {
-    return this.referrals.find((row) => row.referredUserId === referredUserId);
-  }
-
   async insertReferral(input: {
     referrerUserId: string;
     referredUserId: string;
@@ -285,12 +292,12 @@ export class FakeBillingRepository {
     return row.referrerUserId;
   }
 
-  async nextUnrewardedReferral(referrerUserId: string) {
+  async nextUnrewardedReferralId(referrerUserId: string) {
     return this.referrals.find(
       (row) =>
         row.referrerUserId === referrerUserId &&
         row.status === referralStatuses.converted,
-    );
+    )?.id;
   }
 
   async markReferralRewarded(referralId: string, _reference: string, at: Date) {
@@ -322,16 +329,19 @@ export class FakeBillingRepository {
 }
 
 export class FakeStripeGateway implements StripeGateway {
-  configured = true;
   readonly customers: CreateCustomerInput[] = [];
   readonly checkouts: CreateCheckoutSessionInput[] = [];
   readonly portals: CreatePortalSessionInput[] = [];
-  readonly coupons: { subscriptionId: string; couponId: string }[] = [];
-  prices = new Map<string, StripePriceSummary>();
+  readonly credits: CreditCustomerBalanceInput[] = [];
+  prices = new Map<string, StripePriceSummary>([
+    ["price_creator", { id: "price_creator", unitAmount: 2900, currency: "usd", interval: "month" }],
+    ["price_pro", { id: "price_pro", unitAmount: 7900, currency: "usd", interval: "month" }],
+    ["price_founding", { id: "price_founding", unitAmount: 1900, currency: "usd", interval: "month" }],
+  ]);
   subscriptions = new Map<string, StripeSubscriptionSnapshot>();
   nextEvent: StripeWebhookEvent | Error | undefined;
   failPrices = false;
-  failCoupons = false;
+  failCredits = false;
 
   async retrievePrice(priceId: string) {
     if (this.failPrices) {
@@ -355,15 +365,15 @@ export class FakeStripeGateway implements StripeGateway {
     return { url: "https://billing.stripe.test/portal" };
   }
 
-  async applyCouponToSubscription(subscriptionId: string, couponId: string) {
-    if (this.failCoupons) {
-      throw new Error("coupon failed");
+  async creditCustomerBalance(input: CreditCustomerBalanceInput) {
+    if (this.failCredits) {
+      throw new Error("credit failed");
     }
-    this.coupons.push({ subscriptionId, couponId });
-  }
-
-  async retrieveSubscription(subscriptionId: string) {
-    return this.subscriptions.get(subscriptionId);
+    // Stripe dedupes on the idempotency key; so does the fake.
+    if (!this.credits.some((credit) => credit.idempotencyKey === input.idempotencyKey)) {
+      this.credits.push(input);
+    }
+    return { id: `cbtxn_${this.credits.length}` };
   }
 
   async listCustomerSubscriptions(customerId: string) {
@@ -438,7 +448,6 @@ export function subscriptionEvent(
     id: overrides.id ?? "evt_1",
     type: overrides.type ?? "customer.subscription.created",
     created: overrides.created ?? 2_000,
-    livemode: false,
     object: {
       id: overrides.subscriptionId ?? "sub_1",
       object: "subscription",

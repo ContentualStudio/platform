@@ -1,8 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronRight, Copy, Lock } from "lucide-react";
+import { Check, ChevronRight, Copy, Lock, PartyPopper } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PlanningModal } from "@/components/planning/planning-modal";
 import {
   SettingsOutlineButton,
   SettingsPrimaryButton,
@@ -39,8 +42,6 @@ export type CheckoutReturnState = "success" | "cancelled" | null;
 // retry without leaving a spinner running forever.
 const CONFIRM_POLL_MS = 2_500;
 const CONFIRM_POLL_ATTEMPTS = 24;
-
-const TIER_ORDER = { free: 0, creator: 1, pro: 2 } as const;
 
 export function AccountSettings({
   billing,
@@ -159,19 +160,28 @@ function SubscriptionSection({
   checkoutState: CheckoutReturnState;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const entitlements = billing?.entitlements ?? null;
   const tier = entitlements?.tier ?? "free";
   const paid = entitlements?.paid ?? false;
-  const [portalBusy, setPortalBusy] = React.useState(false);
-  const [checkoutBusy, setCheckoutBusy] = React.useState<CheckoutTier | null>(
-    null,
-  );
+  const [busy, setBusy] = React.useState<CheckoutTier | "portal" | null>(null);
   const [error, setError] = React.useState("");
   // Checkout returned but the webhook has not landed yet: keep asking until
   // the api says paid, then re-render the page from the server.
   const [confirming, setConfirming] = React.useState(
     checkoutState === "success" && !paid,
   );
+  // Shown once the new plan is confirmed — on this page's poll, or straight
+  // away when the webhook beat the redirect back from Checkout.
+  const [welcome, setWelcome] = React.useState<BillingMe["entitlements"] | null>(
+    checkoutState === "success" && paid ? entitlements : null,
+  );
+
+  const closeWelcome = React.useCallback(() => {
+    setWelcome(null);
+    // Drop ?checkout=success so a reload doesn't celebrate twice.
+    router.replace("/settings/account", { scroll: false });
+  }, [router]);
 
   React.useEffect(() => {
     if (!confirming) {
@@ -193,6 +203,8 @@ function SubscriptionSection({
 
         if (next.entitlements.paid) {
           setConfirming(false);
+          setWelcome(next.entitlements);
+          queryClient.setQueryData(["billing", "me"], next);
           router.refresh();
           return;
         }
@@ -218,71 +230,49 @@ function SubscriptionSection({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [confirming, router]);
+  }, [confirming, queryClient, router]);
 
-  async function manageSubscription() {
-    if (portalBusy) {
+  // Both Stripe hand-offs: ask the api for a hosted url, then leave the app.
+  async function redirectTo(
+    target: CheckoutTier | "portal",
+    request: () => Promise<{ url: string }>,
+  ) {
+    if (busy) {
       return;
     }
 
-    setPortalBusy(true);
+    setBusy(target);
     setError("");
 
     try {
-      const { url } = await openBillingPortal();
-      window.location.assign(url);
+      window.location.assign((await request()).url);
     } catch (caught) {
       setError(
         caught instanceof BillingServiceError
           ? caught.message
-          : "We couldn't open your billing portal. Try again.",
+          : "We couldn't reach billing. Try again.",
       );
-      setPortalBusy(false);
+      setBusy(null);
     }
   }
 
-  async function upgrade(target: CheckoutTier) {
-    if (checkoutBusy) {
-      return;
-    }
-
-    setCheckoutBusy(target);
-    setError("");
-
-    try {
-      const { url } = await startCheckout(target);
-      window.location.assign(url);
-    } catch (caught) {
-      setError(
-        caught instanceof BillingServiceError
-          ? caught.message
-          : "We couldn't start the checkout. Try again.",
-      );
-      setCheckoutBusy(null);
-    }
-  }
-
-  const periodEnd = formatDate(entitlements?.currentPeriodEnd ?? null);
-  const description = !entitlements
-    ? "We couldn't load your plan right now."
-    : !paid
-      ? "Creator-plan programmes, 90-day analytics and premium Studio lessons are one upgrade away."
-      : entitlements.status === "past_due"
-        ? "There was a problem with your last payment. Update your card in the billing portal to keep your plan."
-        : entitlements.cancelAtPeriodEnd && periodEnd
-          ? `Your plan ends on ${periodEnd}. You keep everything until then.`
-          : periodEnd
-            ? `Renews on ${periodEnd}.`
-            : "Active.";
-
+  const currentOrder =
+    catalogue?.tiers.find((candidate) => candidate.key === tier)?.order ?? 0;
   const upgradeTiers = (catalogue?.tiers ?? []).filter(
-    (candidate) =>
-      candidate.key !== "free" && TIER_ORDER[candidate.key] > TIER_ORDER[tier],
+    (candidate) => candidate.order > currentOrder,
   );
 
   return (
     <section className="mb-9">
       <SettingsSectionLabel>Subscription</SettingsSectionLabel>
+
+      {welcome ? (
+        <SubscriptionWelcome
+          entitlements={welcome}
+          onClose={closeWelcome}
+          tier={catalogue?.tiers.find((candidate) => candidate.key === welcome.tier) ?? null}
+        />
+      ) : null}
 
       {confirming ? (
         <div
@@ -304,18 +294,18 @@ function SubscriptionSection({
         action={
           entitlements?.hasStripeCustomer ? (
             <SettingsPrimaryButton
-              disabled={portalBusy}
-              onClick={() => void manageSubscription()}
+              disabled={busy !== null}
+              onClick={() => void redirectTo("portal", openBillingPortal)}
               type="button"
             >
-              {portalBusy ? <Spinner className="size-3.5" /> : null}
+              {busy === "portal" ? <Spinner className="size-3.5" /> : null}
               Manage subscription
             </SettingsPrimaryButton>
           ) : (
             <SettingsStatusBadge>{tierDisplayName(tier)}</SettingsStatusBadge>
           )
         }
-        description={description}
+        description={planDescription(entitlements)}
         title={
           entitlements?.isFoundingCreator
             ? `${tierDisplayName(tier)} plan · Founding creator`
@@ -334,11 +324,14 @@ function SubscriptionSection({
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
           {upgradeTiers.map((candidate) => (
             <PlanCard
-              busy={checkoutBusy === candidate.key}
+              busy={busy === candidate.key}
               catalogue={catalogue}
-              disabled={checkoutBusy !== null || confirming}
+              disabled={busy !== null || confirming}
               key={candidate.key}
-              onUpgrade={() => void upgrade(candidate.key as CheckoutTier)}
+              onUpgrade={() => {
+                const target = candidate.key as CheckoutTier;
+                void redirectTo(target, () => startCheckout(target));
+              }}
               tier={candidate}
             />
           ))}
@@ -357,6 +350,81 @@ function SubscriptionSection({
         </p>
       ) : null}
     </section>
+  );
+}
+
+function planDescription(entitlements: BillingMe["entitlements"] | null): string {
+  if (!entitlements) {
+    return "We couldn't load your plan right now.";
+  }
+
+  if (!entitlements.paid) {
+    return "Creator-plan programmes, 90-day analytics and premium Studio lessons are one upgrade away.";
+  }
+
+  if (entitlements.status === "past_due") {
+    return "There was a problem with your last payment. Update your card in the billing portal to keep your plan.";
+  }
+
+  const periodEnd = formatDate(entitlements.currentPeriodEnd);
+
+  if (!periodEnd) {
+    return "Active.";
+  }
+
+  return entitlements.cancelAtPeriodEnd
+    ? `Your plan ends on ${periodEnd}. You keep everything until then.`
+    : `Renews on ${periodEnd}.`;
+}
+
+function SubscriptionWelcome({
+  entitlements,
+  onClose,
+  tier,
+}: {
+  entitlements: BillingMe["entitlements"];
+  onClose: () => void;
+  tier: PublicTier | null;
+}) {
+  const plan = tierDisplayName(entitlements.tier);
+
+  return (
+    <PlanningModal className="items-center gap-5 p-8 text-center" labelledBy="subscription-welcome-title" onClose={onClose}>
+      <span className="grid size-14 place-items-center rounded-full bg-accent/15 text-accent">
+        <PartyPopper aria-hidden className="size-7" />
+      </span>
+      <div>
+        <h2 className="text-2xl font-bold text-foreground" id="subscription-welcome-title">
+          Welcome to {plan}
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          {entitlements.isFoundingCreator
+            ? "Your payment is confirmed and your founding creator rate is locked in for as long as you stay subscribed."
+            : "Your payment is confirmed and your new plan is active."}
+        </p>
+      </div>
+      {tier ? (
+        <ul className="flex w-full flex-col gap-2.5 rounded-2xl bg-surface p-5 text-left">
+          {planFeatures(tier).map((feature) => (
+            <li className="flex items-center gap-3 text-sm text-foreground" key={feature}>
+              <Check aria-hidden className="size-4 flex-shrink-0 text-success" />
+              {feature}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="flex w-full flex-col gap-2 sm:flex-row">
+        <Link
+          className="inline-flex flex-1 items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          href="/programs/available"
+        >
+          Explore programmes
+        </Link>
+        <SettingsOutlineButton className="flex-1 justify-center" onClick={onClose} type="button">
+          Close
+        </SettingsOutlineButton>
+      </div>
+    </PlanningModal>
   );
 }
 

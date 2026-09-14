@@ -9,49 +9,15 @@ export interface GrowthPoint {
   value: number;
 }
 
-export type Plan = "free" | "creator" | "pro";
-
-export const ALL_WINDOWS: readonly GrowthWindow[] = [7, 30, 90];
-
-export interface PlanEntitlements {
-  windows: GrowthWindow[];
-  defaultWindow: GrowthWindow;
-  /** engagement rate / impressions / profile visits in the snapshot. */
-  summaryMetrics: boolean;
-  /** full Recent Posts list. */
-  recentPosts: boolean;
-  /** max rows shown in Top Posts. */
-  topPostsLimit: number;
-}
-
-// Analytics are on every tier; the one paid entitlement is the 90-day
-// history (decided at the 11 September 2026 design review). The other three
-// facts stay on the shape so the widgets keep one place to ask, but they are
-// identical across plans today. The api's `analyticsWindowsDays` is the
-// source of truth for the windows — see `entitlementsForPlan`.
-const FULL_VIEW = {
-  summaryMetrics: true,
-  recentPosts: true,
-  topPostsLimit: Number.POSITIVE_INFINITY,
-};
-
-export const PLAN_ENTITLEMENTS: Record<Plan, PlanEntitlements> = {
-  free: { windows: [7, 30], defaultWindow: 30, ...FULL_VIEW },
-  creator: { windows: [7, 30, 90], defaultWindow: 30, ...FULL_VIEW },
-  pro: { windows: [7, 30, 90], defaultWindow: 30, ...FULL_VIEW },
-};
-
-/** Narrows the api's tier key onto the analytics plan vocabulary. */
-export function planFromTier(tier: string | null | undefined): Plan {
-  return tier === "creator" || tier === "pro" ? tier : "free";
-}
-
 /** Default to 30d when permitted, else the longest permitted window. */
-export function defaultWindowForPlan(plan: Plan): GrowthWindow {
-  const { windows, defaultWindow } = PLAN_ENTITLEMENTS[plan];
-  return windows.includes(defaultWindow)
-    ? defaultWindow
-    : windows[windows.length - 1];
+export function defaultWindowFor(allowed: readonly number[]): GrowthWindow {
+  if (allowed.includes(30)) {
+    return 30;
+  }
+
+  const longest = Math.max(...allowed);
+
+  return longest === 7 || longest === 90 ? longest : 30;
 }
 
 export interface SnapshotData {
@@ -219,7 +185,6 @@ export interface SnapshotKpi {
   title: string;
   value: string;
   changePercent: number | null;
-  gated: boolean;
 }
 
 /** Four snapshot tiles, in the design's left-to-right order. */
@@ -230,21 +195,18 @@ export function snapshotKpis(snapshot: SnapshotData): SnapshotKpi[] {
       title: "Total Impressions",
       value: formatCompact(snapshot.impressions),
       changePercent: null,
-      gated: true,
     },
     {
       id: "profileVisits",
       title: "Profile Visits",
       value: formatCompact(snapshot.profileVisits),
       changePercent: null,
-      gated: true,
     },
     {
       id: "engagementRate",
       title: "Engagement Rate",
       value: formatPercent(snapshot.engagementRate),
       changePercent: null,
-      gated: true,
     },
     {
       id: "followers",
@@ -254,7 +216,6 @@ export function snapshotKpis(snapshot: SnapshotData): SnapshotKpi[] {
         snapshot.followerDeltaWeek,
         snapshot.followers,
       ),
-      gated: false,
     },
   ];
 }

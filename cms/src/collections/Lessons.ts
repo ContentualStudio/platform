@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { contentSyncHooks } from "../content-sync/hooks";
+import { programmeTierOptions } from "./content-validation";
 
 export const Lessons: CollectionConfig = {
   slug: "lessons",
@@ -45,12 +46,14 @@ export const Lessons: CollectionConfig = {
       },
     },
     {
-      name: "paidOnly",
-      type: "checkbox",
-      defaultValue: false,
+      name: "minimumTier",
+      type: "select",
+      required: true,
+      defaultValue: "free",
+      options: programmeTierOptions.map((value) => ({ label: value, value })),
       admin: {
         description:
-          "Gate the body and downloads behind a paid plan (Creator or Pro). The lesson still appears in the library for everyone; free members see an upgrade prompt in place of the content.",
+          "The lowest plan that opens the body and downloads. The lesson still appears in the library for everyone; members below this plan see an upgrade prompt instead.",
       },
     },
   ],

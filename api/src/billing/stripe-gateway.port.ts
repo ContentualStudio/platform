@@ -1,14 +1,6 @@
 import type { StripeSubscriptionSnapshot } from "./subscription-state";
 
-/**
- * Everything Billing asks of Stripe, as a port.
- *
- * Services depend on this and never on the SDK: the SDK adapter is one
- * implementation, the stub that binds when no key is configured is another,
- * and the fakes the unit tests build are a third. Stripe objects never cross
- * this boundary raw — the adapter normalises what Billing reads and drops the
- * rest, so an SDK upgrade is contained to one file.
- */
+/** Everything Billing asks of Stripe. Adapters normalise; raw SDK objects never cross. */
 
 export interface StripePriceSummary {
   readonly id: string;
@@ -16,8 +8,6 @@ export interface StripePriceSummary {
   readonly unitAmount: number | null;
   readonly currency: string;
   readonly interval: "day" | "week" | "month" | "year" | null;
-  readonly productName: string | null;
-  readonly active: boolean;
 }
 
 export interface CreateCustomerInput {
@@ -38,6 +28,16 @@ export interface CreateCheckoutSessionInput {
   readonly metadata: Readonly<Record<string, string>>;
 }
 
+export interface CreditCustomerBalanceInput {
+  readonly customerId: string;
+  /** Minor units, positive. */
+  readonly amount: number;
+  readonly currency: string;
+  readonly description: string;
+  /** Stripe idempotency key: a retry with the same key credits once. */
+  readonly idempotencyKey: string;
+}
+
 export interface CreatePortalSessionInput {
   readonly customerId: string;
   readonly returnUrl: string;
@@ -50,26 +50,18 @@ export interface StripeWebhookEvent {
   readonly type: string;
   /** Unix seconds. The out-of-order guard compares these. */
   readonly created: number;
-  readonly livemode: boolean;
   readonly object: unknown;
 }
 
 export interface StripeGateway {
-  /** False binds the stub: every mutation refuses, every read is empty. */
-  readonly configured: boolean;
   retrievePrice(priceId: string): Promise<StripePriceSummary | undefined>;
   createCustomer(input: CreateCustomerInput): Promise<{ id: string }>;
   createCheckoutSession(
     input: CreateCheckoutSessionInput,
   ): Promise<{ id: string; url: string }>;
   createPortalSession(input: CreatePortalSessionInput): Promise<{ url: string }>;
-  applyCouponToSubscription(
-    subscriptionId: string,
-    couponId: string,
-  ): Promise<void>;
-  retrieveSubscription(
-    subscriptionId: string,
-  ): Promise<StripeSubscriptionSnapshot | undefined>;
+  /** Credits the customer's balance; the next invoice draws it down first. */
+  creditCustomerBalance(input: CreditCustomerBalanceInput): Promise<{ id: string }>;
   listCustomerSubscriptions(
     customerId: string,
   ): Promise<StripeSubscriptionSnapshot[]>;

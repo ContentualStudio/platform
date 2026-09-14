@@ -7,7 +7,6 @@ import { GrowthSection } from "@/components/analytics/growth-section";
 import { PostsSection } from "@/components/analytics/posts-section";
 import { SnapshotCards } from "@/components/analytics/snapshot-section";
 import { useAnalytics } from "@/components/analytics/use-analytics";
-import type { Plan } from "@/components/analytics/data";
 
 function SnapshotSkeleton() {
   return (
@@ -20,8 +19,12 @@ function SnapshotSkeleton() {
   );
 }
 
-export function AnalyticsView({ plan }: { plan: Plan }) {
-  const { status, data, connect, retry, upgrade } = useAnalytics(plan);
+export function AnalyticsView({
+  allowedWindows,
+}: {
+  allowedWindows: readonly number[];
+}) {
+  const { status, data, connect, retry, upgrade } = useAnalytics();
 
   const connected = status === "ready";
   const connecting = status === "connecting";
@@ -50,11 +53,7 @@ export function AnalyticsView({ plan }: { plan: Plan }) {
             }
           />
         ) : data ? (
-          <SnapshotCards
-            onUpgrade={upgrade}
-            plan={plan}
-            snapshot={data.snapshot}
-          />
+          <SnapshotCards snapshot={data.snapshot} />
         ) : null}
       </section>
 
@@ -67,11 +66,11 @@ export function AnalyticsView({ plan }: { plan: Plan }) {
         onConnect={connect}
         onRetry={retry}
         onUpgrade={upgrade}
-        plan={plan}
+        allowedWindows={allowedWindows}
       />
 
       {connected && data ? (
-        <PostsSection onUpgrade={upgrade} plan={plan} posts={data.recentPosts} />
+        <PostsSection posts={data.recentPosts} />
       ) : null}
     </div>
   );

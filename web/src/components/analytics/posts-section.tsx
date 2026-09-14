@@ -1,18 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { GatedOverlay } from "@/components/analytics/gated-overlay";
 import { PostsEmpty } from "@/components/analytics/posts-empty";
 import { PostsTabs, type TabDef } from "@/components/analytics/posts-tabs";
 import { RecentPostsTable } from "@/components/analytics/recent-posts-table";
 import { SectionHeading } from "@/components/analytics/section-heading";
 import { TopPostsTable } from "@/components/analytics/top-posts-table";
-import {
-  PLAN_ENTITLEMENTS,
-  toTopPosts,
-  type Plan,
-  type PostRow,
-} from "@/components/analytics/data";
+import { toTopPosts, type PostRow } from "@/components/analytics/data";
 
 const TABS: TabDef[] = [
   { value: "recent", label: "Recent Posts" },
@@ -43,17 +37,8 @@ function Panel({
   );
 }
 
-export function PostsSection({
-  posts,
-  plan,
-  onUpgrade,
-}: {
-  posts: PostRow[];
-  plan: Plan;
-  onUpgrade: () => void;
-}) {
+export function PostsSection({ posts }: { posts: PostRow[] }) {
   const [tab, setTab] = React.useState("recent");
-  const entitlements = PLAN_ENTITLEMENTS[plan];
 
   if (posts.length === 0) {
     return (
@@ -67,12 +52,7 @@ export function PostsSection({
     );
   }
 
-  const topPosts = toTopPosts(posts).slice(
-    0,
-    Number.isFinite(entitlements.topPostsLimit)
-      ? entitlements.topPostsLimit
-      : posts.length,
-  );
+  const topPosts = toTopPosts(posts);
 
   return (
     <section className="mb-12">
@@ -88,13 +68,7 @@ export function PostsSection({
       />
 
       <Panel active={tab === "recent"} value="recent">
-        {entitlements.recentPosts ? (
-          <RecentPostsTable posts={posts} />
-        ) : (
-          <GatedOverlay label="Upgrade for full post performance" onUpgrade={onUpgrade}>
-            <RecentPostsTable posts={posts} />
-          </GatedOverlay>
-        )}
+        <RecentPostsTable posts={posts} />
       </Panel>
 
       <Panel active={tab === "top"} value="top">

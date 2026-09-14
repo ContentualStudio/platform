@@ -1,8 +1,5 @@
 import "../database/data-source";
-// The package is `module.exports = Stripe` with an `export =` declaration.
-// Without esModuleInterop a default import compiles to `.default`, which is
-// undefined at runtime, and a namespace import cannot name a class. The
-// import-equals form is the one that is correct under CommonJS emit.
+// See stripe-sdk.gateway.ts for why this is an import-equals.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import Stripe = require("stripe");
 
@@ -40,7 +37,6 @@ const LOOKUP_KEYS = {
 
 const COUPON_IDS = {
   alpha: "contentual-alpha-50-off-3-months",
-  referral: "contentual-referral-free-month",
 } as const;
 
 function parseOptions(argv: readonly string[]): Options {
@@ -180,11 +176,6 @@ async function main(): Promise<void> {
     duration: "repeating",
     duration_in_months: 3,
   });
-  const referral = await ensureCoupon(stripe, COUPON_IDS.referral, {
-    name: "Referral reward: one free month",
-    percent_off: 100,
-    duration: "once",
-  });
 
   const mode = secretKey.startsWith("sk_live_") ? "live" : "test";
 
@@ -193,7 +184,6 @@ async function main(): Promise<void> {
   console.log(`STRIPE_PRICE_PRO=${proPrice.id}`);
   console.log(`STRIPE_PRICE_CREATOR_FOUNDING=${foundingPrice.id}`);
   console.log(`STRIPE_ALPHA_COUPON_ID=${alpha.id}`);
-  console.log(`STRIPE_REFERRAL_COUPON_ID=${referral.id}`);
   console.log(
     `# Webhook endpoint to register: https://<api-host>/billing/stripe/webhook`,
   );

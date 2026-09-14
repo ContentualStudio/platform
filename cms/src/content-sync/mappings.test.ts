@@ -110,7 +110,7 @@ test("projects a lesson's ordered attachment ids", () => {
   assert.deepEqual(projection.values, {
     attachmentsIds: ["4", "8", "9"],
     body: null,
-    paidOnly: false,
+    minimumTier: "free",
     slug: "lesson-7",
     summary: null,
     title: "Lesson",

@@ -30,13 +30,12 @@ export class BillingController {
   @Get("me")
   @UseGuards(SessionGuard)
   async me(@CurrentUser() user: AuthenticatedUser) {
-    const [entitlements, offers, referral] = await Promise.all([
+    const [entitlements, referral] = await Promise.all([
       this.entitlements.resolve(user.id),
-      this.checkout.offers(),
       this.referral.summaryFor(user),
     ]);
 
-    return { entitlements, offers, referral };
+    return { entitlements, referral };
   }
 
   @Post("checkout")
@@ -59,12 +58,6 @@ export class BillingController {
   @UseGuards(SessionGuard)
   async openPortal(@CurrentUser() user: AuthenticatedUser) {
     return this.portal.createSession(user);
-  }
-
-  @Get("referral")
-  @UseGuards(SessionGuard)
-  async referralSummary(@CurrentUser() user: AuthenticatedUser) {
-    return this.referral.summaryFor(user);
   }
 
   @Post("referral/attach")

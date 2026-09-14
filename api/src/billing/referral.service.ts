@@ -1,6 +1,5 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
-import type { SqlQueryable } from "../database/queryable";
 import {
   PRODUCT_ANALYTICS,
   type ProductAnalytics,
@@ -36,17 +35,13 @@ const CODE_PATTERN = /^[a-z0-9]{4,32}$/;
 /**
  * Referral links and the free-month reward.
  *
- * A referral is captured at signup, converted on the referred user's first
- * confirmed paid month (the webhook's transition, never a Checkout return),
- * and rewarded by applying a once-only 100% coupon to the referrer's
- * subscription. A referrer who is not paying at conversion time keeps the
- * reward banked: it is applied the next time their subscription is paid and
- * carries no discount, one reward per invoice.
+ * Captured at signup, converted on the referred user's first confirmed paid
+ * month, rewarded as one month of the referrer's own price credited to their
+ * Stripe balance. Credits leave existing discounts alone. A referrer who is not
+ * paying keeps the reward banked until their next paid invoice.
  */
 @Injectable()
 export class ReferralService {
-  private readonly logger = new Logger(ReferralService.name);
-
   constructor(
     private readonly config: BillingConfigService,
     private readonly repository: BillingRepository,
@@ -120,73 +115,58 @@ export class ReferralService {
   }
 
   /**
-   * Records the referred user's conversion inside the webhook transaction.
-   * Returns the referrer to reward, once — a re-delivered event finds the
-   * record already converted and returns nothing.
-   */
-  async recordConversionInTransaction(
-    queryable: SqlQueryable,
-    input: { referredUserId: string; stripeEventId: string; at: Date },
-  ): Promise<string | undefined> {
-    return this.repository.markReferralConverted(
-      input.referredUserId,
-      input.stripeEventId,
-      input.at,
-      queryable,
-    );
-  }
-
-  /**
    * Applies the referrer's oldest pending reward, if they are paying.
    *
-   * Runs after the webhook transaction commits, because it calls Stripe: a
-   * failed coupon application leaves the referral `converted` and this is
-   * simply called again on the referrer's next paid invoice.
+   * Runs after the webhook transaction commits because it calls Stripe. The
+   * idempotency key is the referral id, so a retry or a concurrent worker
+   * credits once; a failure leaves the referral `converted` for the next
+   * paid invoice to retry.
    */
   async applyPendingReward(
     referrerUserId: string,
   ): Promise<{ outcome: ReferralRewardOutcome }> {
-    const offer = this.config.referralOffer();
-
-    if (!offer.enabled || !offer.stripeCouponId) {
+    if (!this.config.referralOffer().enabled) {
       return { outcome: "disabled" };
     }
 
-    const pending = await this.repository.nextUnrewardedReferral(referrerUserId);
+    const pendingId = await this.repository.nextUnrewardedReferralId(referrerUserId);
 
-    if (!pending) {
+    if (!pendingId) {
       return { outcome: "nothing_pending" };
     }
 
-    const subscription = await this.repository.findSubscription(referrerUserId);
+    const [account, subscription] = await Promise.all([
+      this.repository.findAccount(referrerUserId),
+      this.repository.findSubscription(referrerUserId),
+    ]);
 
-    if (!subscription || !isPaidStatus(subscription.status)) {
+    if (!account?.stripeCustomerId || !subscription || !isPaidStatus(subscription.status)) {
       return { outcome: "referrer_not_paid" };
     }
 
-    const reference = `${subscription.stripeSubscriptionId}:${offer.stripeCouponId}`;
+    const price = await this.gateway.retrievePrice(subscription.stripePriceId);
 
-    // The row advances only after Stripe accepted the coupon; if the update
-    // then loses a race to another worker, the coupon was applied once by
-    // that worker and this one applied it a second time — Stripe replaces a
-    // subscription's discount rather than stacking it, so that is harmless.
-    await this.gateway.applyCouponToSubscription(
-      subscription.stripeSubscriptionId,
-      offer.stripeCouponId,
-    );
-
-    const marked = await this.repository.markReferralRewarded(
-      pending.id,
-      reference,
-      new Date(),
-    );
-
-    if (!marked) {
-      this.logger.warn(
-        `Referral ${pending.id} was rewarded concurrently; coupon re-applied to ${subscription.stripeSubscriptionId}.`,
+    if (!price?.unitAmount) {
+      throw new Error(
+        `Referral ${pendingId}: price ${subscription.stripePriceId} has no amount to credit.`,
       );
     }
 
+    const credit = await this.gateway.creditCustomerBalance({
+      customerId: account.stripeCustomerId,
+      amount: price.unitAmount,
+      currency: price.currency,
+      description: "Referral reward: one month free",
+      idempotencyKey: `referral-reward-${pendingId}`,
+    });
+
+    await this.repository.markReferralRewarded(
+      pendingId,
+      `${account.stripeCustomerId}:${credit.id}`,
+      new Date(),
+    );
+
     return { outcome: "rewarded" };
   }
+
 }

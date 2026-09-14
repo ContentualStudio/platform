@@ -56,12 +56,12 @@ test("attaching resolves the referrer by code and refuses self, repeats, unknown
   );
 });
 
-test("the reward is disabled without a coupon, and the summary says so", async () => {
+test("a disabled reward credits nothing, and the summary says so", async () => {
   const { service, repository, gateway } = harness({
     offers: {
       founding: { enabled: false, appliesTo: "creator", cohortCap: 200 },
       alpha: { enabled: false, discountPercent: 50, durationMonths: 3 },
-      referral: { enabled: true, linkBase: "https://app.example/r" },
+      referral: { enabled: false, linkBase: "https://app.example/r" },
     },
   });
   repository.seedAccount("referrer", { stripeCustomerId: "cus_r" });
@@ -70,7 +70,7 @@ test("the reward is disabled without a coupon, and the summary says so", async (
   await repository.markReferralConverted("u", "evt", new Date());
 
   assert.deepEqual(await service.applyPendingReward("referrer"), { outcome: "disabled" });
-  assert.equal(gateway.coupons.length, 0);
+  assert.equal(gateway.credits.length, 0);
   assert.equal((await service.summaryFor({ ...testUser, id: "referrer" })).enabled, false);
 });
 

@@ -24,6 +24,7 @@ import {
   type StudioLessonCardModel,
 } from "@/lib/studio";
 import { cn } from "@/lib/utils";
+import { tierDisplayName } from "@/schemas/billing.schema";
 
 interface StudioViewProps {
   currentDay: number;
@@ -540,7 +541,7 @@ function StudioLessonCard({
         {lesson.locked ? (
           <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1.5 text-xs font-extrabold text-accent-foreground">
             <Lock aria-hidden className="size-3" />
-            Creator
+            {tierDisplayName(lesson.minimumTier)}
           </span>
         ) : null}
       </div>
@@ -599,12 +600,10 @@ function StudioBrowseEmpty({ onReset }: { onReset: () => void }) {
   );
 }
 
-/**
- * The paid-gate panel. The api has already withheld the body, the video
- * reference and the downloads for this plan; this is only the explanation
- * and the way to the Account section, which owns the upgrade.
- */
+/** Upgrade prompt for a locked lesson; the api has already withheld the body. */
 function LessonGate({ lesson }: { lesson: StudioLessonCardModel }) {
+  const plan = tierDisplayName(lesson.minimumTier);
+
   return (
     <div className="grid items-center gap-7 rounded-3xl bg-surface p-7 min-[760px]:grid-cols-[0.75fr_1.25fr]">
       <div className="relative flex min-h-55 items-center justify-center overflow-hidden rounded-xl bg-foreground-soft text-background">
@@ -615,18 +614,18 @@ function LessonGate({ lesson }: { lesson: StudioLessonCardModel }) {
       </div>
       <div>
         <p className="text-xs font-extrabold uppercase text-accent">
-          Creator lesson
+          {plan} lesson
         </p>
         <h3 className="mt-2 text-2xl text-foreground">Unlock the full lesson</h3>
         <p className="mt-2.5 leading-relaxed text-muted">
           You can see this lesson because the whole Studio library is open to
-          browse. Premium masterclasses and templates open on the Creator plan.
+          browse. Its full content opens on the {plan} plan.
         </p>
         <Link
           className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           href="/settings/account"
         >
-          View Creator plan
+          View {plan} plan
         </Link>
       </div>
     </div>

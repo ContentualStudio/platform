@@ -207,13 +207,13 @@ test("a referred user's first paid month converts the referral and rewards a pay
   await service.process(subscriptionEvent());
 
   assert.equal(repository.referrals[0].status, "rewarded");
-  assert.deepEqual(gateway.coupons, [{ subscriptionId: "sub_r", couponId: "coupon_referral" }]);
+  assert.deepEqual(gateway.credits, [{ customerId: "cus_r", amount: 2900, currency: "usd", description: "Referral reward: one month free", idempotencyKey: "referral-reward-ref_1" }]);
 
   // A renewal of the referred user is not a second conversion.
   await service.process(
     subscriptionEvent({ id: "evt_renew", type: "customer.subscription.updated", created: 2_500 }),
   );
-  assert.equal(gateway.coupons.length, 1);
+  assert.equal(gateway.credits.length, 1);
 });
 
 test("a reward for a referrer who is not paying is banked until their next paid invoice", async () => {
@@ -224,14 +224,14 @@ test("a reward for a referrer who is not paying is banked until their next paid 
 
   await service.process(subscriptionEvent());
   assert.equal(repository.referrals[0].status, "converted");
-  assert.equal(gateway.coupons.length, 0);
+  assert.equal(gateway.credits.length, 0);
 
   // The referrer subscribes later: their own start applies the banked reward.
   await service.process(
     subscriptionEvent({ id: "evt_r", subscriptionId: "sub_r", customer: "cus_r", created: 3_000 }),
   );
   assert.equal(repository.referrals[0].status, "rewarded");
-  assert.deepEqual(gateway.coupons, [{ subscriptionId: "sub_r", couponId: "coupon_referral" }]);
+  assert.deepEqual(gateway.credits, [{ customerId: "cus_r", amount: 2900, currency: "usd", description: "Referral reward: one month free", idempotencyKey: "referral-reward-ref_1" }]);
 });
 
 test("a paid invoice applies the next banked reward, one per invoice", async () => {
@@ -248,21 +248,20 @@ test("a paid invoice applies the next banked reward, one per invoice", async () 
     id: "evt_inv",
     type: "invoice.paid",
     created: 4_000,
-    livemode: false,
     object: { id: "in_1", customer: "cus_r", parent: { subscription_details: { subscription: "sub_r" } } },
   };
 
   assert.equal(await service.process(invoice), "applied");
-  assert.equal(gateway.coupons.length, 1);
+  assert.equal(gateway.credits.length, 1);
   assert.deepEqual(
     repository.referrals.map((row) => row.status),
     ["rewarded", "converted"],
   );
 });
 
-test("a coupon failure leaves the referral converted so the next invoice retries it", async () => {
+test("a failed credit leaves the referral converted so the next invoice retries it", async () => {
   const { service, repository, gateway, errors } = harness();
-  gateway.failCoupons = true;
+  gateway.failCredits = true;
   repository.seedAccount("referrer", { stripeCustomerId: "cus_r", firstPaidAt: new Date() });
   repository.seedSubscription("referrer", { stripeSubscriptionId: "sub_r" });
   repository.seedAccount("user-1", { stripeCustomerId: "cus_1" });
@@ -327,14 +326,12 @@ test("checkout.session.completed only attributes the customer; events it does no
     id: "evt_cs",
     type: "checkout.session.completed",
     created: 1_500,
-    livemode: false,
     object: { id: "cs_1", customer: "cus_1", client_reference_id: "user-1", subscription: "sub_1" },
   });
   const ignored = await service.process({
     id: "evt_other",
     type: "customer.created",
     created: 1_500,
-    livemode: false,
     object: { id: "cus_1" },
   });
 
@@ -353,8 +350,8 @@ test("handle refuses an unsigned body, a bad signature and an unconfigured envir
   gateway.nextEvent = new Error("No signatures found matching the expected signature");
   await assert.rejects(() => service.handle(Buffer.from("{}"), "t=1,v1=bad"), /could not be verified/);
 
-  gateway.configured = false;
-  await assert.rejects(() => service.handle(Buffer.from("{}"), "sig"), /not available/);
+  const unconfigured = harness({ configured: false });
+  await assert.rejects(() => unconfigured.service.handle(Buffer.from("{}"), "sig"), /not available/);
 });
 
 test("a verified event goes through process and answers with its outcome", async () => {
@@ -372,22 +369,19 @@ test("reconcile applies a Stripe-read snapshot through the same path and ledger"
   const { service, repository } = harness();
   repository.seedAccount("user-1", { stripeCustomerId: "cus_1" });
 
-  const outcome = await service.reconcileSnapshot(
-    {
-      id: "sub_1",
-      customerId: "cus_1",
-      status: "active",
-      priceId: "price_pro",
-      unitAmount: 7900,
-      currency: "usd",
-      cancelAtPeriodEnd: false,
-      currentPeriodEnd: null,
-      canceledAt: null,
-      endedAt: null,
-      metadata: {},
-    },
-    false,
-  );
+  const outcome = await service.reconcileSnapshot({
+    id: "sub_1",
+    customerId: "cus_1",
+    status: "active",
+    priceId: "price_pro",
+    unitAmount: 7900,
+    currency: "usd",
+    cancelAtPeriodEnd: false,
+    currentPeriodEnd: null,
+    canceledAt: null,
+    endedAt: null,
+    metadata: {},
+  });
 
   assert.equal(outcome, "applied");
   assert.equal(repository.subscriptions.get("user-1")?.tier, "pro");

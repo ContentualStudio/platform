@@ -11,6 +11,7 @@ import {
 import { ChallengeSetupService } from "./challenge-setup.service";
 import type { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
 import { RecordingProgrammeContentReader } from "./programmes/programme-content.testing";
+import { freeEntitlements } from "../billing/entitlement.service";
 
 const user: AuthenticatedUser = {
   id: "user-1",
@@ -108,6 +109,7 @@ interface ServiceParts {
   dispatcher?: unknown;
   contentReader?: unknown;
   enrolments?: unknown;
+  entitlements?: unknown;
 }
 
 // Single construction site so the constructor's shape is stated once. Anything
@@ -137,6 +139,7 @@ function buildService(parts: ServiceParts) {
       abandonActiveInTransaction: async () => undefined,
       completeActiveInTransaction: async () => undefined,
     }) as never,
+    (parts.entitlements ?? { resolve: unreachable("entitlements.resolve") }) as never,
   );
 }
 
@@ -766,6 +769,57 @@ test("begin locks the assignment pointer before reading it", async () => {
   await beginProgrammeService(harness).beginProgramme(user);
 
   assert.deepEqual(harness.lockModes, ["pessimistic_write"]);
+});
+
+function gatedReader() {
+  const reader = new RecordingProgrammeContentReader(["first-take"]);
+  const findVersion = reader.findProgrammeVersion.bind(reader);
+  reader.findProgrammeVersion = async (...args) => {
+    const programme = await findVersion(...args);
+    return programme && { ...programme, minimumTier: "pro" };
+  };
+  return reader;
+}
+
+test("begin refuses a new start above the user's plan, inside the transaction", async () => {
+  const harness = transactionHarness({ setup: assignedSetup(), profile: { timezone: "UTC" } });
+  const service = buildService({
+    dataSource: harness.dataSource,
+    emitter: harness.emitter,
+    dispatcher: harness.dispatcher,
+    contentReader: gatedReader(),
+    entitlements: { resolve: async () => freeEntitlements },
+  });
+
+  await assert.rejects(() => service.beginProgramme(user), /part of the Pro plan/);
+  assert.deepEqual(harness.emitted, []);
+});
+
+test("begin starts a gated programme on a plan that covers it", async () => {
+  const harness = transactionHarness({ setup: assignedSetup(), profile: { timezone: "UTC" } });
+  const service = buildService({
+    dataSource: harness.dataSource,
+    emitter: harness.emitter,
+    dispatcher: harness.dispatcher,
+    contentReader: gatedReader(),
+    entitlements: { resolve: async () => ({ ...freeEntitlements, tier: "pro", paid: true }) },
+  });
+
+  assert.equal((await service.beginProgramme(user)).programmeStarted, true);
+});
+
+test("a gated programme already running is not re-checked against the plan", async () => {
+  const harness = transactionHarness({
+    setup: assignedSetup({ programmeStartedAt: new Date("2026-07-02T00:00:00.000Z") }),
+  });
+  const service = buildService({
+    dataSource: harness.dataSource,
+    emitter: harness.emitter,
+    dispatcher: harness.dispatcher,
+    contentReader: gatedReader(),
+  });
+
+  assert.equal((await service.beginProgramme(user)).programmeStarted, true);
 });
 
 test("an already-started programme emits and dispatches nothing", async () => {

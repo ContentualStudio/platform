@@ -12,6 +12,7 @@
 // breaking its layout. No consumer may hardcode a programme name — always
 // resolve content by the assigned programme id.
 
+import type { TierKey } from "../../billing/billing-tiers";
 export interface ProgrammeFeature {
   icon: "clock" | "calendar" | "spark" | "target";
   label: string;
@@ -61,13 +62,8 @@ export interface Programme {
   expectations?: ExpectationsCard;
   ctaText?: string;
   track?: string;
-  /**
-   * The lowest billing tier that may start this programme, authored in the
-   * CMS. Absent on the test fixture and on legacy rows, which both mean
-   * "free": Billing's `programmeAccessible` treats anything unrecognised as
-   * open.
-   */
-  minimumTier?: "free" | "creator" | "pro";
+  /** Lowest billing tier that may start it. Absent means free. */
+  minimumTier?: TierKey;
   milestones?: unknown[];
   insightMoments?: unknown[];
 }

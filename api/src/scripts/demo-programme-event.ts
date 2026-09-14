@@ -11,6 +11,7 @@ import { staticProgrammeContentReader } from "../challenge-setup/programmes/prog
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import appDataSource from "../database/data-source";
 import { noopProductAnalytics } from "../observability/product-analytics.port";
+import { freeEntitlements } from "../billing/entitlement.service";
 
 // Narrated walkthrough of the programme.started event contract, for demoing the
 // ticket. It drives the REAL ChallengeSetupService against a real database — no
@@ -96,6 +97,7 @@ function buildService(emitter: ContentEventEmitter = new ContentEventEmitter()) 
         abandonActiveInTransaction: async () => undefined,
         completeActiveInTransaction: async () => undefined,
       } as never,
+      { resolve: async () => freeEntitlements } as never,
     ),
   };
 }

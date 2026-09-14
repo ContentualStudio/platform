@@ -65,7 +65,6 @@ type Placeholder = (index: number) => string;
 interface ScannerConfig<Row> {
   readonly eventName: EventName;
   readonly unreconstructibleFields?: readonly string[];
-  readonly unsupported?: string;
   readonly table: string;
   readonly keyset: Keyset;
   readonly columns: string;
@@ -101,7 +100,6 @@ function defineScanner<Row>(config: ScannerConfig<Row>): RuleBackfillScanner {
   return {
     eventName: config.eventName,
     unreconstructibleFields: config.unreconstructibleFields ?? [],
-    ...(config.unsupported ? { unsupported: config.unsupported } : {}),
 
     async scanPage(manager, cursor, limit): Promise<BackfillPage> {
       // $1 cursor, $2 limit, then the family's own parameters.
@@ -632,26 +630,8 @@ const subscriptionStartedScanner = defineScanner<SubscriptionRow>({
 });
 
 /**
- * `subscription.changed` — no stored history of tier switches exists, so
- * there is nothing to replay. The scanner is present so the family is
- * rollable-out like every other; it simply has no candidates, and a rule
- * conditioned on `previousTier` is refused for backfill.
- */
-const subscriptionChangedScanner = defineScanner<SubscriptionRow>({
-  eventName: eventNameTokens.subscriptionChanged,
-  unsupported:
-    "app Postgres keeps only the current tier, not the history of switches, so there is no past change to replay",
-  unreconstructibleFields: ["previousTier"],
-  table: "user_subscription",
-  keyset: "userId",
-  columns: `"userId", "stripeSubscriptionId", "tier", NULL::boolean AS "isFoundingCreator"`,
-  predicate: () => `false`,
-  toCandidates: () => [],
-});
-
-/**
- * `subscription.ended` — every subscription that no longer entitles a tier.
- * The tier the row still carries is the one that ended.
+ * `subscription.ended` — every subscription that was paid and no longer is.
+ * `incomplete` rows never entitled anything, so they never ended.
  */
 const subscriptionEndedScanner = defineScanner<SubscriptionRow>({
   eventName: eventNameTokens.subscriptionEnded,
@@ -659,7 +639,7 @@ const subscriptionEndedScanner = defineScanner<SubscriptionRow>({
   keyset: "userId",
   columns: `"userId", "stripeSubscriptionId", "tier", NULL::boolean AS "isFoundingCreator"`,
   predicate: (extra) => `NOT ("status" = ANY(${extra(1)}::text[]))`,
-  extraParams: [paidSubscriptionStatuses],
+  extraParams: [[...paidSubscriptionStatuses, "incomplete", "incomplete_expired"]],
   toCandidates: (row) => [
     {
       id: contentEventIds.subscriptionEnded({
@@ -695,10 +675,32 @@ export const ruleBackfillScanners = {
   [eventNameTokens.platformConnected]: platformConnectedScanner,
   [eventNameTokens.followerMilestone]: followerMilestoneScanner,
   [eventNameTokens.subscriptionStarted]: subscriptionStartedScanner,
-  [eventNameTokens.subscriptionChanged]: subscriptionChangedScanner,
   [eventNameTokens.subscriptionEnded]: subscriptionEndedScanner,
-} as const satisfies Record<EventName, RuleBackfillScanner>;
+} as const satisfies Partial<Record<EventName, RuleBackfillScanner>>;
+
+/** Families whose stored state keeps no history to replay, with the reason. */
+export const unsupportedBackfillEvents = {
+  [eventNameTokens.subscriptionChanged]:
+    "app Postgres keeps only the current tier, not the history of switches",
+} as const;
+
+// Compile-time check: every event is scannable or explicitly unsupported.
+type UncoveredEvent = Exclude<
+  EventName,
+  keyof typeof ruleBackfillScanners | keyof typeof unsupportedBackfillEvents
+>;
+export const backfillCoversEveryEvent: [UncoveredEvent] extends [never] ? true : UncoveredEvent = true;
+
+export function backfillUnsupportedReason(eventName: EventName): string | undefined {
+  return (unsupportedBackfillEvents as Partial<Record<EventName, string>>)[eventName];
+}
 
 export function backfillScannerFor(eventName: EventName): RuleBackfillScanner {
-  return ruleBackfillScanners[eventName];
+  const scanner = (ruleBackfillScanners as Partial<Record<EventName, RuleBackfillScanner>>)[eventName];
+
+  if (!scanner) {
+    throw new Error(`${eventName} cannot be backfilled: ${backfillUnsupportedReason(eventName)}`);
+  }
+
+  return scanner;
 }

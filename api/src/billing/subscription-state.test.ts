@@ -1,7 +1,6 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  denormalizeStripeSubscription,
   deriveSubscriptionState,
   effectiveTierFor,
   isPaidStatus,
@@ -151,14 +150,5 @@ test("a checkout session and an invoice normalise their customer and subscriptio
     normalizeStripeInvoice({ id: "in_2", customer: "cus_1", subscription: "sub_9" })
       ?.subscriptionId,
     "sub_9",
-  );
-});
-
-test("a snapshot round-trips through the webhook shape unchanged", () => {
-  const snapshot = normalizeStripeSubscription(stripeSubscription())!;
-
-  assert.deepEqual(
-    normalizeStripeSubscription(denormalizeStripeSubscription(snapshot)),
-    snapshot,
   );
 });

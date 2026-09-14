@@ -1,7 +1,7 @@
-import { tierKeyOrFree } from "../../billing/billing-tiers";
 import { Injectable } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
+import { tierKeyOrFree, type TierKey } from "../../billing/billing-tiers";
 import type { SqlQueryable } from "../../database/queryable";
 import type { Programme, ExpectationsCard, FounderVideo } from "./programme-content";
 import type { ProgrammeTask } from "./programme-task-content";
@@ -169,7 +169,7 @@ export interface ProgrammeModuleMirrorRow {
 export interface ProgrammeLessonMirrorRow {
   attachmentsIds: string[] | null;
   body: unknown;
-  paidOnly?: boolean | null;
+  minimumTier?: string | null;
   slug: string;
   sourceDocumentId: string;
   summary: string | null;
@@ -182,8 +182,8 @@ export interface ProgrammeLesson {
   summary: string | null;
   body: unknown;
   attachmentsIds: string[];
-  /** Body and downloads need a paid tier; the listing is open to everyone. */
-  paidOnly: boolean;
+  /** Lowest plan that opens the body and downloads; the listing is open to all. */
+  minimumTier: TierKey;
 }
 
 export interface ProgrammeModule {
@@ -271,7 +271,7 @@ const MODULE_SELECT_SQL = `
 
 const LESSON_SELECT_SQL = `
   SELECT
-    lesson."attachmentsIds", lesson."body", lesson."paidOnly", lesson."slug",
+    lesson."attachmentsIds", lesson."body", lesson."minimumTier", lesson."slug",
     lesson."sourceDocumentId", lesson."summary", lesson."title"
   FROM "studio_lessons" AS lesson
   WHERE lesson."sourceDocumentId" = ANY($1::text[])
@@ -470,7 +470,7 @@ function mapLesson(row: ProgrammeLessonMirrorRow): ProgrammeLesson {
     summary: row.summary,
     body: row.body,
     attachmentsIds: row.attachmentsIds ?? [],
-    paidOnly: row.paidOnly === true,
+    minimumTier: tierKeyOrFree(row.minimumTier),
   };
 }
 
@@ -877,7 +877,7 @@ function mapSnapshotLesson(row: ProgrammeContentSnapshotLesson): ProgrammeLesson
   return mapLesson({
     attachmentsIds: row.attachmentsIds,
     body: row.body,
-    paidOnly: row.paidOnly === true,
+    minimumTier: row.minimumTier ?? (row.paidOnly ? "creator" : null),
     slug: row.key,
     sourceDocumentId: row.id,
     summary: row.summary,

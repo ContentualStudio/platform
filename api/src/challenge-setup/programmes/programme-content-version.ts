@@ -47,7 +47,9 @@ export interface ProgrammeContentSnapshotLesson {
   summary: string | null;
   body: unknown;
   attachmentsIds: string[];
-  /** Absent on snapshots published before the gate existed: read as open. */
+  /** Absent on older snapshots: read as free. */
+  minimumTier?: string | null;
+  /** Superseded by `minimumTier`; still read on snapshots that carry it. */
   paidOnly?: boolean;
 }
 

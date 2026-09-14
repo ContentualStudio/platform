@@ -14,10 +14,7 @@ test("the offer is available while enabled, priced, configured and below the cap
   const { service, repository } = harness();
 
   assert.deepEqual(await service.availability(), {
-    enabled: true,
     appliesTo: "creator",
-    cohortCap: 200,
-    claimed: 0,
     available: true,
   });
 
@@ -35,7 +32,6 @@ test("without a founding price the offer is unavailable whatever the toggle says
   });
 
   const availability = await service.availability();
-  assert.equal(availability.enabled, false);
   assert.equal(availability.available, false);
   assert.equal(service.isFoundingPrice("price_founding"), false);
 });

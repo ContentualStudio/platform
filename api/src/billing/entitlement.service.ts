@@ -28,7 +28,6 @@ export interface Entitlements {
   readonly isFoundingCreator: boolean;
   readonly hasStripeCustomer: boolean;
   readonly analyticsWindowsDays: readonly number[];
-  readonly paidLessons: boolean;
 }
 
 export const freeEntitlements: Entitlements = Object.freeze({
@@ -40,10 +39,9 @@ export const freeEntitlements: Entitlements = Object.freeze({
   isFoundingCreator: false,
   hasStripeCustomer: false,
   analyticsWindowsDays: tier(tierKeys.free).analyticsWindowsDays,
-  paidLessons: false,
 });
 
-/** Whether a programme gated at `minimumTier` (CMS-authored) is open. */
+/** Whether content gated at `minimumTier` (CMS-authored) is open. Unknown reads as free. */
 export function programmeAccessible(
   entitlements: Pick<Entitlements, "tier">,
   minimumTier: unknown,
@@ -51,21 +49,8 @@ export function programmeAccessible(
   return tierSatisfies(entitlements.tier, tierKeyOrFree(minimumTier));
 }
 
-/** Whether a lesson's body renders: paid-only lessons need a paid tier. */
-export function lessonAccessible(
-  entitlements: Pick<Entitlements, "paidLessons">,
-  paidOnly: boolean,
-): boolean {
-  return !paidOnly || entitlements.paidLessons;
-}
-
-/** Whether the growth graph may open this many days of history. */
-export function analyticsWindowAllowed(
-  entitlements: Pick<Entitlements, "analyticsWindowsDays">,
-  days: number,
-): boolean {
-  return entitlements.analyticsWindowsDays.includes(days);
-}
+/** Lessons gate exactly like programmes. */
+export const lessonAccessible = programmeAccessible;
 
 @Injectable()
 export class EntitlementService {
@@ -100,7 +85,6 @@ export class EntitlementService {
       isFoundingCreator: account?.isFoundingCreator ?? false,
       hasStripeCustomer: Boolean(account?.stripeCustomerId),
       analyticsWindowsDays: definition.analyticsWindowsDays,
-      paidLessons: definition.paidLessons,
     };
   }
 }

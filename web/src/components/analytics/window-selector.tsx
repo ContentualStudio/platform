@@ -1,10 +1,6 @@
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  PLAN_ENTITLEMENTS,
-  type GrowthWindow,
-  type Plan,
-} from "@/components/analytics/data";
+import type { GrowthWindow } from "@/components/analytics/data";
 
 const ALL_WINDOWS: { value: GrowthWindow; label: string }[] = [
   { value: 7, label: "7 Days" },
@@ -12,22 +8,16 @@ const ALL_WINDOWS: { value: GrowthWindow; label: string }[] = [
   { value: 90, label: "90 Days" },
 ];
 
-/**
- * Growth window pills. A window outside the plan's entitlement stays
- * selectable and carries a lock: selecting it shows the obscured result and
- * the upgrade explanation, which is how the design asks the gate to read.
- */
+/** Growth window pills; out-of-plan windows stay selectable with a lock. */
 export function WindowSelector({
   value,
-  plan,
+  allowed,
   onChange,
 }: {
   value: GrowthWindow;
-  plan: Plan;
+  allowed: readonly number[];
   onChange: (next: GrowthWindow) => void;
-  onUpgrade?: () => void;
 }) {
-  const allowed = PLAN_ENTITLEMENTS[plan].windows;
 
   return (
     <div className="flex gap-2" role="group" aria-label="Growth window">

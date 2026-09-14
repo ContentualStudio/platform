@@ -50,14 +50,6 @@ export interface RuleBackfillScanner {
   readonly unreconstructibleFields: readonly string[];
 
   /**
-   * Set when this family cannot be backfilled at all — its stored state does
-   * not record the transition the event describes, so there is no current
-   * fact to replay. The scanner still exists (every family has one) and pages
-   * to nothing; the backfill service refuses the rollout with this reason.
-   */
-  readonly unsupported?: string;
-
-  /**
    * Reads one page, resuming after `cursor` (null starts at the beginning).
    *
    * Paging is keyset, ordered by the same columns the cursor encodes: an OFFSET

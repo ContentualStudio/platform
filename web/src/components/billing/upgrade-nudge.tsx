@@ -18,7 +18,9 @@ export function UpgradeNudge({ className }: { className?: string }) {
   const { data } = useQuery({
     queryKey: ["billing", "me"],
     queryFn: fetchBillingMe,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
+    // The plan only changes through the webhook; focus refetches buy nothing.
+    refetchOnWindowFocus: false,
   });
 
   if (!data || data.entitlements.paid) {

@@ -2,7 +2,6 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BillingAccountRow, SubscriptionRow } from "./billing.repository";
 import {
-  analyticsWindowAllowed,
   EntitlementService,
   freeEntitlements,
   lessonAccessible,
@@ -68,7 +67,6 @@ test("an active subscription entitles its tier, the 90-day window and paid lesso
   assert.equal(entitlements.isFoundingCreator, true);
   assert.equal(entitlements.hasStripeCustomer, true);
   assert.deepEqual(entitlements.analyticsWindowsDays, [7, 30, 90]);
-  assert.equal(entitlements.paidLessons, true);
   assert.equal(entitlements.currentPeriodEnd, "2027-01-15T08:00:00.000Z");
 });
 
@@ -101,7 +99,7 @@ test("past_due keeps the tier while Stripe retries; unpaid and canceled do not",
 
 test("programme, lesson and analytics gates are pure functions of the entitlements", () => {
   const free = freeEntitlements;
-  const creator = { ...freeEntitlements, tier: "creator" as const, paid: true, paidLessons: true, analyticsWindowsDays: [7, 30, 90] };
+  const creator = { ...freeEntitlements, tier: "creator" as const, paid: true, analyticsWindowsDays: [7, 30, 90] };
   const pro = { ...creator, tier: "pro" as const };
 
   assert.equal(programmeAccessible(free, "free"), true);
@@ -112,11 +110,8 @@ test("programme, lesson and analytics gates are pure functions of the entitlemen
   assert.equal(programmeAccessible(creator, "pro"), false);
   assert.equal(programmeAccessible(pro, "creator"), true, "a higher plan opens a lower gate");
 
-  assert.equal(lessonAccessible(free, false), true);
-  assert.equal(lessonAccessible(free, true), false);
-  assert.equal(lessonAccessible(creator, true), true);
-
-  assert.equal(analyticsWindowAllowed(free, 30), true);
-  assert.equal(analyticsWindowAllowed(free, 90), false);
-  assert.equal(analyticsWindowAllowed(creator, 90), true);
+  assert.equal(lessonAccessible(free, "free"), true);
+  assert.equal(lessonAccessible(free, "creator"), false);
+  assert.equal(lessonAccessible(creator, "creator"), true);
+  assert.equal(lessonAccessible(creator, "pro"), false, "a lesson can require Pro");
 });

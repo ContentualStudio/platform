@@ -14,6 +14,7 @@ import appDataSource from "../database/data-source";
 import { GamificationService } from "../gamification/gamification.service";
 import { ProgrammeTaskService } from "../programme-tasks/programme-task.service";
 import { noopProductAnalytics } from "../observability/product-analytics.port";
+import { freeEntitlements } from "../billing/entitlement.service";
 
 // Narrated walkthrough of the Programmes & Tasks / Gamification event
 // contract: begin -> complete tasks -> a week closes -> a streak extends -> a
@@ -92,6 +93,7 @@ function buildServices() {
         abandonActiveInTransaction: async () => undefined,
         completeActiveInTransaction: async () => undefined,
       } as never,
+      { resolve: async () => freeEntitlements } as never,
     ),
     taskService: new ProgrammeTaskService(
       dataSource,

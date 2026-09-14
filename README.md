@@ -51,7 +51,7 @@ reads still work, checkout and the portal refuse, and the test suites run
 without credentials.
 
 - `yarn workspace @contentual/api stripe:bootstrap` provisions test-mode
-  products, prices and coupons and prints the variables to set.
+  products, prices and the alpha coupon and prints the variables to set.
 - Register `https://<api-host>/billing/stripe/webhook` in Stripe for
   `checkout.session.completed`, `customer.subscription.*` and `invoice.paid`.
   The webhook is the only writer of subscription state; a Checkout return

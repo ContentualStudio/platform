@@ -6,12 +6,7 @@ import {
   type TierKey,
 } from "./billing-tiers";
 
-/**
- * Pure derivations over subscription state. Nothing here touches Stripe or
- * Postgres, which is what lets the webhook handler, the entitlement service
- * and the rule-attribute reader agree on what "paid" means without three
- * copies of the rule.
- */
+/** Pure derivations over subscription state, shared by webhook, entitlements and rules. */
 
 /** Stripe's subscription statuses, as the webhook reports them. */
 export const subscriptionStatuses = [
@@ -91,7 +86,7 @@ export interface StripeSubscriptionSnapshot {
   readonly metadata: Readonly<Record<string, string>>;
 }
 
-const customerRef = z.union([
+const expandableRef = z.union([
   z.string(),
   z.object({ id: z.string() }),
   z.null(),
@@ -102,7 +97,7 @@ const customerRef = z.union([
 const subscriptionSchema = z.object({
   id: z.string().min(1),
   status: z.string(),
-  customer: customerRef.optional(),
+  customer: expandableRef.optional(),
   cancel_at_period_end: z.boolean().optional(),
   canceled_at: z.number().nullable().optional(),
   ended_at: z.number().nullable().optional(),
@@ -175,38 +170,6 @@ export function normalizeStripeSubscription(
   };
 }
 
-/**
- * The inverse of `normalizeStripeSubscription`: a snapshot read from the API
- * (the reconcile script) re-shaped as the webhook object the handler
- * expects, so both entry points walk one code path.
- */
-export function denormalizeStripeSubscription(
-  snapshot: StripeSubscriptionSnapshot,
-): Record<string, unknown> {
-  return {
-    id: snapshot.id,
-    object: "subscription",
-    status: snapshot.status,
-    customer: snapshot.customerId,
-    cancel_at_period_end: snapshot.cancelAtPeriodEnd,
-    canceled_at: snapshot.canceledAt,
-    ended_at: snapshot.endedAt,
-    items: {
-      data: [
-        {
-          price: {
-            ...(snapshot.priceId ? { id: snapshot.priceId } : {}),
-            unit_amount: snapshot.unitAmount,
-            ...(snapshot.currency ? { currency: snapshot.currency } : {}),
-          },
-          current_period_end: snapshot.currentPeriodEnd,
-        },
-      ],
-    },
-    metadata: { ...snapshot.metadata },
-  };
-}
-
 export interface StripeCheckoutSessionSnapshot {
   readonly id: string;
   readonly customerId: string | null;
@@ -217,11 +180,9 @@ export interface StripeCheckoutSessionSnapshot {
 
 const checkoutSessionSchema = z.object({
   id: z.string().min(1),
-  customer: customerRef.optional(),
+  customer: expandableRef.optional(),
   client_reference_id: z.string().nullable().optional(),
-  subscription: z
-    .union([z.string(), z.object({ id: z.string() }), z.null()])
-    .optional(),
+  subscription: expandableRef.optional(),
   metadata: z.record(z.string(), z.string()).nullable().optional(),
 });
 
@@ -251,19 +212,15 @@ export interface StripeInvoiceSnapshot {
 
 const invoiceSchema = z.object({
   id: z.string().min(1),
-  customer: customerRef.optional(),
+  customer: expandableRef.optional(),
   // Pre-2025-03-31 API versions carry `subscription`; later ones nest it
   // under `parent.subscription_details`. Both are read.
-  subscription: z
-    .union([z.string(), z.object({ id: z.string() }), z.null()])
-    .optional(),
+  subscription: expandableRef.optional(),
   parent: z
     .object({
       subscription_details: z
         .object({
-          subscription: z
-            .union([z.string(), z.object({ id: z.string() }), z.null()])
-            .optional(),
+          subscription: expandableRef.optional(),
         })
         .nullable()
         .optional(),

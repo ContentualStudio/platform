@@ -11,8 +11,6 @@ import { ProgressionService } from "./progression.service";
 @Module({
   imports: [
     AuthModule,
-    // The eligible list is the one place programme gating is decided, and it
-    // reads the plan through Billing rather than re-deriving it.
     BillingModule,
     ContentEngineModule,
     ProgrammeContentModule,

@@ -32,7 +32,7 @@ export interface ProgrammeContentSnapshot {
     summary: string | null;
     body: unknown;
     attachmentsIds: string[];
-    paidOnly?: boolean;
+    minimumTier?: string | null;
   }>;
   tasks: Array<{
     id: string;

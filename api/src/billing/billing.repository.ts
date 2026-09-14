@@ -4,7 +4,7 @@ import { DataSource } from "typeorm";
 import { returnedRows } from "../content-engine/returned-rows";
 import type { SqlQueryable } from "../database/queryable";
 import { parsePaidTierKey, type PaidTierKey } from "./billing-tiers";
-import { referralStatuses, type ReferralStatus } from "./entities/referral.entity";
+import { referralStatuses } from "./entities/referral.entity";
 import {
   parseSubscriptionStatus,
   type DerivedSubscriptionState,
@@ -34,17 +34,6 @@ export interface SubscriptionRow {
   readonly endedAt: Date | null;
   /** Unix seconds of the last Stripe event applied. */
   readonly lastEventCreated: number;
-}
-
-export interface ReferralRow {
-  readonly id: string;
-  readonly referrerUserId: string;
-  readonly referredUserId: string;
-  readonly referralCode: string;
-  readonly status: ReferralStatus;
-  readonly createdAt: Date;
-  readonly convertedAt: Date | null;
-  readonly rewardedAt: Date | null;
 }
 
 export interface ReferralCounts {
@@ -88,11 +77,6 @@ const SUBSCRIPTION_COLUMNS = `
   "lastEventCreated"
 `;
 
-const REFERRAL_COLUMNS = `
-  "id", "referrerUserId", "referredUserId", "referralCode", "status",
-  "createdAt", "convertedAt", "rewardedAt"
-`;
-
 function date(value: unknown): Date | null {
   return value === null || value === undefined ? null : new Date(value as string);
 }
@@ -105,15 +89,6 @@ function integer(value: unknown): number | null {
   const parsed = Number(value);
 
   return Number.isFinite(parsed) ? parsed : null;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === "23505"
-  );
 }
 
 function mapAccount(row: Record<string, unknown>): BillingAccountRow {
@@ -156,19 +131,6 @@ function mapSubscription(row: Record<string, unknown>): SubscriptionRow {
   };
 }
 
-function mapReferral(row: Record<string, unknown>): ReferralRow {
-  return {
-    id: String(row.id),
-    referrerUserId: String(row.referrerUserId),
-    referredUserId: String(row.referredUserId),
-    referralCode: String(row.referralCode),
-    status: row.status as ReferralStatus,
-    createdAt: new Date(row.createdAt as string),
-    convertedAt: date(row.convertedAt),
-    rewardedAt: date(row.rewardedAt),
-  };
-}
-
 /**
  * Every read and write against the Billing tables.
  *
@@ -185,67 +147,52 @@ export class BillingRepository {
 
   // ── accounts ─────────────────────────────────────────────────────────────
 
-  async findAccount(
-    userId: string,
-    queryable: SqlQueryable = this.dataSource,
-  ): Promise<BillingAccountRow | undefined> {
-    const rows = returnedRows<Record<string, unknown>>(
-      await queryable.query(
-        `SELECT ${ACCOUNT_COLUMNS} FROM "billing_account" WHERE "userId" = $1`,
-        [userId],
-      ),
-    );
-
-    return rows[0] ? mapAccount(rows[0]) : undefined;
+  findAccount(userId: string, queryable: SqlQueryable = this.dataSource) {
+    return this.selectAccount(`"userId" = $1`, userId, queryable);
   }
 
-  async findAccountForUpdate(
-    userId: string,
+  findAccountForUpdate(userId: string, queryable: SqlQueryable) {
+    return this.selectAccount(`"userId" = $1 FOR UPDATE`, userId, queryable);
+  }
+
+  findAccountByCustomerId(
+    stripeCustomerId: string,
+    queryable: SqlQueryable = this.dataSource,
+  ) {
+    return this.selectAccount(`"stripeCustomerId" = $1`, stripeCustomerId, queryable);
+  }
+
+  findAccountByReferralCode(
+    referralCode: string,
+    queryable: SqlQueryable = this.dataSource,
+  ) {
+    return this.selectAccount(`"referralCode" = $1`, referralCode, queryable);
+  }
+
+  private async selectAccount(
+    where: string,
+    value: string,
     queryable: SqlQueryable,
   ): Promise<BillingAccountRow | undefined> {
     const rows = returnedRows<Record<string, unknown>>(
       await queryable.query(
-        `SELECT ${ACCOUNT_COLUMNS} FROM "billing_account" WHERE "userId" = $1 FOR UPDATE`,
-        [userId],
+        `SELECT ${ACCOUNT_COLUMNS} FROM "billing_account" WHERE ${where}`,
+        [value],
       ),
     );
 
     return rows[0] ? mapAccount(rows[0]) : undefined;
   }
 
-  async findAccountByCustomerId(
-    stripeCustomerId: string,
-    queryable: SqlQueryable = this.dataSource,
-  ): Promise<BillingAccountRow | undefined> {
-    const rows = returnedRows<Record<string, unknown>>(
-      await queryable.query(
-        `SELECT ${ACCOUNT_COLUMNS} FROM "billing_account" WHERE "stripeCustomerId" = $1`,
-        [stripeCustomerId],
-      ),
+  async userExists(userId: string, queryable: SqlQueryable): Promise<boolean> {
+    const rows = returnedRows(
+      await queryable.query(`SELECT 1 FROM "user" WHERE "id" = $1`, [userId]),
     );
 
-    return rows[0] ? mapAccount(rows[0]) : undefined;
+    return rows.length > 0;
   }
 
-  async findAccountByReferralCode(
-    referralCode: string,
-    queryable: SqlQueryable = this.dataSource,
-  ): Promise<BillingAccountRow | undefined> {
-    const rows = returnedRows<Record<string, unknown>>(
-      await queryable.query(
-        `SELECT ${ACCOUNT_COLUMNS} FROM "billing_account" WHERE "referralCode" = $1`,
-        [referralCode],
-      ),
-    );
-
-    return rows[0] ? mapAccount(rows[0]) : undefined;
-  }
-
-  /**
-   * The account row, created on first touch. A referral code is minted with
-   * it; a collision on the unique index (astronomically unlikely, but a unique
-   * index exists to be hit) simply mints another.
-   */
+  /** The account row, created with a referral code on first touch. */
   async ensureAccount(
     userId: string,
     queryable: SqlQueryable = this.dataSource,
@@ -256,35 +203,28 @@ export class BillingRepository {
       return existing;
     }
 
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      try {
-        const rows = returnedRows<Record<string, unknown>>(
-          await queryable.query(
-            `INSERT INTO "billing_account" ("userId", "referralCode")
-             VALUES ($1, $2)
-             ON CONFLICT ("userId") DO NOTHING
-             RETURNING ${ACCOUNT_COLUMNS}`,
-            [userId, generateReferralCode()],
-          ),
-        );
+    const rows = returnedRows<Record<string, unknown>>(
+      await queryable.query(
+        `INSERT INTO "billing_account" ("userId", "referralCode")
+         VALUES ($1, $2)
+         ON CONFLICT ("userId") DO NOTHING
+         RETURNING ${ACCOUNT_COLUMNS}`,
+        [userId, generateReferralCode()],
+      ),
+    );
 
-        if (rows[0]) {
-          return mapAccount(rows[0]);
-        }
-
-        // Lost a race to another request for the same user: read theirs.
-        const raced = await this.findAccount(userId, queryable);
-        if (raced) {
-          return raced;
-        }
-      } catch (error) {
-        if (!isUniqueViolation(error)) {
-          throw error;
-        }
-      }
+    if (rows[0]) {
+      return mapAccount(rows[0]);
     }
 
-    throw new Error(`Could not create a billing account for ${userId}.`);
+    // Lost a race to another request for the same user: read theirs.
+    const raced = await this.findAccount(userId, queryable);
+
+    if (!raced) {
+      throw new Error(`Could not create a billing account for ${userId}.`);
+    }
+
+    return raced;
   }
 
   async setStripeCustomerId(
@@ -326,8 +266,10 @@ export class BillingRepository {
     at: Date,
     queryable: SqlQueryable,
   ): Promise<void> {
-    const amount = lockedPrice.currency === null ? null : lockedPrice.amount;
-    const currency = amount === null ? null : lockedPrice.currency;
+    // Both or neither: the CHECK constraint rejects half a price.
+    const complete = lockedPrice.amount !== null && lockedPrice.currency !== null;
+    const amount = complete ? lockedPrice.amount : null;
+    const currency = complete ? lockedPrice.currency : null;
 
     await queryable.query(
       `UPDATE "billing_account"
@@ -399,28 +341,22 @@ export class BillingRepository {
 
   // ── subscriptions ────────────────────────────────────────────────────────
 
-  async findSubscription(
-    userId: string,
-    queryable: SqlQueryable = this.dataSource,
-  ): Promise<SubscriptionRow | undefined> {
-    const rows = returnedRows<Record<string, unknown>>(
-      await queryable.query(
-        `SELECT ${SUBSCRIPTION_COLUMNS} FROM "user_subscription" WHERE "userId" = $1`,
-        [userId],
-      ),
-    );
-
-    return rows[0] ? mapSubscription(rows[0]) : undefined;
+  findSubscription(userId: string, queryable: SqlQueryable = this.dataSource) {
+    return this.selectSubscription(userId, queryable, "");
   }
 
-  async findSubscriptionForUpdate(
+  findSubscriptionForUpdate(userId: string, queryable: SqlQueryable) {
+    return this.selectSubscription(userId, queryable, "FOR UPDATE");
+  }
+
+  private async selectSubscription(
     userId: string,
     queryable: SqlQueryable,
+    lock: "" | "FOR UPDATE",
   ): Promise<SubscriptionRow | undefined> {
     const rows = returnedRows<Record<string, unknown>>(
       await queryable.query(
-        `SELECT ${SUBSCRIPTION_COLUMNS} FROM "user_subscription"
-          WHERE "userId" = $1 FOR UPDATE`,
+        `SELECT ${SUBSCRIPTION_COLUMNS} FROM "user_subscription" WHERE "userId" = $1 ${lock}`,
         [userId],
       ),
     );
@@ -512,20 +448,6 @@ export class BillingRepository {
 
   // ── referrals ────────────────────────────────────────────────────────────
 
-  async findReferralForReferred(
-    referredUserId: string,
-    queryable: SqlQueryable = this.dataSource,
-  ): Promise<ReferralRow | undefined> {
-    const rows = returnedRows<Record<string, unknown>>(
-      await queryable.query(
-        `SELECT ${REFERRAL_COLUMNS} FROM "referral" WHERE "referredUserId" = $1`,
-        [referredUserId],
-      ),
-    );
-
-    return rows[0] ? mapReferral(rows[0]) : undefined;
-  }
-
   /** False when the referred user is already attributed to somebody. */
   async insertReferral(
     input: { referrerUserId: string; referredUserId: string; referralCode: string },
@@ -574,14 +496,14 @@ export class BillingRepository {
     return rows[0]?.referrerUserId;
   }
 
-  /** The oldest conversion the referrer has not yet been rewarded for. */
-  async nextUnrewardedReferral(
+  /** Id of the oldest conversion the referrer has not yet been rewarded for. */
+  async nextUnrewardedReferralId(
     referrerUserId: string,
     queryable: SqlQueryable = this.dataSource,
-  ): Promise<ReferralRow | undefined> {
-    const rows = returnedRows<Record<string, unknown>>(
+  ): Promise<string | undefined> {
+    const rows = returnedRows<{ id: string }>(
       await queryable.query(
-        `SELECT ${REFERRAL_COLUMNS} FROM "referral"
+        `SELECT "id" FROM "referral"
           WHERE "referrerUserId" = $1 AND "status" = $2
           ORDER BY "convertedAt" ASC NULLS LAST, "createdAt" ASC
           LIMIT 1`,
@@ -589,7 +511,7 @@ export class BillingRepository {
       ),
     );
 
-    return rows[0] ? mapReferral(rows[0]) : undefined;
+    return rows[0]?.id;
   }
 
   /** False when another process rewarded this referral first. */

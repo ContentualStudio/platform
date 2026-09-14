@@ -10,6 +10,7 @@ import type {
   CreateCheckoutSessionInput,
   CreateCustomerInput,
   CreatePortalSessionInput,
+  CreditCustomerBalanceInput,
   StripeGateway,
   StripePriceSummary,
   StripeWebhookEvent,
@@ -27,22 +28,12 @@ function interval(value: unknown): StripePriceSummary["interval"] {
     : null;
 }
 
-/**
- * The real Stripe adapter. The only file that imports the SDK.
- *
- * Constructed lazily from the configured secret so the module can always
- * instantiate it; the factory in BillingModule decides whether this or the
- * stub is what the rest of Billing talks to.
- */
+/** Stripe SDK adapter; the client is created lazily from the secret key. */
 @Injectable()
 export class StripeSdkGateway implements StripeGateway {
   private client: Stripe | undefined;
 
   constructor(private readonly config: ConfigService) {}
-
-  get configured(): boolean {
-    return this.config.get<boolean>("billing.configured") ?? false;
-  }
 
   private get stripe(): Stripe {
     if (!this.client) {
@@ -54,6 +45,9 @@ export class StripeSdkGateway implements StripeGateway {
 
       this.client = new Stripe(secretKey, {
         appInfo: { name: "Contentual", url: "https://contentual.ai" },
+        // Pricing reads sit on page loads; fail fast rather than the SDK's 80s.
+        timeout: 10_000,
+        maxNetworkRetries: 2,
       });
     }
 
@@ -61,21 +55,13 @@ export class StripeSdkGateway implements StripeGateway {
   }
 
   async retrievePrice(priceId: string): Promise<StripePriceSummary | undefined> {
-    const price = await this.stripe.prices.retrieve(priceId, {
-      expand: ["product"],
-    });
-    const product = price.product;
+    const price = await this.stripe.prices.retrieve(priceId);
 
     return {
       id: price.id,
       unitAmount: price.unit_amount ?? null,
       currency: price.currency,
       interval: interval(price.recurring?.interval),
-      productName:
-        product && typeof product === "object" && "name" in product
-          ? product.name
-          : null,
-      active: price.active,
     };
   }
 
@@ -127,21 +113,21 @@ export class StripeSdkGateway implements StripeGateway {
     return { url: session.url };
   }
 
-  async applyCouponToSubscription(
-    subscriptionId: string,
-    couponId: string,
-  ): Promise<void> {
-    await this.stripe.subscriptions.update(subscriptionId, {
-      discounts: [{ coupon: couponId }],
-    });
-  }
+  async creditCustomerBalance(
+    input: CreditCustomerBalanceInput,
+  ): Promise<{ id: string }> {
+    // A negative balance transaction is a credit applied to future invoices.
+    const transaction = await this.stripe.customers.createBalanceTransaction(
+      input.customerId,
+      {
+        amount: -input.amount,
+        currency: input.currency,
+        description: input.description,
+      },
+      { idempotencyKey: input.idempotencyKey },
+    );
 
-  async retrieveSubscription(
-    subscriptionId: string,
-  ): Promise<StripeSubscriptionSnapshot | undefined> {
-    const subscription = await this.stripe.subscriptions.retrieve(subscriptionId);
-
-    return normalizeStripeSubscription(subscription);
+    return { id: transaction.id };
   }
 
   async listCustomerSubscriptions(
@@ -172,7 +158,6 @@ export class StripeSdkGateway implements StripeGateway {
       id: event.id,
       type: event.type,
       created: event.created,
-      livemode: event.livemode,
       object: event.data.object,
     };
   }

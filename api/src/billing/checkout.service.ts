@@ -18,20 +18,6 @@ import { EntitlementService } from "./entitlement.service";
 import { FoundingService } from "./founding.service";
 import { STRIPE_GATEWAY, type StripeGateway } from "./stripe-gateway.port";
 
-export interface CheckoutOffers {
-  readonly founding: {
-    readonly available: boolean;
-    readonly appliesTo: string;
-    readonly cohortCap: number;
-    readonly claimed: number;
-  };
-  readonly alpha: {
-    readonly enabled: boolean;
-    readonly discountPercent: number;
-    readonly durationMonths: number;
-  };
-}
-
 /**
  * Starts a Stripe Checkout for a paid tier.
  *
@@ -52,32 +38,11 @@ export class CheckoutService {
     @Inject(PRODUCT_ANALYTICS) private readonly analytics: ProductAnalytics,
   ) {}
 
-  async offers(): Promise<CheckoutOffers> {
-    const [founding, alpha] = await Promise.all([
-      this.founding.availability(),
-      Promise.resolve(this.config.alphaOffer()),
-    ]);
-
-    return {
-      founding: {
-        available: founding.available,
-        appliesTo: founding.appliesTo,
-        cohortCap: founding.cohortCap,
-        claimed: founding.claimed,
-      },
-      alpha: {
-        enabled: alpha.enabled,
-        discountPercent: alpha.discountPercent,
-        durationMonths: alpha.durationMonths,
-      },
-    };
-  }
-
   async start(
     user: AuthenticatedUser,
     tierKey: PaidTierKey,
   ): Promise<{ url: string }> {
-    if (!this.gateway.configured) {
+    if (!this.config.configured) {
       throw billingUnavailableError();
     }
 
@@ -87,7 +52,10 @@ export class CheckoutService {
       throw tierNotPurchasableError();
     }
 
-    const current = await this.entitlements.resolve(user.id);
+    const [current, founding] = await Promise.all([
+      this.entitlements.resolve(user.id),
+      this.founding.availability(),
+    ]);
 
     // A second subscription for a paying user is a double charge, not an
     // upgrade. Plan changes go through the portal, which Stripe prorates.
@@ -99,14 +67,12 @@ export class CheckoutService {
 
     // Founding wins over alpha: the two never stack. The founding lock is a
     // different price; the alpha discount is a coupon on the normal price.
-    const founding = await this.founding.availability();
-    const foundingApplies =
-      founding.available &&
-      founding.appliesTo === tierKey &&
-      Boolean(this.config.foundingOffer().priceId);
-    const priceId = foundingApplies
-      ? (this.config.foundingOffer().priceId as string)
-      : normalPriceId;
+    const foundingPriceId =
+      founding.available && founding.appliesTo === tierKey
+        ? this.config.foundingOffer().priceId
+        : undefined;
+    const foundingApplies = Boolean(foundingPriceId);
+    const priceId = foundingPriceId ?? normalPriceId;
     const alpha = this.config.alphaOffer();
     const couponId =
       !foundingApplies && alpha.enabled ? alpha.stripeDiscountId : undefined;

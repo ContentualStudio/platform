@@ -363,7 +363,7 @@ function normalizeLesson(
     summary: nullableString(document.summary),
     body: document.body ?? null,
     attachmentsIds: relationIds(document.attachments),
-    paidOnly: document.paidOnly === true,
+    minimumTier: nullableString(document.minimumTier) ?? "free",
   };
 }
 

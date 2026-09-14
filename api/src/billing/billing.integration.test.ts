@@ -38,7 +38,7 @@ function harness(cohortCap = 200) {
     offers: {
       founding: { enabled: true, appliesTo: "creator", cohortCap, priceId: "price_founding" },
       alpha: { enabled: false, discountPercent: 50, durationMonths: 3 },
-      referral: { enabled: true, stripeCouponId: "coupon_referral", linkBase: "https://app.example/r" },
+      referral: { enabled: true, linkBase: "https://app.example/r" },
     },
   });
   const repository = new BillingRepository(dataSource);
@@ -128,6 +128,20 @@ test("a subscription event lands its row, the ledger entry and the outbox event 
   const reader = new UserAttributeReader(dataSource.manager);
   assert.equal(await reader.read("billing-u1", "subscription_tier"), "creator");
   assert.equal(await reader.read("billing-u1", "subscription_status"), "active");
+});
+
+test("a metadata user id that names nobody is recorded as unattributed", options, async () => {
+  const { service } = harness();
+
+  const outcome = await service.process(
+    subscriptionEvent({ id: "evt_ghost", customer: "cus_ghost", metadata: { userId: "billing-ghost" } }),
+  );
+
+  assert.equal(outcome, "unattributed");
+  const ledger = await dataSource.query(
+    `SELECT "outcome" FROM "billing_webhook_event" WHERE "stripeEventId" = 'evt_ghost'`,
+  );
+  assert.deepEqual(ledger, [{ outcome: "unattributed" }]);
 });
 
 test("a duplicate delivery stops at the ledger and a stale one at the row", options, async () => {
@@ -231,7 +245,9 @@ test("a referred member's first paid month rewards the referrer through the real
   await service.process(subscriptionEvent({ id: "evt_ref", subscriptionId: "sub_ref", customer: "cus_ref" }));
   await service.process(subscriptionEvent({ id: "evt_new", subscriptionId: "sub_new", customer: "cus_new" }));
 
-  assert.deepEqual(gateway.coupons, [{ subscriptionId: "sub_ref", couponId: "coupon_referral" }]);
+  assert.equal(gateway.credits.length, 1);
+  assert.equal(gateway.credits[0].customerId, "cus_ref");
+  assert.equal(gateway.credits[0].amount, 2900);
   assert.deepEqual(await repository.referralCounts("billing-ref"), { referred: 1, converted: 1, rewarded: 1 });
   // The service refuses a self-referral before any write; the CHECK is the
   // backstop for a writer that forgets, and it fails loudly rather than

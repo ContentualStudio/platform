@@ -26,7 +26,7 @@ export class PortalService {
   ) {}
 
   async createSession(user: AuthenticatedUser): Promise<{ url: string }> {
-    if (!this.gateway.configured) {
+    if (!this.config.configured) {
       throw billingUnavailableError();
     }
 

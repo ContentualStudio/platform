@@ -25,14 +25,7 @@ import { StripeWebhookController } from "./stripe-webhook.controller";
 import { StripeWebhookService } from "./stripe-webhook.service";
 import { StubStripeGateway } from "./stub-stripe.gateway";
 
-/**
- * Which implementation talks to Stripe is decided by configuration, exactly
- * as the Instagram module decides its Graph client: `billing.configured` is
- * true only with a secret key and at least one price. Anything less binds the
- * stub, whose mutations refuse rather than pretend.
- *
- * Exported so the wiring test asserts *this* function rather than a copy.
- */
+/** The real SDK when `billing.configured`, otherwise the refusing stub. */
 export function selectStripeGateway(
   config: ConfigService,
   sdk: StripeSdkGateway,
@@ -41,11 +34,6 @@ export function selectStripeGateway(
   return config.get<boolean>("billing.configured") ? sdk : stub;
 }
 
-/**
- * Billing: tiers and offers, Stripe Checkout and the customer portal, the
- * webhook that owns subscription state, the entitlement read every gate
- * consults, the founding-creator cohort and referrals.
- */
 @Module({
   imports: [
     AuthModule,

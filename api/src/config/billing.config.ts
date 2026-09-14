@@ -91,11 +91,10 @@ export default () => {
           // however the toggle reads — see BillingConfigService.alphaOffer.
           stripeDiscountId: readOptional(process.env.STRIPE_ALPHA_COUPON_ID),
         },
-        // A referred user's first paid month earns the referrer one free month,
-        // granted as a once-only 100% coupon on the referrer's subscription.
+        // A referred user's first paid month earns the referrer one month's
+        // price as a credit on their Stripe customer balance.
         referral: {
           enabled: parseBoolean(process.env.BILLING_REFERRAL_ENABLED, true),
-          stripeCouponId: readOptional(process.env.STRIPE_REFERRAL_COUPON_ID),
           linkBase: (
             readOptional(process.env.BILLING_REFERRAL_LINK_BASE) ??
             `${webOrigin}/r`

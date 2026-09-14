@@ -1,6 +1,7 @@
 import { NestFactory } from "@nestjs/core";
 import { DataSource } from "typeorm";
 import { AppModule } from "../app.module";
+import { BillingConfigService } from "../billing/billing-config.service";
 import { BillingRepository } from "../billing/billing.repository";
 import { STRIPE_GATEWAY, type StripeGateway } from "../billing/stripe-gateway.port";
 import { StripeWebhookService } from "../billing/stripe-webhook.service";
@@ -41,11 +42,10 @@ async function main(): Promise<void> {
     const repository = app.get(BillingRepository);
     const dataSource = app.get(DataSource);
 
-    if (!gateway.configured) {
+    if (!app.get(BillingConfigService).configured) {
       throw new Error("Stripe is not configured (STRIPE_SECRET_KEY and a price id are required).");
     }
 
-    const livemode = (process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_live_");
     const rows = (await dataSource.query(
       email
         ? `SELECT "user"."id", "user"."email", "account"."stripeCustomerId"
@@ -82,7 +82,7 @@ async function main(): Promise<void> {
         continue;
       }
 
-      const outcome = await webhooks.reconcileSnapshot(chosen, livemode);
+      const outcome = await webhooks.reconcileSnapshot(chosen);
       const stored = await repository.findSubscription(row.id);
       console.log(
         `${row.email}: ${chosen.id} (${chosen.status}) -> ${outcome}; stored tier ${stored?.tier ?? "free"} / ${stored?.status ?? "none"}`,

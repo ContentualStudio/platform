@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -8,6 +9,11 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
+import { tier, tierKeys, type TierKey } from "../billing/billing-tiers";
+import {
+  EntitlementService,
+  programmeAccessible,
+} from "../billing/entitlement.service";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
@@ -166,6 +172,7 @@ export class ChallengeSetupService {
     @Inject(PROGRAMME_CONTENT_READER)
     private readonly contentReader: ProgrammeContentReader,
     private readonly enrolments: ProgrammeEnrolmentService,
+    private readonly entitlements: EntitlementService,
     @Optional()
     @Inject(MATCHING_ROLLOUT)
     rollout?: MatchingRollout,
@@ -578,6 +585,25 @@ export class ChallengeSetupService {
     return this.toStatus(setup);
   }
 
+  private async assertPlanAllows(
+    manager: EntityManager,
+    userId: string,
+    minimumTier: TierKey | undefined,
+  ): Promise<void> {
+    if (!minimumTier || minimumTier === tierKeys.free) {
+      return;
+    }
+
+    const entitlements = await this.entitlements.resolve(userId, manager);
+
+    if (!programmeAccessible(entitlements, minimumTier)) {
+      throw new ForbiddenException({
+        code: "PROGRAMME_REQUIRES_UPGRADE",
+        message: `This programme is part of the ${tier(minimumTier).displayName} plan. Upgrade to start it.`,
+      });
+    }
+  }
+
   // Runs entirely inside the caller's transaction. Every read and write uses
   // the transaction's manager, including the event emit — a repository bound to
   // the default connection would write outside the transaction and break the
@@ -610,6 +636,9 @@ export class ChallengeSetupService {
     if (setup.programmeStartedAt) {
       return setup;
     }
+
+    // Only a new start is gated: a running programme survives a downgrade.
+    await this.assertPlanAllows(manager, user.id, programme.minimumTier);
 
     const profile = await manager.findOneBy(UserProfileEntity, {
       userId: user.id,

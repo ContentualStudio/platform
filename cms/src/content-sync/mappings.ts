@@ -113,7 +113,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       summary: "text",
       body: "jsonb",
       attachmentsIds: "text[]",
-      paidOnly: "boolean",
+      minimumTier: "text",
     },
     project: (document) => ({
       slug: text(document.slug),
@@ -121,7 +121,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       summary: text(document.summary),
       body: document.body ?? null,
       attachmentsIds: relationIds(document.attachments),
-      paidOnly: boolean(document.paidOnly),
+      minimumTier: text(document.minimumTier) ?? "free",
     }),
   },
   programmes: {

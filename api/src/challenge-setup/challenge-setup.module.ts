@@ -23,7 +23,6 @@ import {
 @Module({
   imports: [
     AuthModule,
-    // Beginning a programme is gated on the plan; only the controller reads it.
     BillingModule,
     ProgrammeContentModule,
     ProgrammeEnrolmentModule,

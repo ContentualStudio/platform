@@ -1,4 +1,5 @@
 import type { StudioLessonSummary } from "@/lib/server-studio-lessons";
+import type { BillingTierKey } from "@/schemas/billing.schema";
 
 export type StudioLessonFormat = "article" | "video" | "masterclass" | "template";
 
@@ -25,6 +26,7 @@ export interface StudioLessonCardModel {
   level: "Beginner" | "Intermediate" | "Advanced";
   /** Body withheld on the user's plan; the card still shows and opens. */
   locked: boolean;
+  minimumTier: BillingTierKey;
   matched: boolean;
   platformLabel: string;
   summary: string;
@@ -122,6 +124,7 @@ export function toStudioLessonCard(
     image: studioLessonThumb(lesson.id),
     level: "Beginner",
     locked: lesson.locked,
+    minimumTier: lesson.minimumTier,
     matched: options.matched ?? false,
     platformLabel: options.platformLabel ?? "Instagram",
     summary,

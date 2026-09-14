@@ -14,9 +14,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { ChallengeSetupServiceError } from "@/services/challenge-setup.service";
 import { useBeginProgrammeMutation } from "@/hooks/challenge-setup/use-challenge-setup-mutations";
-import { getWelcomeContent } from "@/services/challenge-setup.service";
+import {
+  ChallengeSetupServiceError,
+  getWelcomeContent,
+} from "@/services/challenge-setup.service";
 import type { Programme } from "@/schemas/challenge-setup.schema";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -355,8 +357,6 @@ function BeginButton({
 }
 
 function BeginError({ error }: { error: unknown }) {
-  // The one refusal a member can act on themselves: the programme is gated
-  // to a paid plan. Every other failure keeps the generic retry copy.
   const requiresUpgrade =
     error instanceof ChallengeSetupServiceError &&
     error.code === "PROGRAMME_REQUIRES_UPGRADE";

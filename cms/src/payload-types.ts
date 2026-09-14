@@ -180,6 +180,7 @@ export interface User {
 export interface Media {
   id: number;
   alt: string;
+  prefix?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -221,9 +222,9 @@ export interface Lesson {
    */
   attachments?: (number | Media)[] | null;
   /**
-   * Gate the body and downloads behind a paid plan (Creator or Pro). The lesson still appears in the library for everyone; free members see an upgrade prompt in place of the content.
+   * The lowest plan that opens the body and downloads. The lesson still appears in the library for everyone; members below this plan see an upgrade prompt instead.
    */
-  paidOnly?: boolean | null;
+  minimumTier: 'free' | 'creator' | 'pro';
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -790,6 +791,7 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  prefix?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -812,7 +814,7 @@ export interface LessonsSelect<T extends boolean = true> {
   summary?: T;
   body?: T;
   attachments?: T;
-  paidOnly?: T;
+  minimumTier?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

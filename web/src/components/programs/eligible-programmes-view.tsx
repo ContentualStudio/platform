@@ -7,6 +7,7 @@ import { markEligibleProgrammesSeenAction } from "@/actions/eligible-programmes"
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { tierDisplayName } from "@/schemas/billing.schema";
 import type { EligibleProgramme } from "@/schemas/eligible-programme.schema";
 
 interface EligibleProgrammesViewProps {
@@ -154,7 +155,7 @@ function EligibleProgrammeCard({
         {programme.requiresUpgrade ? (
           <span className="flex items-center gap-1.5 rounded-full bg-accent/12 px-3 py-1.5 text-2xs font-extrabold uppercase text-accent">
             <Lock aria-hidden className="size-3.5" />
-            {programme.minimumTier === "pro" ? "Pro plan" : "Creator plan"}
+            {tierDisplayName(programme.minimumTier)} plan
           </span>
         ) : null}
         {programme.track ? (
@@ -185,8 +186,6 @@ function EligibleProgrammeCard({
             Currently active
           </span>
         ) : programme.requiresUpgrade ? (
-          // Above the user's plan: listed so the path is visible, started
-          // only after an upgrade. The api refuses the start either way.
           <div>
             <Button
               asChild
@@ -198,7 +197,7 @@ function EligibleProgrammeCard({
               </Link>
             </Button>
             <p className="mt-2 text-2xs font-medium text-muted">
-              Included with the {programme.minimumTier === "pro" ? "Pro" : "Creator"} plan.
+              Included with the {tierDisplayName(programme.minimumTier)} plan.
             </p>
           </div>
         ) : startable ? (

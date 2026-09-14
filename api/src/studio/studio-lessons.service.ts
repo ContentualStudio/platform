@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { tierKeyOrFree, type TierKey } from "../billing/billing-tiers";
 import { DataSource } from "typeorm";
 import {
   lessonAccessible,
@@ -11,8 +12,8 @@ export interface StudioLessonSummary {
   title: string;
   summary: string | null;
   attachmentsCount: number;
-  /** Authored in the CMS: the body and downloads need a paid plan. */
-  paidOnly: boolean;
+  /** Authored in the CMS: the lowest plan that opens the body and downloads. */
+  minimumTier: TierKey;
   /** True when this user's plan does not open the body. Never hides the listing. */
   locked: boolean;
 }
@@ -33,11 +34,11 @@ interface StudioLessonRow {
   summary: string | null;
   attachmentsIds: string[] | null;
   body: unknown;
-  paidOnly: boolean | null;
+  minimumTier: string | null;
 }
 
 const LESSON_COLUMNS = `
-  "slug", "sourceDocumentId", "title", "summary", "attachmentsIds", "body", "paidOnly"
+  "slug", "sourceDocumentId", "title", "summary", "attachmentsIds", "body", "minimumTier"
 `;
 
 @Injectable()
@@ -88,7 +89,7 @@ function summarise(
   row: StudioLessonRow,
   entitlements: Entitlements,
 ): StudioLessonSummary {
-  const paidOnly = row.paidOnly === true;
+  const minimumTier = tierKeyOrFree(row.minimumTier);
 
   return {
     id: row.slug || row.sourceDocumentId,
@@ -96,7 +97,7 @@ function summarise(
     title: row.title,
     summary: row.summary,
     attachmentsCount: row.attachmentsIds?.length ?? 0,
-    paidOnly,
-    locked: !lessonAccessible(entitlements, paidOnly),
+    minimumTier,
+    locked: !lessonAccessible(entitlements, minimumTier),
   };
 }

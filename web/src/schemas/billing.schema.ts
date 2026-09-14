@@ -16,24 +16,9 @@ export const entitlementsSchema = z.object({
   isFoundingCreator: z.boolean(),
   hasStripeCustomer: z.boolean(),
   analyticsWindowsDays: z.array(z.number()),
-  paidLessons: z.boolean(),
 });
 
 export type Entitlements = z.infer<typeof entitlementsSchema>;
-
-export const billingOffersSchema = z.object({
-  founding: z.object({
-    available: z.boolean(),
-    appliesTo: z.string(),
-    cohortCap: z.number(),
-    claimed: z.number(),
-  }),
-  alpha: z.object({
-    enabled: z.boolean(),
-    discountPercent: z.number(),
-    durationMonths: z.number(),
-  }),
-});
 
 export const referralSummarySchema = z.object({
   code: z.string(),
@@ -50,7 +35,6 @@ export type ReferralSummary = z.infer<typeof referralSummarySchema>;
 
 export const billingMeSchema = z.object({
   entitlements: entitlementsSchema,
-  offers: billingOffersSchema,
   referral: referralSummarySchema,
 });
 
@@ -104,7 +88,7 @@ export const hostedSessionSchema = z.object({ url: z.string().url() });
 export const referralAttachResultSchema = z.object({ outcome: z.string() });
 
 export const checkoutRequestSchema = z.object({
-  tier: z.enum(["creator", "pro"]),
+  tier: billingTierKeySchema.exclude(["free"]),
 });
 
 export type CheckoutTier = z.infer<typeof checkoutRequestSchema>["tier"];
@@ -121,6 +105,15 @@ export function formatPrice(price: PublicPrice): string {
   }).format(units);
 }
 
+const TIER_DISPLAY_NAMES: Record<BillingTierKey, string> = {
+  free: "Free",
+  creator: "Creator",
+  pro: "Pro",
+};
+
 export function tierDisplayName(tier: BillingTierKey): string {
-  return tier === "pro" ? "Pro" : tier === "creator" ? "Creator" : "Free";
+  return TIER_DISPLAY_NAMES[tier];
 }
+
+/** Set by `/r/<code>`, consumed by `ReferralCapture` after sign-in. */
+export const REFERRAL_COOKIE = "contentual_ref";

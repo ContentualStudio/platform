@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { REFERRAL_COOKIE } from "@/schemas/billing.schema";
 import { attachReferral } from "@/services/billing.service";
-
-const REFERRAL_COOKIE = "contentual_ref";
 
 function readReferralCookie(): string | null {
   const match = document.cookie
@@ -18,12 +17,8 @@ function clearReferralCookie() {
 }
 
 /**
- * Attributes a referral code left by `/r/<code>` to the signed-in account.
- *
- * Renders nothing and runs once per page load that finds the cookie. The api
- * call is idempotent — a second attempt for the same user is a no-op — and
- * the cookie is cleared whether or not the attribution was accepted, so a
- * refused code (unknown, self-referral) does not retry forever.
+ * Attributes the code left by `/r/<code>` to the signed-in account. The cookie
+ * is cleared whatever the outcome so a refused code is not retried forever.
  */
 export function ReferralCapture() {
   React.useEffect(() => {
@@ -33,19 +28,9 @@ export function ReferralCapture() {
       return;
     }
 
-    let cancelled = false;
-
     void attachReferral(code)
       .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) {
-          clearReferralCookie();
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
+      .finally(clearReferralCookie);
   }, []);
 
   return null;

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
-import { tierKeys } from "../billing/billing-tiers";
+import { tierKeys, type TierKey } from "../billing/billing-tiers";
 import {
   EntitlementService,
   programmeAccessible,
@@ -54,14 +54,8 @@ export interface EligibleProgramme {
   readonly newlyUnlocked: boolean;
   /** The user's running programme: shown as active, offered no start. */
   readonly active: boolean;
-  /** The lowest plan that may start it, as authored in the CMS. */
-  readonly minimumTier: string;
-  /**
-   * Listed but not startable on the user's current plan. Unlike `locked`,
-   * which hides a programme until the engine unlocks it, a programme above
-   * the user's tier stays in the list so the upgrade path is visible;
-   * `isEligible` refuses it, which is what the start path consults.
-   */
+  readonly minimumTier: TierKey;
+  /** Above the user's plan: listed so the upgrade path shows, but not startable. */
   readonly requiresUpgrade: boolean;
 }
 
@@ -120,11 +114,6 @@ export class EligibleProgrammesService {
    * Nothing in Phase 1 is locked, so in practice this is every active
    * programme today. The gate is built anyway because locking one is then a
    * content edit rather than a deploy.
-   *
-   * A second, independent gate is the plan: the CMS-authored `minimumTier`.
-   * A programme above the user's tier is still listed — the upgrade path
-   * must be visible — but flagged `requiresUpgrade` and refused by
-   * `isEligible`.
    */
   async listForUser(user: AuthenticatedUser): Promise<EligibleProgramme[]> {
     const [active, unlocks, lastViewedAt, enrolment, entitlements] =

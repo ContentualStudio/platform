@@ -10,18 +10,16 @@ import { StatDelta } from "@/components/analytics/stat-delta";
 import { WindowSelector } from "@/components/analytics/window-selector";
 import { cn } from "@/lib/utils";
 import {
-  defaultWindowForPlan,
+  defaultWindowFor,
   growthSummaryLabel,
-  PLAN_ENTITLEMENTS,
   type GrowthPoint,
   type GrowthWindow,
-  type Plan,
 } from "@/components/analytics/data";
 
 const MIN_POINTS = 3;
 
 interface GrowthSectionProps {
-  plan: Plan;
+  allowedWindows: readonly number[];
   growth: Record<GrowthWindow, GrowthPoint[]> | null;
   connected: boolean;
   loading: boolean;
@@ -37,7 +35,7 @@ function GrowthShell({ children }: { children: React.ReactNode }) {
 }
 
 export function GrowthSection({
-  plan,
+  allowedWindows,
   growth,
   connected,
   loading,
@@ -48,14 +46,11 @@ export function GrowthSection({
   onUpgrade,
 }: GrowthSectionProps) {
   const [selectedWindow, setSelectedWindow] = useState<GrowthWindow>(() =>
-    defaultWindowForPlan(plan),
+    defaultWindowFor(allowedWindows),
   );
 
-  // A window outside the plan can still be selected: the design shows the
-  // gated result obscured with the upgrade explanation over it, rather than
-  // refusing the click. The api withholds the gated data server-side, so
-  // what sits under the blur is never the real history.
-  const allowedWindows = PLAN_ENTITLEMENTS[plan].windows;
+  // An out-of-plan window stays selectable and renders blurred behind the
+  // upgrade prompt.
   const windowSize = selectedWindow;
   const gated = !allowedWindows.includes(windowSize);
 
@@ -112,9 +107,8 @@ export function GrowthSection({
               ) : null}
             </div>
             <WindowSelector
+              allowed={allowedWindows}
               onChange={setSelectedWindow}
-              onUpgrade={onUpgrade}
-              plan={plan}
               value={windowSize}
             />
           </div>

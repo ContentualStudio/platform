@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { serverApiBaseUrl } from "@/lib/api-client";
+import { billingTierKeySchema } from "@/schemas/billing.schema";
 
 const studioLessonSchema = z.object({
   id: z.string(),
@@ -8,8 +9,8 @@ const studioLessonSchema = z.object({
   title: z.string(),
   summary: z.string().nullable(),
   attachmentsCount: z.number().int().nonnegative(),
-  /** Authored in the CMS: the body needs a paid plan. */
-  paidOnly: z.boolean().default(false),
+  /** Authored in the CMS: the lowest plan that opens the body. */
+  minimumTier: billingTierKeySchema.catch("free"),
   /** The api's answer for this user: body withheld until they upgrade. */
   locked: z.boolean().default(false),
 });
