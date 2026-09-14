@@ -23,6 +23,8 @@ export interface StudioLessonCardModel {
   id: string;
   image: string;
   level: "Beginner" | "Intermediate" | "Advanced";
+  /** Body withheld on the user's plan; the card still shows and opens. */
+  locked: boolean;
   matched: boolean;
   platformLabel: string;
   summary: string;
@@ -119,6 +121,7 @@ export function toStudioLessonCard(
     id: lesson.id,
     image: studioLessonThumb(lesson.id),
     level: "Beginner",
+    locked: lesson.locked,
     matched: options.matched ?? false,
     platformLabel: options.platformLabel ?? "Instagram",
     summary,

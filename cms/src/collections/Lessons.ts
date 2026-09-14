@@ -44,5 +44,14 @@ export const Lessons: CollectionConfig = {
           "Ordered lesson resources. Existing PDF templates are migrated into this list.",
       },
     },
+    {
+      name: "paidOnly",
+      type: "checkbox",
+      defaultValue: false,
+      admin: {
+        description:
+          "Gate the body and downloads behind a paid plan (Creator or Pro). The lesson still appears in the library for everyone; free members see an upgrade prompt in place of the content.",
+      },
+    },
   ],
 };

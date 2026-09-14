@@ -10,6 +10,7 @@ export interface ProgrammeContentSnapshot {
     experienceLevel: string | null;
     difficulty: string | number | null;
     track: string | null;
+    minimumTier?: string | null;
     founderVideoUrl: string | null;
     expectations: unknown;
     ctaText: string | null;
@@ -31,6 +32,7 @@ export interface ProgrammeContentSnapshot {
     summary: string | null;
     body: unknown;
     attachmentsIds: string[];
+    paidOnly?: boolean;
   }>;
   tasks: Array<{
     id: string;

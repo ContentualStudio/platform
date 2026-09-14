@@ -180,7 +180,6 @@ export interface User {
 export interface Media {
   id: number;
   alt: string;
-  prefix?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -221,6 +220,10 @@ export interface Lesson {
    * Ordered lesson resources. Existing PDF templates are migrated into this list.
    */
   attachments?: (number | Media)[] | null;
+  /**
+   * Gate the body and downloads behind a paid plan (Creator or Pro). The lesson still appears in the library for everyone; free members see an upgrade prompt in place of the content.
+   */
+  paidOnly?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -247,6 +250,10 @@ export interface Programme {
   experienceLevel: 'beginner' | 'intermediate' | 'advanced';
   difficulty: 'easy' | 'medium' | 'hard';
   track: 'starter' | 'grinder' | 'pro' | 'recovery' | 'smb' | 'keep_creating';
+  /**
+   * The lowest plan that may start this programme. Free is open to everyone; Creator or Pro requires that plan or higher. A programme already in progress is never interrupted by this.
+   */
+  minimumTier: 'free' | 'creator' | 'pro';
   founderVideoUrl?: string | null;
   expectations?: {
     root: {
@@ -493,7 +500,10 @@ export interface EngineRule {
     | 'week.completed'
     | 'level.changed'
     | 'platform.connected'
-    | 'follower.milestone';
+    | 'follower.milestone'
+    | 'subscription.started'
+    | 'subscription.changed'
+    | 'subscription.ended';
   /**
    * All conditions must hold for the rule to fire.
    */
@@ -780,7 +790,6 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
-  prefix?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -803,6 +812,7 @@ export interface LessonsSelect<T extends boolean = true> {
   summary?: T;
   body?: T;
   attachments?: T;
+  paidOnly?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -822,6 +832,7 @@ export interface ProgrammesSelect<T extends boolean = true> {
   experienceLevel?: T;
   difficulty?: T;
   track?: T;
+  minimumTier?: T;
   founderVideoUrl?: T;
   expectations?: T;
   ctaText?: T;

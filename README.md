@@ -40,3 +40,29 @@ Create one Railway project with three app services:
 Plus two Postgres databases: one for the app (`api`) and a separate one for Payload (`cms`). The two schemas are managed independently and neither migrates the other's tables.
 
 Each app includes a `railway.toml` with its own build and start commands. See [docs/railway.md](docs/railway.md) for the exact setup commands, and [docs/cms.md](docs/cms.md) for the CMS-specific environment variables.
+
+## Billing (Stripe)
+
+Subscriptions run through Stripe; the api owns every decision. Tiers and what
+they unlock live in `api/src/billing/billing-tiers.ts`; prices live only in
+Stripe and are referenced by id from the api environment (see the Billing
+block in `api/.env.example`). With no `STRIPE_SECRET_KEY` the api binds a stub:
+reads still work, checkout and the portal refuse, and the test suites run
+without credentials.
+
+- `yarn workspace @contentual/api stripe:bootstrap` provisions test-mode
+  products, prices and coupons and prints the variables to set.
+- Register `https://<api-host>/billing/stripe/webhook` in Stripe for
+  `checkout.session.completed`, `customer.subscription.*` and `invoice.paid`.
+  The webhook is the only writer of subscription state; a Checkout return
+  never grants access.
+- `yarn workspace @contentual/api billing:reconcile -- --email <address>`
+  pulls a subscription from Stripe through the same path when no webhook can
+  reach the machine (local development, recovery).
+- `yarn workspace @contentual/api billing:founding -- --email <address> --grant|--unflag`
+  is the manual founding-creator support action.
+
+Gates are authored in the CMS: `minimumTier` on a programme and `paidOnly` on
+a lesson. Free members see 7 and 30 days of analytics; 90-day history, gated
+programmes and paid-only lesson bodies open on Creator and Pro.
+

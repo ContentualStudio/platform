@@ -61,6 +61,13 @@ export interface Programme {
   expectations?: ExpectationsCard;
   ctaText?: string;
   track?: string;
+  /**
+   * The lowest billing tier that may start this programme, authored in the
+   * CMS. Absent on the test fixture and on legacy rows, which both mean
+   * "free": Billing's `programmeAccessible` treats anything unrecognised as
+   * open.
+   */
+  minimumTier?: "free" | "creator" | "pro";
   milestones?: unknown[];
   insightMoments?: unknown[];
 }

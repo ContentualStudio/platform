@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Birthstone } from "next/font/google";
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { ChallengeSetupServiceError } from "@/services/challenge-setup.service";
 import { useBeginProgrammeMutation } from "@/hooks/challenge-setup/use-challenge-setup-mutations";
 import { getWelcomeContent } from "@/services/challenge-setup.service";
 import type { Programme } from "@/schemas/challenge-setup.schema";
@@ -60,7 +62,7 @@ export function WelcomePage({ name }: WelcomePageProps) {
   return (
     <main className="flex min-h-dvh w-full flex-col items-center overflow-y-auto bg-background text-foreground">
       <WelcomeHero
-        beginError={begin.isError}
+        beginError={begin.isError ? begin.error : null}
         isPending={begin.isPending}
         name={name}
         onBegin={handleBegin}
@@ -83,7 +85,7 @@ function WelcomeHero({
   onBegin,
   programme,
 }: {
-  beginError: boolean;
+  beginError: unknown;
   isPending: boolean;
   name: string | null;
   onBegin: () => void;
@@ -128,7 +130,7 @@ function WelcomeHero({
         <BeginButton isPending={isPending} onClick={onBegin}>
           Get Started
         </BeginButton>
-        {beginError ? <BeginError /> : null}
+        {beginError ? <BeginError error={beginError} /> : null}
       </div>
     </section>
   );
@@ -352,7 +354,24 @@ function BeginButton({
   );
 }
 
-function BeginError() {
+function BeginError({ error }: { error: unknown }) {
+  // The one refusal a member can act on themselves: the programme is gated
+  // to a paid plan. Every other failure keeps the generic retry copy.
+  const requiresUpgrade =
+    error instanceof ChallengeSetupServiceError &&
+    error.code === "PROGRAMME_REQUIRES_UPGRADE";
+
+  if (requiresUpgrade) {
+    return (
+      <p className="mt-4 text-center text-sm text-destructive">
+        {error.message}{" "}
+        <Link className="font-semibold underline" href="/settings/account">
+          See plans
+        </Link>
+      </p>
+    );
+  }
+
   return (
     <p className="mt-4 text-center text-sm text-destructive">
       Couldn&apos;t begin the programme. Please try again.

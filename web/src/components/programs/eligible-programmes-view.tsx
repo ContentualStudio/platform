@@ -151,6 +151,12 @@ function EligibleProgrammeCard({
             Unlocked
           </span>
         ) : null}
+        {programme.requiresUpgrade ? (
+          <span className="flex items-center gap-1.5 rounded-full bg-accent/12 px-3 py-1.5 text-2xs font-extrabold uppercase text-accent">
+            <Lock aria-hidden className="size-3.5" />
+            {programme.minimumTier === "pro" ? "Pro plan" : "Creator plan"}
+          </span>
+        ) : null}
         {programme.track ? (
           <span className="rounded-full bg-background px-3 py-1.5 text-2xs font-bold text-muted">
             {programme.track}
@@ -178,6 +184,23 @@ function EligibleProgrammeCard({
             <Check aria-hidden className="size-4" strokeWidth={3} />
             Currently active
           </span>
+        ) : programme.requiresUpgrade ? (
+          // Above the user's plan: listed so the path is visible, started
+          // only after an upgrade. The api refuses the start either way.
+          <div>
+            <Button
+              asChild
+              className="h-11.5 w-full rounded-full bg-accent text-sm font-bold text-accent-foreground hover:opacity-90"
+            >
+              <Link href="/settings/account">
+                <Lock aria-hidden className="size-4" />
+                Upgrade to unlock
+              </Link>
+            </Button>
+            <p className="mt-2 text-2xs font-medium text-muted">
+              Included with the {programme.minimumTier === "pro" ? "Pro" : "Creator"} plan.
+            </p>
+          </div>
         ) : startable ? (
           <Button
             asChild

@@ -1,20 +1,33 @@
 import { Controller, Get, NotFoundException, Param, UseGuards } from "@nestjs/common";
-import { SessionGuard } from "../auth/guards/session.guard";
+import { CurrentUser } from "../auth/decorators/current-user.decorator";
+import { AuthenticatedUser, SessionGuard } from "../auth/guards/session.guard";
+import { EntitlementService } from "../billing/entitlement.service";
 import { StudioLessonsService } from "./studio-lessons.service";
 
 @Controller("studio/lessons")
 @UseGuards(SessionGuard)
 export class StudioLessonsController {
-  constructor(private readonly lessonsService: StudioLessonsService) {}
+  constructor(
+    private readonly lessonsService: StudioLessonsService,
+    private readonly entitlements: EntitlementService,
+  ) {}
 
+  // The library lists every lesson for every tier; a paid-only lesson simply
+  // reports itself locked. Gating is on the body, read below.
   @Get()
-  async list() {
-    return this.lessonsService.listLessons();
+  async list(@CurrentUser() user: AuthenticatedUser) {
+    const entitlements = await this.entitlements.resolve(user.id);
+
+    return this.lessonsService.listLessons(entitlements);
   }
 
   @Get(":lessonId")
-  async getOne(@Param("lessonId") lessonId: string) {
-    const lesson = await this.lessonsService.findLesson(lessonId);
+  async getOne(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("lessonId") lessonId: string,
+  ) {
+    const entitlements = await this.entitlements.resolve(user.id);
+    const lesson = await this.lessonsService.findLesson(lessonId, entitlements);
 
     if (!lesson) {
       throw new NotFoundException({

@@ -23,6 +23,12 @@ export const difficultyOptions = ["easy", "medium", "hard"] as const;
 // exists so gating a programme is a content edit rather than a build.
 export const programmeAccessOptions = ["open", "locked"] as const;
 
+// The lowest billing tier that may start a programme. Mirrors the tier keys
+// in the api's billing vocabulary (`billing-tiers.ts`); "free" opens the
+// programme to everyone, and anything unrecognised is read as "free" on the
+// app side so content drift can only ever open a programme, never lock it.
+export const programmeTierOptions = ["free", "creator", "pro"] as const;
+
 export const taskDayTypeOptions = ["push", "protect", "recharge"] as const;
 
 // These values are the machine-readable vocabulary used by the First Take
@@ -109,6 +115,10 @@ export function oneOf(
 }
 
 export const validateProgrammeAccess = oneOf("access", programmeAccessOptions);
+export const validateProgrammeMinimumTier = oneOf(
+  "minimumTier",
+  programmeTierOptions,
+);
 
 export function validateTaskFields(
   input: ContentRecord,
@@ -206,7 +216,10 @@ export function validateModuleFields(input: ContentRecord): string[] {
 }
 
 export function validateProgrammeFields(input: ContentRecord): string[] {
-  const errors: string[] = [...validateProgrammeAccess(input)];
+  const errors: string[] = [
+    ...validateProgrammeAccess(input),
+    ...validateProgrammeMinimumTier(input),
+  ];
   const durationDays = input.durationDays;
 
   if (isPresent(durationDays) && !isPositiveInteger(durationDays)) {
@@ -270,7 +283,7 @@ function validationPath(collection: string, message: string): string {
 
   return (
     message.match(
-      /^(durationDays|contentType|dayNumber|orderWithinDay|dayType|timeEstimateMinutes|postNumber|programme|module|order|lessons)/,
+      /^(durationDays|minimumTier|contentType|dayNumber|orderWithinDay|dayType|timeEstimateMinutes|postNumber|programme|module|order|lessons)/,
     )?.[1] ?? collection
   );
 }

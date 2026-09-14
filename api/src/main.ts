@@ -10,6 +10,9 @@ async function bootstrap() {
   // for the log calls nobody audited — Nest's own included.
   const app = await NestFactory.create(AppModule, {
     logger: new ScrubbingLogger(),
+    // Stripe signs the exact bytes it sends; the webhook controller verifies
+    // against `request.rawBody`, which only exists when this is on.
+    rawBody: true,
   });
   const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:3000";
   const authService = app.get(AuthService);

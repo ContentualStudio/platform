@@ -80,7 +80,22 @@ test("builds the exact stable ID format for every event", () => {
   );
 });
 
-test("covers exactly the twelve v1 events", () => {
+test("builds the billing transition ids from the confirming Stripe event", () => {
+  assert.equal(
+    contentEventIds.subscriptionStarted({ userId: "u1", stripeEventId: "evt_1" }),
+    `${eventNameTokens.subscriptionStarted}:u1:evt_1`,
+  );
+  assert.equal(
+    contentEventIds.subscriptionChanged({ userId: "u1", stripeEventId: "evt_2" }),
+    `${eventNameTokens.subscriptionChanged}:u1:evt_2`,
+  );
+  assert.equal(
+    contentEventIds.subscriptionEnded({ userId: "u1", stripeEventId: "evt_3" }),
+    `${eventNameTokens.subscriptionEnded}:u1:evt_3`,
+  );
+});
+
+test("covers exactly the events the vocabulary defines", () => {
   assert.deepEqual(
     Object.keys(contentEventIds).sort(),
     Object.keys(eventNameTokens).sort(),

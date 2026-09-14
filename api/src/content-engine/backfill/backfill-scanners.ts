@@ -7,6 +7,7 @@ import {
   type FollowerMilestoneTier,
   type LevelName,
 } from "@contentual/content-engine-vocabulary";
+import { paidSubscriptionStatuses } from "../../billing/subscription-state";
 import { taskProgressOutcomes } from "../../programme-tasks/entities/programme-task-progress.entity";
 import type { ContentEvent } from "../content-event";
 import { contentEventIds } from "../event-ids";
@@ -64,6 +65,7 @@ type Placeholder = (index: number) => string;
 interface ScannerConfig<Row> {
   readonly eventName: EventName;
   readonly unreconstructibleFields?: readonly string[];
+  readonly unsupported?: string;
   readonly table: string;
   readonly keyset: Keyset;
   readonly columns: string;
@@ -99,6 +101,7 @@ function defineScanner<Row>(config: ScannerConfig<Row>): RuleBackfillScanner {
   return {
     eventName: config.eventName,
     unreconstructibleFields: config.unreconstructibleFields ?? [],
+    ...(config.unsupported ? { unsupported: config.unsupported } : {}),
 
     async scanPage(manager, cursor, limit): Promise<BackfillPage> {
       // $1 cursor, $2 limit, then the family's own parameters.
@@ -580,6 +583,96 @@ const followerMilestoneScanner = defineScanner<
   },
 });
 
+interface SubscriptionRow extends UserRow {
+  stripeSubscriptionId: string;
+  tier: string;
+  isFoundingCreator: boolean | null;
+}
+
+// The live emitter keys the billing events by the Stripe event that
+// confirmed them, which a backfill cannot know. The subscription id is the
+// next best stable fact: one candidate per user per subscription, and the
+// firing ledger's dedupe scope keeps a rule from firing twice for the same
+// user whichever id the candidate carries.
+const backfillEventId = (stripeSubscriptionId: string): string =>
+  `backfill_${stripeSubscriptionId}`;
+
+/**
+ * `subscription.started` — every subscription that currently entitles a paid
+ * tier. The founding flag is read from the account rather than the payload
+ * the live event carried, which is the same fact.
+ */
+const subscriptionStartedScanner = defineScanner<SubscriptionRow>({
+  eventName: eventNameTokens.subscriptionStarted,
+  table: "user_subscription",
+  keyset: "userId",
+  columns: `
+    "userId", "stripeSubscriptionId", "tier",
+    (
+      SELECT "isFoundingCreator" FROM "billing_account"
+      WHERE "billing_account"."userId" = "user_subscription"."userId"
+    ) AS "isFoundingCreator"`,
+  predicate: (extra) => `"status" = ANY(${extra(1)}::text[])`,
+  extraParams: [paidSubscriptionStatuses],
+  toCandidates: (row) => [
+    {
+      id: contentEventIds.subscriptionStarted({
+        userId: row.userId,
+        stripeEventId: backfillEventId(row.stripeSubscriptionId),
+      }),
+      eventName: eventNameTokens.subscriptionStarted,
+      userId: row.userId,
+      payload: {
+        userId: row.userId,
+        tier: row.tier,
+        foundingCreator: row.isFoundingCreator === true,
+      },
+    },
+  ],
+});
+
+/**
+ * `subscription.changed` — no stored history of tier switches exists, so
+ * there is nothing to replay. The scanner is present so the family is
+ * rollable-out like every other; it simply has no candidates, and a rule
+ * conditioned on `previousTier` is refused for backfill.
+ */
+const subscriptionChangedScanner = defineScanner<SubscriptionRow>({
+  eventName: eventNameTokens.subscriptionChanged,
+  unsupported:
+    "app Postgres keeps only the current tier, not the history of switches, so there is no past change to replay",
+  unreconstructibleFields: ["previousTier"],
+  table: "user_subscription",
+  keyset: "userId",
+  columns: `"userId", "stripeSubscriptionId", "tier", NULL::boolean AS "isFoundingCreator"`,
+  predicate: () => `false`,
+  toCandidates: () => [],
+});
+
+/**
+ * `subscription.ended` — every subscription that no longer entitles a tier.
+ * The tier the row still carries is the one that ended.
+ */
+const subscriptionEndedScanner = defineScanner<SubscriptionRow>({
+  eventName: eventNameTokens.subscriptionEnded,
+  table: "user_subscription",
+  keyset: "userId",
+  columns: `"userId", "stripeSubscriptionId", "tier", NULL::boolean AS "isFoundingCreator"`,
+  predicate: (extra) => `NOT ("status" = ANY(${extra(1)}::text[]))`,
+  extraParams: [paidSubscriptionStatuses],
+  toCandidates: (row) => [
+    {
+      id: contentEventIds.subscriptionEnded({
+        userId: row.userId,
+        stripeEventId: backfillEventId(row.stripeSubscriptionId),
+      }),
+      eventName: eventNameTokens.subscriptionEnded,
+      userId: row.userId,
+      payload: { userId: row.userId, previousTier: row.tier },
+    },
+  ],
+});
+
 /**
  * One scanner per event family, keyed by event name.
  *
@@ -601,6 +694,9 @@ export const ruleBackfillScanners = {
   [eventNameTokens.levelChanged]: levelChangedScanner,
   [eventNameTokens.platformConnected]: platformConnectedScanner,
   [eventNameTokens.followerMilestone]: followerMilestoneScanner,
+  [eventNameTokens.subscriptionStarted]: subscriptionStartedScanner,
+  [eventNameTokens.subscriptionChanged]: subscriptionChangedScanner,
+  [eventNameTokens.subscriptionEnded]: subscriptionEndedScanner,
 } as const satisfies Record<EventName, RuleBackfillScanner>;
 
 export function backfillScannerFor(eventName: EventName): RuleBackfillScanner {

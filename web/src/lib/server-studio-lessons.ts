@@ -8,6 +8,10 @@ const studioLessonSchema = z.object({
   title: z.string(),
   summary: z.string().nullable(),
   attachmentsCount: z.number().int().nonnegative(),
+  /** Authored in the CMS: the body needs a paid plan. */
+  paidOnly: z.boolean().default(false),
+  /** The api's answer for this user: body withheld until they upgrade. */
+  locked: z.boolean().default(false),
 });
 
 export type StudioLessonSummary = z.infer<typeof studioLessonSchema>;

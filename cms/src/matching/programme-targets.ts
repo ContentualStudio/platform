@@ -235,6 +235,7 @@ function programmeSnapshot(
     experienceLevel: nullableString(document.experienceLevel),
     difficulty: nullableStringOrNumber(document.difficulty),
     track: nullableString(document.track),
+    minimumTier: nullableString(document.minimumTier) ?? "free",
     founderVideoUrl: nullableString(document.founderVideoUrl),
     expectations: document.expectations ?? null,
     ctaText: nullableString(document.ctaText),
@@ -362,6 +363,7 @@ function normalizeLesson(
     summary: nullableString(document.summary),
     body: document.body ?? null,
     attachmentsIds: relationIds(document.attachments),
+    paidOnly: document.paidOnly === true,
   };
 }
 

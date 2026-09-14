@@ -63,6 +63,7 @@ test("projects a programme with stable source and relationship ids", () => {
       insightMoments: "jsonb",
       lessonIds: "text[]",
       milestones: "jsonb",
+      minimumTier: "text",
       slug: "text",
       title: "text",
       track: "text",
@@ -85,6 +86,8 @@ test("projects a programme with stable source and relationship ids", () => {
       // stable whichever shape Payload returns.
       lessonIds: ["9", "10", "11"],
       milestones: [{ name: "First post", triggerDay: 3, copy: { root: {} } }],
+      // Unset on a document published before the gate existed: open.
+      minimumTier: "free",
       slug: "focus",
       title: "Focus",
       track: "starter",
@@ -107,6 +110,7 @@ test("projects a lesson's ordered attachment ids", () => {
   assert.deepEqual(projection.values, {
     attachmentsIds: ["4", "8", "9"],
     body: null,
+    paidOnly: false,
     slug: "lesson-7",
     summary: null,
     title: "Lesson",

@@ -4,10 +4,10 @@ import { AlertCircle } from "lucide-react";
 import { AnalyticsMessage } from "@/components/analytics/analytics-message";
 import { ConnectInstagramCard } from "@/components/analytics/connect-instagram-card";
 import { GrowthSection } from "@/components/analytics/growth-section";
-import { PlanComparison } from "@/components/analytics/plan-comparison";
 import { PostsSection } from "@/components/analytics/posts-section";
 import { SnapshotCards } from "@/components/analytics/snapshot-section";
 import { useAnalytics } from "@/components/analytics/use-analytics";
+import type { Plan } from "@/components/analytics/data";
 
 function SnapshotSkeleton() {
   return (
@@ -20,8 +20,8 @@ function SnapshotSkeleton() {
   );
 }
 
-export function AnalyticsView() {
-  const { status, data, plan, connect, retry, upgrade } = useAnalytics();
+export function AnalyticsView({ plan }: { plan: Plan }) {
+  const { status, data, connect, retry, upgrade } = useAnalytics(plan);
 
   const connected = status === "ready";
   const connecting = status === "connecting";
@@ -73,8 +73,6 @@ export function AnalyticsView() {
       {connected && data ? (
         <PostsSection onUpgrade={upgrade} plan={plan} posts={data.recentPosts} />
       ) : null}
-
-      <PlanComparison onUpgrade={upgrade} plan={plan} />
     </div>
   );
 }
