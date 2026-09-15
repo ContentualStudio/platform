@@ -53,7 +53,7 @@ without credentials.
 - `yarn workspace @contentual/api stripe:bootstrap` provisions test-mode
   products, prices and the alpha coupon and prints the variables to set.
 - Register `https://<api-host>/billing/stripe/webhook` in Stripe for
-  `checkout.session.completed`, `customer.subscription.*` and `invoice.paid`.
+  `checkout.session.completed`, `customer.subscription.*`, `invoice.paid` and `customer.deleted`.
   The webhook is the only writer of subscription state; a Checkout return
   never grants access.
 - `yarn workspace @contentual/api billing:reconcile -- --email <address>`

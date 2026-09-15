@@ -103,6 +103,19 @@ test("with the alpha offer off, or its coupon unset, no discount is applied", as
   assert.equal(off.gateway.checkouts[0].couponId, undefined);
 });
 
+test("a customer deleted in Stripe is replaced with a new one and checkout still starts", async () => {
+  const { service, repository, gateway } = harness();
+  repository.seedAccount(testUser.id, { stripeCustomerId: "cus_gone" });
+  gateway.deletedCustomers.add("cus_gone");
+
+  const { url } = await service.start(testUser, "creator");
+
+  assert.ok(url);
+  assert.equal(gateway.customers.length, 1, "a fresh customer was created");
+  assert.equal(gateway.checkouts[0].customerId, "cus_1");
+  assert.equal((await repository.findAccount(testUser.id))?.stripeCustomerId, "cus_1");
+});
+
 test("a paying member cannot start a second subscription", async () => {
   const { service, repository, gateway } = harness();
   repository.seedAccount("user-1", { stripeCustomerId: "cus_1" });

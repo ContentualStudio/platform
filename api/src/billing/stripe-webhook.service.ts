@@ -196,6 +196,8 @@ export class StripeWebhookService {
       }
       case "invoice.paid":
         return this.applyInvoicePaid(manager, event, afterCommit);
+      case "customer.deleted":
+        return this.applyCustomerDeleted(manager, event);
       default:
         return { outcome: "ignored" };
     }
@@ -226,6 +228,24 @@ export class StripeWebhookService {
     // is here so a customer created outside our checkout path still lands on
     // the account before those events arrive.
     return { outcome: "applied", userId, stripeCustomerId: session.customerId };
+  }
+
+  /** A customer deleted in Stripe is forgotten, so the next checkout creates a new one. */
+  private async applyCustomerDeleted(
+    manager: EntityManager,
+    event: StripeWebhookEvent,
+  ): Promise<WebhookResult> {
+    const customerId = (event.object as { id?: unknown } | null)?.id;
+
+    if (typeof customerId !== "string") {
+      return { outcome: "ignored", detail: "unreadable customer" };
+    }
+
+    const userId = await this.repository.clearStripeCustomerId(customerId, manager);
+
+    return userId
+      ? { outcome: "applied", userId, stripeCustomerId: customerId }
+      : { outcome: "ignored", stripeCustomerId: customerId, detail: "customer not on record" };
   }
 
   private async applyInvoicePaid(

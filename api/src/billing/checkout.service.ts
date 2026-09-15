@@ -16,7 +16,11 @@ import {
 import { type PaidTierKey } from "./billing-tiers";
 import { EntitlementService } from "./entitlement.service";
 import { FoundingService } from "./founding.service";
-import { STRIPE_GATEWAY, type StripeGateway } from "./stripe-gateway.port";
+import {
+  STRIPE_GATEWAY,
+  StripeCustomerMissingError,
+  type StripeGateway,
+} from "./stripe-gateway.port";
 
 /**
  * Starts a Stripe Checkout for a paid tier.
@@ -78,19 +82,34 @@ export class CheckoutService {
       !foundingApplies && alpha.enabled ? alpha.stripeDiscountId : undefined;
 
     const returnUrl = `${this.config.webOrigin}${this.config.returnPath}`;
-    const session = await this.gateway.createCheckoutSession({
-      customerId,
-      priceId,
-      userId: user.id,
-      successUrl: `${returnUrl}?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${returnUrl}?checkout=cancelled`,
-      couponId,
-      metadata: {
-        tier: tierKey,
-        founding: foundingApplies ? "true" : "false",
-        alpha: couponId ? "true" : "false",
+    const openSession = (id: string) =>
+      this.gateway.createCheckoutSession({
+        customerId: id,
+        priceId,
+        userId: user.id,
+        successUrl: `${returnUrl}?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+        cancelUrl: `${returnUrl}?checkout=cancelled`,
+        couponId,
+        metadata: {
+          tier: tierKey,
+          founding: foundingApplies ? "true" : "false",
+          alpha: couponId ? "true" : "false",
+        },
+      });
+
+    const session = await openSession(customerId).catch(
+      async (error: unknown) => {
+        // The stored customer was deleted in Stripe: forget it and start over
+        // with a fresh one, once.
+        if (!(error instanceof StripeCustomerMissingError)) {
+          throw error;
+        }
+
+        await this.repository.clearStripeCustomerId(error.customerId);
+
+        return openSession(await this.ensureCustomer(user));
       },
-    });
+    );
 
     this.analytics.capture({
       identity: { userId: user.id },
@@ -116,7 +135,10 @@ export class CheckoutService {
     await this.repository.ensureAccount(user.id);
 
     return this.dataSource.transaction(async (manager) => {
-      const account = await this.repository.findAccountForUpdate(user.id, manager);
+      const account = await this.repository.findAccountForUpdate(
+        user.id,
+        manager,
+      );
 
       if (account?.stripeCustomerId) {
         return account.stripeCustomerId;

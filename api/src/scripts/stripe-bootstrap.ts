@@ -188,7 +188,7 @@ async function main(): Promise<void> {
     `# Webhook endpoint to register: https://<api-host>/billing/stripe/webhook`,
   );
   console.log(
-    `# Events: checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid`,
+    `# Events: checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, customer.deleted`,
   );
 }
 

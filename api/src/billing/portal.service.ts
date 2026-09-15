@@ -7,8 +7,15 @@ import {
 import { productEventTokens } from "../observability/product-events";
 import { BillingConfigService } from "./billing-config.service";
 import { BillingRepository } from "./billing.repository";
-import { billingUnavailableError, noStripeCustomerError } from "./billing.errors";
-import { STRIPE_GATEWAY, type StripeGateway } from "./stripe-gateway.port";
+import {
+  billingUnavailableError,
+  noStripeCustomerError,
+} from "./billing.errors";
+import {
+  STRIPE_GATEWAY,
+  StripeCustomerMissingError,
+  type StripeGateway,
+} from "./stripe-gateway.port";
 
 /**
  * "Manage subscription": a Stripe-hosted portal session for the user's own
@@ -38,11 +45,21 @@ export class PortalService {
       throw noStripeCustomerError();
     }
 
-    const session = await this.gateway.createPortalSession({
-      customerId: account.stripeCustomerId,
-      returnUrl: `${this.config.webOrigin}${this.config.returnPath}?portal=return`,
-      configurationId: this.config.portalConfigurationId,
-    });
+    const session = await this.gateway
+      .createPortalSession({
+        customerId: account.stripeCustomerId,
+        returnUrl: `${this.config.webOrigin}${this.config.returnPath}?portal=return`,
+        configurationId: this.config.portalConfigurationId,
+      })
+      .catch(async (error: unknown) => {
+        // Deleted in Stripe: there is nothing left to manage.
+        if (error instanceof StripeCustomerMissingError) {
+          await this.repository.clearStripeCustomerId(error.customerId);
+          throw noStripeCustomerError();
+        }
+
+        throw error;
+      });
 
     this.analytics.capture({
       identity: { userId: user.id },

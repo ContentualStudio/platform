@@ -341,6 +341,25 @@ test("checkout.session.completed only attributes the customer; events it does no
   assert.equal(ignored, "ignored");
 });
 
+test("customer.deleted forgets the Stripe customer so the next checkout creates a new one", async () => {
+  const { service, repository } = harness();
+  repository.seedAccount("user-1", { stripeCustomerId: "cus_1" });
+
+  const outcome = await service.process({
+    id: "evt_del",
+    type: "customer.deleted",
+    created: 5_000,
+    object: { id: "cus_1", object: "customer" },
+  });
+
+  assert.equal(outcome, "applied");
+  assert.equal((await repository.findAccount("user-1"))?.stripeCustomerId, null);
+  assert.equal(
+    await service.process({ id: "evt_del2", type: "customer.deleted", created: 5_001, object: { id: "cus_unknown" } }),
+    "ignored",
+  );
+});
+
 test("handle refuses an unsigned body, a bad signature and an unconfigured environment", async () => {
   const { service, gateway } = harness();
 

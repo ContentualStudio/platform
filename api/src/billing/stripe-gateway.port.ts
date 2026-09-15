@@ -73,4 +73,12 @@ export interface StripeGateway {
   ): StripeWebhookEvent;
 }
 
+/** The customer id sent to Stripe no longer exists there (e.g. deleted in the dashboard). */
+export class StripeCustomerMissingError extends Error {
+  constructor(readonly customerId: string) {
+    super(`Stripe customer ${customerId} no longer exists.`);
+    this.name = "StripeCustomerMissingError";
+  }
+}
+
 export const STRIPE_GATEWAY = Symbol("STRIPE_GATEWAY");

@@ -11,14 +11,15 @@ import type {
 } from "./billing.repository";
 import { generateReferralCode } from "./billing.repository";
 import { referralStatuses, type ReferralStatus } from "./entities/referral.entity";
-import type {
-  CreateCheckoutSessionInput,
-  CreateCustomerInput,
-  CreatePortalSessionInput,
-  CreditCustomerBalanceInput,
-  StripeGateway,
-  StripePriceSummary,
-  StripeWebhookEvent,
+import {
+  type CreateCheckoutSessionInput,
+  type CreateCustomerInput,
+  type CreatePortalSessionInput,
+  type CreditCustomerBalanceInput,
+  type StripeGateway,
+  type StripePriceSummary,
+  type StripeWebhookEvent,
+  StripeCustomerMissingError,
 } from "./stripe-gateway.port";
 import type {
   DerivedSubscriptionState,
@@ -167,6 +168,16 @@ export class FakeBillingRepository {
 
   async ensureAccount(userId: string) {
     return this.accounts.get(userId) ?? this.seedAccount(userId);
+  }
+
+  async clearStripeCustomerId(stripeCustomerId: string) {
+    const row = [...this.accounts.values()].find(
+      (account) => account.stripeCustomerId === stripeCustomerId,
+    );
+    if (row) {
+      this.accounts.set(row.userId, { ...row, stripeCustomerId: null });
+    }
+    return row?.userId;
   }
 
   async setStripeCustomerId(userId: string, stripeCustomerId: string) {
@@ -355,12 +366,21 @@ export class FakeStripeGateway implements StripeGateway {
     return { id: `cus_${this.customers.length}` };
   }
 
+  /** Customer ids Stripe answers "No such customer" for. */
+  readonly deletedCustomers = new Set<string>();
+
   async createCheckoutSession(input: CreateCheckoutSessionInput) {
+    if (this.deletedCustomers.has(input.customerId)) {
+      throw new StripeCustomerMissingError(input.customerId);
+    }
     this.checkouts.push(input);
     return { id: `cs_${this.checkouts.length}`, url: "https://checkout.stripe.test/cs" };
   }
 
   async createPortalSession(input: CreatePortalSessionInput) {
+    if (this.deletedCustomers.has(input.customerId)) {
+      throw new StripeCustomerMissingError(input.customerId);
+    }
     this.portals.push(input);
     return { url: "https://billing.stripe.test/portal" };
   }

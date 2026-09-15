@@ -241,6 +241,24 @@ export class BillingRepository {
     );
   }
 
+  /** Forgets a Stripe customer that no longer exists; the next checkout creates a new one. */
+  async clearStripeCustomerId(
+    stripeCustomerId: string,
+    queryable: SqlQueryable = this.dataSource,
+  ): Promise<string | undefined> {
+    const rows = returnedRows<{ userId: string }>(
+      await queryable.query(
+        `UPDATE "billing_account"
+            SET "stripeCustomerId" = NULL, "updatedAt" = now()
+          WHERE "stripeCustomerId" = $1
+          RETURNING "userId"`,
+        [stripeCustomerId],
+      ),
+    );
+
+    return rows[0]?.userId;
+  }
+
   /** Records the first paid transition; false when one was already recorded. */
   async markFirstPaid(
     userId: string,
