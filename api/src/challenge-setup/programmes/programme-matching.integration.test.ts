@@ -14,7 +14,6 @@ import { ProgrammeAssignmentRepository } from "./programme-assignment.repository
 import { ProgrammeContentRepository } from "./programme-content.repository";
 import { ProgrammeMatcher } from "./programme-matcher";
 import { ProgrammeMatchingRepository } from "./programme-matching.repository";
-import { freeEntitlements } from "../../billing/entitlement.service";
 
 // What the unit suite structurally cannot prove: that the pessimistic row lock
 // is real, that a failed content lookup rolls the whole completion back, that
@@ -67,7 +66,7 @@ function buildService() {
       abandonActiveInTransaction: async () => undefined,
       completeActiveInTransaction: async () => undefined,
     } as never,
-    { resolve: async () => freeEntitlements } as never,
+    { startRefusal: async () => null } as never,
   );
 }
 

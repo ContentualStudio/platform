@@ -180,13 +180,19 @@ export class ProgrammeTaskService {
   }> {
     const assigned = await this.currentProgramme(manager, user);
 
+    // A journey started from the eligible list has no pinned version and
+    // reads the programme's published content by slug.
     const task = assigned.programmeVersionId
       ? await this.contentReader.findProgrammeTaskForVersion(
           assigned.programmeVersionId,
           taskId,
           manager,
         )
-      : undefined;
+      : await this.contentReader.findProgrammeTask(
+          assigned.programmeId,
+          taskId,
+          manager,
+        );
 
     if (!task) {
       throw new NotFoundException({
@@ -227,7 +233,7 @@ export class ProgrammeTaskService {
           assigned.programmeVersionId,
           manager,
         )
-      : [];
+      : this.contentReader.tasksForProgramme(assigned.programmeId, manager);
   }
 
   /**
@@ -407,7 +413,7 @@ export class ProgrammeTaskService {
           weekIndex,
           manager,
         )
-      : [];
+      : await this.contentReader.tasksForWeek(programmeId, weekIndex, manager);
 
     if (weekTasks.length === 0) {
       return;

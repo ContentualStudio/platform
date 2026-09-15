@@ -11,7 +11,6 @@ import {
 import { ChallengeSetupService } from "./challenge-setup.service";
 import type { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
 import { RecordingProgrammeContentReader } from "./programmes/programme-content.testing";
-import { freeEntitlements } from "../billing/entitlement.service";
 
 const user: AuthenticatedUser = {
   id: "user-1",
@@ -109,7 +108,7 @@ interface ServiceParts {
   dispatcher?: unknown;
   contentReader?: unknown;
   enrolments?: unknown;
-  entitlements?: unknown;
+  eligibility?: unknown;
 }
 
 // Single construction site so the constructor's shape is stated once. Anything
@@ -139,7 +138,7 @@ function buildService(parts: ServiceParts) {
       abandonActiveInTransaction: async () => undefined,
       completeActiveInTransaction: async () => undefined,
     }) as never,
-    (parts.entitlements ?? { resolve: unreachable("entitlements.resolve") }) as never,
+    (parts.eligibility ?? { startRefusal: async () => null }) as never,
   );
 }
 
@@ -677,6 +676,7 @@ function transactionHarness(options: HarnessOptions) {
       }
       return updateExecuted ? (options.winner ?? null) : options.setup;
     },
+    update: async () => ({ affected: 1 }),
     createQueryBuilder: () => {
       const builder = {
         update: () => builder,
@@ -788,7 +788,7 @@ test("begin refuses a new start above the user's plan, inside the transaction", 
     emitter: harness.emitter,
     dispatcher: harness.dispatcher,
     contentReader: gatedReader(),
-    entitlements: { resolve: async () => freeEntitlements },
+    eligibility: { startRefusal: async () => "requires_upgrade" },
   });
 
   await assert.rejects(() => service.beginProgramme(user), /part of the Pro plan/);
@@ -802,10 +802,23 @@ test("begin starts a gated programme on a plan that covers it", async () => {
     emitter: harness.emitter,
     dispatcher: harness.dispatcher,
     contentReader: gatedReader(),
-    entitlements: { resolve: async () => ({ ...freeEntitlements, tier: "pro", paid: true }) },
+    eligibility: { startRefusal: async () => null },
   });
 
   assert.equal((await service.beginProgramme(user)).programmeStarted, true);
+});
+
+test("begin refuses a locked programme the user has no unlock for", async () => {
+  const harness = transactionHarness({ setup: assignedSetup(), profile: { timezone: "UTC" } });
+  const service = buildService({
+    dataSource: harness.dataSource,
+    emitter: harness.emitter,
+    dispatcher: harness.dispatcher,
+    eligibility: { startRefusal: async () => "locked" },
+  });
+
+  await assert.rejects(() => service.beginProgramme(user), /hasn't been unlocked/);
+  assert.deepEqual(harness.emitted, []);
 });
 
 test("a gated programme already running is not re-checked against the plan", async () => {
@@ -817,6 +830,7 @@ test("a gated programme already running is not re-checked against the plan", asy
     emitter: harness.emitter,
     dispatcher: harness.dispatcher,
     contentReader: gatedReader(),
+    eligibility: { startRefusal: unreachable("eligibility.startRefusal") },
   });
 
   assert.equal((await service.beginProgramme(user)).programmeStarted, true);
@@ -908,4 +922,110 @@ test("saving the Stage 2 Instagram mock never emits a Content Engine event", asy
   // reaching either would have thrown rather than quietly passing.
   assert.equal(status.answers.instagramConnected, true);
   assert.deepEqual(harness.saves, []);
+});
+
+// ── Start by slug ──
+//
+// The per-programme start path. The matched programme keeps its assignment
+// path; any other offered programme opens an assignment-less journey, one at
+// a time, behind the same eligibility gate.
+
+const offeredProgramme = { id: "brand-builder", title: "Brand Builder", durationDays: 30, access: "open" };
+
+function slugStartService(
+  harness: ReturnType<typeof transactionHarness>,
+  options: {
+    active?: { programmeSlug: string } | null;
+    offered?: unknown;
+    refusal?: string | null;
+  } = {},
+) {
+  const started: Record<string, unknown>[] = [];
+  const service = buildService({
+    dataSource: harness.dataSource,
+    emitter: harness.emitter,
+    dispatcher: harness.dispatcher,
+    enrolments: {
+      findActiveForUpdate: async () => options.active ?? null,
+      startInTransaction: async (_manager: unknown, input: Record<string, unknown>) => {
+        started.push(input);
+        return { id: "enrolment-9", created: true };
+      },
+    },
+    eligibility: {
+      findOffered: async (slug: string) =>
+        "offered" in options ? options.offered : slug === offeredProgramme.id ? offeredProgramme : undefined,
+      startRefusal: async () => options.refusal ?? null,
+    },
+  });
+
+  return { service, started };
+}
+
+const startedSetup = () =>
+  assignedSetup({
+    programmeStartedAt: new Date("2026-07-02T00:00:00.000Z"),
+    day1ScheduledFor: new Date("2026-07-03T00:00:00.000Z"),
+  });
+
+test("starting an offered programme opens a journey keyed by its enrolment and emits programme.started", async () => {
+  const harness = transactionHarness({ setup: startedSetup(), profile: { timezone: "UTC" } });
+  const { service, started } = slugStartService(harness);
+
+  await service.startProgrammeBySlug(user, "brand-builder");
+
+  assert.equal(started.length, 1);
+  assert.equal(started[0].programmeSlug, "brand-builder");
+  assert.equal(started[0].assignmentId, null);
+  assert.equal(started[0].durationDays, 30);
+  assert.deepEqual(harness.emitted.map((event) => event.eventId), [
+    "programme.started:user-1:brand-builder:enrolment-9",
+  ]);
+  assert.deepEqual(harness.dispatched, ["programme.started:user-1:brand-builder:enrolment-9"]);
+  assert.equal(harness.dispatchSawOpenTransaction, false);
+});
+
+test("a different programme cannot start while one is running; the running one is a no-op", async () => {
+  const harness = transactionHarness({ setup: startedSetup(), profile: { timezone: "UTC" } });
+
+  const other = slugStartService(harness, { active: { programmeSlug: "first-take" } });
+  await assert.rejects(() => other.service.startProgrammeBySlug(user, "brand-builder"), /Finish your current programme/);
+
+  const same = slugStartService(harness, { active: { programmeSlug: "brand-builder" } });
+  await same.service.startProgrammeBySlug(user, "brand-builder");
+
+  assert.equal(other.started.length + same.started.length, 0);
+  assert.deepEqual(harness.emitted, []);
+});
+
+test("the server refuses a programme that is locked, above the plan, or not offered", async () => {
+  const harness = transactionHarness({ setup: startedSetup(), profile: { timezone: "UTC" } });
+
+  const locked = slugStartService(harness, { refusal: "locked" });
+  await assert.rejects(() => locked.service.startProgrammeBySlug(user, "brand-builder"), /hasn't been unlocked/);
+
+  const upgrade = slugStartService(harness, { refusal: "requires_upgrade" });
+  await assert.rejects(() => upgrade.service.startProgrammeBySlug(user, "brand-builder"), /Upgrade to start it/);
+
+  const missing = slugStartService(harness, { offered: undefined });
+  await assert.rejects(() => missing.service.startProgrammeBySlug(user, "no-such-programme"), /isn't available/);
+
+  assert.equal(locked.started.length + upgrade.started.length + missing.started.length, 0);
+  assert.deepEqual(harness.emitted, []);
+});
+
+test("the matched programme's first start by slug goes through its assignment path", async () => {
+  const harness = transactionHarness({ setup: assignedSetup(), profile: { timezone: "UTC" } });
+  const { service } = slugStartService(harness);
+
+  await service.startProgrammeBySlug(user, "first-take");
+
+  assert.deepEqual(harness.emitted.map((event) => event.eventId), ["programme.started:user-1:first-take"]);
+});
+
+test("starting a programme before setup is complete is refused", async () => {
+  const harness = transactionHarness({ setup: null });
+  const { service } = slugStartService(harness);
+
+  await assert.rejects(() => service.startProgrammeBySlug(user, "brand-builder"), /Finish the setup questionnaire/);
 });

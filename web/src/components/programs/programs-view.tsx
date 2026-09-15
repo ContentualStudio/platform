@@ -2,6 +2,7 @@
 
 import { CalendarDays, Check, Clock, Flame, SlidersHorizontal, Star } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ProgrammeFeatureIcon } from "@/components/challenge-setup/programme-feature-icon";
@@ -116,6 +117,13 @@ function ProgramsTabNav({
             </button>
           );
         })}
+        {/* The programme library: everything this user may start next. */}
+        <Link
+          className="ml-auto whitespace-nowrap px-5 py-2.5 text-sm font-semibold text-accent transition-opacity hover:opacity-80"
+          href="/programs/available"
+        >
+          Browse programmes
+        </Link>
       </div>
     </nav>
   );
@@ -150,13 +158,21 @@ function OverviewCard({
         <p className="mb-7 text-sm leading-normal text-muted">
           {programme.description}
         </p>
-        <button
-          className="mb-7 inline-flex h-10 w-[180px] items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background transition-opacity hover:opacity-85 dark:bg-accent dark:text-white"
-          onClick={onLearnMore}
-          type="button"
-        >
-          Learn More
-        </button>
+        <div className="mb-7 flex flex-wrap items-center gap-3">
+          <button
+            className="inline-flex h-10 w-[180px] items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background transition-opacity hover:opacity-85 dark:bg-accent dark:text-white"
+            onClick={onLearnMore}
+            type="button"
+          >
+            Learn More
+          </button>
+          <Link
+            className="inline-flex h-10 items-center justify-center rounded-full border border-border px-5 text-sm font-semibold text-foreground transition-colors hover:bg-control-hover"
+            href="/week-ahead"
+          >
+            Week ahead
+          </Link>
+        </div>
         <div className="mb-7 flex flex-col gap-3">
           {typeFeature ? (
             <FeatureRow icon={typeFeature.icon} label="Challenge Type">

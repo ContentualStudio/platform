@@ -744,6 +744,16 @@ export function DailyCockpitDashboard({
             See the week ahead
             <ArrowRight aria-hidden className="size-3.5" />
           </Link>
+          <Link
+            className={cn(
+              "mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent transition-opacity hover:opacity-80",
+              isMomentum && "text-background",
+            )}
+            href="/programs/available"
+          >
+            Browse programmes
+            <ArrowRight aria-hidden className="size-3.5" />
+          </Link>
         </div>
         {nextTask ? (
           <Button

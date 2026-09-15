@@ -3,7 +3,6 @@ import { EligibleProgrammesView } from "@/components/programs/eligible-programme
 import { EligibleProgrammesSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { getEligibleProgrammesServer } from "@/lib/server-eligible-programmes";
-import { loadStageContext } from "@/lib/stage-gate";
 
 export default function AvailableProgrammesPage() {
   return (
@@ -19,15 +18,7 @@ export default function AvailableProgrammesPage() {
 }
 
 async function AvailableProgrammesContent() {
-  const [programmes, { setup }] = await Promise.all([
-    getEligibleProgrammesServer(),
-    loadStageContext(),
-  ]);
+  const programmes = await getEligibleProgrammesServer();
 
-  return (
-    <EligibleProgrammesView
-      assignedSlug={setup?.assignedProgramme?.id ?? null}
-      programmes={programmes}
-    />
-  );
+  return <EligibleProgrammesView programmes={programmes} />;
 }

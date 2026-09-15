@@ -11,19 +11,10 @@ import { tierDisplayName } from "@/schemas/billing.schema";
 import type { EligibleProgramme } from "@/schemas/eligible-programme.schema";
 
 interface EligibleProgrammesViewProps {
-  /**
-   * The programme the user is already set up on. Until the start path accepts
-   * a programme slug, this is the only one whose Welcome Page can be reached
-   * without starting the wrong programme.
-   */
-  assignedSlug: string | null;
   programmes: EligibleProgramme[];
 }
 
-export function EligibleProgrammesView({
-  assignedSlug,
-  programmes,
-}: EligibleProgrammesViewProps) {
+export function EligibleProgrammesView({ programmes }: EligibleProgrammesViewProps) {
   // Held from the first render so the newly-unlocked treatment survives the
   // call that clears it. Without this the badges would vanish under the
   // reader's eyes the moment the page settled.
@@ -83,7 +74,6 @@ export function EligibleProgrammesView({
             key={programme.slug}
             onStart={() => setStartingSlug(programme.slug)}
             programme={programme}
-            startable={programme.slug === assignedSlug}
             busy={startingSlug !== null}
             starting={startingSlug === programme.slug}
           />
@@ -116,7 +106,6 @@ function EligibleProgrammeCard({
   onStart,
   busy,
   programme,
-  startable,
   starting,
 }: {
   isNew: boolean;
@@ -124,7 +113,6 @@ function EligibleProgrammeCard({
   /** A start is in flight somewhere in the list. */
   busy: boolean;
   programme: EligibleProgramme;
-  startable: boolean;
   /** This card is the one starting, so it shows the spinner. */
   starting: boolean;
 }) {
@@ -179,6 +167,9 @@ function EligibleProgrammeCard({
         </p>
       ) : null}
 
+      <ProgrammeTargets label="Platforms" values={programme.targetPlatforms} />
+      <ProgrammeTargets label="Content" values={programme.targetContentTypes} />
+
       <div className="mt-auto pt-5">
         {programme.active ? (
           <span className="flex items-center gap-2 text-sm font-bold text-success">
@@ -200,24 +191,7 @@ function EligibleProgrammeCard({
               Included with the {tierDisplayName(programme.minimumTier)} plan.
             </p>
           </div>
-        ) : startable ? (
-          <Button
-            asChild
-            className="h-11.5 w-full rounded-full bg-accent text-sm font-bold text-accent-foreground hover:opacity-90"
-            disabled={busy}
-          >
-            <Link href="/challenge-setup/welcome" onClick={onStart}>
-              {starting ? <Spinner className="size-4" /> : null}
-              Start programme
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
-          </Button>
-        ) : (
-          // Switching to a different programme needs a start path that takes a
-          // slug, which does not exist yet. Sending the user to the Welcome
-          // Page regardless would start the programme they were already
-          // assigned — the wrong one — so the offer is withheld rather than
-          // made falsely.
+        ) : programme.startBlockedByActive ? (
           <div>
             <Button
               className="h-11.5 w-full rounded-full bg-accent text-sm font-bold text-accent-foreground"
@@ -227,11 +201,51 @@ function EligibleProgrammeCard({
               Start programme
             </Button>
             <p className="mt-2 text-2xs font-medium text-muted">
-              Switching programmes is not available yet.
+              Finish your current programme to start this one.
             </p>
           </div>
+        ) : (
+          <Button
+            asChild
+            className="h-11.5 w-full rounded-full bg-accent text-sm font-bold text-accent-foreground hover:opacity-90"
+            disabled={busy}
+          >
+            <Link
+              href={`/programs/${encodeURIComponent(programme.slug)}/welcome`}
+              onClick={onStart}
+            >
+              {starting ? <Spinner className="size-4" /> : null}
+              Start programme
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          </Button>
         )}
       </div>
     </li>
+  );
+}
+
+// "reel" → "Reel", "instagram" → "Instagram"; vocabulary keys, not prose.
+function humanise(value: string): string {
+  const spaced = value.replace(/[_-]+/g, " ");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function ProgrammeTargets({
+  label,
+  values,
+}: {
+  label: string;
+  values: readonly string[];
+}) {
+  if (values.length === 0) {
+    return null;
+  }
+
+  return (
+    <p className="mt-2 text-2xs font-medium text-muted">
+      <span className="font-bold text-foreground">{label}:</span>{" "}
+      {values.map(humanise).join(" · ")}
+    </p>
   );
 }

@@ -143,10 +143,7 @@ function NoActiveProgramme() {
         </p>
         <div className="mt-2 flex flex-wrap gap-3">
           <Button asChild size="sm">
-            <Link href="/challenge-setup">Start a programme</Link>
-          </Button>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/programs">Browse programmes</Link>
+            <Link href="/programs/available">Browse programmes</Link>
           </Button>
         </div>
       </div>

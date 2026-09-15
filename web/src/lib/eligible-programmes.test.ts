@@ -79,3 +79,23 @@ test("a programme above the user's plan carries the tier the card names", () => 
   // Independent of the engine's unlock gate.
   assert.equal(programme.locked, false);
 });
+
+test("card targets and the active-programme block default when the api omits them", () => {
+  const programme = eligibleProgrammeSchema.parse(base);
+
+  assert.deepEqual(programme.targetPlatforms, []);
+  assert.deepEqual(programme.targetContentTypes, []);
+  assert.equal(programme.startBlockedByActive, false);
+});
+
+test("card targets and the active-programme block parse when present", () => {
+  const programme = eligibleProgrammeSchema.parse({
+    ...base,
+    targetPlatforms: ["instagram", "tiktok"],
+    targetContentTypes: ["reel"],
+    startBlockedByActive: true,
+  });
+
+  assert.deepEqual(programme.targetPlatforms, ["instagram", "tiktok"]);
+  assert.equal(programme.startBlockedByActive, true);
+});

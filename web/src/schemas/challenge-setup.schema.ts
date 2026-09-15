@@ -144,6 +144,26 @@ export const programmeSchema = z.object({
 
 export type Programme = z.infer<typeof programmeSchema>;
 
+// GET /programmes/:slug/welcome — a programme's welcome content and whether
+// this user can start it right now.
+export const programmeStartStateSchema = z.enum([
+  "startable",
+  "active",
+  "another_active",
+  "setup_incomplete",
+  "locked",
+  "requires_upgrade",
+]);
+
+export type ProgrammeStartState = z.infer<typeof programmeStartStateSchema>;
+
+export const programmeWelcomeSchema = z.object({
+  programme: programmeSchema,
+  start: programmeStartStateSchema,
+});
+
+export type ProgrammeWelcome = z.infer<typeof programmeWelcomeSchema>;
+
 export const challengeSetupStatusSchema = z.object({
   setupCompleted: z.boolean(),
   programmeAssignedAt: z.string().nullable(),

@@ -38,7 +38,13 @@ async function ProgramsContent({
   if (!current) {
     // No journey under way: either nothing assigned yet, or one finished and
     // no new one started. The setup record says which prompt to show.
-    redirect(setup?.assignedProgramme ? "/challenge-setup/welcome" : "/challenge-setup");
+    redirect(
+      setup?.programmeStarted
+        ? "/programs/available"
+        : setup?.assignedProgramme
+          ? "/challenge-setup/welcome"
+          : "/challenge-setup",
+    );
   }
 
   const progress = deriveChallengeProgress({

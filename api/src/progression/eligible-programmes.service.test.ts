@@ -44,6 +44,7 @@ function build(options: {
   lastViewedAt?: Date | null;
   activeSlug?: string | null;
   entitlements?: Partial<Entitlements>;
+  tasks?: Record<string, { platform: string | null; contentType: string }[]>;
 }) {
   const active = options.active ?? [];
   const bySlug = new Map(active.map((row) => [row.id, row]));
@@ -82,6 +83,7 @@ function build(options: {
 
   const reader: Partial<ProgrammeContentReader> = {
     listActiveProgrammesWithIdentity: async () => withIdentity,
+    tasksForProgramme: (async (slug: string) => options.tasks?.[slug] ?? []) as never,
   };
 
   const entitlements = {
@@ -378,4 +380,47 @@ test("an engine unlock does not stand in for the plan a programme requires", asy
   assert.equal(row?.unlocked, true);
   assert.equal(row?.requiresUpgrade, true);
   assert.equal(await service.isEligible(user, "gated"), false);
+});
+
+test("each card carries the platforms and content types its tasks target, deduplicated", async () => {
+  const { service } = build({
+    active: [programme("first-take")],
+    tasks: {
+      "first-take": [
+        { platform: "instagram", contentType: "reel" },
+        { platform: "tiktok", contentType: "reel" },
+        { platform: null, contentType: "carousel" },
+      ],
+    },
+  });
+
+  const [row] = await service.listForUser(user);
+
+  assert.deepEqual(row?.targetPlatforms, ["instagram", "tiktok"]);
+  assert.deepEqual(row?.targetContentTypes, ["carousel", "reel"]);
+});
+
+test("while a programme runs, every other card is blocked from starting", async () => {
+  const { service } = build({
+    active: [programme("first-take"), programme("brand-builder")],
+    activeSlug: "first-take",
+  });
+
+  const rows = await service.listForUser(user);
+
+  assert.equal(rows.find((row) => row.slug === "first-take")?.startBlockedByActive, false);
+  assert.equal(rows.find((row) => row.slug === "brand-builder")?.startBlockedByActive, true);
+});
+
+test("startRefusal is the one gate: locked without an unlock, then the plan", async () => {
+  const locked = programme("gated", { access: "locked" });
+  const noUnlock = build({ active: [locked] });
+  assert.equal(await noUnlock.service.startRefusal(user.id, locked), "locked");
+
+  const unlocked = build({ active: [locked], unlocks: [{ programmeId: "gated", createdAt: new Date() }] });
+  assert.equal(await unlocked.service.startRefusal(user.id, locked), null);
+
+  const paid = programme("paid", { minimumTier: "pro" });
+  assert.equal(await build({ active: [paid] }).service.startRefusal(user.id, paid), "requires_upgrade");
+  assert.equal((await build({ active: [paid] }).service.findOffered("nope")), undefined);
 });

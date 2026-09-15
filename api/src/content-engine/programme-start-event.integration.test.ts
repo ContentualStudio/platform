@@ -21,7 +21,6 @@ import { ContentEventDispatcher } from "./event-dispatcher";
 import { ContentEventEmitter } from "./event-emitter";
 import type { ContentEventEvaluator } from "./event-evaluator.port";
 import { noopProductAnalytics } from "../observability/product-analytics.port";
-import { freeEntitlements } from "../billing/entitlement.service";
 
 // These prove what a fake repository cannot: that the fact update and the
 // outbox insert are genuinely one transaction, that two concurrent starts
@@ -85,7 +84,7 @@ function buildService(options: { emitter?: ContentEventEmitter } = {}) {
       dispatcher,
       staticProgrammeContentReader,
       new ProgrammeEnrolmentService(dataSource, staticProgrammeContentReader),
-      { resolve: async () => freeEntitlements } as never,
+      { startRefusal: async () => null } as never,
     ),
   };
 }
