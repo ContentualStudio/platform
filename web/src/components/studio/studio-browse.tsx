@@ -117,10 +117,7 @@ export function StudioBrowse({
           <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.1em] text-accent">
             Full library
           </p>
-          <h1 className="text-[36px] leading-[1.05] tracking-[-0.035em] text-foreground">
-            Browse lessons
-          </h1>
-          <p className="mt-2 text-muted">
+          <p className="text-muted">
             Explore every lesson published for your programme.
           </p>
         </div>

@@ -173,12 +173,18 @@ export function StudioEmptyPanel({
   message,
 }: {
   action?: React.ReactNode;
-  message: string;
+  /** Optional: omit when the section heading above already explains the state,
+   * so the same sentence is not printed twice. */
+  message?: string;
 }) {
   return (
     <div className="rounded-[26px] border border-dashed border-border px-6 py-12 text-center">
-      <p className="text-sm text-muted">{message}</p>
-      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
+      {message ? <p className="text-sm text-muted">{message}</p> : null}
+      {action ? (
+        <div className={cn("flex justify-center", message && "mt-5")}>
+          {action}
+        </div>
+      ) : null}
     </div>
   );
 }

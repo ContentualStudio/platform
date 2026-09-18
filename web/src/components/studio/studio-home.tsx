@@ -59,8 +59,10 @@ export function StudioHome({
 
   const copy = forYouSectionCopy(selection, { currentDay, programmeTitle });
 
-  const forYouLessons =
-    selection.kind === "none" ? [] : selection.lessons;
+  const forYouLessons = selection.kind === "none" ? [] : selection.lessons;
+  // The programme banner sits above the For-you grid and must not claim
+  // matches the grid is about to say do not exist.
+  const hasContextualLessons = selection.kind === "contextual";
 
   // The daily task card deep-links here with ?lesson=<id>; back returns to
   // the dashboard, so the link only decides what opens on arrival.
@@ -85,13 +87,12 @@ export function StudioHome({
     <div className="mx-auto w-full max-w-[1180px] pb-24">
       <header className="mb-[38px] flex flex-wrap items-end justify-between gap-7">
         <div>
+          {/* The app header renders this route's <h1>; repeating it here gave
+              the page two h1s and printed "Studio" twice. */}
           <p className="mb-2.5 text-xs font-extrabold uppercase tracking-[0.1em] text-accent">
             Creator learning library
           </p>
-          <h1 className="text-[44px] leading-[1.02] tracking-[-0.04em] text-foreground">
-            Studio
-          </h1>
-          <p className="mt-3 max-w-[660px] text-base leading-[1.65] text-muted">
+          <p className="max-w-[660px] text-base leading-[1.65] text-muted">
             Learn what you need for the work in front of you, then return to
             the full library whenever you want to go deeper.
           </p>
@@ -116,20 +117,25 @@ export function StudioHome({
           <div className="relative z-1">
             <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.08em] text-[#ad1d07] dark:text-[#ffad86]">
               <span className="size-2 rounded-full bg-accent" />
-              Matched to your programme
+              {hasContextualLessons
+                ? "Matched to your programme"
+                : "Your current programme"}
             </p>
-            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#8d2d0e] shadow-[0_5px_16px_rgba(124,48,15,0.08)] dark:bg-white/10 dark:text-[#ffbf9e]">
-              <Check aria-hidden className="size-3.5 text-accent" />
-              {platformLabel} lesson variant selected
-            </span>
+            {hasContextualLessons ? (
+              <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#8d2d0e] shadow-[0_5px_16px_rgba(124,48,15,0.08)] dark:bg-white/10 dark:text-[#ffbf9e]">
+                <Check aria-hidden className="size-3.5 text-accent" />
+                {platformLabel} lesson variant selected
+              </span>
+            ) : null}
             <h2 className="max-w-[620px] text-[28px] leading-[1.18] tracking-[-0.025em] text-[#111] dark:text-white">
               {currentDay > 0
-                ? `Lessons for Day ${currentDay} of ${programmeTitle}`
-                : `Lessons for ${programmeTitle}`}
+                ? `${hasContextualLessons ? "Lessons for " : ""}Day ${currentDay} of ${programmeTitle}`
+                : programmeTitle}
             </h2>
             <p className="mt-2.5 max-w-[650px] leading-relaxed text-[#6f5146] dark:text-[#c4a79c]">
-              These lessons match your active programme and {platformLabel}{" "}
-              focus. Open one when you need guidance for today&apos;s work.
+              {hasContextualLessons
+                ? `These lessons match your active programme and ${platformLabel} focus. Open one when you need guidance for today's work.`
+                : "Your programme is running. Nothing is tagged for today yet, so browse the library while it fills out."}
             </p>
           </div>
           <aside className="relative z-1 w-full max-w-[270px] justify-self-end rounded-[22px] bg-white/78 p-5 shadow-[0_12px_34px_rgba(124,48,15,0.08)] backdrop-blur-md dark:bg-white/7">
@@ -201,7 +207,6 @@ export function StudioHome({
                 Browse all lessons
               </Link>
             }
-            message={copy.subcopy}
           />
         ) : (
           <StudioEmptyPanel message="Lessons will appear here once programme content is published." />

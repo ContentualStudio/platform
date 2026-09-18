@@ -17,6 +17,7 @@ interface DashboardHeaderProps {
 const TITLE_OVERRIDES: Record<string, string> = {
   "cee-ai": "Cee",
   "challenge-setup": "Challenge Setup",
+  browse: "Browse Lessons",
   programs: "Active Program",
 };
 
