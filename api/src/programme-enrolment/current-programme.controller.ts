@@ -34,6 +34,9 @@ export class CurrentProgrammeController {
       // The whole authored programme, in the same shape every other surface
       // already renders, so no caller has to reassemble one.
       programme: current.programme,
+      // Mirror identity for CMS-relationship matching (Studio For-you reads
+      // a lesson's programmeRelevance, which carries source document ids).
+      programmeSourceId: current.programmeSourceId,
     };
   }
 }

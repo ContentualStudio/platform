@@ -110,6 +110,94 @@ test("reads published programme metadata from the typed mirror", async () => {
   assert.deepEqual(db.calls[0]?.parameters, ["first-take"]);
 });
 
+test("the identity read pairs the slug-keyed programme with its mirror document id", async () => {
+  const db = dataSource({
+    programmeRows: [
+      {
+        access: "open",
+        ctaText: null,
+        description: "",
+        difficulty: null,
+        durationDays: 21,
+        expectations: null,
+        experienceLevel: null,
+        founderVideoUrl: null,
+        insightMoments: [],
+        milestones: [],
+        slug: "first-take",
+        sourceDocumentId: "programme-1",
+        title: "First Take",
+        track: null,
+      },
+    ],
+  });
+  const reader = new ProgrammeContentRepository(db as never);
+
+  const found = await reader.findProgrammeWithIdentity("first-take");
+
+  assert.equal(found?.programme.id, "first-take");
+  assert.equal(found?.sourceDocumentId, "programme-1");
+
+  const empty = new ProgrammeContentRepository(
+    dataSource({ programmeRows: [] }) as never,
+  );
+  assert.equal(await empty.findProgrammeWithIdentity("missing"), undefined);
+});
+
+test("the version identity read carries the snapshot's mirror document id", async () => {
+  const snapshot = {
+    programme: {
+      id: "programme-1",
+      key: "first-take",
+      title: "First Take",
+      description: "",
+      access: "open",
+      durationDays: 21,
+      experienceLevel: null,
+      difficulty: null,
+      track: null,
+      minimumTier: null,
+      founderVideoUrl: null,
+      expectations: null,
+      ctaText: null,
+      milestones: [],
+      insightMoments: [],
+    },
+    modules: [],
+    lessons: [],
+    tasks: [],
+  };
+  const calls: Array<{ sql: string; parameters?: unknown[] }> = [];
+  const db = {
+    query: async (sql: string, parameters?: unknown[]) => {
+      calls.push({ sql, parameters });
+      return sql.includes('FROM "programme_content_versions"') &&
+        parameters?.[0] === "first-take-v1"
+        ? [
+            {
+              programmeVersionId: "first-take-v1",
+              programmeKey: "first-take",
+              sourceDocumentId: "programme-1",
+              sourceUpdatedAt: "2026-09-01T08:00:00.000Z",
+              contentHash: "abc",
+              snapshot,
+            },
+          ]
+        : [];
+    },
+  };
+  const reader = new ProgrammeContentRepository(db as never);
+
+  const found = await reader.findProgrammeVersionWithIdentity("first-take-v1");
+
+  assert.equal(found?.programme.id, "first-take");
+  assert.equal(found?.sourceDocumentId, "programme-1");
+  assert.equal(
+    await reader.findProgrammeVersionWithIdentity("missing"),
+    undefined,
+  );
+});
+
 test("returns ordered same-day tasks and retains schedule metadata", async () => {
   const db = dataSource({
     taskRows: [

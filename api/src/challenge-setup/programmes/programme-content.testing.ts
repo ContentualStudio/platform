@@ -22,8 +22,16 @@ const programmeForVersion = (programmeVersionId: string): Programme | undefined 
 
 // Unit and event tests deliberately keep the old deterministic catalogue as a
 // fixture. Production modules inject ProgrammeContentRepository instead.
+function withIdentity(programme: Programme) {
+  return { programme, sourceDocumentId: programme.id };
+}
+
 export const staticProgrammeContentReader: ProgrammeContentReader = {
   findProgramme: async (key) => findProgramme(key),
+  findProgrammeWithIdentity: async (key) => {
+    const programme = findProgramme(key);
+    return programme ? withIdentity(programme) : undefined;
+  },
   listActiveProgrammes: async () => programmeContent.filter(Boolean),
   // The fixture catalogue is keyed by slug and carries no separate mirror
   // document id, so identity is the slug on both sides.
@@ -52,6 +60,10 @@ export const staticProgrammeContentReader: ProgrammeContentReader = {
   },
   findProgrammeVersion: async (programmeVersionId) =>
     programmeForVersion(programmeVersionId),
+  findProgrammeVersionWithIdentity: async (programmeVersionId) => {
+    const programme = programmeForVersion(programmeVersionId);
+    return programme ? withIdentity(programme) : undefined;
+  },
   tasksForProgrammeVersion: async (programmeVersionId) => {
     const key = programmeKeyForVersion(programmeVersionId);
     return key ? tasksForProgramme(key) : [];
@@ -146,6 +158,11 @@ export class RecordingProgrammeContentReader implements ProgrammeContentReader {
 
     return key && this.published.has(key) ? findProgramme(key) : undefined;
   }
+
+  findProgrammeWithIdentity =
+    staticProgrammeContentReader.findProgrammeWithIdentity;
+  findProgrammeVersionWithIdentity =
+    staticProgrammeContentReader.findProgrammeVersionWithIdentity;
 
   tasksForProgramme = staticProgrammeContentReader.tasksForProgramme;
   listActiveProgrammes = staticProgrammeContentReader.listActiveProgrammes;

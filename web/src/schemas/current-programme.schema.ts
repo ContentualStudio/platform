@@ -14,6 +14,11 @@ export const currentProgrammeSchema = z.object({
   currentDay: z.number(),
   startedAt: z.string(),
   programme: programmeSchema,
+  // Mirror document id of the programme content in use. Studio For-you
+  // matching keys off it (a lesson's programmeRelevance carries source
+  // document ids, not slugs). Absent on older api responses: read as null so
+  // the home falls back to its general set rather than failing the fetch.
+  programmeSourceId: z.string().nullable().catch(null),
 });
 
 export type CurrentProgramme = z.infer<typeof currentProgrammeSchema>;

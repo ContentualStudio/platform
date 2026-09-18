@@ -102,6 +102,88 @@ function TaskCardSkeleton() {
   );
 }
 
+/** A Studio lesson card: thumbnail block, title and meta lines. Dimensions use
+ * the nearest design tokens (the real card's 26px radius and 18px rhythm have
+ * no token); the grid structure matches exactly so nothing shifts on resolve.
+ */
+function StudioLessonCardSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl bg-surface">
+      <div className="aspect-video w-full bg-foreground/5" />
+      <div className="p-5">
+        <div className="mb-2 h-6 w-3/4 rounded-lg bg-foreground/5" />
+        <div className="mb-2 h-4 w-full rounded-lg bg-foreground/5" />
+        <div className="mb-4.5 flex gap-1.5">
+          <div className="h-7 w-24 rounded-full bg-foreground/5" />
+          <div className="h-7 w-20 rounded-full bg-foreground/5" />
+        </div>
+        <div className="flex justify-between gap-3 pt-4.5">
+          <div className="h-4 w-20 rounded-lg bg-foreground/5" />
+          <div className="h-4 w-16 rounded-lg bg-foreground/5" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Studio home: header, programme banner and the For-you grid. */
+export function StudioHomeSkeleton() {
+  return (
+    <div aria-hidden data-skeleton className="mx-auto w-full max-w-6xl pb-24">
+      <div className="mb-9.5 flex flex-wrap items-end justify-between gap-7">
+        <div>
+          <div className="mb-2.5 h-3 w-40 rounded-full bg-foreground/5" />
+          <div className="h-11 w-48 rounded-lg bg-foreground/5" />
+          <div className="mt-3 h-4 w-full max-w-[660px] rounded-lg bg-foreground/5" />
+        </div>
+        <div className="h-10.5 w-44 rounded-full bg-foreground/5" />
+      </div>
+      <div className="mb-10.5 h-55 rounded-2xl bg-foreground/5" />
+      <div className="mt-10">
+        <div className="mb-5">
+          <div className="mb-2 h-8 w-40 rounded-lg bg-foreground/5" />
+          <div className="h-4 w-72 rounded-lg bg-foreground/5" />
+        </div>
+        <div className="grid gap-5.5 min-[900px]:grid-cols-3">
+          {["one", "two", "three"].map((item) => (
+            <StudioLessonCardSkeleton key={item} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Studio browse: header, filter bar, search and the library grid. */
+export function StudioBrowseSkeleton() {
+  return (
+    <div aria-hidden data-skeleton className="mx-auto w-full max-w-6xl pb-24">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <div className="mb-2 h-3 w-28 rounded-full bg-foreground/5" />
+          <div className="h-10 w-64 rounded-lg bg-foreground/5" />
+          <div className="mt-2 h-4 w-80 rounded-lg bg-foreground/5" />
+        </div>
+        <div className="h-4 w-16 rounded-lg bg-foreground/5" />
+      </div>
+      <div className="mb-7 grid gap-3 rounded-xl bg-surface p-4.5 min-[980px]:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+        {["format", "level", "platform", "topic"].map((item) => (
+          <div className="h-11 rounded-xl bg-foreground/5" key={item} />
+        ))}
+        <div className="h-11 w-28 rounded-xl bg-foreground/5" />
+      </div>
+      <div className="relative mb-5 max-w-xl">
+        <div className="h-11 w-full rounded-xl bg-foreground/5" />
+      </div>
+      <div className="grid gap-5.5 min-[900px]:grid-cols-3">
+        {["one", "two", "three", "four", "five", "six"].map((item) => (
+          <StudioLessonCardSkeleton key={item} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** The eligible-programmes list: a header and a grid of programme cards. */
 export function EligibleProgrammesSkeleton() {
   return (

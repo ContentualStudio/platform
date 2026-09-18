@@ -20,6 +20,15 @@ export interface ProgrammeContentReader {
     key: string,
     queryable?: ProgrammeContentQueryable,
   ): Promise<Programme | undefined>;
+  /**
+   * Identity variant of the single-programme read: Studio For-you matching
+   * keys off the mirror document id (what CMS relationships project), not the
+   * slug (what every user-facing surface renders). Same read, both keys.
+   */
+  findProgrammeWithIdentity(
+    key: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ActiveProgramme | undefined>;
   /** Programmes offered for new enrolment / library — eligibility-gated. */
   listActiveProgrammes(
     queryable?: ProgrammeContentQueryable,
@@ -73,6 +82,11 @@ export interface ProgrammeContentReader {
     programmeVersionId: string,
     queryable?: ProgrammeContentQueryable,
   ): Promise<Programme | undefined>;
+  /** Identity variant of the exact-version read; see findProgrammeWithIdentity. */
+  findProgrammeVersionWithIdentity(
+    programmeVersionId: string,
+    queryable?: ProgrammeContentQueryable,
+  ): Promise<ActiveProgramme | undefined>;
   tasksForProgrammeVersion(
     programmeVersionId: string,
     queryable?: ProgrammeContentQueryable,
@@ -502,10 +516,19 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
     this.versions = new ProgrammeVersionRepository(dataSource);
   }
 
+  // One read, two shapes: the plain variant drops the identity the mirror row
+  // already carried, so it delegates rather than repeating the query.
   async findProgramme(
     key: string,
     queryable: ProgrammeContentQueryable = this.dataSource,
   ): Promise<Programme | undefined> {
+    return (await this.findProgrammeWithIdentity(key, queryable))?.programme;
+  }
+
+  async findProgrammeWithIdentity(
+    key: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ActiveProgramme | undefined> {
     const rows = (await queryable.query(PROGRAMME_SQL, [key])) as ProgrammeMirrorRow[];
     const row = rows[0];
 
@@ -513,7 +536,7 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
       return undefined;
     }
 
-    return mapProgramme(row);
+    return { programme: mapProgramme(row), sourceDocumentId: row.sourceDocumentId };
   }
 
   async listActiveProgrammes(
@@ -672,8 +695,28 @@ export class ProgrammeContentRepository implements ProgrammeContentReader {
     programmeVersionId: string,
     queryable: ProgrammeContentQueryable = this.dataSource,
   ): Promise<Programme | undefined> {
+    return (
+      await this.findProgrammeVersionWithIdentity(programmeVersionId, queryable)
+    )?.programme;
+  }
+
+  async findProgrammeVersionWithIdentity(
+    programmeVersionId: string,
+    queryable: ProgrammeContentQueryable = this.dataSource,
+  ): Promise<ActiveProgramme | undefined> {
     const version = await this.versions.findById(programmeVersionId, queryable);
-    return version ? mapSnapshotProgramme(version.snapshot.programme) : undefined;
+
+    if (!version) {
+      return undefined;
+    }
+
+    // The snapshot carries the mirror document id as its programme id
+    // (mapSnapshotProgramme maps it to sourceDocumentId), so identity
+    // survives versioning without a second read.
+    return {
+      programme: mapSnapshotProgramme(version.snapshot.programme),
+      sourceDocumentId: version.snapshot.programme.id,
+    };
   }
 
   async tasksForProgrammeVersion(

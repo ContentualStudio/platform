@@ -54,6 +54,29 @@ export const taskPlatformOptions = [
   "pinterest",
 ] as const;
 
+export const lessonTypeOptions = [
+  "article",
+  "video",
+  "masterclass",
+  "template",
+] as const;
+
+// The platforms a lesson can be tagged for. Instagram is the only platform the
+// app surfaces as an active filter today; the rest can be tagged now so the
+// library is ready when the integration lands, but they must not appear as
+// filters until their status flips to "active".
+export const lessonPlatformOptions = [
+  { value: "instagram", label: "Instagram", status: "active" },
+  { value: "youtube", label: "YouTube (coming soon)", status: "coming_soon" },
+  { value: "tiktok", label: "TikTok (coming soon)", status: "coming_soon" },
+  { value: "linkedin", label: "LinkedIn (coming soon)", status: "coming_soon" },
+] as const;
+
+export const lessonPlatformValues = lessonPlatformOptions.map((p) => p.value);
+export const activeLessonPlatforms = lessonPlatformOptions
+  .filter((p) => p.status === "active")
+  .map((p) => p.value);
+
 export const insightMomentTriggerOptions = [
   "day",
   "task_completed",
@@ -87,6 +110,17 @@ function isPositiveInteger(value: unknown): boolean {
 function isPresent(value: unknown): boolean {
   return value !== undefined && value !== null && value !== "";
 }
+
+/**
+ * Payload select options from a code-defined vocabulary. Lives here because
+ * every collection already imports its vocabularies from this module, and the
+ * label rule (capitalise the machine value) must not drift between them.
+ */
+export const optionsFrom = (values: readonly string[]) =>
+  values.map((value) => ({
+    label: value[0].toUpperCase() + value.slice(1),
+    value,
+  }));
 
 export function positiveIntegerValidator(
   fieldName: string,
@@ -272,6 +306,119 @@ export function validateProgrammeFields(input: ContentRecord): string[] {
   return errors;
 }
 
+export function validateLessonFields(
+  input: ContentRecord,
+  published = false,
+  templateMimeType?: unknown,
+): string[] {
+  const errors: string[] = [
+    ...oneOf("lessonType", lessonTypeOptions)(input),
+    ...oneOf("skillLevel", experienceLevelOptions)(input),
+    ...oneOf("contentType", taskContentTypeOptions)(input),
+  ];
+
+  if (isPresent(input.platforms)) {
+    const platforms = Array.isArray(input.platforms)
+      ? input.platforms
+      : [input.platforms];
+    const invalid = platforms.filter(
+      (platform) =>
+        typeof platform !== "string" ||
+        !(
+          lessonPlatformValues as readonly string[]
+        ).includes(platform),
+    );
+    if (invalid.length > 0) {
+      errors.push(`platforms must be one of ${lessonPlatformValues.join(", ")}`);
+    }
+  }
+
+  if (!published) {
+    return errors;
+  }
+
+  if (!isPresent(input.lessonType)) {
+    errors.push("lessonType is required when publishing a lesson");
+  }
+
+  if (!isPresent(input.skillLevel)) {
+    errors.push("skillLevel is required when publishing a lesson");
+  }
+
+  if (!isPresent(input.contentType)) {
+    errors.push("contentType is required when publishing a lesson");
+  }
+
+  if (!Array.isArray(input.platforms) || input.platforms.length === 0) {
+    errors.push("platforms is required when publishing a lesson");
+  }
+
+  const programmeRelevance = input.programmeRelevance;
+  if (!Array.isArray(programmeRelevance) || programmeRelevance.length === 0) {
+    errors.push("programmeRelevance is required when publishing a lesson");
+  }
+
+  if (!isPresent(input.programmeDayStart)) {
+    errors.push("programmeDayStart is required when publishing a lesson");
+  } else if (!isPositiveInteger(input.programmeDayStart)) {
+    errors.push("programmeDayStart must be a positive integer");
+  }
+
+  if (!isPresent(input.programmeDayEnd)) {
+    errors.push("programmeDayEnd is required when publishing a lesson");
+  } else if (!isPositiveInteger(input.programmeDayEnd)) {
+    errors.push("programmeDayEnd must be a positive integer");
+  }
+
+  if (
+    isPositiveInteger(input.programmeDayStart) &&
+    isPositiveInteger(input.programmeDayEnd) &&
+    (input.programmeDayStart as number) > (input.programmeDayEnd as number)
+  ) {
+    errors.push("programmeDayStart must not exceed programmeDayEnd");
+  }
+
+  // One rule per lesson type: the body field that type must carry, and the
+  // other types' fields that must be empty. admin.condition hides the other
+  // fields when an author switches type, but hidden data persists — rejecting
+  // it stops a republished lesson mirroring stale fields from its old type.
+  const present: Record<string, boolean> = {
+    body: isPresent(input.body),
+    vimeoVideoId: isPresent(input.vimeoVideoId),
+    templateFile: Boolean(relationshipId(input.templateFile)),
+  };
+  const lessonType = input.lessonType as string;
+  const bodyRule = lessonBodyRules[lessonType];
+
+  if (bodyRule) {
+    if (!present[bodyRule.requires]) {
+      errors.push(`${bodyRule.requires} is required when lessonType is ${lessonType}`);
+    } else if (lessonType === "template" && templateMimeType !== "application/pdf") {
+      // Fail closed: an unresolvable mime type rejects exactly like a
+      // non-PDF, so a missing media row can never publish a non-PDF.
+      errors.push("templateFile must be a PDF");
+    }
+
+    for (const field of bodyRule.forbids) {
+      if (present[field]) {
+        errors.push(`${field} must be empty when lessonType is ${lessonType}`);
+      }
+    }
+  }
+
+  return errors;
+}
+
+const lessonBodyRules: Record<
+  string,
+  { requires: string; forbids: readonly string[] }
+> = {
+  article: { requires: "body", forbids: ["vimeoVideoId", "templateFile"] },
+  video: { requires: "vimeoVideoId", forbids: ["body", "templateFile"] },
+  masterclass: { requires: "vimeoVideoId", forbids: ["body", "templateFile"] },
+  template: { requires: "templateFile", forbids: ["body", "vimeoVideoId"] },
+};
+
 function validationPath(collection: string, message: string): string {
   const nestedField = message.match(
     /^(milestones|insightMoments)\.\d+(?:\.[A-Za-z]+)?/,
@@ -283,7 +430,7 @@ function validationPath(collection: string, message: string): string {
 
   return (
     message.match(
-      /^(durationDays|minimumTier|contentType|dayNumber|orderWithinDay|dayType|timeEstimateMinutes|postNumber|programme|module|order|lessons)/,
+      /^(durationDays|minimumTier|contentType|dayNumber|orderWithinDay|dayType|timeEstimateMinutes|postNumber|programme|module|order|lessons|lessonType|skillLevel|platforms|programmeRelevance|programmeDayStart|programmeDayEnd|body|vimeoVideoId|templateFile)/,
     )?.[1] ?? collection
   );
 }
@@ -502,6 +649,56 @@ export const validateModuleBeforePublish: CollectionBeforeValidateHook = async (
 
   if (errors.length > 0) {
     throw validationError("modules", errors);
+  }
+
+  return data;
+};
+
+function templateMimeTypeOf(value: unknown): string | undefined {
+  if (value && typeof value === "object" && "mimeType" in value) {
+    const mimeType = (value as ContentRecord).mimeType;
+    return typeof mimeType === "string" ? mimeType : undefined;
+  }
+  if (value && typeof value === "object" && "mime" in value) {
+    const mime = (value as ContentRecord).mime;
+    return typeof mime === "string" ? mime : undefined;
+  }
+  return undefined;
+}
+
+export const validateLessonBeforePublish: CollectionBeforeValidateHook = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  const document = mergedDocument(data, originalDoc);
+
+  if (!isPublished(document)) {
+    return data;
+  }
+
+  const payload = payloadFrom(req);
+  let templateMimeType = templateMimeTypeOf(document.templateFile);
+  const templateFileId = relationshipId(document.templateFile);
+
+  if (templateFileId && templateMimeType === undefined) {
+    const media = await findByID(payload, {
+      collection: "media",
+      depth: 0,
+      id: templateFileId,
+      overrideAccess: true,
+    });
+    templateMimeType =
+      typeof media?.mimeType === "string"
+        ? media.mimeType
+        : typeof media?.mime === "string"
+          ? media.mime
+          : undefined;
+  }
+
+  const errors = validateLessonFields(document, true, templateMimeType);
+  if (errors.length > 0) {
+    throw validationError("lessons", errors);
   }
 
   return data;

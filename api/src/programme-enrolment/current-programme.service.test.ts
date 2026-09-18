@@ -28,13 +28,17 @@ function build(options: {
     findActiveForUser: async () => options.enrolment ?? null,
   };
   const reader = {
-    findProgrammeVersion: async (id: string) => {
+    findProgrammeVersionWithIdentity: async (id: string) => {
       lookups.push(`version:${id}`);
-      return options.programmeFound === false ? undefined : programme;
+      return options.programmeFound === false
+        ? undefined
+        : { programme, sourceDocumentId: "cms-programme-7" };
     },
-    findProgramme: async (slug: string) => {
+    findProgrammeWithIdentity: async (slug: string) => {
       lookups.push(`slug:${slug}`);
-      return options.programmeFound === false ? undefined : programme;
+      return options.programmeFound === false
+        ? undefined
+        : { programme, sourceDocumentId: "cms-programme-7" };
     },
   };
 
@@ -67,6 +71,7 @@ test("the current programme is the journey under way", async () => {
   assert.equal(current?.currentDay, 4);
   assert.equal(current?.durationDays, 21);
   assert.equal(current?.day1ScheduledFor, "2026-09-01");
+  assert.equal(current?.programmeSourceId, "cms-programme-7");
 });
 
 test("a user between programmes has no current programme", async () => {

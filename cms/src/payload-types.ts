@@ -202,6 +202,13 @@ export interface Lesson {
   title: string;
   slug: string;
   summary?: string | null;
+  lessonType: 'article' | 'video' | 'masterclass' | 'template';
+  skillLevel?: ('beginner' | 'intermediate' | 'advanced') | null;
+  platforms?: ('instagram' | 'youtube' | 'tiktok' | 'linkedin')[] | null;
+  contentType?: ('video' | 'photo' | 'caption' | 'story') | null;
+  programmeRelevance?: (number | Programme)[] | null;
+  programmeDayStart?: number | null;
+  programmeDayEnd?: number | null;
   body?: {
     root: {
       type: string;
@@ -217,6 +224,8 @@ export interface Lesson {
     };
     [k: string]: unknown;
   } | null;
+  vimeoVideoId?: string | null;
+  templateFile?: (number | null) | Media;
   /**
    * Ordered lesson resources. Existing PDF templates are migrated into this list.
    */
@@ -812,7 +821,16 @@ export interface LessonsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   summary?: T;
+  lessonType?: T;
+  skillLevel?: T;
+  platforms?: T;
+  contentType?: T;
+  programmeRelevance?: T;
+  programmeDayStart?: T;
+  programmeDayEnd?: T;
   body?: T;
+  vimeoVideoId?: T;
+  templateFile?: T;
   attachments?: T;
   minimumTier?: T;
   updatedAt?: T;
