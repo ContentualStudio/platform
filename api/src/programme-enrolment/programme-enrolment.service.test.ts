@@ -118,6 +118,29 @@ function buildHarness(options: {
         return [[], 1];
       }
 
+      if (
+        sql.includes('FROM "programme_day_serve"') &&
+        sql.includes('"localDate"')
+      ) {
+        return serves
+          .filter(
+            (row) =>
+              row.enrolmentId === params[0] &&
+              row.localDate === params[1] &&
+              row.outcome === "served",
+          )
+          .sort(
+            (left, right) =>
+              Number(right.programmeDay) - Number(left.programmeDay),
+          )
+          .slice(0, 1)
+          .map((row) => ({
+            programmeDay: row.programmeDay,
+            taskId: row.taskId,
+            outcome: row.outcome,
+          }));
+      }
+
       if (sql.includes('INSERT INTO "programme_task_mirror_gap"')) {
         gaps.push({
           programmeSlug: params[0],
@@ -267,6 +290,28 @@ test("serve advances the day pointer and is idempotent", async () => {
   assert.equal(harness.serves.length, 1);
   assert.equal(harness.enrolment?.currentDay, 2);
   assert.equal(harness.enrolment?.lastServedDay, 1);
+});
+
+test("a retry for the same local date reuses the served row", async () => {
+  const harness = buildHarness({
+    enrolment: baseEnrolment(),
+    tasksByDay: {
+      1: [{ id: "t1", title: "Day 1", contentType: "video", weekIndex: 1, dayIndex: 1, dayNumber: 1 }],
+      2: [{ id: "t2", title: "Day 2", contentType: "photo", weekIndex: 1, dayIndex: 2, dayNumber: 2 }],
+    },
+  });
+
+  assert.equal(await harness.service.serveLocalMorning("user-1", "2026-09-02"), "succeeded");
+  assert.equal(harness.serves.length, 1);
+  assert.equal(harness.enrolment?.lastServedDay, 1);
+  assert.equal(harness.enrolment?.currentDay, 2);
+
+  // A failed notice delivery retries the same morning: the pointer must not
+  // advance to day 2 under the same local date.
+  assert.equal(await harness.service.serveLocalMorning("user-1", "2026-09-02"), "succeeded");
+  assert.equal(harness.serves.length, 1);
+  assert.equal(harness.enrolment?.lastServedDay, 1);
+  assert.equal(harness.enrolment?.currentDay, 2);
 });
 
 test("a missing task day records a gap and skips forward to the next task", async () => {

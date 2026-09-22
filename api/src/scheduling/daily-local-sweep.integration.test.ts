@@ -243,3 +243,35 @@ test("a failed run is not retried until its backoff has passed", { skip }, async
   assert.equal(attempts, afterFirst, "a failed run waits out its backoff");
   assert.ok((await runRows()).every((row) => row.status === "failed"));
 });
+
+test("a failed run is retried after its backoff has passed", { skip }, async () => {
+  await seed("UTC");
+  let attempts = 0;
+  const sweep = new DailyLocalSweepService(dataSource, [
+    job({
+      run: async () => {
+        attempts += 1;
+
+        if (attempts === 1) {
+          throw new Error("nope");
+        }
+
+        return "succeeded";
+      },
+    }),
+  ]);
+
+  await sweep.tick(0);
+  assert.equal(attempts, 1);
+
+  await dataSource.query(
+    `UPDATE "daily_local_sweep_run"
+        SET "availableAt" = now() - interval '1 minute'
+      WHERE "jobName" = $1`,
+    [JOB],
+  );
+  await sweep.tick(0);
+
+  assert.equal(attempts, 2, "a failed run is re-offered after backoff");
+  assert.ok((await runRows()).every((row) => row.status === "succeeded"));
+});
