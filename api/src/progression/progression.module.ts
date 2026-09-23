@@ -5,6 +5,7 @@ import { ContentEngineModule } from "../content-engine/content-engine.module";
 import { ProgrammeEnrolmentModule } from "../programme-enrolment/programme-enrolment.module";
 import { ProgrammeContentModule } from "../challenge-setup/programmes/programme-content.module";
 import { EligibleProgrammesService } from "./eligible-programmes.service";
+import { ProgrammeSuggestionService } from "./programme-suggestion.service";
 import { ProgressionController } from "./progression.controller";
 import { ProgressionService } from "./progression.service";
 
@@ -17,7 +18,11 @@ import { ProgressionService } from "./progression.service";
     ProgrammeEnrolmentModule,
   ],
   controllers: [ProgressionController],
-  providers: [ProgressionService, EligibleProgrammesService],
+  providers: [
+    ProgressionService,
+    EligibleProgrammesService,
+    ProgrammeSuggestionService,
+  ],
   exports: [ProgressionService, EligibleProgrammesService],
 })
 export class ProgressionModule {}

@@ -3,12 +3,14 @@ import { AlignJustify, Clock } from "lucide-react";
 import Link from "next/link";
 import { DailyCockpitDashboard } from "@/components/dashboard/daily-cockpit-dashboard";
 import { DashboardArrivalFade } from "@/components/dashboard/dashboard-arrival-fade";
+import { ProgrammeSuggestionCta } from "@/components/dashboard/programme-suggestion-cta";
 import { DashboardSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { Button } from "@/components/ui/button";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
 import { getCurrentProgrammeServer } from "@/lib/server-current-programme";
+import { getProgrammeSuggestionServer } from "@/lib/server-programme-suggestion";
 import {
   getProgrammeTaskProgressServer,
   getProgrammeTasksServer,
@@ -80,18 +82,45 @@ async function DashboardContent({
     ]);
 
     return (
-      <DailyCockpitDashboard
-        programmeDescription={current.programme.description}
-        programmeTitle={current.programme.title}
-        progress={progress}
-        taskProgress={taskProgress}
-        tasks={tasks}
-        timezone={profile.stage1.timezone}
-      />
+      <>
+        <ProgrammeSuggestionSlot />
+        <DailyCockpitDashboard
+          programmeDescription={current.programme.description}
+          programmeTitle={current.programme.title}
+          progress={progress}
+          taskProgress={taskProgress}
+          tasks={tasks}
+          timezone={profile.stage1.timezone}
+        />
+      </>
     );
   }
 
-  return <FirstChallengePrompt />;
+  return (
+    <>
+      <ProgrammeSuggestionSlot />
+      <FirstChallengePrompt />
+    </>
+  );
+}
+
+// Its own Suspense with no fallback: the dashboard renders without waiting on
+// the suggestion, and the CTA appears once it resolves. The read never throws,
+// so a failure simply leaves the slot empty.
+function ProgrammeSuggestionSlot() {
+  return (
+    <Suspense fallback={null}>
+      <ProgrammeSuggestion />
+    </Suspense>
+  );
+}
+
+async function ProgrammeSuggestion() {
+  const suggestion = await getProgrammeSuggestionServer();
+
+  return suggestion ? (
+    <ProgrammeSuggestionCta key={suggestion.id} suggestion={suggestion} />
+  ) : null;
 }
 
 function FirstChallengePrompt() {
