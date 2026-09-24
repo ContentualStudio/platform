@@ -21,6 +21,7 @@ export class StudioLessonsController {
     return this.lessonsService.listLessons(entitlements);
   }
 
+  
   @Get(":lessonId")
   async getOne(
     @CurrentUser() user: AuthenticatedUser,

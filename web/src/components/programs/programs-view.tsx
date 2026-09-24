@@ -117,9 +117,15 @@ function ProgramsTabNav({
             </button>
           );
         })}
+        <Link
+          className="ml-auto whitespace-nowrap px-5 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-foreground"
+          href="/programs/history"
+        >
+          History
+        </Link>
         {/* The programme library: everything this user may start next. */}
         <Link
-          className="ml-auto whitespace-nowrap px-5 py-2.5 text-sm font-semibold text-accent transition-opacity hover:opacity-80"
+          className="whitespace-nowrap px-5 py-2.5 text-sm font-semibold text-accent transition-opacity hover:opacity-80"
           href="/programs/available"
         >
           Browse programmes

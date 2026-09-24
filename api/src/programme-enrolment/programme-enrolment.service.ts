@@ -92,6 +92,13 @@ const RECORD_GAP_SQL = `
   ON CONFLICT ("programmeSlug", "programmeDay") DO NOTHING
 `;
 
+const ENROLMENT_COLUMNS = `
+  "id", "userId", "programmeSlug", "programmeVersionId", "assignmentId",
+  "status", "startedAt", "currentDay", "lastServedDay", "durationDays",
+  "day1ScheduledFor"::text AS "day1ScheduledFor",
+  "completedAt", "abandonedAt"
+`;
+
 @Injectable()
 export class ProgrammeEnrolmentService {
   private readonly logger = new Logger(ProgrammeEnrolmentService.name);
@@ -159,10 +166,7 @@ export class ProgrammeEnrolmentService {
     manager: EntityManager | DataSource = this.dataSource,
   ): Promise<ProgrammeEnrolmentEntity | null> {
     const [row] = (await manager.query(
-      `SELECT "id", "userId", "programmeSlug", "programmeVersionId", "assignmentId",
-              "status", "startedAt", "currentDay", "lastServedDay", "durationDays",
-              "day1ScheduledFor"::text AS "day1ScheduledFor",
-              "completedAt", "abandonedAt"
+      `SELECT ${ENROLMENT_COLUMNS}
          FROM "programme_enrolment"
         WHERE "userId" = $1 AND "status" = 'active'
         LIMIT 1`,
@@ -170,6 +174,17 @@ export class ProgrammeEnrolmentService {
     )) as ProgrammeEnrolmentEntity[];
 
     return row ?? null;
+  }
+
+  /** Every journey this user has started, newest first, whatever its status. */
+  async listForUser(userId: string): Promise<ProgrammeEnrolmentEntity[]> {
+    return (await this.dataSource.query(
+      `SELECT ${ENROLMENT_COLUMNS}
+         FROM "programme_enrolment"
+        WHERE "userId" = $1
+        ORDER BY "startedAt" DESC, "id" DESC`,
+      [userId],
+    )) as ProgrammeEnrolmentEntity[];
   }
 
   /**

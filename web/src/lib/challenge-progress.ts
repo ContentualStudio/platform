@@ -253,7 +253,7 @@ function dayState(dayNumber: number, currentDay: number): ChallengeDayState {
   return "elapsed";
 }
 
-function resolveTimezone(timezone: string | null): string {
+export function resolveTimezone(timezone: string | null): string {
   if (!timezone) {
     return "UTC";
   }

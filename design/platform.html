@@ -10,6 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
+  --font-ui: 'Metropolis', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'IvyPresto Display', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
   --bg: #ffffff; --surface: #f5f5f5; --fg: #000000; --muted: #a0a0a0;
   --border-soft: #e0e0e0; --accent: #f95616; --accent-on: #ffffff;
   --accent-green: #34c759; --accent-red: #ff3b30;
@@ -62,7 +64,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { font-size: 16px; -webkit-font-smoothing: antialiased; }
 body {
-  font-family: 'Inter', -apple-system, 'Helvetica Neue', system-ui, sans-serif;
+  font-family: var(--font-ui);
   background: var(--bg); color: var(--fg); line-height: 1.5;
   min-height: 100vh; min-height: 100dvh; overflow-x: hidden;
 }
@@ -88,7 +90,7 @@ body {
   padding: var(--space-2) var(--space-3); border-radius: 6px;
   font-size: 15px; font-weight: 400; color: #aaaaaa;
   cursor: pointer; transition: color var(--transition-base), background var(--transition-base);
-  border: none; background: none; font-family: 'Inter', -apple-system, sans-serif;
+  border: none; background: none; font-family: var(--font-ui);
   text-align: left; width: 100%; text-decoration: none;
 }
 .nav-item:hover { color: var(--fg); background: rgba(0,0,0,0.04); }
@@ -96,7 +98,7 @@ body {
 .nav-item.active .nav-icon { opacity: 1; }
 .nav-item.active .nav-icon svg { stroke: var(--accent); }
 
-.theme-toggle { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: 6px; border: none; cursor: pointer; font-family: 'Inter', -apple-system, sans-serif; font-size: 15px; font-weight: 400; color: #aaaaaa; background: none; width: 100%; text-align: left; transition: color var(--transition-base), background var(--transition-base); }
+.theme-toggle { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: 6px; border: none; cursor: pointer; font-family: var(--font-ui); font-size: 15px; font-weight: 400; color: #aaaaaa; background: none; width: 100%; text-align: left; transition: color var(--transition-base), background var(--transition-base); }
 .theme-toggle:hover { color: var(--fg); background: rgba(0,0,0,0.04); }
 .theme-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; opacity: 0.4; }
 .theme-toggle:hover .theme-icon { opacity: 1; }
@@ -106,11 +108,11 @@ body {
 /* ─── Platform Header ─── */
 .platform-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-8); }
 .platform-header-date { font-size: 14px; color: var(--muted); font-weight: 500; margin-bottom: var(--space-1); }
-.platform-header-greeting { font-size: 32px; font-weight: 800; color: #111; line-height: 1.15; letter-spacing: -0.02em; }
+.platform-header-greeting { font-size: var(--fs-page); font-weight: 800; color: #111; line-height: 1.15; letter-spacing: -0.02em; }
 .platform-avatar { width: 44px; height: 44px; border-radius: 50%; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; flex-shrink: 0; }
 
 /* ─── Section Headings ─── */
-.pf-section-heading { font-size: 24px; font-weight: 800; color: #111; letter-spacing: -0.02em; margin-bottom: var(--space-1); }
+.pf-section-heading { font-size: var(--fs-page); font-weight: 800; color: #111; letter-spacing: -0.02em; margin-bottom: var(--space-1); }
 .pf-section-sub { font-size: 15px; color: var(--muted); margin-bottom: var(--space-6); }
 
 /* ─── 10.1 Dashboard Snapshot ─── */
@@ -148,21 +150,21 @@ body {
 .pf-graph-change.up { color: var(--accent-green); }
 .pf-graph-change.down { color: var(--accent-red); }
 .pf-pill-row { display: flex; gap: var(--space-2); }
-.pf-pill { padding: 8px 20px; border-radius: 9999px; border: none; background: #e8e8e8; color: #555; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 200ms ease; font-family: 'Inter', -apple-system, sans-serif; }
+.pf-pill { padding: 8px 20px; border-radius: 9999px; border: none; background: #e8e8e8; color: #555; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 200ms ease; font-family: var(--font-ui); }
 .pf-pill:hover { background: #ddd; }
 .pf-pill.active { background: #111; color: #fff; }
 .pf-graph-chart { width: 100%; height: 260px; }
 .pf-graph-chart line { stroke: var(--border-soft); stroke-width: 0.5; }
-.pf-graph-chart .axis-label { font-size: 11px; fill: var(--muted); font-family: 'Inter', -apple-system, sans-serif; }
+.pf-graph-chart .axis-label { font-size: 11px; fill: var(--muted); font-family: var(--font-ui); }
 .pf-graph-chart .line-path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .pf-graph-chart .area-path { fill: url(#pfGradient); }
 .pf-graph-chart .dot { fill: #fff; stroke: var(--accent); stroke-width: 2; }
-.pf-graph-chart .dot-label { font-size: 11px; fill: var(--fg); font-family: 'Inter', -apple-system, sans-serif; font-weight: 600; }
+.pf-graph-chart .dot-label { font-size: 11px; fill: var(--fg); font-family: var(--font-ui); font-weight: 600; }
 
 /* ─── 10.3 Posts ─── */
 .pf-posts-section { margin-bottom: var(--space-12); }
 .pf-tab-bar { display: flex; gap: 0; margin-bottom: var(--space-6); border-bottom: 2px solid #e8e8e8; }
-.pf-tab { padding: 10px 0 14px; border: none; background: none; color: #777; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 200ms ease; font-family: 'Inter', -apple-system, sans-serif; margin-right: var(--space-8); position: relative; }
+.pf-tab { padding: 10px 0 14px; border: none; background: none; color: #777; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 200ms ease; font-family: var(--font-ui); margin-right: var(--space-8); position: relative; }
 .pf-tab.active { color: #111; }
 .pf-tab.active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: var(--accent); }
 .pf-tab:hover { color: #111; }

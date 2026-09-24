@@ -6,6 +6,7 @@ import {
 } from "../challenge-setup/programmes/programme-content.repository";
 import type { ProgrammeTask } from "../challenge-setup/programmes/programme-task-content";
 import type { ProgrammeEnrolmentEntity } from "../programme-enrolment/entities/programme-enrolment.entity";
+import { tasksForEnrolment } from "../programme-enrolment/enrolment-tasks";
 import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
 
 /** Days +1 through +6 — the planning window the week-ahead view shows. */
@@ -141,18 +142,12 @@ export class UpcomingTasksService {
     return task;
   }
 
-  private async tasksForEnrolment(
+  // One read for the whole window: both readers resolve the programme's tasks
+  // in a single call, so a six-day window is not six queries.
+  private tasksForEnrolment(
     enrolment: ProgrammeEnrolmentEntity,
   ): Promise<ProgrammeTask[]> {
-    // One read for the whole window: both readers resolve the programme's
-    // tasks in a single call, so a six-day window is not six queries.
-    if (enrolment.programmeVersionId) {
-      return this.contentReader.tasksForProgrammeVersion(
-        enrolment.programmeVersionId,
-      );
-    }
-
-    return this.contentReader.tasksForProgramme(enrolment.programmeSlug);
+    return tasksForEnrolment(this.contentReader, enrolment);
   }
 
   private rowsForWindow(
