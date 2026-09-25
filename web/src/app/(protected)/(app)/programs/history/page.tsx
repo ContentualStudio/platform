@@ -8,8 +8,8 @@ import { loadStageContext } from "@/lib/stage-gate";
 export default function ProgrammeHistoryPage() {
   return (
     <RetryBoundary
-      description="We couldn't load your programme history. Please try again."
-      title="Something went wrong"
+      description="Something went wrong fetching your programmes. Please try again."
+      title="We couldn't load your history"
     >
       <Suspense fallback={<ProgrammeHistorySkeleton />}>
         <ProgrammeHistoryContent />

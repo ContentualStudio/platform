@@ -10,11 +10,12 @@ import { loadStageContext } from "@/lib/stage-gate";
 // can start is decided by the api; this page only renders that answer.
 export default function ProgrammeSlugWelcomePage({
   params,
+  searchParams,
 }: PageProps<"/programs/[slug]/welcome">) {
   return (
     <RetryBoundary description="We couldn't load this programme. Please try again.">
       <Suspense fallback={<SetupSkeleton />}>
-        <ProgrammeSlugWelcomeContent params={params} />
+        <ProgrammeSlugWelcomeContent params={params} searchParams={searchParams} />
       </Suspense>
     </RetryBoundary>
   );
@@ -22,9 +23,11 @@ export default function ProgrammeSlugWelcomePage({
 
 async function ProgrammeSlugWelcomeContent({
   params,
-}: Pick<PageProps<"/programs/[slug]/welcome">, "params">) {
-  const [{ slug }, { profile, setup }] = await Promise.all([
+  searchParams,
+}: Pick<PageProps<"/programs/[slug]/welcome">, "params" | "searchParams">) {
+  const [{ slug }, query, { profile, setup }] = await Promise.all([
     params,
+    searchParams,
     loadStageContext(),
   ]);
 
@@ -38,6 +41,8 @@ async function ProgrammeSlugWelcomeContent({
         email: profile.user.email,
         name: profile.stage1.name || profile.user.name,
       })}
+      // Opened from a programme history row: offer the way back there.
+      back={query.from === "history" ? { href: "/programs/history", label: "Back to history" } : undefined}
       slug={slug}
     />
   );

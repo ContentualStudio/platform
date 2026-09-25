@@ -4,5 +4,10 @@ const COVERS: Record<string, string> = {
 };
 
 export function coverForProgramme(id: string): string {
-  return COVERS[id] ?? "/brand/challenge-hero-bg.jpg";
+  return programmeCoverOrNull(id) ?? "/brand/challenge-hero-bg.jpg";
+}
+
+/** The programme's own artwork, or null where a generic image would mislead. */
+export function programmeCoverOrNull(id: string): string | null {
+  return COVERS[id] ?? null;
 }

@@ -13,6 +13,7 @@ import {
   CircleX,
   Clock,
   Flame,
+  History,
   Send,
 } from "lucide-react";
 import {
@@ -785,6 +786,31 @@ export function DailyCockpitDashboard({
             "min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1.4fr)_minmax(310px,0.6fr)] min-[1100px]:items-stretch",
         )}
       >
+        <Link
+          className={cn(
+            "group flex min-h-22 items-center gap-5 rounded-xl bg-accent/10 px-6.5 py-4 transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-0.5 hover:bg-accent/15 hover:shadow-[0_16px_34px_rgb(249_86_22/0.18)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+            isVisual && "min-[1100px]:col-span-2",
+          )}
+          href="/programs/history"
+        >
+          <span
+            aria-hidden
+            className="grid size-11.5 shrink-0 place-items-center rounded-full bg-background text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground"
+          >
+            <History className="size-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xs font-extrabold uppercase tracking-wide text-accent">
+              Your journey
+            </span>
+            <span className="block text-xl font-bold tracking-tight text-foreground">
+              Programme history
+            </span>
+            <span className="block text-sm text-muted">
+              Review in-progress and completed programmes
+            </span>
+          </span>
+        </Link>
         <section
           aria-label="Dashboard concept switcher"
           className={cn(

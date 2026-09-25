@@ -8,6 +8,7 @@ import { Birthstone } from "next/font/google";
 import {
   AlertCircle,
   CheckSquare,
+  ChevronLeft,
   Clock3,
   Play,
   RotateCw,
@@ -40,13 +41,15 @@ interface WelcomePageProps {
   name: string | null;
   /** A programme chosen from the eligible list. Omitted for the matched programme. */
   slug?: string;
+  /** Where the page was opened from, when that place deserves a way back. */
+  back?: { href: string; label: string };
 }
 
 async function matchedWelcome(): Promise<ProgrammeWelcome> {
   return { programme: await getWelcomeContent(), start: "startable" };
 }
 
-export function WelcomePage({ name, slug }: WelcomePageProps) {
+export function WelcomePage({ back, name, slug }: WelcomePageProps) {
   const router = useRouter();
   const eyebrow = slug ? "Welcome to your challenge" : "Welcome to your first challenge";
 
@@ -87,6 +90,7 @@ export function WelcomePage({ name, slug }: WelcomePageProps) {
   return (
     <main className="flex min-h-dvh w-full flex-col items-center overflow-y-auto bg-background text-foreground">
       <WelcomeHero
+        back={back}
         beginError={mutation.isError ? mutation.error : null}
         eyebrow={eyebrow}
         isPending={mutation.isPending}
@@ -107,6 +111,7 @@ export function WelcomePage({ name, slug }: WelcomePageProps) {
 }
 
 function WelcomeHero({
+  back,
   beginError,
   eyebrow,
   isPending,
@@ -115,6 +120,7 @@ function WelcomeHero({
   programme,
   start,
 }: {
+  back?: { href: string; label: string };
   beginError: unknown;
   eyebrow: string;
   isPending: boolean;
@@ -137,6 +143,15 @@ function WelcomeHero({
         aria-hidden="true"
         className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.5)_0%,rgba(0,0,0,0.2)_40%,rgba(0,0,0,0.4)_70%,rgba(0,0,0,0.7)_100%)]"
       />
+      {back ? (
+        <Link
+          className="absolute top-6 left-6 z-3 inline-flex items-center gap-2 text-xs font-bold text-immersive-fg/75 transition-colors hover:text-immersive-fg"
+          href={back.href}
+        >
+          <ChevronLeft aria-hidden className="size-3.5" strokeWidth={2.4} />
+          {back.label}
+        </Link>
+      ) : null}
 
       <div className="relative z-2 mx-6 w-[90%] max-w-160 rounded-[28px] border border-white/12 bg-white/8 px-13 py-12 text-center shadow-lifted backdrop-blur-xl dark:border-white/8 dark:bg-black/40">
         <p className="mb-1 text-[15px] font-medium uppercase tracking-[0.04em] text-immersive-fg/70">

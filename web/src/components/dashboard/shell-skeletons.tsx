@@ -214,25 +214,19 @@ export function EligibleProgrammesSkeleton() {
 export function ProgrammeHistorySkeleton() {
   return (
     <div aria-hidden data-skeleton className="w-full pb-14">
-      <div className="mb-6">
-        <div className="mb-2 h-3 w-28 rounded-full bg-foreground/5" />
-        <div className="mb-3 h-8 w-64 rounded-lg bg-foreground/5" />
-        <div className="h-4 w-full max-w-xl rounded-lg bg-foreground/5" />
+      <div className="mb-7 h-3 w-14 rounded-full bg-foreground/5" />
+      <div className="mb-3 h-4 w-28 rounded-full bg-foreground/5" />
+      <div className="mb-3 h-8 w-64 rounded-lg bg-foreground/5" />
+      <div className="h-4 w-full max-w-xl rounded-lg bg-foreground/5" />
+      <div className="mt-6 flex flex-wrap gap-2">
+        {["one", "two", "three"].map((item) => (
+          <div className="h-15 w-37.5 rounded-xl bg-foreground/5" key={item} />
+        ))}
       </div>
-      <div className="mb-3 h-6 w-32 rounded-lg bg-foreground/5" />
+      <div className="mt-4 mb-5 h-11 border-b border-border" />
       <div className="flex flex-col gap-3">
         {["one", "two", "three"].map((item) => (
-          <div
-            className="flex items-center justify-between gap-4 rounded-2xl bg-surface p-6"
-            key={item}
-          >
-            <div className="flex-1">
-              <div className="mb-2 h-7 w-24 rounded-full bg-foreground/5" />
-              <div className="mb-2 h-6 w-1/2 rounded-lg bg-foreground/5" />
-              <div className="h-4 w-1/3 rounded-lg bg-foreground/5" />
-            </div>
-            <div className="h-10 w-40 rounded-lg bg-foreground/5" />
-          </div>
+          <div className="h-26 rounded-2xl bg-foreground/5" key={item} />
         ))}
       </div>
     </div>

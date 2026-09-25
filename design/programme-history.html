@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programme history — review</title>
+<style>
+:root {
+  --bg:#ffffff; --surface:#f5f5f5; --fg:#000000; --muted:#a0a0a0;
+  --border-soft:#e0e0e0; --accent:#f95616; --accent-on:#ffffff; --accent-green:#34c759;
+}
+[data-theme="dark"] {
+  --bg:#121212; --surface:#1e1e1e; --fg:#f0f0f0; --muted:#888888; --border-soft:#333333;
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font:400 14px/1.5 'Inter','Metropolis',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 40px 28px 80px; }
+.theme-btn { position:fixed; top:18px; right:18px; z-index:5; height:40px; padding:0 16px; border-radius:999px; border:1px solid var(--border-soft); background:var(--surface); color:var(--fg); font:600 13px inherit; cursor:pointer; }
+.theme-btn:hover { border-color:var(--fg); }
+
+/* back + header */
+.studio-back { display:inline-flex; align-items:center; gap:8px; margin-bottom:28px; padding:0; border:0; background:none; color:var(--muted); font:700 13px inherit; cursor:pointer; }
+.studio-back:hover { color:var(--fg); }
+.ph-head { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; }
+.ph-head-main { flex:1; min-width:0; }
+.ph-eyebrow { font-size:16px; color:var(--muted); font-weight:500; margin-bottom:12px; }
+.ph-title { font-size:32px; font-weight:800; letter-spacing:-.02em; margin:0; }
+.ph-sub { font-size:13px; line-height:1.5; color:var(--muted); margin:8px 0 0; }
+
+/* summary pills */
+.ph-stats { margin:24px 0 0; }
+.db-status-pills { display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; }
+.db-status-pill { display:flex; min-width:150px; align-items:center; gap:10px; padding:13px 14px; border:1px solid var(--border-soft); border-radius:20px; background:var(--bg); }
+.db-status-row { display:flex; width:100%; min-width:0; align-items:center; gap:10px; }
+.db-status-icon { display:grid; width:34px; height:34px; flex:0 0 auto; place-items:center; border-radius:12px; background:var(--surface); color:var(--accent); }
+.db-status-icon svg { width:17px; height:17px; }
+.db-status-copy strong { display:block; color:var(--fg); font-size:14px; line-height:1.2; }
+.db-status-copy > span { display:block; margin-top:2px; color:var(--muted); font-size:10px; }
+
+/* tabs — clean underline, one accent */
+.ph-tabs { display:flex; gap:2px; margin-top:17px; border-bottom:1px solid var(--border-soft); }
+.ph-tab { position:relative; display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border:0; background:none; color:var(--muted); font:700 14px inherit; cursor:pointer; transition:color .2s ease; }
+.ph-tab:hover { color:var(--fg); }
+.ph-tab.active { color:var(--fg); }
+.ph-tab.active::after { content:''; position:absolute; left:12px; right:12px; bottom:-1px; height:2px; border-radius:2px; background:var(--accent); }
+
+#phBody { margin-top:20px; }
+.ph-list { display:flex; flex-direction:column; gap:12px; }
+.ph-note { margin:16px 0 0; font-size:14px; color:var(--muted); }
+.ph-entry { display:flex; align-items:center; gap:20px; width:100%; text-align:left; padding:18px 22px; border-radius:28px; background:var(--surface); border:1px solid var(--border-soft); cursor:pointer; font:inherit; color:inherit; transition:border-color .35s ease, transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease; }
+.ph-entry:hover { transform:translateY(-2px); }
+.ph-entry.is-progress:hover { border-color:var(--accent); box-shadow:0 16px 34px rgba(249,86,22,.16); }
+.ph-entry.is-completed:hover { border-color:var(--accent-green); box-shadow:0 16px 34px rgba(52,199,89,.18); }
+.ph-entry.is-unavailable:hover { border-color:var(--muted); box-shadow:0 16px 34px rgba(0,0,0,.08); }
+.ph-entry.is-unavailable { border-style:dashed; }
+.ph-entry-media { flex:0 0 auto; width:56px; height:56px; border-radius:16px; overflow:hidden; background:var(--bg); border:1px solid var(--border-soft); display:grid; place-items:center; }
+.ph-entry-media svg { width:20px; height:20px; color:var(--muted); }
+.ph-entry-main { flex:1; min-width:0; }
+.ph-entry-top { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+.ph-name { font-size:17px; font-weight:800; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ph-status { flex:0 0 auto; display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; }
+.ph-status i { width:7px; height:7px; border-radius:50%; }
+.ph-status.is-progress { color:var(--accent); } .ph-status.is-progress i { background:var(--accent); }
+.ph-status.is-completed { color:var(--accent-green); } .ph-status.is-completed i { background:var(--accent-green); }
+.ph-status.is-unavailable { color:var(--muted); } .ph-status.is-unavailable i { background:var(--muted); }
+.ph-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin-bottom:12px; }
+.ph-track { padding:3px 9px; border-radius:999px; border:1px solid var(--border-soft); background:var(--bg); font-size:11px; font-weight:700; color:var(--muted); }
+.ph-dot { width:3px; height:3px; border-radius:50%; background:var(--border-soft); }
+.ph-bar { height:8px; border-radius:999px; background:var(--bg); border:1px solid var(--border-soft); overflow:hidden; }
+.ph-bar span { display:block; height:100%; border-radius:999px; background:var(--accent); }
+.ph-entry.is-completed .ph-bar span { background:var(--accent-green); }
+.ph-entry.is-unavailable .ph-bar span { background:var(--muted); }
+.ph-pct { flex:0 0 auto; text-align:right; min-width:88px; }
+.ph-pct strong { display:block; font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1; }
+.ph-pct span { font-size:12px; font-weight:600; color:var(--muted); }
+.ph-arrow { flex:0 0 auto; width:34px; height:34px; border-radius:50%; border:1px solid var(--border-soft); display:grid; place-items:center; color:var(--muted); background:var(--bg); }
+.ph-entry:hover .ph-arrow { border-color:var(--accent); color:var(--accent); }
+.ph-entry.is-completed:hover .ph-arrow { border-color:var(--accent-green); color:var(--accent-green); }
+.ph-entry.is-unavailable:hover .ph-arrow { border-color:var(--fg); color:var(--fg); }
+.ph-state { display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; padding:64px 24px; border:1px solid var(--border-soft); border-radius:28px; background:var(--surface); }
+.ph-state-art { display:grid; place-items:center; width:72px; height:72px; border-radius:50%; background:var(--bg); border:1px solid var(--border-soft); color:var(--muted); }
+.ph-state h3 { font-size:20px; font-weight:800; margin:4px 0 0; }
+.ph-state p { font-size:14px; color:var(--muted); margin:0; max-width:40ch; }
+.ph-state .ph-cta { margin-top:8px; min-height:44px; padding:0 24px; border:0; border-radius:999px; background:var(--accent); color:var(--accent-on); font-size:14px; font-weight:700; cursor:pointer; }
+@media (max-width:720px){ .ph-head{flex-direction:column;gap:16px;} .ph-entry{flex-wrap:wrap;gap:14px;} .ph-pct{text-align:left;} }
+</style>
+</head>
+<body data-theme="light">
+<button class="theme-btn" onclick="toggleTheme()" id="themeBtn">Dark mode</button>
+<div class="wrap">
+  <button class="studio-back" type="button" onclick="alert('Back to home (in the app)')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Home
+  </button>
+  <div class="ph-head">
+    <div class="ph-head-main">
+      <div class="ph-eyebrow">Profile · Your journey</div>
+      <h1 class="ph-title">Programme history</h1>
+      <p class="ph-sub">Every programme you've started, the one you're in and the ones behind you, with how far you got.</p>
+      <div class="db-status-pills ph-stats" id="phSummary"></div>
+    </div>
+  </div>
+  <div class="ph-tabs" id="phTabs" role="tablist" aria-label="Filter programme history"></div>
+  <div id="phBody" aria-live="polite"></div>
+</div>
+
+<script>
+var ENTRIES = [
+  { id:'enr-01', slug:'the-jump-start', status:'in_progress', known:true,  name:'The Jump Start', track:'Consistency', started:'1 Oct 2025', completed:'', days:7,  duration:15 },
+  { id:'enr-02', slug:'the-foundation', status:'completed',  known:true,  name:'The Foundation', track:'Programme',   started:'12 Aug 2025', completed:'10 Sep 2025', days:30, duration:30 },
+  { id:'enr-03', slug:'first-100-fans', status:'completed',  known:true,  name:'First 100 Fans', track:'Growth',     started:'3 Jun 2025',  completed:'23 Jun 2025', days:21, duration:21 },
+  { id:'enr-04', slug:'retired-sprint', status:'abandoned',  known:false, name:'Programme unavailable', track:'', started:'2 Apr 2025',  completed:'9 Apr 2025',  days:5,  duration:10 }
+];
+var tab = 'empty';
+
+function bucket(e){ if(!e.known) return 'unavailable'; if(e.status === 'in_progress') return 'progress'; return 'completed'; }
+function pct(e){ return e.status === 'completed' ? 100 : Math.max(0, Math.min(100, Math.round(e.days / e.duration * 100))); }
+function buckets(){
+  var b = { progress:[], completed:[], unavailable:[] };
+  ENTRIES.forEach(function(e){ b[bucket(e)].push(e); });
+  return b;
+}
+var TABS = [ {id:'empty',label:'Empty state'}, {id:'progress',label:'In progress'}, {id:'completed',label:'Completed'}, {id:'unavailable',label:'Unavailable'} ];
+
+function icon(name){
+  var p = {
+    progress:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+    completed:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    unavailable:'<rect x="4" y="10.5" width="16" height="9.5" rx="2.5"/><path d="M7.75 10.5V7.75a4.25 4.25 0 0 1 8.5 0v2.75"/>'
+  };
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p[name]+'</svg>';
+}
+function pill(kind, count, label){
+  return '<div class="db-status-pill"><div class="db-status-row"><span class="db-status-icon">'+icon(kind)+'</span><div class="db-status-copy"><strong>'+count+'</strong><span>'+label+'</span></div></div></div>';
+}
+function statusLabel(e){
+  var b = bucket(e);
+  return '<span class="ph-status is-'+b+'"><i></i>'+(b==='progress'?'In progress':b==='completed'?'Completed':'Unavailable')+'</span>';
+}
+function entry(e){
+  var b = bucket(e);
+  var media = e.known
+    ? '<span class="ph-entry-media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>'
+    : '<span class="ph-entry-media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="9.5" rx="2.5"/><path d="M7.75 10.5V7.75a4.25 4.25 0 0 1 8.5 0v2.75"/></svg></span>';
+  var meta = (e.track ? '<span class="ph-track">'+e.track+'</span><span class="ph-dot"></span>' : '') + '<span>Started '+e.started+'</span>';
+  if (e.completed) meta += '<span class="ph-dot"></span><span>'+(e.status==='completed'?'Completed ':'Ended ')+e.completed+'</span>';
+  var p = pct(e);
+  return '<button class="ph-entry is-'+b+'" type="button">'+media+
+    '<div class="ph-entry-main"><div class="ph-entry-top"><span class="ph-name">'+e.name+'</span>'+statusLabel(e)+'</div>'+
+    '<div class="ph-meta">'+meta+'</div><div class="ph-bar"><span style="width:'+p+'%;"></span></div></div>'+
+    '<div class="ph-pct"><strong>'+p+'%</strong><span>'+e.days+' of '+e.duration+' days</span></div>'+
+    '<span class="ph-arrow"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></span>'+
+    '</button>';
+}
+function emptyState(){
+  return '<div class="ph-state"><div class="ph-state-art"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>'+
+    '<h3>No programmes yet</h3><p>Start your first programme and it will show up here with your progress.</p>'+
+    '<button class="ph-cta" type="button">Browse programmes</button></div>';
+}
+function render(){
+  var b = buckets();
+  document.getElementById('phSummary').innerHTML =
+    pill('progress', b.progress.length, 'In progress') +
+    pill('completed', b.completed.length, 'Completed') +
+    pill('unavailable', b.unavailable.length, 'Unavailable');
+  document.getElementById('phTabs').innerHTML = TABS.map(function(t){
+    return '<button class="ph-tab'+(tab===t.id?' active':'')+'" type="button" role="tab" aria-selected="'+(tab===t.id)+'" onclick="setTab(\''+t.id+'\')">'+t.label+'</button>';
+  }).join('');
+  var body = document.getElementById('phBody');
+  if (tab === 'empty'){ body.innerHTML = emptyState(); return; }
+  var rows = b[tab];
+  body.innerHTML = rows.length
+    ? '<div class="ph-list">'+rows.map(entry).join('')+'</div>'
+    : '<p class="ph-note">Nothing in this view yet.</p>';
+}
+function setTab(id){ tab = id; render(); }
+function toggleTheme(){
+  var el = document.body, dark = el.getAttribute('data-theme') === 'dark';
+  el.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = dark ? 'Dark mode' : 'Light mode';
+}
+render();
+</script>
+</body></html>

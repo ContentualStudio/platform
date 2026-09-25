@@ -5,7 +5,9 @@ import {
   RETIRED_PROGRAMME_TITLE,
   formatHistoryDate,
   historyStatusLabel,
+  historyTabs,
   historyTitle,
+  initialHistoryTab,
 } from "./programme-history";
 
 const entry = {
@@ -36,6 +38,28 @@ test("each status has its own label", () => {
   assert.equal(historyStatusLabel({ ...entry, status: "active" }), "In progress");
   assert.equal(historyStatusLabel(entry), "Completed");
   assert.equal(historyStatusLabel({ ...entry, status: "abandoned" }), "Ended early");
+  assert.equal(historyStatusLabel({ ...entry, title: null }), "Unavailable");
+});
+
+test("a programme gone from the catalogue moves to Unavailable, whatever its status", () => {
+  const running = { ...entry, enrolmentId: "run", status: "active" as const, endedAt: null };
+  const retired = { ...entry, enrolmentId: "gone", title: null };
+  const retiredRunning = { ...running, enrolmentId: "gone-run", title: null };
+
+  const tabs = historyTabs({ inProgress: [running, retiredRunning], past: [entry, retired] });
+
+  assert.deepEqual(tabs.progress.map((row) => row.enrolmentId), ["run"]);
+  assert.deepEqual(tabs.past.map((row) => row.enrolmentId), ["e1"]);
+  assert.deepEqual(tabs.unavailable.map((row) => row.enrolmentId), ["gone-run", "gone"]);
+});
+
+test("history opens on the first tab that has something in it", () => {
+  assert.equal(initialHistoryTab(historyTabs({ inProgress: [], past: [entry] })), "past");
+  assert.equal(
+    initialHistoryTab(historyTabs({ inProgress: [], past: [{ ...entry, title: null }] })),
+    "unavailable",
+  );
+  assert.equal(initialHistoryTab(historyTabs({ inProgress: [], past: [] })), "progress");
 });
 
 test("dates render in the user's timezone", () => {
