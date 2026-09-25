@@ -6,6 +6,7 @@ import { ProgramsView } from "@/components/programs/programs-view";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
 import { parseProgramsTab } from "@/lib/programs";
+import { getCurrentProgrammeServer } from "@/lib/server-current-programme";
 import { getProgrammeTasksServer } from "@/lib/server-programme-tasks";
 import { loadStageContext } from "@/lib/stage-gate";
 
@@ -26,24 +27,29 @@ async function ProgramsContent({
 }: {
   searchParams: PageProps<"/programs">["searchParams"];
 }) {
-  const { profile, setup } = await loadStageContext();
-  const params = (await searchParams) as Record<
-    string,
-    string | string[] | undefined
-  >;
-  const programme = setup?.assignedProgramme ?? null;
-
-  if (!programme) {
-    redirect("/challenge-setup");
-  }
-
-  if (!setup?.programmeStarted) {
-    redirect("/challenge-setup/welcome");
+  // All three are independent — the api resolves the enrolment itself for
+  // tasks — so they go together rather than in three serial round trips.
+  const [{ profile, setup }, current, tasks, params] = await Promise.all([
+    loadStageContext(),
+    getCurrentProgrammeServer(),
+    getProgrammeTasksServer(),
+    searchParams as Promise<Record<string, string | string[] | undefined>>,
+  ]);
+  if (!current) {
+    // No journey under way: either nothing assigned yet, or one finished and
+    // no new one started. The setup record says which prompt to show.
+    redirect(
+      setup?.programmeStarted
+        ? "/programs/available"
+        : setup?.assignedProgramme
+          ? "/challenge-setup/welcome"
+          : "/challenge-setup",
+    );
   }
 
   const progress = deriveChallengeProgress({
-    day1ScheduledFor: setup.day1ScheduledFor,
-    durationDays: programme.durationDays,
+    day1ScheduledFor: current.day1ScheduledFor,
+    durationDays: current.durationDays,
     timezone: profile.stage1.timezone,
     now: await getDashboardRenderTime(),
   });
@@ -52,12 +58,10 @@ async function ProgramsContent({
     redirect("/challenge-setup");
   }
 
-  const tasks = await getProgrammeTasksServer();
-
   return (
     <ProgramsView
       initialTab={parseProgramsTab(params.tab)}
-      programme={programme}
+      programme={current.programme}
       progress={progress}
       tasks={tasks}
     />

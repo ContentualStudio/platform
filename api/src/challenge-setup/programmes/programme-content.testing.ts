@@ -22,15 +22,23 @@ const programmeForVersion = (programmeVersionId: string): Programme | undefined 
 
 // Unit and event tests deliberately keep the old deterministic catalogue as a
 // fixture. Production modules inject ProgrammeContentRepository instead.
+function withIdentity(programme: Programme) {
+  return { programme, sourceDocumentId: programme.id };
+}
+
 export const staticProgrammeContentReader: ProgrammeContentReader = {
   findProgramme: async (key) => findProgramme(key),
+  findProgrammeWithIdentity: async (key) => {
+    const programme = findProgramme(key);
+    return programme ? withIdentity(programme) : undefined;
+  },
   listActiveProgrammes: async () => programmeContent.filter(Boolean),
   // The fixture catalogue is keyed by slug and carries no separate mirror
   // document id, so identity is the slug on both sides.
-  activeProgrammeIdentities: async () =>
+  listActiveProgrammesWithIdentity: async () =>
     programmeContent
       .filter(Boolean)
-      .map((programme) => ({ slug: programme.id, sourceDocumentId: programme.id })),
+      .map((programme) => ({ programme, sourceDocumentId: programme.id })),
   tasksForProgramme: async (key) => tasksForProgramme(key),
   tasksForProgrammeDay: async (programmeKey, dayNumber) =>
     tasksForProgramme(programmeKey).filter((task) => task.dayNumber === dayNumber),
@@ -52,6 +60,10 @@ export const staticProgrammeContentReader: ProgrammeContentReader = {
   },
   findProgrammeVersion: async (programmeVersionId) =>
     programmeForVersion(programmeVersionId),
+  findProgrammeVersionWithIdentity: async (programmeVersionId) => {
+    const programme = programmeForVersion(programmeVersionId);
+    return programme ? withIdentity(programme) : undefined;
+  },
   tasksForProgrammeVersion: async (programmeVersionId) => {
     const key = programmeKeyForVersion(programmeVersionId);
     return key ? tasksForProgramme(key) : [];
@@ -147,10 +159,15 @@ export class RecordingProgrammeContentReader implements ProgrammeContentReader {
     return key && this.published.has(key) ? findProgramme(key) : undefined;
   }
 
+  findProgrammeWithIdentity =
+    staticProgrammeContentReader.findProgrammeWithIdentity;
+  findProgrammeVersionWithIdentity =
+    staticProgrammeContentReader.findProgrammeVersionWithIdentity;
+
   tasksForProgramme = staticProgrammeContentReader.tasksForProgramme;
   listActiveProgrammes = staticProgrammeContentReader.listActiveProgrammes;
-  activeProgrammeIdentities =
-    staticProgrammeContentReader.activeProgrammeIdentities;
+  listActiveProgrammesWithIdentity =
+    staticProgrammeContentReader.listActiveProgrammesWithIdentity;
   tasksForProgrammeDay = staticProgrammeContentReader.tasksForProgrammeDay;
   findProgrammeTask = staticProgrammeContentReader.findProgrammeTask;
   tasksForWeek = staticProgrammeContentReader.tasksForWeek;

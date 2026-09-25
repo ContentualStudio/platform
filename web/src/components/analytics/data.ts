@@ -9,42 +9,15 @@ export interface GrowthPoint {
   value: number;
 }
 
-export type Plan = "free" | "creator";
-
-export interface PlanEntitlements {
-  windows: GrowthWindow[];
-  defaultWindow: GrowthWindow;
-  /** engagement rate / impressions / profile visits in the snapshot. */
-  summaryMetrics: boolean;
-  /** full Recent Posts list (Free only sees Top 3 by views). */
-  recentPosts: boolean;
-  /** max rows shown in Top Posts. */
-  topPostsLimit: number;
-}
-
-export const PLAN_ENTITLEMENTS: Record<Plan, PlanEntitlements> = {
-  free: {
-    windows: [7],
-    defaultWindow: 7,
-    summaryMetrics: false,
-    recentPosts: false,
-    topPostsLimit: 3,
-  },
-  creator: {
-    windows: [7, 30, 90],
-    defaultWindow: 30,
-    summaryMetrics: true,
-    recentPosts: true,
-    topPostsLimit: Number.POSITIVE_INFINITY,
-  },
-};
-
 /** Default to 30d when permitted, else the longest permitted window. */
-export function defaultWindowForPlan(plan: Plan): GrowthWindow {
-  const { windows, defaultWindow } = PLAN_ENTITLEMENTS[plan];
-  return windows.includes(defaultWindow)
-    ? defaultWindow
-    : windows[windows.length - 1];
+export function defaultWindowFor(allowed: readonly number[]): GrowthWindow {
+  if (allowed.includes(30)) {
+    return 30;
+  }
+
+  const longest = Math.max(...allowed);
+
+  return longest === 7 || longest === 90 ? longest : 30;
 }
 
 export interface SnapshotData {
@@ -212,7 +185,6 @@ export interface SnapshotKpi {
   title: string;
   value: string;
   changePercent: number | null;
-  gated: boolean;
 }
 
 /** Four snapshot tiles, in the design's left-to-right order. */
@@ -223,21 +195,18 @@ export function snapshotKpis(snapshot: SnapshotData): SnapshotKpi[] {
       title: "Total Impressions",
       value: formatCompact(snapshot.impressions),
       changePercent: null,
-      gated: true,
     },
     {
       id: "profileVisits",
       title: "Profile Visits",
       value: formatCompact(snapshot.profileVisits),
       changePercent: null,
-      gated: true,
     },
     {
       id: "engagementRate",
       title: "Engagement Rate",
       value: formatPercent(snapshot.engagementRate),
       changePercent: null,
-      gated: true,
     },
     {
       id: "followers",
@@ -247,7 +216,6 @@ export function snapshotKpis(snapshot: SnapshotData): SnapshotKpi[] {
         snapshot.followerDeltaWeek,
         snapshot.followers,
       ),
-      gated: false,
     },
   ];
 }

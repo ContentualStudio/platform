@@ -1193,6 +1193,19 @@ export async function seedFirstTake(
   const lessonsBySlug = new Map<string, SeedDocument>();
   for (const lesson of firstTakeV11Manifest.lessons) {
     const attachments = resourceAttachments(lesson, resourceMediaIds);
+    // Publishing a lesson requires its tagging vocabulary. The workbook does
+    // not tag lessons, so the day comes from the lesson's module, the content
+    // type from that module's tasks, and lessonType is a placeholder: every
+    // seeded lesson is an article, which is the type that carries `body`.
+    const lessonModule = firstTakeV11Manifest.modules.find(
+      (moduleSpec) => moduleSpec.slug === lesson.moduleSlug,
+    );
+    if (!lessonModule) {
+      throw new Error(`Missing module ${lesson.moduleSlug} for ${lesson.slug}`);
+    }
+    const lessonTask = firstTakeV11Manifest.tasks.find(
+      (task) => task.moduleSlug === lesson.moduleSlug,
+    );
     const saved = await upsert(
       payload,
       "lessons",
@@ -1202,6 +1215,13 @@ export async function seedFirstTake(
         slug: lesson.slug,
         summary: lesson.summary,
         body: richText(lesson.summary),
+        lessonType: "article",
+        skillLevel: firstTakeV11Manifest.programme.experienceLevel,
+        contentType: lessonTask?.contentType ?? "video",
+        platforms: ["instagram"],
+        programmeRelevance: [idOf(programme)],
+        programmeDayStart: lessonModule.dayNumber,
+        programmeDayEnd: lessonModule.dayNumber,
         ...(attachments.length > 0 ? { attachments } : {}),
       },
       result,

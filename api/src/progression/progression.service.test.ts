@@ -28,9 +28,8 @@ interface ManagerOptions {
   insertReturnsOrdinal?: number | null; // null models a lost/replayed gate
 }
 
-function buildManager(options: ManagerOptions = {}) {
-  const setup =
-    options.setup === undefined
+function resolveSetup(options: ManagerOptions) {
+  return options.setup === undefined
       ? {
           assignedProgrammeId: PROGRAMME_ID,
           assignedProgrammeAssignmentId: "assignment-1",
@@ -39,12 +38,10 @@ function buildManager(options: ManagerOptions = {}) {
       : options.setup
         ? { assignedProgrammeAssignmentId: "assignment-1", ...options.setup }
         : null;
+}
 
+function buildManager(options: ManagerOptions = {}) {
   const query = queryRouter([
-    {
-      match: (sql) => sql.includes('SELECT "assignedProgrammeId", "programmeStartedAt"'),
-      handle: () => (setup ? [setup] : []),
-    },
     {
       match: (sql) => sql.includes('INSERT INTO "programme_completion"'),
       handle: () =>
@@ -71,7 +68,18 @@ function buildService(managerOptions: ManagerOptions = {}) {
   const harness = createTransactionHarness(buildManager(managerOptions));
   const emitter = fakeEmitter();
   const dispatcher = fakeDispatcher({ isTransactionOpen: harness.isTransactionOpen });
+  const setup = resolveSetup(managerOptions);
   const enrolments = {
+    // Completion resolves the journey under way, not the assignment.
+    findActiveForUpdate: async () =>
+      setup?.assignedProgrammeId && setup.programmeStartedAt
+        ? {
+            id: "enrolment-1",
+            programmeSlug: setup.assignedProgrammeId,
+            programmeVersionId: null,
+            assignmentId: setup.assignedProgrammeAssignmentId ?? null,
+          }
+        : null,
     completeActiveInTransaction: async () => undefined,
   };
 
@@ -124,22 +132,22 @@ test("count reflects the ordinal minted by the gate, not a fixed number", async 
   );
 });
 
-test("completing without an assigned programme throws NO_ASSIGNED_PROGRAMME", async () => {
+test("completing with no programme under way throws NO_ACTIVE_PROGRAMME", async () => {
   const { service } = buildService({ setup: null });
 
   await assert.rejects(
     () => service.completeProgramme(user),
-    /NO_ASSIGNED_PROGRAMME|No programme has been assigned/,
+    /NO_ACTIVE_PROGRAMME|No programme is currently under way/,
   );
 });
 
-test("completing before the programme has started throws PROGRAMME_NOT_STARTED", async () => {
+test("completing before the programme has started throws NO_ACTIVE_PROGRAMME", async () => {
   const { service } = buildService({
     setup: { assignedProgrammeId: PROGRAMME_ID, programmeStartedAt: null },
   });
 
   await assert.rejects(
     () => service.completeProgramme(user),
-    /PROGRAMME_NOT_STARTED|Begin the programme/,
+    /NO_ACTIVE_PROGRAMME|No programme is currently under way/,
   );
 });

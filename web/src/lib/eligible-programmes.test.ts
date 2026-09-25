@@ -9,6 +9,7 @@ const base = {
   durationDays: 21,
   durationLabel: "21 days",
   description: "The entry point.",
+  locked: false,
   unlocked: false,
   unlockedAt: null,
   newlyUnlocked: false,
@@ -45,4 +46,56 @@ test("a payload missing the slug is rejected rather than rendered without a key"
   const { slug: _slug, ...withoutSlug } = base;
 
   assert.equal(eligibleProgrammeSchema.safeParse(withoutSlug).success, false);
+});
+
+test("a locked programme reaching the list is one the user has unlocked", () => {
+  const programme = eligibleProgrammeSchema.parse({
+    ...base,
+    locked: true,
+    unlocked: true,
+    unlockedAt: "2026-09-01T10:00:00.000Z",
+  });
+
+  assert.equal(programme.locked, true);
+  assert.equal(programme.unlocked, true);
+});
+
+test("the plan gate defaults open, so an api without it changes nothing", () => {
+  const programme = eligibleProgrammeSchema.parse(base);
+
+  assert.equal(programme.minimumTier, "free");
+  assert.equal(programme.requiresUpgrade, false);
+});
+
+test("a programme above the user's plan carries the tier the card names", () => {
+  const programme = eligibleProgrammeSchema.parse({
+    ...base,
+    minimumTier: "creator",
+    requiresUpgrade: true,
+  });
+
+  assert.equal(programme.minimumTier, "creator");
+  assert.equal(programme.requiresUpgrade, true);
+  // Independent of the engine's unlock gate.
+  assert.equal(programme.locked, false);
+});
+
+test("card targets and the active-programme block default when the api omits them", () => {
+  const programme = eligibleProgrammeSchema.parse(base);
+
+  assert.deepEqual(programme.targetPlatforms, []);
+  assert.deepEqual(programme.targetContentTypes, []);
+  assert.equal(programme.startBlockedByActive, false);
+});
+
+test("card targets and the active-programme block parse when present", () => {
+  const programme = eligibleProgrammeSchema.parse({
+    ...base,
+    targetPlatforms: ["instagram", "tiktok"],
+    targetContentTypes: ["reel"],
+    startBlockedByActive: true,
+  });
+
+  assert.deepEqual(programme.targetPlatforms, ["instagram", "tiktok"]);
+  assert.equal(programme.startBlockedByActive, true);
 });

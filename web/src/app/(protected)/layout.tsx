@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ReferralCapture } from "@/components/billing/referral-capture";
 import { InAppNotificationsProvider } from "@/components/notifications/in-app-notifications-provider";
 import { ProfileGate } from "@/components/dashboard/profile-gate";
 
@@ -17,6 +18,7 @@ export default function ProtectedLayout({
       <Suspense fallback={null}>
         <ProfileGate />
       </Suspense>
+      <ReferralCapture />
       <InAppNotificationsProvider>{children}</InAppNotificationsProvider>
     </>
   );

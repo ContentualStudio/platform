@@ -3,10 +3,13 @@ import { ConfigService } from "@nestjs/config";
 import {
   findTier,
   listTiers,
+  paidTierKeys,
   tierKeys,
   type BillingTier,
+  type PaidTierKey,
   type TierKey,
 } from "./billing-tiers";
+import type { PriceTierMap } from "./subscription-state";
 
 /**
  * The one definition every Billing surface reads tiers and offers through.
@@ -21,6 +24,8 @@ export interface FoundingOffer {
   readonly enabled: boolean;
   readonly appliesTo: TierKey;
   readonly cohortCap: number;
+  /** The founding price. Unset means the offer cannot be sold, whatever the toggle says. */
+  readonly priceId?: string;
 }
 
 export interface AlphaOffer {
@@ -28,6 +33,11 @@ export interface AlphaOffer {
   readonly discountPercent: number;
   readonly durationMonths: number;
   readonly stripeDiscountId?: string;
+}
+
+export interface ReferralOffer {
+  readonly enabled: boolean;
+  readonly linkBase: string;
 }
 
 /**
@@ -45,6 +55,8 @@ export interface PublicTier {
   readonly programmeSet: BillingTier["programmeSet"];
   readonly earlyAccess: boolean;
   readonly analytics: boolean;
+  readonly analyticsWindowsDays: readonly number[];
+  readonly paidLessons: boolean;
   readonly checkout: boolean;
 }
 
@@ -55,6 +67,22 @@ export class BillingConfigService {
   /** Whether Stripe is provisioned in this environment. */
   get configured(): boolean {
     return this.config.get<boolean>("billing.configured") ?? false;
+  }
+
+  get webhookSecret(): string | undefined {
+    return this.config.get<string>("billing.webhookSecret");
+  }
+
+  get webOrigin(): string {
+    return this.config.get<string>("billing.webOrigin") ?? "http://localhost:3000";
+  }
+
+  get returnPath(): string {
+    return this.config.get<string>("billing.returnPath") ?? "/settings/account";
+  }
+
+  get portalConfigurationId(): string | undefined {
+    return this.config.get<string>("billing.portalConfigurationId");
   }
 
   /** Every tier, cheapest first. */
@@ -89,6 +117,31 @@ export class BillingConfigService {
     );
   }
 
+  /**
+   * Every Stripe price this environment sells, mapped to the paid tier it
+   * buys. The founding price sells the tier the founding offer applies to.
+   * This is what the webhook resolves a subscription's tier through.
+   */
+  priceTierMap(): PriceTierMap {
+    const entries: [string, PaidTierKey][] = [];
+
+    for (const key of paidTierKeys) {
+      const priceId = this.priceIdFor(key);
+
+      if (priceId) {
+        entries.push([priceId, key]);
+      }
+    }
+
+    const founding = this.foundingOffer();
+
+    if (founding.priceId && founding.appliesTo !== tierKeys.free) {
+      entries.push([founding.priceId, founding.appliesTo as PaidTierKey]);
+    }
+
+    return Object.fromEntries(entries);
+  }
+
   foundingOffer(): FoundingOffer {
     return (
       this.config.get<FoundingOffer>("billing.offers.founding") ?? {
@@ -120,6 +173,17 @@ export class BillingConfigService {
     };
   }
 
+  /** The referral reward: a month's credit on the referrer's Stripe balance. */
+  referralOffer(): ReferralOffer {
+    return (
+      this.config.get<ReferralOffer>("billing.offers.referral") ?? {
+        enabled: false,
+        linkBase: `${this.webOrigin}/r`,
+      }
+    );
+  }
+
+
   /** The tier list a pricing UI may receive, with no price ids on it. */
   publicTiers(): readonly PublicTier[] {
     return this.listTiers().map((entry) => ({
@@ -129,6 +193,8 @@ export class BillingConfigService {
       programmeSet: entry.programmeSet,
       earlyAccess: entry.earlyAccess,
       analytics: entry.analytics,
+      analyticsWindowsDays: entry.analyticsWindowsDays,
+      paidLessons: entry.paidLessons,
       checkout: entry.checkout,
     }));
   }

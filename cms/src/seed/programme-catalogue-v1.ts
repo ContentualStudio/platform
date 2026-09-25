@@ -294,6 +294,10 @@ export async function seedProgrammeCatalogue(
     );
 
     const lessonSlug = `${spec.slug}-orientation`;
+    // Publishing a lesson requires its tagging vocabulary. The orientation
+    // lesson covers the opening tasks, so it spans their days; lessonType is a
+    // placeholder — an article, which is the type that carries `body`.
+    const taskDays = spec.tasks.map((task) => task.dayNumber);
     const lesson = await upsert(
       payload,
       "lessons",
@@ -303,6 +307,13 @@ export async function seedProgrammeCatalogue(
         slug: lessonSlug,
         summary: spec.lessonSummary,
         body: richText(spec.lessonSummary),
+        lessonType: "article",
+        skillLevel: spec.experienceLevel,
+        contentType: spec.tasks[0]?.contentType ?? "video",
+        platforms: ["instagram"],
+        programmeRelevance: [idOf(programme)],
+        programmeDayStart: Math.min(...taskDays),
+        programmeDayEnd: Math.max(...taskDays),
       },
       result,
     );

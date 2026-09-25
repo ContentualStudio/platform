@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
@@ -12,17 +7,8 @@ import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
 import { contentEventIds } from "../content-engine/event-ids";
 import { returnedRows } from "../content-engine/returned-rows";
+import { ledgerKeyFor } from "../programme-enrolment/ledger-key";
 import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
-
-// Locks this user's setup row for the duration of their completion work,
-// which is what makes the minted completionOrdinal exact under concurrency.
-const SELECT_SETUP_FOR_UPDATE_SQL = `
-  SELECT "assignedProgrammeId", "programmeStartedAt", "assignedProgrammeVersionId",
-         "assignedProgrammeAssignmentId"
-  FROM "challenge_setup"
-  WHERE "userId" = $1
-  FOR UPDATE
-`;
 
 // The programme.completed emit gate and the programme.count_reached ordinal
 // mint in one statement.
@@ -39,13 +25,6 @@ const INSERT_COMPLETION_SQL = `
 const UPDATE_COMPLETED_AT_SQL = `
   UPDATE "challenge_setup" SET "programmeCompletedAt" = now() WHERE "userId" = $1
 `;
-
-interface SetupRow {
-  assignedProgrammeId: string | null;
-  assignedProgrammeVersionId?: string | null;
-  assignedProgrammeAssignmentId?: string | null;
-  programmeStartedAt: Date | null;
-}
 
 export interface CompleteProgrammeResult {
   readonly recorded: boolean;
@@ -83,32 +62,31 @@ export class ProgressionService {
     batch: ContentEventBatch,
     userId: string,
   ): Promise<boolean> {
-    const [setup] = (await manager.query(SELECT_SETUP_FOR_UPDATE_SQL, [
+    // Completing the journey under way, not the questionnaire's assignment:
+    // from the second programme onward they are different programmes, and it
+    // is the running one that finishes. The row lock is what makes the minted
+    // completion ordinal exact under concurrency.
+    const enrolment = await this.enrolments.findActiveForUpdate(
+      manager,
       userId,
-    ])) as SetupRow[];
+    );
 
-    if (!setup?.assignedProgrammeId || !setup.assignedProgrammeAssignmentId) {
+    if (!enrolment) {
       throw new NotFoundException({
-        code: "NO_ASSIGNED_PROGRAMME",
-        message: "No programme has been assigned yet.",
+        code: "NO_ACTIVE_PROGRAMME",
+        message: "No programme is currently under way.",
       });
     }
 
-    if (!setup.programmeStartedAt) {
-      throw new BadRequestException({
-        code: "PROGRAMME_NOT_STARTED",
-        message: "Begin the programme before completing it.",
-      });
-    }
-
-    const programmeId = setup.assignedProgrammeId;
+    const programmeId = enrolment.programmeSlug;
+    const assignmentId = ledgerKeyFor(enrolment);
 
     const [inserted] = returnedRows<{ completionOrdinal: number }>(
       await manager.query(INSERT_COMPLETION_SQL, [
         userId,
-        setup.assignedProgrammeAssignmentId,
+        assignmentId,
         programmeId,
-        setup.assignedProgrammeVersionId ?? null,
+        enrolment.programmeVersionId ?? null,
       ]),
     );
 
@@ -116,7 +94,9 @@ export class ProgressionService {
       return false;
     }
 
-    // Bookkeeping only, written after the gate.
+    // Bookkeeping only, written after the gate. Kept on the setup row because
+    // `programmeCompleted` in the setup status still reads it; it records
+    // "this user has finished a programme", not which one.
     await manager.query(UPDATE_COMPLETED_AT_SQL, [userId]);
     await this.enrolments.completeActiveInTransaction(manager, userId);
 
@@ -124,14 +104,14 @@ export class ProgressionService {
       eventId: contentEventIds.programmeCompleted({
         userId,
         programmeId,
-        assignmentId: setup.assignedProgrammeAssignmentId,
+        assignmentId,
       }),
       eventName: eventNameTokens.programmeCompleted,
       payload: {
         userId,
         programmeId,
-        ...(setup.assignedProgrammeVersionId
-          ? { programmeVersionId: setup.assignedProgrammeVersionId }
+        ...(enrolment.programmeVersionId
+          ? { programmeVersionId: enrolment.programmeVersionId }
           : {}),
       },
     });

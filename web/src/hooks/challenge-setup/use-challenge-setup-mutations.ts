@@ -6,6 +6,7 @@ import {
   beginProgramme,
   ChallengeSetupServiceError,
   saveStage2Partial,
+  startProgramme,
 } from "@/services/challenge-setup.service";
 
 export function useSaveStage2StepMutation() {
@@ -29,5 +30,11 @@ export function useCompleteStage2Mutation() {
 export function useBeginProgrammeMutation() {
   return useMutation({
     mutationFn: beginProgramme,
+  });
+}
+
+export function useStartProgrammeMutation() {
+  return useMutation({
+    mutationFn: startProgramme,
   });
 }

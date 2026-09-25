@@ -5,10 +5,12 @@ export interface ProgrammeContentSnapshot {
     key: string;
     title: string;
     description: string | null;
+    access: string | null;
     durationDays: number | null;
     experienceLevel: string | null;
     difficulty: string | number | null;
     track: string | null;
+    minimumTier?: string | null;
     founderVideoUrl: string | null;
     expectations: unknown;
     ctaText: string | null;
@@ -30,6 +32,7 @@ export interface ProgrammeContentSnapshot {
     summary: string | null;
     body: unknown;
     attachmentsIds: string[];
+    minimumTier?: string | null;
   }>;
   tasks: Array<{
     id: string;

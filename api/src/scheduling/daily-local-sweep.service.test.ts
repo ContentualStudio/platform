@@ -130,6 +130,30 @@ test("a failure records a backoff rather than retrying immediately", async () =>
 
 // A token in an error message would otherwise be written straight into a column
 // and read back by whoever debugs the failure.
+test("a failed run is offered again once its backoff passes", async () => {
+  const { sweep, statements } = build({
+    runs: [{ id: "1", userId: "bad", localDate: "2026-08-25" }],
+    job: {
+      run: async () => {
+        throw new Error("boom");
+      },
+    },
+  });
+
+  await sweep.tick(7);
+
+  // The failure path parks the row at availableAt = now() + backoff; the
+  // claim must re-offer it after that gate passes, or the user-day strands.
+  const claim = statements.find((entry) =>
+    entry.sql.includes(`SET "status" = 'running'`),
+  );
+
+  assert.ok(
+    claim?.sql.includes(`("status" = 'failed')`),
+    "failed runs are claimable after backoff",
+  );
+});
+
 test("a failure message is scrubbed before it is stored", async () => {
   const token = "IGQVJleakedintotheerrormessagevalue";
   const { sweep, statements } = build({

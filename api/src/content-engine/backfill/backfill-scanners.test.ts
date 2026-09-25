@@ -9,7 +9,9 @@ import {
 import { contentEventIds } from "../event-ids";
 import {
   backfillScannerFor,
+  backfillUnsupportedReason,
   ruleBackfillScanners,
+  unsupportedBackfillEvents,
 } from "./backfill-scanners";
 
 interface Capture {
@@ -28,7 +30,10 @@ function fakeManager(rows: readonly unknown[], captured: Capture[]) {
 }
 
 test("every event family in the vocabulary has a scanner, keyed by its own name", () => {
-  assert.deepEqual(Object.keys(ruleBackfillScanners).sort(), [...eventNames].sort());
+  assert.deepEqual(
+    [...Object.keys(ruleBackfillScanners), ...Object.keys(unsupportedBackfillEvents)].sort(),
+    [...eventNames].sort(),
+  );
 
   // `satisfies Record<EventName, ...>` checks the key set but not that a
   // scanner was filed under its own event — a copy-paste could put the streak
@@ -57,11 +62,18 @@ test("every candidate carries a payload the vocabulary schema accepts", async ()
     platform: "instagram",
     connectionOrdinal: 1,
     followerCount: 10_000,
+    stripeSubscriptionId: "sub_1",
+    tier: "creator",
+    isFoundingCreator: true,
   };
 
   for (const eventName of eventNames) {
-    const scanner = backfillScannerFor(eventName);
-    const page = await scanner.scanPage(fakeManager([row], []), null, 10);
+    if (backfillUnsupportedReason(eventName)) {
+      assert.throws(() => backfillScannerFor(eventName), /cannot be backfilled/);
+      continue;
+    }
+
+    const page = await backfillScannerFor(eventName).scanPage(fakeManager([row], []), null, 10);
 
     assert.ok(
       page.candidates.length > 0,

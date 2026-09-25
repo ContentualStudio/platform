@@ -84,6 +84,7 @@ function buildService(options: { emitter?: ContentEventEmitter } = {}) {
       dispatcher,
       staticProgrammeContentReader,
       new ProgrammeEnrolmentService(dataSource, staticProgrammeContentReader),
+      { startRefusal: async () => null } as never,
     ),
   };
 }

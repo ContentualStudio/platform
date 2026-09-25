@@ -16,6 +16,7 @@ import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
 import { GamificationService } from "../gamification/gamification.service";
+import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
 import { staticProgrammeContentReader } from "../challenge-setup/programmes/programme-content.testing";
 import { ProgrammeTaskService } from "./programme-task.service";
 import { noopProductAnalytics } from "../observability/product-analytics.port";
@@ -61,6 +62,7 @@ function buildService() {
       emitter,
       dispatcher,
       gamification,
+      new ProgrammeEnrolmentService(dataSource, staticProgrammeContentReader),
       staticProgrammeContentReader,
     ),
   };

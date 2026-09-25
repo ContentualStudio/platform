@@ -7,6 +7,7 @@ import {
   type FollowerMilestoneTier,
   type LevelName,
 } from "@contentual/content-engine-vocabulary";
+import { paidSubscriptionStatuses } from "../../billing/subscription-state";
 import { taskProgressOutcomes } from "../../programme-tasks/entities/programme-task-progress.entity";
 import type { ContentEvent } from "../content-event";
 import { contentEventIds } from "../event-ids";
@@ -580,6 +581,78 @@ const followerMilestoneScanner = defineScanner<
   },
 });
 
+interface SubscriptionRow extends UserRow {
+  stripeSubscriptionId: string;
+  tier: string;
+  isFoundingCreator: boolean | null;
+}
+
+// The live emitter keys the billing events by the Stripe event that
+// confirmed them, which a backfill cannot know. The subscription id is the
+// next best stable fact: one candidate per user per subscription, and the
+// firing ledger's dedupe scope keeps a rule from firing twice for the same
+// user whichever id the candidate carries.
+const backfillEventId = (stripeSubscriptionId: string): string =>
+  `backfill_${stripeSubscriptionId}`;
+
+/**
+ * `subscription.started` — every subscription that currently entitles a paid
+ * tier. The founding flag is read from the account rather than the payload
+ * the live event carried, which is the same fact.
+ */
+const subscriptionStartedScanner = defineScanner<SubscriptionRow>({
+  eventName: eventNameTokens.subscriptionStarted,
+  table: "user_subscription",
+  keyset: "userId",
+  columns: `
+    "userId", "stripeSubscriptionId", "tier",
+    (
+      SELECT "isFoundingCreator" FROM "billing_account"
+      WHERE "billing_account"."userId" = "user_subscription"."userId"
+    ) AS "isFoundingCreator"`,
+  predicate: (extra) => `"status" = ANY(${extra(1)}::text[])`,
+  extraParams: [paidSubscriptionStatuses],
+  toCandidates: (row) => [
+    {
+      id: contentEventIds.subscriptionStarted({
+        userId: row.userId,
+        stripeEventId: backfillEventId(row.stripeSubscriptionId),
+      }),
+      eventName: eventNameTokens.subscriptionStarted,
+      userId: row.userId,
+      payload: {
+        userId: row.userId,
+        tier: row.tier,
+        foundingCreator: row.isFoundingCreator === true,
+      },
+    },
+  ],
+});
+
+/**
+ * `subscription.ended` — every subscription that was paid and no longer is.
+ * `incomplete` rows never entitled anything, so they never ended.
+ */
+const subscriptionEndedScanner = defineScanner<SubscriptionRow>({
+  eventName: eventNameTokens.subscriptionEnded,
+  table: "user_subscription",
+  keyset: "userId",
+  columns: `"userId", "stripeSubscriptionId", "tier", NULL::boolean AS "isFoundingCreator"`,
+  predicate: (extra) => `NOT ("status" = ANY(${extra(1)}::text[]))`,
+  extraParams: [[...paidSubscriptionStatuses, "incomplete", "incomplete_expired"]],
+  toCandidates: (row) => [
+    {
+      id: contentEventIds.subscriptionEnded({
+        userId: row.userId,
+        stripeEventId: backfillEventId(row.stripeSubscriptionId),
+      }),
+      eventName: eventNameTokens.subscriptionEnded,
+      userId: row.userId,
+      payload: { userId: row.userId, previousTier: row.tier },
+    },
+  ],
+});
+
 /**
  * One scanner per event family, keyed by event name.
  *
@@ -601,8 +674,33 @@ export const ruleBackfillScanners = {
   [eventNameTokens.levelChanged]: levelChangedScanner,
   [eventNameTokens.platformConnected]: platformConnectedScanner,
   [eventNameTokens.followerMilestone]: followerMilestoneScanner,
-} as const satisfies Record<EventName, RuleBackfillScanner>;
+  [eventNameTokens.subscriptionStarted]: subscriptionStartedScanner,
+  [eventNameTokens.subscriptionEnded]: subscriptionEndedScanner,
+} as const satisfies Partial<Record<EventName, RuleBackfillScanner>>;
+
+/** Families whose stored state keeps no history to replay, with the reason. */
+export const unsupportedBackfillEvents = {
+  [eventNameTokens.subscriptionChanged]:
+    "app Postgres keeps only the current tier, not the history of switches",
+} as const;
+
+// Compile-time check: every event is scannable or explicitly unsupported.
+type UncoveredEvent = Exclude<
+  EventName,
+  keyof typeof ruleBackfillScanners | keyof typeof unsupportedBackfillEvents
+>;
+export const backfillCoversEveryEvent: [UncoveredEvent] extends [never] ? true : UncoveredEvent = true;
+
+export function backfillUnsupportedReason(eventName: EventName): string | undefined {
+  return (unsupportedBackfillEvents as Partial<Record<EventName, string>>)[eventName];
+}
 
 export function backfillScannerFor(eventName: EventName): RuleBackfillScanner {
-  return ruleBackfillScanners[eventName];
+  const scanner = (ruleBackfillScanners as Partial<Record<EventName, RuleBackfillScanner>>)[eventName];
+
+  if (!scanner) {
+    throw new Error(`${eventName} cannot be backfilled: ${backfillUnsupportedReason(eventName)}`);
+  }
+
+  return scanner;
 }

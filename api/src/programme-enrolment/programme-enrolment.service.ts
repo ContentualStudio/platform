@@ -28,6 +28,14 @@ const SELECT_ACTIVE_FOR_UPDATE_SQL = `
   FOR UPDATE
 `;
 
+const SELECT_SERVED_FOR_DATE_SQL = `
+  SELECT "programmeDay", "taskId", "outcome"
+  FROM "programme_day_serve"
+  WHERE "enrolmentId" = $1 AND "localDate" = $2::date AND "outcome" = 'served'
+  ORDER BY "programmeDay" DESC
+  LIMIT 1
+`;
+
 const INSERT_ENROLMENT_SQL = `
   INSERT INTO "programme_enrolment"
     ("userId", "programmeSlug", "programmeVersionId", "assignmentId",
@@ -82,6 +90,13 @@ const RECORD_GAP_SQL = `
     ("programmeSlug", "programmeDay", "enrolmentId", "userId", "localDate")
   VALUES ($1, $2, $3, $4, $5::date)
   ON CONFLICT ("programmeSlug", "programmeDay") DO NOTHING
+`;
+
+const ENROLMENT_COLUMNS = `
+  "id", "userId", "programmeSlug", "programmeVersionId", "assignmentId",
+  "status", "startedAt", "currentDay", "lastServedDay", "durationDays",
+  "day1ScheduledFor"::text AS "day1ScheduledFor",
+  "completedAt", "abandonedAt"
 `;
 
 @Injectable()
@@ -151,10 +166,7 @@ export class ProgrammeEnrolmentService {
     manager: EntityManager | DataSource = this.dataSource,
   ): Promise<ProgrammeEnrolmentEntity | null> {
     const [row] = (await manager.query(
-      `SELECT "id", "userId", "programmeSlug", "programmeVersionId", "assignmentId",
-              "status", "startedAt", "currentDay", "lastServedDay", "durationDays",
-              "day1ScheduledFor"::text AS "day1ScheduledFor",
-              "completedAt", "abandonedAt"
+      `SELECT ${ENROLMENT_COLUMNS}
          FROM "programme_enrolment"
         WHERE "userId" = $1 AND "status" = 'active'
         LIMIT 1`,
@@ -162,6 +174,17 @@ export class ProgrammeEnrolmentService {
     )) as ProgrammeEnrolmentEntity[];
 
     return row ?? null;
+  }
+
+  /** Every journey this user has started, newest first, whatever its status. */
+  async listForUser(userId: string): Promise<ProgrammeEnrolmentEntity[]> {
+    return (await this.dataSource.query(
+      `SELECT ${ENROLMENT_COLUMNS}
+         FROM "programme_enrolment"
+        WHERE "userId" = $1
+        ORDER BY "startedAt" DESC, "id" DESC`,
+      [userId],
+    )) as ProgrammeEnrolmentEntity[];
   }
 
   /**
@@ -195,6 +218,28 @@ export class ProgrammeEnrolmentService {
     // First task is on the Day 1 tick, never retroactive to earlier mornings.
     if (localDate < enrolment.day1ScheduledFor) {
       return "skipped";
+    }
+
+    // Idempotent mornings: a retry of an already-served local date reuses the
+    // existing row instead of advancing to the next programme day. The serve
+    // rows and the day pointer commit in this same transaction, so a committed
+    // row means the morning was fully served. Without this, a retried morning
+    // would serve tomorrow's task today and notify for the wrong day. This
+    // runs after the row lock above, so a concurrent run serializes here and
+    // observes the first run's committed rows.
+    const [servedToday] = (await manager.query(SELECT_SERVED_FOR_DATE_SQL, [
+      enrolment.id,
+      localDate,
+    ])) as { programmeDay: number; taskId: string | null; outcome: string }[];
+
+    if (servedToday) {
+      if (enrolment.currentDay <= servedToday.programmeDay) {
+        // Pointer repair for a run whose ledger committed ahead of it; the
+        // conditional advance is a no-op when already caught up.
+        await this.advancePointer(manager, enrolment, servedToday.programmeDay);
+      }
+
+      return "succeeded";
     }
 
     let servedATask = false;
@@ -260,7 +305,14 @@ export class ProgrammeEnrolmentService {
     return "succeeded";
   }
 
-  private async findActiveForUpdate(
+  /**
+   * The active enrolment, row-locked for the caller's transaction.
+   *
+   * Public because completion needs the same lock: the completion ordinal is
+   * minted against this row, and an unlocked read would let two concurrent
+   * completions mint the same number.
+   */
+  async findActiveForUpdate(
     manager: EntityManager,
     userId: string,
   ): Promise<ProgrammeEnrolmentEntity | null> {

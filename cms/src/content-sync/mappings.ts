@@ -74,6 +74,12 @@ function text(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
+// The "integer" sibling of text() and boolean(): a non-number mirrors as null
+// rather than coercing, so a blank authored field stays blank in the mirror.
+function integer(value: unknown): number | null {
+  return typeof value === "number" ? value : null;
+}
+
 // Payload omits an unchecked checkbox entirely on some update paths, so anything
 // that is not explicitly true mirrors as false rather than null.
 function boolean(value: unknown): boolean {
@@ -113,6 +119,16 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       summary: "text",
       body: "jsonb",
       attachmentsIds: "text[]",
+      minimumTier: "text",
+      lessonType: "text",
+      skillLevel: "text",
+      contentType: "text",
+      platforms: "text[]",
+      programmeRelevance: "text[]",
+      programmeDayStart: "integer",
+      programmeDayEnd: "integer",
+      vimeoVideoId: "text",
+      templateMediaId: "text",
     },
     project: (document) => ({
       slug: text(document.slug),
@@ -120,6 +136,20 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       summary: text(document.summary),
       body: document.body ?? null,
       attachmentsIds: relationIds(document.attachments),
+      minimumTier: text(document.minimumTier) ?? "free",
+      lessonType: text(document.lessonType),
+      skillLevel: text(document.skillLevel),
+      contentType: text(document.contentType),
+      platforms: Array.isArray(document.platforms) ? document.platforms : [],
+      programmeRelevance: relationIds(document.programmeRelevance),
+      programmeDayStart:
+        integer(document.programmeDayStart),
+      programmeDayEnd:
+        integer(document.programmeDayEnd),
+      vimeoVideoId: text(document.vimeoVideoId),
+      // The sync reads at depth 0, so templateFile always arrives as a bare
+      // id. The mirror stores the id and the API resolves the download URL.
+      templateMediaId: relationId(document.templateFile),
     }),
   },
   programmes: {
@@ -128,10 +158,12 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       slug: "text",
       title: "text",
       description: "text",
+      access: "text",
       durationDays: "integer",
       experienceLevel: "text",
       difficulty: "text",
       track: "text",
+      minimumTier: "text",
       founderVideoUrl: "text",
       expectations: "jsonb",
       ctaText: "text",
@@ -143,11 +175,15 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       slug: text(document.slug),
       title: text(document.title),
       description: text(document.description),
+      access: text(document.access),
       durationDays:
-        typeof document.durationDays === "number" ? document.durationDays : null,
+        integer(document.durationDays),
       experienceLevel: text(document.experienceLevel),
       difficulty: text(document.difficulty),
       track: text(document.track),
+      // A programme published before the gate existed carries no value and
+      // must stay open, so the projection fills "free" rather than null.
+      minimumTier: text(document.minimumTier) ?? "free",
       founderVideoUrl: text(document.founderVideoUrl),
       expectations: document.expectations ?? null,
       ctaText: text(document.ctaText),
@@ -173,7 +209,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       slug: text(document.slug),
       title: text(document.title),
       moduleOrder:
-        typeof document.order === "number" ? document.order : null,
+        integer(document.order),
       programmeId: relationId(document.programme),
       lessonIds: relationIds(document.lessons),
     }),
@@ -211,19 +247,15 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       programmeId: relationId(document.programme),
       moduleId: relationId(document.module),
       dayNumber:
-        typeof document.dayNumber === "number" ? document.dayNumber : null,
+        integer(document.dayNumber),
       orderWithinDay:
-        typeof document.orderWithinDay === "number"
-          ? document.orderWithinDay
-          : null,
+        integer(document.orderWithinDay),
       dayType: text(document.dayType),
       timeEstimateMinutes:
-        typeof document.timeEstimateMinutes === "number"
-          ? document.timeEstimateMinutes
-          : null,
+        integer(document.timeEstimateMinutes),
       publishSlot: boolean(document.publishSlot),
       postNumber:
-        typeof document.postNumber === "number" ? document.postNumber : null,
+        integer(document.postNumber),
       platform: text(document.platform),
       cameraRequired: boolean(document.cameraRequired),
       objective: text(document.objective),

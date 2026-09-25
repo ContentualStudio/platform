@@ -19,7 +19,7 @@ export interface ContentEventOf<Event extends EventName> {
 // `payload: EventPayload<EventName>` as two *independent* unions, so a handler
 // that checks `event.eventName` would learn nothing about `event.payload` — it
 // could pair `task.completed` with a `streak.reached` payload and still
-// typecheck. Distributing produces a union of twelve correlated members
+// typecheck. Distributing produces a union of correlated members, one per event,
 // instead, so switching on `eventName` narrows `payload` to exactly the shape
 // the vocabulary defines for it.
 export type ContentEvent<Event extends EventName = EventName> =

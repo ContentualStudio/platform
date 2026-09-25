@@ -48,6 +48,10 @@ export const standaloneProductEvents = [
   "user_signed_in",
   "user_signed_out",
   "login_code_requested",
+  "checkout_started",
+  "billing_portal_opened",
+  "referral_attached",
+  "founding_cohort_full",
 ] as const;
 
 export type StandaloneProductEventName =
@@ -74,6 +78,13 @@ export const productEventTokens = {
   userSignedIn: "user_signed_in",
   userSignedOut: "user_signed_out",
   loginCodeRequested: "login_code_requested",
+  // Billing moments with no domain event behind them. The confirmed
+  // subscription transitions are domain events (`subscription.*`) and are
+  // captured from the dispatcher like every other one.
+  checkoutStarted: "checkout_started",
+  billingPortalOpened: "billing_portal_opened",
+  referralAttached: "referral_attached",
+  foundingCohortFull: "founding_cohort_full",
 } as const satisfies Record<string, StandaloneProductEventName>;
 
 // `satisfies` constrains the values but not the key set, so on its own it would

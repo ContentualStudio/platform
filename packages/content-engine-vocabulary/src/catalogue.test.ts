@@ -34,6 +34,9 @@ test("exports the exact closed v1 tokens", () => {
     "level.changed",
     "platform.connected",
     "follower.milestone",
+    "subscription.started",
+    "subscription.changed",
+    "subscription.ended",
   ]);
   assert.deepEqual(operators, ["eq", "neq", "in", "gte", "lte"]);
   assert.deepEqual(effectTypes, [
@@ -58,6 +61,7 @@ test("exports the exact closed v1 tokens", () => {
   );
   assert.deepEqual(userAttributeNames, [
     "subscription_status",
+    "subscription_tier",
     "user_type",
     "experience_level",
     "is_founding_creator",
@@ -147,6 +151,17 @@ test("defines a strict payload schema for every event", () => {
       tier: 1000,
       followerCount: 1042,
     },
+    "subscription.started": {
+      userId: "user-1",
+      tier: "creator",
+      foundingCreator: true,
+    },
+    "subscription.changed": {
+      userId: "user-1",
+      tier: "pro",
+      previousTier: "creator",
+    },
+    "subscription.ended": { userId: "user-1", previousTier: "creator" },
   } as const;
 
   for (const eventName of eventNames) {

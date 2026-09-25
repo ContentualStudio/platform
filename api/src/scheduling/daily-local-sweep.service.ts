@@ -73,6 +73,11 @@ function enqueueSql(scopeSql: string): string {
 // The lease interval is a build-time constant, inlined rather than bound for
 // the same reason the backfill repository inlines its own: as a parameter it
 // costs a string concat and an interval parse per execution.
+//
+// Failed runs are claimable too: the failure path parks them at
+// availableAt = now() + backoff, and the outer availableAt gate above is what
+// holds them for the backoff window. Without this branch a transient failure
+// would strand the user-day permanently — nothing else ever re-offers it.
 const CLAIM_SQL = `
   UPDATE "daily_local_sweep_run"
      SET "status" = 'running',
@@ -85,7 +90,8 @@ const CLAIM_SQL = `
         AND "availableAt" <= now()
         AND ("status" = 'due'
              OR ("status" = 'running'
-                 AND "claimedAt" < now() - interval '${CLAIM_LEASE_MS} milliseconds'))
+                 AND "claimedAt" < now() - interval '${CLAIM_LEASE_MS} milliseconds')
+             OR ("status" = 'failed'))
       ORDER BY "availableAt"
       FOR UPDATE SKIP LOCKED
       LIMIT 1

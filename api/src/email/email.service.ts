@@ -6,6 +6,7 @@ import {
   SendTransactionalEmailInput,
 } from "./email.types";
 import { loginCodeTemplate } from "./templates/login-code.template";
+import { dailyTaskNoticeTemplate } from "./templates/daily-task-notice.template";
 
 interface ResendSendResponse {
   id?: string;
@@ -37,6 +38,30 @@ export class EmailService {
     });
   }
 
+  async sendDailyTaskNotice(input: {
+    to: string;
+    taskTitle: string;
+    taskSummary?: string;
+    actionUrl: string;
+    idempotencyKey?: string;
+  }): Promise<EmailSendResult> {
+    const template = dailyTaskNoticeTemplate({
+      taskTitle: input.taskTitle,
+      ...(input.taskSummary !== undefined
+        ? { taskSummary: input.taskSummary }
+        : {}),
+      actionUrl: input.actionUrl,
+    });
+
+    return this.sendTransactionalEmail({
+      to: input.to,
+      ...template,
+      ...(input.idempotencyKey !== undefined
+        ? { idempotencyKey: input.idempotencyKey }
+        : {}),
+    });
+  }
+
   async sendTransactionalEmail(
     input: SendTransactionalEmailInput,
   ): Promise<EmailSendResult> {
@@ -60,6 +85,9 @@ export class EmailService {
         headers: {
           Authorization: `Bearer ${this.apiKey}`,
           "Content-Type": "application/json",
+          ...(input.idempotencyKey !== undefined
+            ? { "Idempotency-Key": input.idempotencyKey }
+            : {}),
         },
         body: JSON.stringify({
           from: this.fromEmail,

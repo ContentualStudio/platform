@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { fetchAnalytics } from "@/components/analytics/analytics-service";
-import type { AnalyticsData, Plan } from "@/components/analytics/data";
+import type { AnalyticsData } from "@/components/analytics/data";
 
 export type ConnectionStatus =
   | "disconnected"
@@ -14,7 +15,6 @@ export type ConnectionStatus =
 export interface AnalyticsState {
   status: ConnectionStatus;
   data: AnalyticsData | null;
-  plan: Plan;
   connect: () => void;
   retry: () => void;
   upgrade: () => void;
@@ -29,10 +29,10 @@ export interface AnalyticsState {
  *
  * The data itself is still a fixture — see analytics-service.ts for why.
  */
-export function useAnalytics(initialPlan: Plan = "free"): AnalyticsState {
+export function useAnalytics(): AnalyticsState {
+  const router = useRouter();
   const [status, setStatus] = React.useState<ConnectionStatus>("disconnected");
   const [data, setData] = React.useState<AnalyticsData | null>(null);
-  const [plan, setPlan] = React.useState<Plan>(initialPlan);
 
   const load = React.useCallback(async () => {
     setStatus("loading");
@@ -54,15 +54,13 @@ export function useAnalytics(initialPlan: Plan = "free"): AnalyticsState {
     void load();
   }, [load]);
 
-  // Simulates a successful upgrade + checkout returning the user to Analytics.
   const upgrade = React.useCallback(() => {
-    setPlan("creator");
-  }, []);
+    router.push("/settings/account");
+  }, [router]);
 
   return {
     status,
     data,
-    plan,
     connect,
     retry,
     upgrade,

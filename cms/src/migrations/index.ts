@@ -6,6 +6,12 @@ import * as migration_20260827_132946_matching_setups from './20260827_132946_ma
 import * as migration_20260827_143417_user_roles from './20260827_143417_user_roles';
 import * as migration_20260827_213523_programme_lifecycle from './20260827_213523_programme_lifecycle';
 import * as migration_20260907_123740_task_card_authored_fields from './20260907_123740_task_card_authored_fields';
+import * as migration_20260909_103813_programme_access_flag from './20260909_103813_programme_access_flag';
+import * as migration_20260911_120000_subscription_trigger_events from './20260911_120000_subscription_trigger_events';
+import * as migration_20260911_121000_programme_tier_gates from './20260911_121000_programme_tier_gates';
+import * as migration_20260914_114429_lesson_minimum_tier from './20260914_114429_lesson_minimum_tier';
+import * as migration_20260914_114432_drop_lesson_paid_only from './20260914_114432_drop_lesson_paid_only';
+import * as migration_20260918_095145 from './20260918_095145';
 
 export const migrations = [
   {
@@ -46,6 +52,36 @@ export const migrations = [
   {
     up: migration_20260907_123740_task_card_authored_fields.up,
     down: migration_20260907_123740_task_card_authored_fields.down,
-    name: '20260907_123740_task_card_authored_fields'
+    name: '20260907_123740_task_card_authored_fields',
+  },
+  {
+    up: migration_20260909_103813_programme_access_flag.up,
+    down: migration_20260909_103813_programme_access_flag.down,
+    name: '20260909_103813_programme_access_flag',
+  },
+  {
+    up: migration_20260911_120000_subscription_trigger_events.up,
+    down: migration_20260911_120000_subscription_trigger_events.down,
+    name: '20260911_120000_subscription_trigger_events',
+  },
+  {
+    up: migration_20260911_121000_programme_tier_gates.up,
+    down: migration_20260911_121000_programme_tier_gates.down,
+    name: '20260911_121000_programme_tier_gates',
+  },
+  {
+    up: migration_20260914_114429_lesson_minimum_tier.up,
+    down: migration_20260914_114429_lesson_minimum_tier.down,
+    name: '20260914_114429_lesson_minimum_tier',
+  },
+  {
+    up: migration_20260914_114432_drop_lesson_paid_only.up,
+    down: migration_20260914_114432_drop_lesson_paid_only.down,
+    name: '20260914_114432_drop_lesson_paid_only',
+  },
+  {
+    up: migration_20260918_095145.up,
+    down: migration_20260918_095145.down,
+    name: '20260918_095145'
   },
 ];

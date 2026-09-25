@@ -136,6 +136,59 @@ test("jsonb and relationship columns round-trip, and deletes remove the row", op
   assert.equal((await rows("studio_lessons")).length, 0);
 });
 
+function taggedLesson(id: number, overrides: Record<string, unknown> = {}) {
+  return projectDocument("lessons", {
+    _status: "published",
+    attachments: [{ id: 3 }],
+    body: { root: { children: [{ text: "hi" }] } },
+    contentType: "video",
+    id,
+    lessonType: "video",
+    minimumTier: "creator",
+    platforms: ["instagram"],
+    programmeDayEnd: 7,
+    programmeDayStart: 1,
+    programmeRelevance: [{ id: 42 }],
+    skillLevel: "beginner",
+    slug: `l-${id}`,
+    summary: "A tagged lesson.",
+    templateFile: 9,
+    title: "Tagged lesson",
+    updatedAt: "2026-07-20T10:00:00.000Z",
+    vimeoVideoId: "123",
+    ...overrides,
+  });
+}
+
+test("a tagged lesson publishes, re-publishes in place, and unpublishes", options, async () => {
+  await upsertProjection(taggedLesson(78), "job-lesson-1");
+
+  let lessons = await rows("studio_lessons");
+  assert.equal(lessons.length, 1);
+  assert.equal(lessons[0].sourceDocumentId, "78");
+  assert.equal(lessons[0].lessonType, "video");
+  assert.equal(lessons[0].skillLevel, "beginner");
+  assert.equal(lessons[0].contentType, "video");
+  assert.deepEqual(lessons[0].platforms, ["instagram"]);
+  assert.deepEqual(lessons[0].programmeRelevance, ["42"]);
+  assert.equal(lessons[0].programmeDayStart, 1);
+  assert.equal(lessons[0].programmeDayEnd, 7);
+  assert.equal(lessons[0].vimeoVideoId, "123");
+  assert.equal(lessons[0].templateMediaId, "9");
+
+  await upsertProjection(
+    taggedLesson(78, { title: "Tagged lesson renamed" }),
+    "job-lesson-2",
+  );
+
+  lessons = await rows("studio_lessons");
+  assert.equal(lessons.length, 1, "re-publish must not insert a second row");
+  assert.equal(lessons[0].title, "Tagged lesson renamed");
+
+  await deleteProjection("lessons", "78", "job-lesson-3");
+  assert.equal((await rows("studio_lessons")).length, 0);
+});
+
 test("modules and scheduled tasks round-trip through typed mirror columns", options, async () => {
   await upsertProjection(moduleDocument(12, 2), "job-module");
   await upsertProjection(taskDocument(99), "job-task");

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contentual · Type audit & specification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#ffffff; --surface:#f5f5f5; --fg:#000000; --muted:#a0a0a0;
+    --border:#e0e0e0; --accent:#f95616; --accent-on:#ffffff; --green:#34c759;
+    --font-ui:'Metropolis','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif;
+    --font-display:'IvyPresto Display','Iowan Old Style',Georgia,'Times New Roman',serif;
+    --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --r:16px; --r-lg:26px;
+  }
+  [data-theme="dark"] {
+    --bg:#121212; --surface:#1e1e1e; --fg:#f0f0f0; --muted:#888888; --border:#333333;
+  }
+  *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+  html { font-size:16px; -webkit-font-smoothing:antialiased; }
+  body { font-family:var(--font-ui); background:var(--bg); color:var(--fg); line-height:1.5; }
+  .wrap { max-width:1120px; margin:0 auto; padding:56px 32px 80px; display:grid; gap:44px; }
+
+  .eyebrow { font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--accent); }
+  h1 { font-size:clamp(30px,4vw,44px); font-weight:800; letter-spacing:-.03em; line-height:1.06; margin-top:10px; }
+  .lede { margin-top:14px; max-width:660px; font-size:16px; color:var(--muted); }
+  h2 { font-size:22px; font-weight:800; letter-spacing:-.02em; }
+  h2 + p { margin-top:8px; font-size:14px; color:var(--muted); max-width:760px; }
+
+  section { display:grid; gap:18px; }
+  .card { background:var(--surface); border-radius:var(--r-lg); padding:26px; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+
+  .fam-name { font-size:26px; font-weight:800; letter-spacing:-.02em; }
+  .fam-role { margin-top:4px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .fam-demo { margin-top:16px; font-size:30px; line-height:1.15; }
+  .fam-demo.display { font-family:var(--font-display); font-style:italic; font-weight:300; }
+  .fam-demo.ui { font-family:var(--font-ui); font-weight:700; }
+  .stack { margin-top:14px; font-family:var(--font-mono); font-size:11px; line-height:1.6; color:var(--muted); word-break:break-word; }
+
+  table { width:100%; border-collapse:collapse; }
+  caption { text-align:left; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding-bottom:10px; }
+  th, td { text-align:left; padding:11px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  thead th { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  td { font-size:13px; }
+  td.spec, td.num { font-family:var(--font-mono); font-size:12px; color:var(--fg); white-space:nowrap; }
+  tr:last-child td { border-bottom:0; }
+  .style-name { font-weight:700; }
+  .usage { color:var(--muted); }
+
+  .specimen { background:var(--surface); border-radius:var(--r-lg); padding:26px; display:grid; gap:16px; }
+  .spec-row { display:grid; grid-template-columns:132px minmax(0,1fr); align-items:baseline; gap:18px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+  .spec-row:last-child { border-bottom:0; padding-bottom:0; }
+  .spec-row span { font-family:var(--font-mono); font-size:11px; color:var(--muted); }
+  .s-display { font-family:var(--font-display); font-style:italic; font-weight:300; font-size:clamp(30px,5vw,56px); line-height:1.04; letter-spacing:-.02em; }
+  .s-h1 { font-size:40px; font-weight:800; letter-spacing:-.03em; line-height:1.12; }
+  .s-h2 { font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1.15; }
+  .s-h3 { font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+  .s-body { font-size:16px; font-weight:400; }
+  .s-label { font-size:13px; font-weight:600; letter-spacing:.01em; }
+  .s-button { font-size:14px; font-weight:700; }
+  .s-metric { font-size:32px; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+  .s-eyebrow { font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--accent); }
+  .s-video { font-family:var(--font-display); font-style:italic; font-weight:300; font-size:26px; color:var(--accent); }
+
+  .pill { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid var(--border); border-radius:999px; font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .pill.fixed { border-color:rgba(52,199,89,.45); color:var(--green); }
+  .pill.keep { border-color:rgba(249,86,22,.4); color:var(--accent); }
+  .states { display:grid; gap:12px; font-size:13px; }
+  .states div { display:grid; grid-template-columns:118px minmax(0,1fr); gap:14px; }
+  .states b { font-size:13px; }
+  code { font-family:var(--font-mono); font-size:12px; }
+  pre { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:18px; overflow:auto; font-family:var(--font-mono); font-size:12px; line-height:1.7; }
+  .theme-toggle { position:fixed; top:20px; right:20px; z-index:10; min-height:44px; padding:0 18px; border:1px solid var(--border); border-radius:999px; background:var(--bg); color:var(--fg); font:700 12px var(--font-ui); cursor:pointer; }
+  @media (max-width:900px) { .grid2,.grid3 { grid-template-columns:1fr; } .spec-row,.states div { grid-template-columns:1fr; gap:4px; } }
+</style>
+</head>
+<body>
+<button class="theme-toggle" type="button" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'':'dark';">Toggle theme</button>
+<div class="wrap">
+
+  <header data-od-id="type-spec-header">
+    <p class="eyebrow">Contentual · Design system</p>
+    <h1>Type audit &amp; specification</h1>
+    <p class="lede">One interface face, one editorial accent, one fallback chain — applied across every route, overlay and state. This sheet is the audit result and the Figma handoff in one page.</p>
+    <p class="lede" style="color:var(--fg);margin-top:10px;"><strong>Rule:</strong> families are unified first (unauthorised faces removed, everything else inherited), then page titles are reconciled to one shared scale. Weights, line-heights, letter-spacing and casing are never altered.</p>
+  </header>
+
+  <section data-od-id="type-families">
+    <h2>The two approved families</h2>
+    <p>Metropolis carries the product interface. IvyPresto Display appears only in approved accent or editorial moments — never for sustained reading.</p>
+    <div class="grid2">
+      <div class="card">
+        <div class="fam-name">Metropolis</div>
+        <div class="fam-role">Interface · Light 300 · Regular 400 · Medium 500 · Bold 700</div>
+        <div class="fam-demo ui">Consistency is a system, not a mood.</div>
+        <div class="stack">--font-ui: 'Metropolis', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;</div>
+      </div>
+      <div class="card">
+        <div class="fam-name">IvyPresto Display</div>
+        <div class="fam-role">Editorial accent · Thin Italic only</div>
+        <div class="fam-demo display">Show up, again and again.</div>
+        <div class="stack">--font-display: 'IvyPresto Display', 'Iowan Old Style', Georgia, 'Times New Roman', serif;</div>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="fam-role" style="margin:0 0 8px;">Web substitute</div><div style="font-size:14px;"><code>Inter</code> → system stack. Approved stand-in while the licensed webfonts are self-hosted; metrics are close, so swap is quiet.</div></div>
+      <div class="card"><div class="fam-role" style="margin:0 0 8px;">Loading</div><div style="font-size:14px;">Self-host <code>Metropolis-*.woff2</code> and <code>IvyPrestoDisplay-ThinItalic.woff2</code> with <code>font-display: swap</code>; line-heights are fixed per style, so no layout shift.</div></div>
+      <div class="card"><div class="fam-role" style="margin:0 0 8px;">Numerals</div><div style="font-size:14px;">Metrics and spec tables use <code>font-variant-numeric: tabular-nums</code>; dev-facing spec tables may use the mono stack.</div></div>
+    </div>
+  </section>
+
+  <section data-od-id="type-styles">
+    <h2>Named text styles</h2>
+    <p>Create these as Figma text styles with the exact values below. Every value is the treatment already in the product — this pass renamed and bound it, it did not restyle it. Names match the code tokens so a dev can map 1:1.</p>
+    <div class="card" style="padding:8px;">
+      <table>
+        <caption>Contentual / Type / v1</caption>
+        <thead><tr><th>Style</th><th>Family</th><th>Wt</th><th>Size</th><th>LH</th><th>Tracking</th><th>Case</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td class="style-name">display/accent</td><td>IvyPresto Display</td><td class="num">300 it</td><td class="num">56</td><td class="num">1.04</td><td class="num">-.02em</td><td>none</td><td class="usage">Welcome &amp; editorial accent only</td></tr>
+          <tr><td class="style-name">heading/xl</td><td>Metropolis</td><td class="num">800</td><td class="num">40</td><td class="num">1.12</td><td class="num">-.03em</td><td>none</td><td class="usage">Page titles — Dashboard, Programs, Analytics, Profile, Studio</td></tr>
+          <tr><td class="style-name">heading/lg</td><td>Metropolis</td><td class="num">800</td><td class="num">28</td><td class="num">1.15</td><td class="num">-.03em</td><td>none</td><td class="usage">Major section titles, card heads</td></tr>
+          <tr><td class="style-name">heading/md</td><td>Metropolis</td><td class="num">700</td><td class="num">22</td><td class="num">1.2</td><td class="num">-.02em</td><td>none</td><td class="usage">Modal &amp; dialog titles, sub-sections</td></tr>
+          <tr><td class="style-name">title</td><td>Metropolis</td><td class="num">700</td><td class="num">18</td><td class="num">1.3</td><td class="num">-.01em</td><td>none</td><td class="usage">Row / list / card titles</td></tr>
+          <tr><td class="style-name">body</td><td>Metropolis</td><td class="num">400</td><td class="num">16</td><td class="num">1.5</td><td class="num">0</td><td>none</td><td class="usage">Sustained reading — never the accent face</td></tr>
+          <tr><td class="style-name">body/sm</td><td>Metropolis</td><td class="num">400</td><td class="num">14</td><td class="num">1.5</td><td class="num">0</td><td>none</td><td class="usage">Secondary copy, helper text, video support copy</td></tr>
+          <tr><td class="style-name">label</td><td>Metropolis</td><td class="num">600</td><td class="num">13</td><td class="num">1.4</td><td class="num">.01em</td><td>none</td><td class="usage">Form labels, table headers, chips</td></tr>
+          <tr><td class="style-name">button</td><td>Metropolis</td><td class="num">700</td><td class="num">14</td><td class="num">1</td><td class="num">.01em</td><td>none</td><td class="usage">CTAs, primary &amp; secondary actions</td></tr>
+          <tr><td class="style-name">tab</td><td>Metropolis</td><td class="num">700</td><td class="num">15</td><td class="num">1</td><td class="num">.01em</td><td>none</td><td class="usage">Nav &amp; segmented tabs (orange active)</td></tr>
+          <tr><td class="style-name">metric</td><td>Metropolis</td><td class="num">800</td><td class="num">32</td><td class="num">1</td><td class="num">-.03em</td><td>none</td><td class="usage">KPI values — tabular numerals</td></tr>
+          <tr><td class="style-name">caption</td><td>Metropolis</td><td class="num">600</td><td class="num">12</td><td class="num">1.4</td><td class="num">.02em</td><td>none</td><td class="usage">Meta, timestamps, footnotes</td></tr>
+          <tr><td class="style-name">eyebrow</td><td>Metropolis</td><td class="num">800</td><td class="num">11</td><td class="num">1.2</td><td class="num">.09em</td><td>UPPER</td><td class="usage">Overlines, section eyebrows (accent)</td></tr>
+          <tr><td class="style-name">input</td><td>Metropolis</td><td class="num">400</td><td class="num">15</td><td class="num">1.4</td><td class="num">0</td><td>none</td><td class="usage">Field &amp; textarea text, search</td></tr>
+          <tr><td class="style-name">empty/title</td><td>Metropolis</td><td class="num">700</td><td class="num">17</td><td class="num">1.35</td><td class="num">-.01em</td><td>none</td><td class="usage">Empty-state headings (+ body/sm for the line under)</td></tr>
+          <tr><td class="style-name">toast</td><td>Metropolis</td><td class="num">600</td><td class="num">13</td><td class="num">1.35</td><td class="num">0</td><td>none</td><td class="usage">Transient feedback, confirmations</td></tr>
+          <tr><td class="style-name">video/prompt</td><td>IvyPresto Display</td><td class="num">300 it</td><td class="num">26</td><td class="num">1.2</td><td class="num">0</td><td>none</td><td class="usage">Video prompt line &amp; helper speech accent</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section data-od-id="type-specimen">
+    <h2>Scale specimen</h2>
+    <p>The live scale at the exact declared sizes and weights.</p>
+    <div class="specimen">
+      <div class="spec-row"><span>display/accent · 56</span><div class="s-display">Show up, again and again.</div></div>
+      <div class="spec-row"><span>heading/xl · 34</span><div class="s-h1">Good morning, James</div></div>
+      <div class="spec-row"><span>heading/lg · 28</span><div class="s-h2">Your Progress</div></div>
+      <div class="spec-row"><span>heading/md · 22</span><div class="s-h3">Welcome to Contentual.ai</div></div>
+      <div class="spec-row"><span>body · 16</span><div class="s-body">Turn one strong idea into a clear 60-second script you can confidently record.</div></div>
+      <div class="spec-row"><span>label · 13</span><div class="s-label">Weeks completed</div></div>
+      <div class="spec-row"><span>metric · 32</span><div class="s-metric">2,450 XP · 42.8K</div></div>
+      <div class="spec-row"><span>button · 14</span><div class="s-button">Open daily task</div></div>
+      <div class="spec-row"><span>eyebrow · 11</span><div class="s-eyebrow">Today's task</div></div>
+      <div class="spec-row"><span>video/prompt · 26</span><div class="s-video">Now please watch this video.</div></div>
+    </div>
+  </section>
+
+  <section data-od-id="type-routes">
+    <h2>Route reconciliation</h2>
+    <p>Every route now draws from the approved families, and every page title resolves to the same 40px / 28px compact scale. Component weights and casing are untouched.</p>
+    <div class="card" style="padding:8px;">
+      <table>
+        <caption>Heading roles by route</caption>
+        <thead><tr><th>Route</th><th>Primary heading</th><th>Family</th><th>Size / weight (reconciled)</th><th>Action taken</th></tr></thead>
+        <tbody>
+          <tr><td>Home</td><td>Greeting</td><td class="spec">Metropolis</td><td class="spec">40 / 800 &nbsp;(26 compact)</td><td class="usage">Impact removed from the fallback chain</td></tr>
+          <tr><td>Programs</td><td>Programme title</td><td class="spec">Metropolis</td><td class="spec">clamp(28, 4vw, 40) / 800</td><td class="usage">Inter-first stack → Metropolis-first</td></tr>
+          <tr><td>Analytics</td><td>Analytics</td><td class="spec">Metropolis</td><td class="spec">40 / 800</td><td class="usage">Inter-first stack → Metropolis-first</td></tr>
+          <tr><td>Profile</td><td>Creator name</td><td class="spec">Metropolis</td><td class="spec">40 / 800 &nbsp;(28 compact)</td><td class="usage">Family normalised only</td></tr>
+          <tr><td>Onboarding</td><td>Question title</td><td class="spec">Metropolis</td><td class="spec">unchanged</td><td class="usage">Impact removed from the fallback chain</td></tr>
+          <tr><td>Authentication</td><td>Card title</td><td class="spec">Metropolis</td><td class="spec">unchanged</td><td class="usage">Inter-only stack → Metropolis-first</td></tr>
+          <tr><td>Studio</td><td>Studio</td><td class="spec">Metropolis</td><td class="spec">40 / 800</td><td class="usage">Family normalised only</td></tr>
+          <tr><td>Video overlay</td><td>Welcome title + prompt</td><td class="spec">Metropolis + IvyPresto Display</td><td class="spec">clamp(28, 3.4vw, 42) / 800 · 26 italic</td><td class="usage">Georgia → IvyPresto Display, italic kept</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section data-od-id="type-states">
+    <h2>States, themes &amp; responsive behaviour</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="states">
+          <div><b>Light</b><span>fg <code>#000000</code> · muted <code>#a0a0a0</code> — same families, sizes and weights.</span></div>
+          <div><b>Dark</b><span>fg <code>#f0f0f0</code> · muted <code>#888888</code> — no optical resizing; weight stays as specified.</span></div>
+          <div><b>Loading</b><span><code>font-display: swap</code>; every style has a fixed line-height so the box never moves when the webfont lands.</span></div>
+          <div><b>Disabled</b><span>Muted colour + 60% opacity. Never a lighter weight or different family.</span></div>
+          <div><b>Responsive</b><span>display <code>clamp(32,6vw,56)</code> · heading/xl <code>clamp(26,4vw,34)</code> · body stays 15–16 · captions ≥12 · buttons ≥13.</span></div>
+          <div><b>Compact widths</b><span>Buttons and tabs keep 44px targets and wrap rather than shrink type below 13px.</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="states">
+          <div><b>Accent budget</b><span>IvyPresto Display: welcome message, challenge subtitle, video prompt only — never body copy.</span></div>
+          <div><b>Numbers</b><span>XP, counts and KPIs use tabular numerals in Metropolis.</span></div>
+          <div><b>Truncation</b><span>Single-line truncation keeps the style's line-height so rows stay even.</span></div>
+          <div><b>Focus</b><span>Focus rings never change type metrics (outline only).</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-od-id="type-audit">
+    <h2>Audit findings</h2>
+    <p>Every font declaration in the product was inventoried; the six inconsistent patterns below are resolved.</p>
+    <div class="card" style="padding:8px;">
+      <table>
+        <caption>Inconsistent declarations → action</caption>
+        <thead><tr><th>Found</th><th class="num">Count</th><th>Verdict</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td class="spec">'Inter','Impact',-apple-system,sans-serif</td><td class="num">21</td><td><span class="pill fixed">Fixed</span></td><td class="usage">Unapproved display face used as a fallback — replaced with <code>--font-ui</code></td></tr>
+          <tr><td class="spec">'Inter','Metropolis',sans-serif</td><td class="num">48</td><td><span class="pill fixed">Fixed</span></td><td class="usage">Inter-first stack inverted to Metropolis-first token</td></tr>
+          <tr><td class="spec">'Inter','Metropolis',-apple-system,sans-serif</td><td class="num">6</td><td><span class="pill fixed">Fixed</span></td><td class="usage">Collapsed onto <code>--font-ui</code></td></tr>
+          <tr><td class="spec">'Inter','Metropolis',-apple-system,'Helvetica Neue',system-ui</td><td class="num">1</td><td><span class="pill fixed">Fixed</span></td><td class="usage">One-off fallback list standardised</td></tr>
+          <tr><td class="spec">Georgia,'Times New Roman',serif (+ Georgia,serif)</td><td class="num">4</td><td><span class="pill fixed">Fixed</span></td><td class="usage">Editorial moments now IvyPresto Display first; Georgia demoted to fallback</td></tr>
+          <tr><td class="spec">'Birthstone',cursive</td><td class="num">2</td><td><span class="pill fixed">Fixed</span></td><td class="usage">Decorative script removed with its webfont request</td></tr>
+          <tr><td class="spec">Metropolis / IvyPresto never loaded</td><td class="num">—</td><td><span class="pill keep">Documented</span></td><td class="usage">Self-host woff2 + <code>font-display: swap</code>; Inter is the approved live substitute meanwhile</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section data-od-id="type-figma-handoff">
+    <h2>Figma handoff</h2>
+    <p>One text-style group, shared by every route and overlay.</p>
+    <pre>Contentual / Type
+├─ display/accent        IvyPresto Display 300 italic   56 / 1.04 / -.02em
+├─ heading/xl            Metropolis 800                  34 / 1.12 / -.03em
+├─ heading/lg            Metropolis 800                  28 / 1.15 / -.03em
+├─ heading/md            Metropolis 700                  22 / 1.20 / -.02em
+├─ title                 Metropolis 700                  18 / 1.30 / -.01em
+├─ body                  Metropolis 400                  16 / 1.50 /  0
+├─ body/sm               Metropolis 400                  14 / 1.50 /  0
+├─ label                 Metropolis 600                  13 / 1.40 /  .01em
+├─ button                Metropolis 700                  14 / 1.00 /  .01em
+├─ tab                   Metropolis 700                  15 / 1.00 /  .01em
+├─ metric                Metropolis 800                  32 / 1.00 / -.03em  (tabular)
+├─ caption               Metropolis 600                  12 / 1.40 /  .02em
+├─ eyebrow               Metropolis 800                  11 / 1.20 /  .09em  UPPER
+├─ input                 Metropolis 400                  15 / 1.40 /  0
+├─ empty/title           Metropolis 700                  17 / 1.35 / -.01em
+├─ toast                 Metropolis 600                  13 / 1.35 /  0
+└─ video/prompt          IvyPresto Display 300 italic   26 / 1.20 /  0
+
+:root {
+  --font-ui:      'Metropolis', 'Inter', -apple-system, BlinkMacSystemFont,
+                  'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'IvyPresto Display', 'Iowan Old Style', Georgia,
+                  'Times New Roman', serif;
+}</pre>
+  </section>
+
+  <section data-od-id="type-exceptions">
+    <h2>Approved exceptions</h2>
+    <div class="card">
+      <div class="states">
+        <div><b>IvyPresto Display</b><span>Welcome message, challenge subtitle, video prompt and helper speech accent — italic accent only, never sustained copy.</span></div>
+        <div><b>Georgia <span class="pill keep">fallback</span></b><span>Retained purely as the second fallback in <code>--font-display</code>; never declared as a primary face.</span></div>
+        <div><b>Mono stack</b><span>Developer-facing spec tables and code samples only — no product surface uses it for UI copy.</span></div>
+        <div><b>Inter / system <span class="pill keep">substitute</span></b><span>Live substitute until the licensed Metropolis and IvyPresto woff2 files are self-hosted; to be removed from the final frames once hosted.</span></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

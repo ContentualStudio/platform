@@ -4,23 +4,22 @@ import { useState } from "react";
 import { AlertCircle, LineChart as LineChartIcon } from "lucide-react";
 import { AnalyticsMessage } from "@/components/analytics/analytics-message";
 import { ConnectInstagramCard } from "@/components/analytics/connect-instagram-card";
+import { GatedOverlay } from "@/components/analytics/gated-overlay";
 import { GrowthChart } from "@/components/analytics/growth-chart";
 import { StatDelta } from "@/components/analytics/stat-delta";
 import { WindowSelector } from "@/components/analytics/window-selector";
 import { cn } from "@/lib/utils";
 import {
-  defaultWindowForPlan,
+  defaultWindowFor,
   growthSummaryLabel,
-  PLAN_ENTITLEMENTS,
   type GrowthPoint,
   type GrowthWindow,
-  type Plan,
 } from "@/components/analytics/data";
 
 const MIN_POINTS = 3;
 
 interface GrowthSectionProps {
-  plan: Plan;
+  allowedWindows: readonly number[];
   growth: Record<GrowthWindow, GrowthPoint[]> | null;
   connected: boolean;
   loading: boolean;
@@ -36,7 +35,7 @@ function GrowthShell({ children }: { children: React.ReactNode }) {
 }
 
 export function GrowthSection({
-  plan,
+  allowedWindows,
   growth,
   connected,
   loading,
@@ -47,15 +46,13 @@ export function GrowthSection({
   onUpgrade,
 }: GrowthSectionProps) {
   const [selectedWindow, setSelectedWindow] = useState<GrowthWindow>(() =>
-    defaultWindowForPlan(plan),
+    defaultWindowFor(allowedWindows),
   );
 
-  // Clamp to what the current plan permits, so an upgrade/downgrade can't leave
-  // a stale out-of-plan window selected. Derived in render — no sync effect.
-  const allowedWindows = PLAN_ENTITLEMENTS[plan].windows;
-  const windowSize = allowedWindows.includes(selectedWindow)
-    ? selectedWindow
-    : defaultWindowForPlan(plan);
+  // An out-of-plan window stays selectable and renders blurred behind the
+  // upgrade prompt.
+  const windowSize = selectedWindow;
+  const gated = !allowedWindows.includes(windowSize);
 
   const points = growth?.[windowSize] ?? [];
   const first = points[0]?.value ?? 0;
@@ -101,14 +98,17 @@ export function GrowthSection({
               </h3>
               {loading ? (
                 <span className="text-sm text-muted">Loading…</span>
+              ) : gated ? (
+                <span className="text-sm text-muted">
+                  {windowSize}-day history is on the Creator plan
+                </span>
               ) : points.length >= MIN_POINTS ? (
                 <StatDelta className="text-sm" delta={change} label={summaryLabel} />
               ) : null}
             </div>
             <WindowSelector
+              allowed={allowedWindows}
               onChange={setSelectedWindow}
-              onUpgrade={onUpgrade}
-              plan={plan}
               value={windowSize}
             />
           </div>
@@ -118,6 +118,13 @@ export function GrowthSection({
               aria-hidden
               className="h-65 w-full animate-pulse rounded-4xl bg-foreground/5"
             />
+          ) : gated ? (
+            <GatedOverlay
+              label={`Unlock ${windowSize}-day analytics`}
+              onUpgrade={onUpgrade}
+            >
+              <GrowthChart data={points} />
+            </GatedOverlay>
           ) : points.length < MIN_POINTS ? (
             <div className={cn("flex flex-col items-center gap-3 py-14 text-center")}>
               <LineChartIcon aria-hidden className="size-10 text-muted opacity-40" />

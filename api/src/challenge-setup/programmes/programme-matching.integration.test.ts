@@ -66,6 +66,7 @@ function buildService() {
       abandonActiveInTransaction: async () => undefined,
       completeActiveInTransaction: async () => undefined,
     } as never,
+    { startRefusal: async () => null } as never,
   );
 }
 

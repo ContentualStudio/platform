@@ -202,6 +202,13 @@ export interface Lesson {
   title: string;
   slug: string;
   summary?: string | null;
+  lessonType: 'article' | 'video' | 'masterclass' | 'template';
+  skillLevel?: ('beginner' | 'intermediate' | 'advanced') | null;
+  platforms?: ('instagram' | 'youtube' | 'tiktok' | 'linkedin')[] | null;
+  contentType?: ('video' | 'photo' | 'caption' | 'story') | null;
+  programmeRelevance?: (number | Programme)[] | null;
+  programmeDayStart?: number | null;
+  programmeDayEnd?: number | null;
   body?: {
     root: {
       type: string;
@@ -217,10 +224,16 @@ export interface Lesson {
     };
     [k: string]: unknown;
   } | null;
+  vimeoVideoId?: string | null;
+  templateFile?: (number | null) | Media;
   /**
    * Ordered lesson resources. Existing PDF templates are migrated into this list.
    */
   attachments?: (number | Media)[] | null;
+  /**
+   * The lowest plan that opens the body and downloads. The lesson still appears in the library for everyone; members below this plan see an upgrade prompt instead.
+   */
+  minimumTier: 'free' | 'creator' | 'pro';
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -237,12 +250,20 @@ export interface Programme {
    */
   key: string;
   lifecycleStatus: 'draft' | 'live' | 'retired' | 'archived';
+  /**
+   * Open programmes can be started by anyone. Locked ones appear only for a user the engine has unlocked them for.
+   */
+  access: 'open' | 'locked';
   slug: string;
   description?: string | null;
   durationDays: number;
   experienceLevel: 'beginner' | 'intermediate' | 'advanced';
   difficulty: 'easy' | 'medium' | 'hard';
   track: 'starter' | 'grinder' | 'pro' | 'recovery' | 'smb' | 'keep_creating';
+  /**
+   * The lowest plan that may start this programme. Free is open to everyone; Creator or Pro requires that plan or higher. A programme already in progress is never interrupted by this.
+   */
+  minimumTier: 'free' | 'creator' | 'pro';
   founderVideoUrl?: string | null;
   expectations?: {
     root: {
@@ -489,7 +510,10 @@ export interface EngineRule {
     | 'week.completed'
     | 'level.changed'
     | 'platform.connected'
-    | 'follower.milestone';
+    | 'follower.milestone'
+    | 'subscription.started'
+    | 'subscription.changed'
+    | 'subscription.ended';
   /**
    * All conditions must hold for the rule to fire.
    */
@@ -797,8 +821,18 @@ export interface LessonsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   summary?: T;
+  lessonType?: T;
+  skillLevel?: T;
+  platforms?: T;
+  contentType?: T;
+  programmeRelevance?: T;
+  programmeDayStart?: T;
+  programmeDayEnd?: T;
   body?: T;
+  vimeoVideoId?: T;
+  templateFile?: T;
   attachments?: T;
+  minimumTier?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -811,12 +845,14 @@ export interface ProgrammesSelect<T extends boolean = true> {
   title?: T;
   key?: T;
   lifecycleStatus?: T;
+  access?: T;
   slug?: T;
   description?: T;
   durationDays?: T;
   experienceLevel?: T;
   difficulty?: T;
   track?: T;
+  minimumTier?: T;
   founderVideoUrl?: T;
   expectations?: T;
   ctaText?: T;

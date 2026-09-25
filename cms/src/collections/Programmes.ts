@@ -14,6 +14,8 @@ import {
   experienceLevelOptions,
   insightMomentTriggerOptions,
   positiveIntegerValidator,
+  programmeAccessOptions,
+  programmeTierOptions,
   programmeTrackOptions,
   validateProgrammeBeforePublish,
 } from "./content-validation";
@@ -72,6 +74,17 @@ export const Programmes: CollectionConfig = {
       options: optionsFrom(["draft", "live", "retired", "archived"]),
     },
     {
+      name: "access",
+      type: "select",
+      required: true,
+      defaultValue: "open",
+      options: optionsFrom(programmeAccessOptions),
+      admin: {
+        description:
+          "Open programmes can be started by anyone. Locked ones appear only for a user the engine has unlocked them for.",
+      },
+    },
+    {
       name: "slug",
       type: "text",
       required: true,
@@ -106,6 +119,17 @@ export const Programmes: CollectionConfig = {
       type: "select",
       required: true,
       options: optionsFrom(programmeTrackOptions),
+    },
+    {
+      name: "minimumTier",
+      type: "select",
+      required: true,
+      defaultValue: "free",
+      options: optionsFrom(programmeTierOptions),
+      admin: {
+        description:
+          "The lowest plan that may start this programme. Free is open to everyone; Creator or Pro requires that plan or higher. A programme already in progress is never interrupted by this.",
+      },
     },
     {
       name: "founderVideoUrl",

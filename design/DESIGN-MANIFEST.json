@@ -4,7 +4,6 @@
   "entryFile": "index.html",
   "sourceFiles": {
     "all": [
-      "critique.json",
       "figma/DESIGN-context.md",
       "figma/meta.json",
       "figma/tokens.json",
@@ -17,7 +16,6 @@
     "css": [],
     "scriptsAndComponents": [],
     "assets": [
-      "critique.json",
       "figma/DESIGN-context.md",
       "figma/meta.json",
       "figma/tokens.json",

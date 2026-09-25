@@ -2,9 +2,11 @@ import { apiFetch } from "@/lib/api-client";
 import {
   challengeSetupStatusSchema,
   programmeSchema,
+  programmeWelcomeSchema,
   stage2PartialAnswersSchema,
   type ChallengeSetupStatus,
   type Programme,
+  type ProgrammeWelcome,
   type Stage2PartialAnswers,
 } from "@/schemas/challenge-setup.schema";
 
@@ -70,6 +72,19 @@ export async function saveStage2Partial(
 export async function getWelcomeContent(): Promise<Programme> {
   const payload = await request("/challenge-setup/welcome");
   return programmeSchema.parse(payload);
+}
+
+export async function getProgrammeWelcome(slug: string): Promise<ProgrammeWelcome> {
+  const payload = await request(`/programmes/${encodeURIComponent(slug)}/welcome`);
+  return programmeWelcomeSchema.parse(payload);
+}
+
+/** Starts the named programme; the api re-checks eligibility. */
+export async function startProgramme(slug: string): Promise<ChallengeSetupStatus> {
+  const payload = await request(`/programmes/${encodeURIComponent(slug)}/start`, {
+    method: "POST",
+  });
+  return challengeSetupStatusSchema.parse(payload);
 }
 
 export async function beginProgramme(): Promise<ChallengeSetupStatus> {

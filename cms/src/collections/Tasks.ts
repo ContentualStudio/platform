@@ -6,13 +6,8 @@ import {
   taskDayTypeOptions,
   taskPlatformOptions,
   validateTaskBeforePublish,
+  optionsFrom,
 } from "./content-validation";
-
-const optionsFrom = (values: readonly string[]) =>
-  values.map((value) => ({
-    label: value[0].toUpperCase() + value.slice(1),
-    value,
-  }));
 
 export const Tasks: CollectionConfig = {
   slug: "tasks",

@@ -5,6 +5,8 @@ import { ContentEngineModule } from "../content-engine/content-engine.module";
 import { UserProfileEntity } from "../profile/entities/user-profile.entity";
 import { ChallengeSetupController } from "./challenge-setup.controller";
 import { ChallengeSetupService } from "./challenge-setup.service";
+import { ProgrammeStartController } from "./programme-start.controller";
+import { ProgressionModule } from "../progression/progression.module";
 import { ChallengeSetupEntity } from "./entities/challenge-setup.entity";
 import { ProgrammeAssignmentEntity } from "./entities/programme-assignment.entity";
 import { ProgrammeAssignmentRepository } from "./programmes/programme-assignment.repository";
@@ -22,6 +24,7 @@ import {
 @Module({
   imports: [
     AuthModule,
+    ProgressionModule,
     ProgrammeContentModule,
     ProgrammeEnrolmentModule,
     // The published matching snapshot is its own module: it is read on the
@@ -38,7 +41,7 @@ import {
       UserProfileEntity,
     ]),
   ],
-  controllers: [ChallengeSetupController],
+  controllers: [ChallengeSetupController, ProgrammeStartController],
   // Assignment resolves the matched slug against published content before it
   // commits, and the Welcome Page reads the authored programme back through
   // the same reader, so ProgrammeContentModule is imported above rather than

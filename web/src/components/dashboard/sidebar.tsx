@@ -11,6 +11,7 @@ import {
   ProgramsNavIcon,
   StudioNavIcon,
 } from "@/components/dashboard/nav-icons";
+import { UpgradeNudge } from "@/components/billing/upgrade-nudge";
 import { useTheme } from "@/components/theme/theme-provider";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,8 @@ export function DashboardSidebar() {
           );
         })}
       </nav>
+
+      <UpgradeNudge className="mb-2 flex items-center gap-3 rounded-lg px-3 py-2 text-left text-base font-semibold text-accent transition-colors hover:bg-accent/10" />
 
       <button
         className="flex items-center gap-3 rounded-lg px-3 py-2 text-left text-base text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"

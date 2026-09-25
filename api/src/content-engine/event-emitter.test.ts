@@ -86,6 +86,20 @@ const validPayloads: { [Name in EventName]: Record<string, unknown> } = {
     tier: 1000,
     followerCount: 1042,
   },
+  [eventNameTokens.subscriptionStarted]: {
+    userId: "user-1",
+    tier: "creator",
+    foundingCreator: false,
+  },
+  [eventNameTokens.subscriptionChanged]: {
+    userId: "user-1",
+    tier: "pro",
+    previousTier: "creator",
+  },
+  [eventNameTokens.subscriptionEnded]: {
+    userId: "user-1",
+    previousTier: "creator",
+  },
 };
 
 function insertedRow(overrides: Record<string, unknown> = {}) {

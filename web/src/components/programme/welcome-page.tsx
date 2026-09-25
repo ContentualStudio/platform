@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Birthstone } from "next/font/google";
@@ -13,9 +14,20 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { useBeginProgrammeMutation } from "@/hooks/challenge-setup/use-challenge-setup-mutations";
-import { getWelcomeContent } from "@/services/challenge-setup.service";
-import type { Programme } from "@/schemas/challenge-setup.schema";
+import {
+  useBeginProgrammeMutation,
+  useStartProgrammeMutation,
+} from "@/hooks/challenge-setup/use-challenge-setup-mutations";
+import {
+  ChallengeSetupServiceError,
+  getProgrammeWelcome,
+  getWelcomeContent,
+} from "@/services/challenge-setup.service";
+import type {
+  Programme,
+  ProgrammeStartState,
+  ProgrammeWelcome,
+} from "@/schemas/challenge-setup.schema";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -26,27 +38,40 @@ const birthstone = Birthstone({
 
 interface WelcomePageProps {
   name: string | null;
+  /** A programme chosen from the eligible list. Omitted for the matched programme. */
+  slug?: string;
 }
 
-export function WelcomePage({ name }: WelcomePageProps) {
+async function matchedWelcome(): Promise<ProgrammeWelcome> {
+  return { programme: await getWelcomeContent(), start: "startable" };
+}
+
+export function WelcomePage({ name, slug }: WelcomePageProps) {
   const router = useRouter();
+  const eyebrow = slug ? "Welcome to your challenge" : "Welcome to your first challenge";
 
   const content = useQuery({
-    queryKey: ["welcome-content"],
-    queryFn: getWelcomeContent,
+    queryKey: slug ? ["programme-welcome", slug] : ["welcome-content"],
+    queryFn: slug ? () => getProgrammeWelcome(slug) : matchedWelcome,
     retry: 1,
   });
 
   const begin = useBeginProgrammeMutation();
+  const start = useStartProgrammeMutation();
+  const mutation = slug ? start : begin;
 
   function handleBegin() {
-    if (!content.data || begin.isPending) {
+    if (content.data?.start !== "startable" || mutation.isPending) {
       return;
     }
 
-    begin.mutate(undefined, {
-      onSuccess: () => router.replace("/dashboard"),
-    });
+    const onSuccess = () => router.replace("/dashboard");
+
+    if (slug) {
+      start.mutate(slug, { onSuccess });
+    } else {
+      begin.mutate(undefined, { onSuccess });
+    }
   }
 
   if (content.isError) {
@@ -54,23 +79,28 @@ export function WelcomePage({ name }: WelcomePageProps) {
   }
 
   if (!content.data) {
-    return <WelcomeSkeleton name={name} />;
+    return <WelcomeSkeleton eyebrow={eyebrow} name={name} />;
   }
+
+  const canBegin = content.data.start === "startable";
 
   return (
     <main className="flex min-h-dvh w-full flex-col items-center overflow-y-auto bg-background text-foreground">
       <WelcomeHero
-        beginError={begin.isError}
-        isPending={begin.isPending}
+        beginError={mutation.isError ? mutation.error : null}
+        eyebrow={eyebrow}
+        isPending={mutation.isPending}
         name={name}
         onBegin={handleBegin}
-        programme={content.data}
+        programme={content.data.programme}
+        start={content.data.start}
       />
 
       <WelcomeContent
-        isPending={begin.isPending}
+        canBegin={canBegin}
+        isPending={mutation.isPending}
         onBegin={handleBegin}
-        programme={content.data}
+        programme={content.data.programme}
       />
     </main>
   );
@@ -78,16 +108,20 @@ export function WelcomePage({ name }: WelcomePageProps) {
 
 function WelcomeHero({
   beginError,
+  eyebrow,
   isPending,
   name,
   onBegin,
   programme,
+  start,
 }: {
-  beginError: boolean;
+  beginError: unknown;
+  eyebrow: string;
   isPending: boolean;
   name: string | null;
   onBegin: () => void;
   programme: Programme;
+  start: ProgrammeStartState;
 }) {
   return (
     <section className="relative flex min-h-[85vh] w-full items-center justify-center overflow-hidden bg-immersive-surface">
@@ -106,7 +140,7 @@ function WelcomeHero({
 
       <div className="relative z-2 mx-6 w-[90%] max-w-160 rounded-[28px] border border-white/12 bg-white/8 px-13 py-12 text-center shadow-lifted backdrop-blur-xl dark:border-white/8 dark:bg-black/40">
         <p className="mb-1 text-[15px] font-medium uppercase tracking-[0.04em] text-immersive-fg/70">
-          Welcome to your first challenge{name ? "," : ""}
+          {eyebrow}{name ? "," : ""}
         </p>
         {name ? (
           <p
@@ -125,20 +159,26 @@ function WelcomeHero({
           This challenge is broken down into daily tasks designed to help you
           see results!
         </p>
-        <BeginButton isPending={isPending} onClick={onBegin}>
-          Get Started
-        </BeginButton>
-        {beginError ? <BeginError /> : null}
+        {start === "startable" ? (
+          <BeginButton isPending={isPending} onClick={onBegin}>
+            Get Started
+          </BeginButton>
+        ) : (
+          <StartUnavailable state={start} />
+        )}
+        {beginError ? <BeginError error={beginError} /> : null}
       </div>
     </section>
   );
 }
 
 function WelcomeContent({
+  canBegin,
   isPending,
   onBegin,
   programme,
 }: {
+  canBegin: boolean;
   isPending: boolean;
   onBegin: () => void;
   programme: Programme;
@@ -252,9 +292,11 @@ function WelcomeContent({
           <h2 className="mb-8 text-[clamp(2.25rem,5vw,3.25rem)] font-semibold leading-[1.1] text-foreground">
             Track your daily tasks.
           </h2>
-          <BeginButton isPending={isPending} onClick={onBegin}>
-            View Here
-          </BeginButton>
+          {canBegin ? (
+            <BeginButton isPending={isPending} onClick={onBegin}>
+              View Here
+            </BeginButton>
+          ) : null}
         </div>
       </section>
     </>
@@ -352,7 +394,85 @@ function BeginButton({
   );
 }
 
-function BeginError() {
+const START_UNAVAILABLE: Record<
+  Exclude<ProgrammeStartState, "startable">,
+  { message: string; href: string; action: string }
+> = {
+  active: {
+    message: "You're already on this programme.",
+    href: "/programs",
+    action: "Go to your programme",
+  },
+  another_active: {
+    message: "Finish your current programme before starting this one.",
+    href: "/programs",
+    action: "View current programme",
+  },
+  setup_incomplete: {
+    message: "Finish your setup to start a programme.",
+    href: "/challenge-setup",
+    action: "Continue setup",
+  },
+  locked: {
+    message: "This programme hasn't been unlocked for you yet.",
+    href: "/programs/available",
+    action: "Back to programmes",
+  },
+  requires_upgrade: {
+    message: "This programme is part of a paid plan.",
+    href: "/settings/account",
+    action: "See plans",
+  },
+};
+
+function StartUnavailable({
+  state,
+}: {
+  state: Exclude<ProgrammeStartState, "startable">;
+}) {
+  const { message, href, action } = START_UNAVAILABLE[state];
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <p className="text-[15px] text-immersive-fg/80">{message}</p>
+      <Link
+        className="inline-flex items-center justify-center rounded-full bg-[#ff5a1f] px-10 py-3.5 text-[16px] font-semibold text-white transition hover:bg-[#e04e15]"
+        href={href}
+      >
+        {action}
+      </Link>
+    </div>
+  );
+}
+
+// Refusals the member can understand and act on; anything else is a retry.
+const EXPLAINED_START_ERRORS = new Set([
+  "PROGRAMME_ALREADY_ACTIVE",
+  "PROGRAMME_LOCKED",
+  "PROGRAMME_NOT_AVAILABLE",
+  "SETUP_INCOMPLETE",
+]);
+
+function BeginError({ error }: { error: unknown }) {
+  const code = error instanceof ChallengeSetupServiceError ? error.code : null;
+
+  if (code && EXPLAINED_START_ERRORS.has(code)) {
+    return (
+      <p className="mt-4 text-center text-sm text-destructive">{(error as Error).message}</p>
+    );
+  }
+
+  if (code === "PROGRAMME_REQUIRES_UPGRADE") {
+    return (
+      <p className="mt-4 text-center text-sm text-destructive">
+        {(error as Error).message}{" "}
+        <Link className="font-semibold underline" href="/settings/account">
+          See plans
+        </Link>
+      </p>
+    );
+  }
+
   return (
     <p className="mt-4 text-center text-sm text-destructive">
       Couldn&apos;t begin the programme. Please try again.
@@ -360,13 +480,13 @@ function BeginError() {
   );
 }
 
-function WelcomeSkeleton({ name }: { name: string | null }) {
+function WelcomeSkeleton({ eyebrow, name }: { eyebrow: string; name: string | null }) {
   return (
     <main className="flex min-h-dvh w-full animate-pulse flex-col items-center overflow-hidden bg-background">
       <section className="flex min-h-[85vh] w-full items-center justify-center bg-immersive-surface px-6">
         <div className="mx-6 w-[90%] max-w-160 rounded-[28px] border border-white/12 bg-white/5 px-13 py-12 text-center dark:border-white/8 dark:bg-black/40">
           <p className="text-[15px] uppercase tracking-[0.04em] text-immersive-fg/50">
-            Welcome to your first challenge{name ? "," : ""}
+            {eyebrow}{name ? "," : ""}
           </p>
           {name ? (
             <p

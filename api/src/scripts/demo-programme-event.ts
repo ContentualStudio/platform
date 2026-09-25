@@ -96,6 +96,7 @@ function buildService(emitter: ContentEventEmitter = new ContentEventEmitter()) 
         abandonActiveInTransaction: async () => undefined,
         completeActiveInTransaction: async () => undefined,
       } as never,
+      { startRefusal: async () => null } as never,
     ),
   };
 }

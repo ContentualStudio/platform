@@ -17,10 +17,13 @@ export interface ProgrammeContentSnapshotProgramme {
   key: string;
   title: string;
   description: string | null;
+  access: string | null;
   durationDays: number | null;
   experienceLevel: string | null;
   difficulty: string | number | null;
   track: string | null;
+  /** Absent on snapshots published before the gate existed: read as "free". */
+  minimumTier?: string | null;
   founderVideoUrl: string | null;
   expectations: unknown;
   ctaText: string | null;
@@ -44,6 +47,10 @@ export interface ProgrammeContentSnapshotLesson {
   summary: string | null;
   body: unknown;
   attachmentsIds: string[];
+  /** Absent on older snapshots: read as free. */
+  minimumTier?: string | null;
+  /** Superseded by `minimumTier`; still read on snapshots that carry it. */
+  paidOnly?: boolean;
 }
 
 export interface ProgrammeContentSnapshotTask {

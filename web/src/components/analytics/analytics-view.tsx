@@ -4,7 +4,6 @@ import { AlertCircle } from "lucide-react";
 import { AnalyticsMessage } from "@/components/analytics/analytics-message";
 import { ConnectInstagramCard } from "@/components/analytics/connect-instagram-card";
 import { GrowthSection } from "@/components/analytics/growth-section";
-import { PlanComparison } from "@/components/analytics/plan-comparison";
 import { PostsSection } from "@/components/analytics/posts-section";
 import { SnapshotCards } from "@/components/analytics/snapshot-section";
 import { useAnalytics } from "@/components/analytics/use-analytics";
@@ -20,8 +19,12 @@ function SnapshotSkeleton() {
   );
 }
 
-export function AnalyticsView() {
-  const { status, data, plan, connect, retry, upgrade } = useAnalytics();
+export function AnalyticsView({
+  allowedWindows,
+}: {
+  allowedWindows: readonly number[];
+}) {
+  const { status, data, connect, retry, upgrade } = useAnalytics();
 
   const connected = status === "ready";
   const connecting = status === "connecting";
@@ -50,11 +53,7 @@ export function AnalyticsView() {
             }
           />
         ) : data ? (
-          <SnapshotCards
-            onUpgrade={upgrade}
-            plan={plan}
-            snapshot={data.snapshot}
-          />
+          <SnapshotCards snapshot={data.snapshot} />
         ) : null}
       </section>
 
@@ -67,14 +66,12 @@ export function AnalyticsView() {
         onConnect={connect}
         onRetry={retry}
         onUpgrade={upgrade}
-        plan={plan}
+        allowedWindows={allowedWindows}
       />
 
       {connected && data ? (
-        <PostsSection onUpgrade={upgrade} plan={plan} posts={data.recentPosts} />
+        <PostsSection posts={data.recentPosts} />
       ) : null}
-
-      <PlanComparison onUpgrade={upgrade} plan={plan} />
     </div>
   );
 }

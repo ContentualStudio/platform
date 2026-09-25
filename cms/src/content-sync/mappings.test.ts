@@ -31,6 +31,7 @@ function ruleDoc(overrides: Record<string, unknown> = {}) {
 test("projects a programme with stable source and relationship ids", () => {
   const projection = projectDocument("programmes", {
     _status: "published",
+    access: "locked",
     ctaText: "Start now",
     description: "A focused programme.",
     difficulty: "medium",
@@ -53,6 +54,7 @@ test("projects a programme with stable source and relationship ids", () => {
     columns: {
       ctaText: "text",
       description: "text",
+      access: "text",
       difficulty: "text",
       durationDays: "integer",
       expectations: "jsonb",
@@ -61,6 +63,7 @@ test("projects a programme with stable source and relationship ids", () => {
       insightMoments: "jsonb",
       lessonIds: "text[]",
       milestones: "jsonb",
+      minimumTier: "text",
       slug: "text",
       title: "text",
       track: "text",
@@ -72,6 +75,7 @@ test("projects a programme with stable source and relationship ids", () => {
     values: {
       ctaText: "Start now",
       description: "A focused programme.",
+      access: "locked",
       difficulty: "medium",
       durationDays: 21,
       expectations: { root: { children: [{ text: "Show up" }] } },
@@ -82,6 +86,8 @@ test("projects a programme with stable source and relationship ids", () => {
       // stable whichever shape Payload returns.
       lessonIds: ["9", "10", "11"],
       milestones: [{ name: "First post", triggerDay: 3, copy: { root: {} } }],
+      // Unset on a document published before the gate existed: open.
+      minimumTier: "free",
       slug: "focus",
       title: "Focus",
       track: "starter",
@@ -104,10 +110,102 @@ test("projects a lesson's ordered attachment ids", () => {
   assert.deepEqual(projection.values, {
     attachmentsIds: ["4", "8", "9"],
     body: null,
+    minimumTier: "free",
     slug: "lesson-7",
     summary: null,
     title: "Lesson",
+    lessonType: null,
+    skillLevel: null,
+    contentType: null,
+    platforms: [],
+    programmeRelevance: [],
+    programmeDayStart: null,
+    programmeDayEnd: null,
+    vimeoVideoId: null,
+    templateMediaId: null,
   });
+});
+
+test("projects a tagged lesson with every new column kind", () => {
+  const projection = projectDocument("lessons", {
+    _status: "published",
+    attachments: [],
+    body: { root: {} },
+    contentType: "video",
+    id: 7,
+    lessonType: "video",
+    minimumTier: "creator",
+    platforms: ["instagram", "youtube"],
+    programmeDayEnd: 7,
+    programmeDayStart: 1,
+    programmeRelevance: [{ id: 3 }, 4],
+    skillLevel: "beginner",
+    slug: "lesson-7",
+    summary: "A lesson.",
+    templateFile: { id: "m1", url: "https://cdn.example/t.pdf" },
+    title: "Lesson",
+    updatedAt: "2026-07-20T10:00:00.000Z",
+    vimeoVideoId: "123",
+  });
+
+  assert.deepEqual(projection.columns, {
+    attachmentsIds: "text[]",
+    body: "jsonb",
+    contentType: "text",
+    lessonType: "text",
+    minimumTier: "text",
+    platforms: "text[]",
+    programmeDayEnd: "integer",
+    programmeDayStart: "integer",
+    programmeRelevance: "text[]",
+    skillLevel: "text",
+    slug: "text",
+    summary: "text",
+    templateMediaId: "text",
+    title: "text",
+    vimeoVideoId: "text",
+  });
+  assert.deepEqual(projection.values, {
+    attachmentsIds: [],
+    body: { root: {} },
+    contentType: "video",
+    lessonType: "video",
+    minimumTier: "creator",
+    platforms: ["instagram", "youtube"],
+    programmeDayEnd: 7,
+    programmeDayStart: 1,
+    programmeRelevance: ["3", "4"],
+    skillLevel: "beginner",
+    slug: "lesson-7",
+    summary: "A lesson.",
+    // Populated or bare, only the id is projected: the sync reads at depth 0.
+    templateMediaId: "m1",
+    title: "Lesson",
+    vimeoVideoId: "123",
+  });
+});
+
+test("projects a bare template relationship id and a missing one as null", () => {
+  const bare = projectDocument("lessons", {
+    _status: "published",
+    id: 8,
+    slug: "lesson-8",
+    templateFile: "media-1",
+    title: "Lesson 8",
+    updatedAt: "2026-07-20T10:00:00.000Z",
+  });
+
+  assert.equal(bare.values.templateMediaId, "media-1");
+
+  const missing = projectDocument("lessons", {
+    _status: "published",
+    id: 9,
+    slug: "lesson-9",
+    title: "Lesson 9",
+    updatedAt: "2026-07-20T10:00:00.000Z",
+  });
+
+  assert.equal(missing.values.templateMediaId, null);
 });
 
 test("projects modules and tasks with authored schedule order", () => {

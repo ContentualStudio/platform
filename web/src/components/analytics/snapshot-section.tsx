@@ -1,11 +1,8 @@
 import { Clock, Eye, ThumbsUp, Users, type LucideIcon } from "lucide-react";
 import { Fragment } from "react";
-import { GatedOverlay } from "@/components/analytics/gated-overlay";
 import { KpiCard } from "@/components/analytics/kpi-card";
 import {
-  PLAN_ENTITLEMENTS,
   snapshotKpis,
-  type Plan,
   type SnapshotData,
   type SnapshotKpiId,
 } from "@/components/analytics/data";
@@ -20,17 +17,8 @@ const KPI_ICONS: Record<
   followers: { icon: Users, iconClassName: "text-success" },
 };
 
-/** Four compact KPI tiles. Extra metrics stay gated on Free. */
-export function SnapshotCards({
-  snapshot,
-  plan,
-  onUpgrade,
-}: {
-  snapshot: SnapshotData;
-  plan: Plan;
-  onUpgrade: () => void;
-}) {
-  const canSeeMetrics = PLAN_ENTITLEMENTS[plan].summaryMetrics;
+/** Four compact KPI tiles. */
+export function SnapshotCards({ snapshot }: { snapshot: SnapshotData }) {
 
   return (
     <div className="mb-4 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
@@ -45,18 +33,6 @@ export function SnapshotCards({
             value={kpi.value}
           />
         );
-
-        if (kpi.gated && !canSeeMetrics) {
-          return (
-            <GatedOverlay
-              key={kpi.id}
-              label="Upgrade for full metrics"
-              onUpgrade={onUpgrade}
-            >
-              {card}
-            </GatedOverlay>
-          );
-        }
 
         return <Fragment key={kpi.id}>{card}</Fragment>;
       })}

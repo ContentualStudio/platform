@@ -13,7 +13,7 @@ import {
 } from "../rule-evaluation-observer.port";
 import { RuleFiringService } from "../rule-firing.service";
 import { UserAttributeReaderFactory } from "../user-attribute.reader";
-import { backfillScannerFor } from "./backfill-scanners";
+import { backfillScannerFor, backfillUnsupportedReason } from "./backfill-scanners";
 import {
   backfillRunStatus,
   RuleBackfillRunRepository,
@@ -44,6 +44,7 @@ export type BackfillRefusalReason =
   | "rule_not_found"
   | "rule_inactive"
   | "rule_invalid"
+  | "unsupported_event"
   | "unreconstructible_condition";
 
 export interface BackfillRefusal {
@@ -261,6 +262,15 @@ export class RuleBackfillService {
     }
 
     const rule = lookup.parsed.rule;
+    const unsupported = backfillUnsupportedReason(rule.triggerEvent);
+
+    if (unsupported) {
+      return {
+        reason: "unsupported_event",
+        detail: `${rule.triggerEvent} cannot be backfilled: ${unsupported}`,
+      };
+    }
+
     const scanner = backfillScannerFor(rule.triggerEvent);
 
     const unreadable = rule.conditions.filter(

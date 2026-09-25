@@ -12,6 +12,7 @@
 // breaking its layout. No consumer may hardcode a programme name — always
 // resolve content by the assigned programme id.
 
+import type { TierKey } from "../../billing/billing-tiers";
 export interface ProgrammeFeature {
   icon: "clock" | "calendar" | "spark" | "target";
   label: string;
@@ -45,12 +46,24 @@ export interface Programme {
   durationLabel: string;
   durationDays: number;
 
+  /**
+   * Whether anyone may start this programme, or only a user the engine has
+   * unlocked it for.
+   *
+   * Required, not optional: the repository narrows this fail-closed, and an
+   * optional field would let a consumer read `undefined` and treat it as open
+   * — turning a fail-closed guard into a fail-open one a layer above.
+   */
+  access: "open" | "locked";
+
   // Welcome Page authored content. All optional — omit when absent.
   founderVideo?: FounderVideo;
   snapshot?: ProgrammeSnapshotStat[];
   expectations?: ExpectationsCard;
   ctaText?: string;
   track?: string;
+  /** Lowest billing tier that may start it. Absent means free. */
+  minimumTier?: TierKey;
   milestones?: unknown[];
   insightMoments?: unknown[];
 }
@@ -59,6 +72,7 @@ export const programmeContent: Programme[] = [
   {
     id: "15-day-jumpstart",
     title: "15 Day Jumpstart",
+    access: "open",
     description:
       "If you struggle to stay consistent. Let's help you channel your creativity into results.",
     features: [
@@ -86,6 +100,7 @@ export const programmeContent: Programme[] = [
   {
     id: "30-day-foundation",
     title: "30 Day Foundation",
+    access: "open",
     description:
       "Build a repeatable content system. Find your voice, your niche, and a rhythm you can sustain.",
     features: [
@@ -110,6 +125,7 @@ export const programmeContent: Programme[] = [
   {
     id: "30-day-growth",
     title: "30 Day Growth",
+    access: "open",
     description:
       "For creators ready to scale. Double down on what works and turn reach into real momentum.",
     features: [
@@ -131,6 +147,7 @@ export const programmeContent: Programme[] = [
   {
     id: "first-take",
     title: "First Take",
+    access: "open",
     description:
       "The entry point to Contentual for complete beginners who have never posted with intention.",
     features: [

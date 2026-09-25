@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -8,6 +9,7 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
+import { tier, tierKeyOrFree } from "../billing/billing-tiers";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 import { eventNameTokens } from "@contentual/content-engine-vocabulary";
@@ -46,6 +48,10 @@ import {
   MatchingRollout,
 } from "./programmes/matching-rollout";
 import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
+import {
+  EligibleProgrammesService,
+  type StartRefusal,
+} from "../progression/eligible-programmes.service";
 import { localDateFor } from "../common/timezone";
 
 export interface ChallengeSetupStatus {
@@ -148,6 +154,25 @@ function normalizeRematchInput(
   return normalized;
 }
 
+export type ProgrammeStartState =
+  | "startable"
+  | "active"
+  | "another_active"
+  | "setup_incomplete"
+  | StartRefusal;
+
+export interface ProgrammeWelcome {
+  readonly programme: Programme;
+  readonly start: ProgrammeStartState;
+}
+
+function programmeNotAvailable() {
+  return new NotFoundException({
+    code: "PROGRAMME_NOT_AVAILABLE",
+    message: "That programme isn't available to start.",
+  });
+}
+
 @Injectable()
 export class ChallengeSetupService {
   private readonly logger = new Logger(ChallengeSetupService.name);
@@ -166,6 +191,7 @@ export class ChallengeSetupService {
     @Inject(PROGRAMME_CONTENT_READER)
     private readonly contentReader: ProgrammeContentReader,
     private readonly enrolments: ProgrammeEnrolmentService,
+    private readonly eligibility: EligibleProgrammesService,
     @Optional()
     @Inject(MATCHING_ROLLOUT)
     rollout?: MatchingRollout,
@@ -578,6 +604,194 @@ export class ChallengeSetupService {
     return this.toStatus(setup);
   }
 
+  private async assertStartAllowed(
+    manager: EntityManager,
+    userId: string,
+    programme: Programme,
+  ): Promise<void> {
+    const refusal = await this.eligibility.startRefusal(userId, programme, manager);
+
+    if (refusal === "locked") {
+      throw new ForbiddenException({
+        code: "PROGRAMME_LOCKED",
+        message: "This programme hasn't been unlocked for you yet.",
+      });
+    }
+
+    if (refusal === "requires_upgrade") {
+      const plan = tier(tierKeyOrFree(programme.minimumTier)).displayName;
+
+      throw new ForbiddenException({
+        code: "PROGRAMME_REQUIRES_UPGRADE",
+        message: `This programme is part of the ${plan} plan. Upgrade to start it.`,
+      });
+    }
+  }
+
+  /**
+   * Welcome content for one programme, plus whether this user can start it.
+   * The matched programme reads its exact assigned version; any other reads
+   * the programme currently offered for enrolment.
+   */
+  async getProgrammeWelcome(
+    user: AuthenticatedUser,
+    slug: string,
+  ): Promise<ProgrammeWelcome> {
+    const [setup, active] = await Promise.all([
+      this.setupRepository.findOneBy({ userId: user.id }),
+      this.enrolments.findActiveForUser(user.id),
+    ]);
+    const programme =
+      setup?.assignedProgrammeId === slug && setup.assignedProgrammeVersionId
+        ? await this.findProgrammeVersion(setup.assignedProgrammeVersionId)
+        : await this.eligibility.findOffered(slug);
+
+    if (!programme) {
+      throw programmeNotAvailable();
+    }
+
+    if (active) {
+      return { programme, start: active.programmeSlug === slug ? "active" : "another_active" };
+    }
+
+    if (!setup?.setupCompletedAt) {
+      return { programme, start: "setup_incomplete" };
+    }
+
+    return {
+      programme,
+      start: (await this.eligibility.startRefusal(user.id, programme)) ?? "startable",
+    };
+  }
+
+  /**
+   * Starts the programme named by slug. One journey at a time: starting the
+   * running programme again is a no-op, and a different one is refused until
+   * the current one ends. The matched programme, before its first start,
+   * goes through the assignment-backed path so its exact version is used.
+   */
+  async startProgrammeBySlug(
+    user: AuthenticatedUser,
+    slug: string,
+  ): Promise<ChallengeSetupStatus> {
+    const batch = new ContentEventBatch();
+    const setup = await this.dataSource.transaction((manager) =>
+      this.startBySlugInTransaction(manager, user, slug, batch),
+    );
+
+    await dispatchAfterCommit(this.eventDispatcher, this.logger, batch.eventIds);
+
+    return this.toStatus(setup);
+  }
+
+  private async startBySlugInTransaction(
+    manager: EntityManager,
+    user: AuthenticatedUser,
+    slug: string,
+    batch: ContentEventBatch,
+  ): Promise<ChallengeSetupEntity | null> {
+    // The setup row lock serialises this user's starts.
+    const setup = await manager.findOne(ChallengeSetupEntity, {
+      where: { userId: user.id },
+      lock: { mode: "pessimistic_write" },
+    });
+
+    if (!setup?.setupCompletedAt) {
+      throw new ConflictException({
+        code: "SETUP_INCOMPLETE",
+        message: "Finish the setup questionnaire before starting a programme.",
+      });
+    }
+
+    if (setup.assignedProgrammeId === slug && !setup.programmeStartedAt) {
+      return this.startProgramme(manager, user, batch);
+    }
+
+    if (await this.isRunning(manager, user.id, slug)) {
+      return setup;
+    }
+
+    const programme = await this.eligibility.findOffered(slug, manager);
+
+    if (!programme) {
+      throw programmeNotAvailable();
+    }
+
+    await this.assertStartAllowed(manager, user.id, programme);
+    await this.openJourney(manager, user, setup, programme, batch);
+
+    return setup;
+  }
+
+  /** True when `slug` is already running; refuses when a different programme is. */
+  private async isRunning(
+    manager: EntityManager,
+    userId: string,
+    slug: string,
+  ): Promise<boolean> {
+    const active = await this.enrolments.findActiveForUpdate(manager, userId);
+
+    if (active && active.programmeSlug !== slug) {
+      throw new ConflictException({
+        code: "PROGRAMME_ALREADY_ACTIVE",
+        message: "Finish your current programme before starting another.",
+      });
+    }
+
+    return Boolean(active);
+  }
+
+  /** Opens an assignment-less journey for an offered programme. */
+  private async openJourney(
+    manager: EntityManager,
+    user: AuthenticatedUser,
+    setup: ChallengeSetupEntity,
+    programme: Programme,
+    batch: ContentEventBatch,
+  ): Promise<void> {
+    const profile = await manager.findOneBy(UserProfileEntity, { userId: user.id });
+    const timezone = profile?.timezone ?? "UTC";
+    const now = new Date();
+    const day1 = scheduleDayOne(now, timezone);
+
+    const enrolment = await this.enrolments.startInTransaction(manager, {
+      userId: user.id,
+      programmeSlug: programme.id,
+      programmeVersionId: null,
+      assignmentId: null,
+      startedAt: now,
+      day1ScheduledFor: localDateFor(day1, timezone),
+      durationDays: programme.durationDays,
+    });
+
+    // A first journey that isn't the matched programme still marks setup as
+    // started, so onboarding gates treat the user as under way.
+    if (!setup.programmeStartedAt) {
+      await manager.update(
+        ChallengeSetupEntity,
+        { userId: user.id },
+        { programmeStartedAt: now, day1ScheduledFor: day1 },
+      );
+      setup.programmeStartedAt = now;
+      setup.day1ScheduledFor = day1;
+    }
+
+    // Keyed by the enrolment, so starting the same programme again after
+    // finishing it is a new fact rather than a deduplicated repeat.
+    const event = await this.eventEmitter.emit(manager, {
+      eventId: contentEventIds.programmeStarted({
+        userId: user.id,
+        programmeId: programme.id,
+        assignmentId: enrolment.id,
+      }),
+      eventName: eventNameTokens.programmeStarted,
+      payload: { userId: user.id, programmeId: programme.id },
+    });
+    batch.add(event.id);
+  }
+
+
+
   // Runs entirely inside the caller's transaction. Every read and write uses
   // the transaction's manager, including the event emit — a repository bound to
   // the default connection would write outside the transaction and break the
@@ -610,6 +824,9 @@ export class ChallengeSetupService {
     if (setup.programmeStartedAt) {
       return setup;
     }
+
+    // Only a new start is gated: a running programme survives a downgrade.
+    await this.assertStartAllowed(manager, user.id, programme);
 
     const profile = await manager.findOneBy(UserProfileEntity, {
       userId: user.id,
