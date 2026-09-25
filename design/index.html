@@ -1987,6 +1987,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
   .analytics-platform-soon { margin-left:0; padding:3px 6px; font-size:8px; }
 }
 </style>
+<link rel="stylesheet" href="review-concepts.css">
 </head>
 <body data-v="4">
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -2447,6 +2448,12 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         <div>
           <div class="home-date">Today <span style="color:var(--muted);">08 October 2025</span></div>
           <h1 class="home-greeting" id="homeGreeting">Good Morning, James</h1>
+          <div class="ch-tags ch-tags--static" role="group" aria-label="Welcome overview variants">
+            <button class="ch-tag active" type="button" aria-pressed="true" onclick="switchHomeSample(1,this)">Welcome 1</button>
+            <button class="ch-tag" type="button" aria-pressed="false" onclick="switchHomeSample(2,this)">Welcome 2</button>
+            <button class="ch-tag" type="button" aria-pressed="false" onclick="switchHomeSample(3,this)">Welcome 3</button>
+            <button class="ch-tag" type="button" aria-pressed="false" onclick="switchHomeSample(4,this)">Welcome 4</button>
+          </div>
         </div>
         <div style="display:flex;align-items:center;gap:var(--space-3);">
           <div style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;" onclick="toggleNotifications(event)">
@@ -2456,34 +2463,8 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
           <div class="home-avatar" id="homeAvatar" onclick="toggleAvatarDropdown(event)" style="cursor:pointer;background:linear-gradient(135deg,#f95616,#ff7b3d);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg></div>
         </div>
       </div>
-      <div class="home-hero">
-        <div class="hero-card-primary">
-          <div><h2>Start Your<br>First Challenge.</h2><p>Lets help you get set up for your first creative challenge.</p></div>
-          <div class="hero-card-btn"><button class="btn-white-pill" onclick="startStage2()" style="font-weight:700;">Get Started</button></div>
-        </div>
-        <div class="hero-card-secondary">
-          <div><h2>View Your<br><span>Insights.</span></h2><p>Set up your social accounts to activate analytics.</p></div>
-          <div class="hero-card-btn"><button class="btn-black-pill">Connect Accounts</button></div>
-        </div>
-      </div>
-      <h2 class="home-section-heading">Browse Popular Challenges</h2>
-      <div class="challenge-grid">
-        <div class="challenge-card-home">
-          <div class="challenge-card-meta"><span class="challenge-card-meta-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg> 15 Day</span><span class="challenge-card-meta-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"></path><path d="M2 8h18"></path><path d="M2 12h18"></path><path d="M2 16h18"></path></svg> Beginner</span></div>
-          <div class="challenge-card-body"><div class="challenge-card-title">The<br>Jump Start</div><div class="challenge-card-subtitle">Challenge</div>
-          <button class="btn-gray-pill">View Plan</button></div>
-        </div>
-        <div class="challenge-card-home">
-          <div class="challenge-card-meta"><span class="challenge-card-meta-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg> 30 Day</span><span class="challenge-card-meta-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"></path><path d="M2 8h18"></path><path d="M2 12h18"></path><path d="M2 16h18"></path></svg> Intermediate</span></div>
-          <div class="challenge-card-body"><div class="challenge-card-title">The<br>Foundation</div><div class="challenge-card-subtitle">Challenge</div>
-          <button class="btn-gray-pill">View Plan</button></div>
-        </div>
-        <div class="challenge-card-home">
-          <div class="challenge-card-meta"><span class="challenge-card-meta-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg> 30 Day</span><span class="challenge-card-meta-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"></path><path d="M2 8h18"></path><path d="M2 12h18"></path><path d="M2 16h18"></path></svg> Advanced</span></div>
-          <div class="challenge-card-body"><div class="challenge-card-title">The<br>Growth</div><div class="challenge-card-subtitle">Challenge</div>
-          <button class="btn-gray-pill">View Plan</button></div>
-</div>
-</div>
+      <div id="homeSampleHost" data-od-id="home-sample-host"></div>
+
         </div>
       </section>
       <section class="dashboard" id="dashboardScreen">
@@ -2617,15 +2598,22 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
           <button class="ch-tab" style="padding:10px 20px;border:none;background:none;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;position:relative;" onclick="switchPlatformTab('achievements',this)">Achievements</button>
         </div>
         <div id="tabOverview">
+        <div class="ch-tags" role="group" aria-label="Programme samples">
+          <button class="ch-tag active" type="button" data-program-sample="1" aria-pressed="true" onclick="switchProgramSample(1,this)">Welcome 1</button>
+          <button class="ch-tag" type="button" data-program-sample="2" aria-pressed="false" onclick="switchProgramSample(2,this)">Welcome 2</button>
+          <button class="ch-tag" type="button" data-program-sample="3" aria-pressed="false" onclick="switchProgramSample(3,this)">Welcome 3</button>
+          <button class="ch-tag" type="button" data-program-sample="4" aria-pressed="false" onclick="switchProgramSample(4,this)">Welcome 4</button>
+        </div>
+        <div class="pg-host" id="programSampleHost" data-od-id="programme-sample-host"></div>
         <div class="ch-pg-card" style="display:flex;background:#f7f7f7;border-radius:32px;overflow:hidden;margin-bottom:64px;">
           <div style="width:35%;background:url('mrv7jw0u-15_day_jumpstart_cover.png') center/cover no-repeat;position:relative;min-height:360px;">
           </div>
           <div style="width:65%;padding:48px 52px;display:flex;flex-direction:column;justify-content:center;">
             <h2 class="ch-pg-card-title" style="font-size:40px;font-weight:900;color:#111;margin:0 0 8px;line-height:1.15;">15 Day Jumpstart</h2>
-            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Help Creators Post And Consistent, Meaningful Content For 14 Days Straight, Without Burnout.</p>
-            <button class="ch-pg-card-btn" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:28px;">Learn More</button>
+            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Build a consistent publishing rhythm for 15 days, one focused task at a time.</p>
+            <button class="ch-pg-card-btn" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:28px;" onclick="startProgramme(this,'jumpstart')">Start programme</button>
             <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 14-Day Consistency Sprint</div>
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 15-Day Consistency Sprint</div>
               <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Daily micro-prompts + Accountability Streaks</div>
             </div>
             <div class="ch-pg-card-divider" style="height:1px;background:#e0e0e0;margin-bottom:28px;"></div>
@@ -2636,7 +2624,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
               </div>
               <div>
                 <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Duration</div>
-                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>2 Weeks</div>
+                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>15 Days</div>
               </div>
             </div>
 </div>
@@ -2646,11 +2634,15 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
           </div>
           <div style="width:65%;padding:48px 52px;display:flex;flex-direction:column;justify-content:center;">
             <h2 class="ch-pg-card-title" style="font-size:40px;font-weight:900;color:#111;margin:0 0 8px;line-height:1.15;">30 Day Foundation</h2>
-            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Help Creators Post And Consistent, Meaningful Content For 14 Days Straight, Without Burnout.</p>
-            <button class="ch-pg-card-btn" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:28px;">Learn More</button>
+            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Build the habits and audience foundations of a sustainable creative practice over 30 days.</p>
+            <button class="ch-pg-card-btn" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:28px;" onclick="startProgramme(this,'foundation')">Start programme</button>
+            <div class="ch-pg-card-error" role="alert" aria-live="assertive">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span class="ch-pg-card-error-text"></span>
+            </div>
             <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 14-Day Consistency Sprint</div>
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Daily micro-prompts + Accountability Streaks</div>
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 30-Day Foundation Builder</div>
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Core habits + Audience foundations</div>
             </div>
             <div class="ch-pg-card-divider" style="height:1px;background:#e0e0e0;margin-bottom:28px;"></div>
             <div style="display:flex;align-items:center;gap:48px;">
@@ -2660,7 +2652,58 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
               </div>
               <div>
                 <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Duration</div>
-                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>2 Weeks</div>
+                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>30 Days</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ch-pg-card is-disabled" style="display:flex;background:#f7f7f7;border-radius:32px;overflow:hidden;margin-bottom:64px;">
+          <div class="ch-pg-card-cover" style="width:35%;background:url('assets/tristan/auth-creator-camera.jpg') center/cover no-repeat;position:relative;min-height:360px;">
+          </div>
+          <div style="width:65%;padding:48px 52px;display:flex;flex-direction:column;justify-content:center;">
+            <h2 class="ch-pg-card-title" style="font-size:40px;font-weight:900;color:#111;margin:0 0 8px;line-height:1.15;">30 Day Growth</h2>
+            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Help Creators Grow Their Audience With A Repeatable System Over 30 Days.</p>
+            <button class="ch-pg-card-btn" type="button" disabled aria-disabled="true" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:not-allowed;margin-bottom:20px;">Start programme</button>
+            <p class="ch-pg-card-disabled-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>You're already doing 15 Day Jumpstart. Finish it to unlock this programme.</p>
+            <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 30-Day Growth System</div>
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Audience growth + Sustainable systems</div>
+            </div>
+            <div class="ch-pg-card-divider" style="height:1px;background:#e0e0e0;margin-bottom:28px;"></div>
+            <div style="display:flex;align-items:center;gap:48px;">
+              <div>
+                <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Difficulty</div>
+                <div style="display:flex;align-items:center;gap:4px;"><span class="ch-pg-card-star-filled" style="font-size:14px;color:#111;">★★★★</span><span class="ch-pg-card-star-empty" style="font-size:14px;color:#ccc;">☆</span><span class="ch-pg-card-val" style="font-size:13px;color:#555;margin-left:8px;">Advanced</span></div>
+              </div>
+              <div>
+                <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Duration</div>
+                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>4 Weeks</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ch-pg-card is-completed" style="display:flex;background:#f7f7f7;border-radius:32px;overflow:hidden;margin-bottom:64px;">
+          <div class="ch-pg-card-cover" style="width:35%;background:url('assets/tristan/auth-creator-skate.jpg') center/cover no-repeat;position:relative;min-height:360px;">
+            <span class="ch-pg-card-status"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Completed</span>
+          </div>
+          <div style="width:65%;padding:48px 52px;display:flex;flex-direction:column;justify-content:center;">
+            <h2 class="ch-pg-card-title" style="font-size:40px;font-weight:900;color:#111;margin:0 0 8px;line-height:1.15;">First 100 Fans</h2>
+            <p class="ch-pg-card-done-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>Completed 24 September 2025</p>
+            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Build the foundations of an audience that shows up — and celebrate your first hundred.</p>
+            <button class="ch-pg-card-btn" type="button" onclick="showStudioActionToast('Viewing First 100 Fans')" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:28px;">View programme</button>
+            <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 21-Day Audience Sprint</div>
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Community + Audience foundations</div>
+            </div>
+            <div class="ch-pg-card-divider" style="height:1px;background:#e0e0e0;margin-bottom:28px;"></div>
+            <div style="display:flex;align-items:center;gap:48px;">
+              <div>
+                <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Difficulty</div>
+                <div style="display:flex;align-items:center;gap:4px;"><span class="ch-pg-card-star-filled" style="font-size:14px;color:#111;">★</span><span class="ch-pg-card-star-empty" style="font-size:14px;color:#ccc;">☆☆☆☆</span><span class="ch-pg-card-val" style="font-size:13px;color:#555;margin-left:8px;">Beginner</span></div>
+              </div>
+              <div>
+                <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Duration</div>
+                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>30 Days</div>
               </div>
             </div>
           </div>
@@ -2668,6 +2711,16 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         </div>
 
         <div id="tabTasks" class="ch-task-panel" style="display:none;">
+
+        <div class="ch-tags" style="margin-top:0;" role="group" aria-label="Daily Tasks samples">
+          <button class="ch-tag active" type="button" aria-pressed="true" onclick="switchTaskSample(1,this)">Welcome 1</button>
+          <button class="ch-tag" type="button" aria-pressed="false" onclick="switchTaskSample(2,this)">Welcome 2</button>
+          <button class="ch-tag" type="button" aria-pressed="false" onclick="switchTaskSample(3,this)">Welcome 3</button>
+          <button class="ch-tag" type="button" aria-pressed="false" onclick="switchTaskSample(4,this)">Welcome 4</button>
+        </div>
+
+        <div class="ch-task-sample-host" id="taskSampleHost" data-od-id="task-sample-host"></div>
+        <div id="taskSampleDefault">
 
         <div class="ch-task-panel-head">
           <h2 style="font-size:32px;font-weight:800;color:var(--fg);margin:0;font-family:'Inter','Metropolis',sans-serif;line-height:1.15;letter-spacing:-0.02em;">15 Day Jumpstart</h2>
@@ -2791,7 +2844,18 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 
         </div>
         </div>
+        </div>
         <div id="tabAchievements" style="display:none;">
+
+        <div class="ch-tags" style="margin-top:0;" role="group" aria-label="Achievements samples">
+          <button class="ch-tag active" type="button" aria-pressed="true" onclick="switchAchievementSample(1,this)">Welcome 1</button>
+          <button class="ch-tag" type="button" aria-pressed="false" onclick="switchAchievementSample(2,this)">Welcome 2</button>
+          <button class="ch-tag" type="button" aria-pressed="false" onclick="switchAchievementSample(3,this)">Welcome 3</button>
+          <button class="ch-tag" type="button" aria-pressed="false" onclick="switchAchievementSample(4,this)">Welcome 4</button>
+        </div>
+
+        <div class="ch-task-sample-host" id="achievementsSampleHost" data-od-id="achievements-sample-host"></div>
+        <div id="achievementsDefault">
 
         <h3 style="font-size:24px;font-weight:600;color:var(--fg);text-align:center;margin-bottom:var(--space-4);font-family:'Inter','Metropolis',sans-serif;line-height:1.15;letter-spacing:-0.02em;">Your Progress:</h3>
 
@@ -2841,6 +2905,23 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
           </div>
         </div>
         </div>
+        </div>
+      </section>
+      <section class="challenge-pg" id="programmeDetailScreen" data-od-id="programme-detail-screen" aria-label="Programme details">
+        <header class="app-page-header">
+          <div>
+            <div class="app-page-date"><strong>Today</strong> — 08 October 2025</div>
+            <h1 class="app-page-title">Programme details</h1>
+          </div>
+          <div class="app-page-actions">
+            <button type="button" aria-label="Open notifications" style="width:40px;height:40px;border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;color:var(--fg);" onclick="toggleNotifications(event)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span style="position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--accent);"></span>
+            </button>
+            <button class="db-avatar" type="button" aria-label="Open profile menu" style="position:static;cursor:pointer;border:0;background:linear-gradient(135deg,#f95616,#ff7b3d);" onclick="toggleAvatarDropdown(event)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg></button>
+          </div>
+        </header>
+        <div class="pd-shell" id="programmeDetailContent"></div>
       </section>
       <section class="challenge-pg" id="analyticsScreen" data-od-id="analytics-screen">
           <header class="app-page-header">
@@ -4403,7 +4484,7 @@ function switchHistTab(tab, el) {
 }
 
 function hideAppScreens() {
-  ['screenHome','dashboardScreen','challengePage','analyticsScreen','settingsScreen','planningScreen','studioScreen','ceeScreen'].forEach(function(id) {
+  ['screenHome','dashboardScreen','challengePage','programmeDetailScreen','analyticsScreen','settingsScreen','planningScreen','studioScreen','ceeScreen'].forEach(function(id) {
     var screen = document.getElementById(id);
     if (screen) {
       screen.classList.remove('active');
@@ -5660,6 +5741,7 @@ if (location.hash === '#preview-programme-intro') {
 </script>
 
 <!-- Notification Center -->
+<script src="review-concepts.js"></script>
 <div class="nc-overlay" id="ncOverlay" onclick="closeNotifications()"></div>
 <div class="nc-panel" id="ncPanel" style="display:none;">
   <div class="nc-header">
