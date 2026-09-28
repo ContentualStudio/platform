@@ -131,3 +131,8 @@ export function scrubError(error: unknown): unknown {
 
   return scrubbed;
 }
+
+/** An error's message, scrubbed, for a log line. Accepts anything thrown. */
+export function scrubbedMessage(error: unknown): string {
+  return scrubText(error instanceof Error ? error.message : String(error));
+}

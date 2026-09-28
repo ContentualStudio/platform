@@ -8,6 +8,7 @@ import billingConfig from "./config/billing.config";
 import contentEngineAdminConfig from "./config/content-engine-admin.config";
 import databaseConfig from "./config/database.config";
 import emailConfig from "./config/email.config";
+import gamificationConfig from "./config/gamification.config";
 import instagramConfig from "./config/instagram.config";
 import posthogConfig from "./config/posthog.config";
 import programmeMatchingConfig from "./config/programme-matching.config";
@@ -43,6 +44,7 @@ import { StorageModule } from "./storage/storage.module";
         contentEngineAdminConfig,
         databaseConfig,
         emailConfig,
+        gamificationConfig,
         instagramConfig,
         posthogConfig,
         programmeMatchingConfig,
