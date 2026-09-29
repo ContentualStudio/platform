@@ -245,3 +245,21 @@ export function GrowthGraphSkeleton() {
     </div>
   );
 }
+
+/** The analytics posts section: heading, tabs, and a few table rows. */
+export function AnalyticsPostsSkeleton() {
+  return (
+    <div aria-hidden data-skeleton className="mb-12">
+      <div className="mb-6 h-12 w-64 rounded-lg bg-foreground/5" />
+      <div className="mb-6 h-10 w-72 rounded-lg bg-foreground/5" />
+      <div className="space-y-3 rounded-3xl bg-surface p-4">
+        {["one", "two", "three"].map((row) => (
+          <div className="flex items-center gap-3" key={row}>
+            <div className="size-11 flex-shrink-0 rounded-md bg-foreground/5 md:size-12" />
+            <div className="h-4 flex-1 animate-pulse rounded-lg bg-foreground/5" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

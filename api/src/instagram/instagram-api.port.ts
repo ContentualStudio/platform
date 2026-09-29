@@ -73,6 +73,9 @@ export interface InstagramMediaMetric {
   readonly mediaType: string | null;
   readonly permalink: string | null;
   readonly postedAt: Date | null;
+  readonly caption: string | null;
+  /** An image of the post: the cover frame for a video, else the media itself. */
+  readonly thumbnailUrl: string | null;
   readonly views: number | null;
   readonly reach: number | null;
   readonly likes: number | null;

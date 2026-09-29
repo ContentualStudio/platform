@@ -43,9 +43,7 @@ export function GrowthSection({
         />
       ) : (
         <ConnectInstagramCard
-          connecting={false}
           description="Your growth graph starts the day you connect Instagram and builds from there as you post."
-          onConnect={() => router.push("/platforms")}
           title="No growth data yet"
         />
       )}

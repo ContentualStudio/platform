@@ -1,6 +1,6 @@
 // Shared types and formatting for the Analytics UI, plus the placeholder data
-// the snapshot tiles and posts lists still read. The growth graph is live — see
-// lib/follower-growth.ts.
+// the snapshot tiles still read. The growth graph and the posts lists are live —
+// see lib/follower-growth.ts and lib/instagram-posts.ts.
 
 export type GrowthWindow = 7 | 30 | 90;
 
@@ -29,56 +29,9 @@ export interface SnapshotData {
   profileVisits: number;
 }
 
-export interface PostRow {
-  title: string;
-  views: number;
-  likes: number;
-  comments: number;
-  date: string;
-}
-
 export interface AnalyticsData {
   snapshot: SnapshotData;
-  recentPosts: PostRow[];
 }
-
-const RECENT_POSTS: PostRow[] = [
-  {
-    title: "Behind the scenes of today's shoot",
-    views: 8421,
-    likes: 1234,
-    comments: 89,
-    date: "Oct 7",
-  },
-  {
-    title: "Morning routine — 5 tips that changed my workflow",
-    views: 12103,
-    likes: 2056,
-    comments: 142,
-    date: "Oct 5",
-  },
-  {
-    title: "New reel — watch till the end",
-    views: 6780,
-    likes: 987,
-    comments: 56,
-    date: "Oct 3",
-  },
-  {
-    title: "Q&A: Answering your top questions",
-    views: 9345,
-    likes: 1567,
-    comments: 103,
-    date: "Oct 1",
-  },
-  {
-    title: "The gear I use for content creation",
-    views: 15220,
-    likes: 3102,
-    comments: 198,
-    date: "Sep 28",
-  },
-];
 
 export const ANALYTICS_FIXTURE: AnalyticsData = {
   snapshot: {
@@ -89,13 +42,7 @@ export const ANALYTICS_FIXTURE: AnalyticsData = {
     impressions: 24300,
     profileVisits: 1892,
   },
-  recentPosts: RECENT_POSTS,
 };
-
-/** Top posts are Recent ordered by views, descending. */
-export function toTopPosts(posts: PostRow[]): PostRow[] {
-  return [...posts].sort((a, b) => b.views - a.views);
-}
 
 // ── Number formatting ───────────────────────────────────────────────
 

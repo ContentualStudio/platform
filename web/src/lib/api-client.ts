@@ -48,6 +48,25 @@ export async function serverApiGet<T>(
   return schema.parse(body === "" ? null : JSON.parse(body));
 }
 
+/**
+ * `serverApiGet` for reads where "no value" is not a real answer: a failure
+ * throws, so the section's RetryBoundary shows error-and-retry rather than an
+ * empty state that would read as "you have nothing yet".
+ */
+export async function serverApiGetOrThrow<T>(
+  path: string,
+  schema: { parse: (value: unknown) => T },
+  message: string,
+): Promise<T> {
+  const value = await serverApiGet(path, schema);
+
+  if (value === null) {
+    throw new Error(message);
+  }
+
+  return value;
+}
+
 export async function apiFetch(path: string, init?: RequestInit) {
   const response = await fetch(`${apiBaseUrl}${path}`, {
     credentials: "include",

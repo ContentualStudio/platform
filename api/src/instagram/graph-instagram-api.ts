@@ -57,10 +57,27 @@ interface MediaResponse {
     media_type?: string;
     permalink?: string;
     timestamp?: string;
+    caption?: string;
+    media_url?: string;
+    thumbnail_url?: string;
     like_count?: number;
     comments_count?: number;
     insights?: InsightsResponse;
   }[];
+}
+
+// Links from Meta are stored and later rendered as <img src> and <a href>, so
+// only https survives ingest; anything else is stored as absent.
+function httpsUrl(value: string | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 @Injectable()
@@ -217,7 +234,8 @@ export class GraphInstagramApi implements InstagramApiPort {
     // request count by the size of the user's feed.
     const url = this.graphUrl("/me/media", {
       fields:
-        "id,media_type,permalink,timestamp,like_count,comments_count," +
+        "id,media_type,permalink,timestamp,caption,media_url,thumbnail_url," +
+        "like_count,comments_count," +
         "insights.metric(views,reach,shares,saved)",
       limit: "25",
     });
@@ -239,8 +257,14 @@ export class GraphInstagramApi implements InstagramApiPort {
         return {
           mediaId: entry.id,
           mediaType: entry.media_type ?? null,
-          permalink: entry.permalink ?? null,
+          permalink: httpsUrl(entry.permalink),
           postedAt: entry.timestamp ? new Date(entry.timestamp) : null,
+          caption: entry.caption ?? null,
+          // A video's media_url is the video file; its image is thumbnail_url.
+          thumbnailUrl: httpsUrl(
+            entry.thumbnail_url ??
+              (entry.media_type === "VIDEO" ? undefined : entry.media_url),
+          ),
           // A metric Meta did not return stays null. Defaulting to zero would
           // read as "nobody viewed this", which is a different claim.
           views: metrics.views ?? null,

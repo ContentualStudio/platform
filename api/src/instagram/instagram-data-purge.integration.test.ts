@@ -81,6 +81,10 @@ async function seed(userId: string) {
     [userId],
   );
   await dataSource.query(
+    `INSERT INTO "instagram_post" ("userId", "mediaId", "views") VALUES ($1, 'm1', 10)`,
+    [userId],
+  );
+  await dataSource.query(
     `INSERT INTO "instagram_post_metric" ("userId", "mediaId", "localDate", "views")
      VALUES ($1, 'media-1', CURRENT_DATE, 900)`,
     [userId],
@@ -156,6 +160,7 @@ before(async () => {
 async function clean() {
   for (const userId of [USER, OTHER]) {
     for (const table of [
+      "instagram_post",
       "instagram_post_metric",
       "instagram_account_metric",
       "engine_firing_ledger",
@@ -197,6 +202,7 @@ test("disconnect erases every Instagram-derived row", { skip }, async () => {
 
   for (const table of [
     "platform_connection_credential",
+    "instagram_post",
     "instagram_post_metric",
     "instagram_account_metric",
     "follower_snapshot",

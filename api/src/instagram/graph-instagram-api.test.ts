@@ -209,6 +209,42 @@ test("media insights are fetched in one request, not one per post", async () => 
   assert.equal(result.value[0].saved, null);
 });
 
+test("a post's image is a video's cover frame, else the media itself", async () => {
+  const { api, calls } = build([
+    {
+      body: {
+        data: [
+          { id: "img", media_type: "IMAGE", media_url: "https://cdn/img.jpg", caption: "Hi" },
+          {
+            id: "reel",
+            media_type: "VIDEO",
+            media_url: "https://cdn/reel.mp4",
+            thumbnail_url: "https://cdn/reel.jpg",
+          },
+          { id: "bare-video", media_type: "VIDEO", media_url: "https://cdn/v.mp4" },
+          { id: "unsafe", media_type: "IMAGE", media_url: "javascript:alert(1)" },
+        ],
+      },
+    },
+  ]);
+
+  const result = await api.fetchMediaWithInsights("token");
+
+  assert.ok(result.ok);
+  assert.ok(calls[0].url.includes("caption"));
+  assert.deepEqual(
+    result.value.map((post) => [post.mediaId, post.thumbnailUrl, post.caption]),
+    [
+      ["img", "https://cdn/img.jpg", "Hi"],
+      ["reel", "https://cdn/reel.jpg", null],
+      // A video file is never used as an image.
+      ["bare-video", null, null],
+      // Only https links are kept.
+      ["unsafe", null, null],
+    ],
+  );
+});
+
 test("a media entry with no id is dropped rather than stored keyless", async () => {
   const { api } = build([{ body: { data: [{ media_type: "IMAGE" }, { id: "m2" }] } }]);
 

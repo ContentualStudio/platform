@@ -1,7 +1,7 @@
-// The snapshot tiles and the posts lists still read a fixture. The growth graph
-// is real — the page reads it on the server (lib/server-follower-growth.ts). The
-// posts endpoints and plan-gated tiers belong to Analytics UI tickets that are
-// not built yet.
+// The snapshot tiles still read a fixture. The growth graph and the posts lists
+// are real — the page reads them on the server (lib/server-follower-growth.ts,
+// lib/server-instagram-posts.ts). Plan-gated tiers belong to an Analytics UI
+// ticket that is not built yet.
 //
 // The dashboard snapshot widget is already real — see
 // services/analytics-snapshot.service.ts — and connecting is real too, which is

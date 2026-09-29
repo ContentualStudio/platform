@@ -36,6 +36,7 @@ export interface PurgeResult {
 // fails, what is left behind is data — never a working key to someone's
 // Instagram account.
 const DELETE_POST_METRICS_SQL = `DELETE FROM "instagram_post_metric" WHERE "userId" = $1`;
+const DELETE_POSTS_SQL = `DELETE FROM "instagram_post" WHERE "userId" = $1`;
 const DELETE_ACCOUNT_METRICS_SQL = `DELETE FROM "instagram_account_metric" WHERE "userId" = $1`;
 
 const DELETE_SNAPSHOTS_SQL = `
@@ -145,6 +146,7 @@ export class InstagramDataPurgeService {
       let deleted = await this.tokens.deleteCredential(userId, manager);
 
       deleted += await this.run(manager, DELETE_POST_METRICS_SQL, [userId]);
+      deleted += await this.run(manager, DELETE_POSTS_SQL, [userId]);
       deleted += await this.run(manager, DELETE_ACCOUNT_METRICS_SQL, [userId]);
       deleted += await this.run(manager, DELETE_SNAPSHOTS_SQL, [userId, PLATFORM]);
       deleted += await this.run(manager, DELETE_MILESTONES_SQL, [userId, PLATFORM]);

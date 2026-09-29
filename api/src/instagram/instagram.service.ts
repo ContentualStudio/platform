@@ -26,6 +26,9 @@ const PLATFORM = "instagram";
 // The longest growth window the analytics screen offers.
 const GROWTH_HISTORY_DAYS = 90;
 
+// How many posts each analytics list shows.
+const POSTS_PER_LIST = 10;
+
 // At most one live connection per user/platform (the partial unique index
 // this targets), so this doubles as the platform.connected emit gate and the
 // mint of connectionOrdinal, the discriminator that makes a reconnect a new
@@ -110,6 +113,29 @@ const GET_GROWTH_POINTS_SQL = `
    ORDER BY "localDate"
 `;
 
+// The analytics posts lists, read from each post's current state. Both are
+// served by an index on "instagram_post".
+const POST_VIEW_COLUMNS = `
+  "mediaId" AS "id", "mediaType", "permalink", "postedAt", "caption",
+  "thumbnailUrl", "views", "likes", "comments"
+`;
+
+const GET_RECENT_POSTS_SQL = `
+  SELECT ${POST_VIEW_COLUMNS}
+    FROM "instagram_post"
+   WHERE "userId" = $1
+   ORDER BY "postedAt" DESC NULLS LAST, "mediaId"
+   LIMIT $2
+`;
+
+const GET_TOP_POSTS_SQL = `
+  SELECT ${POST_VIEW_COLUMNS}
+    FROM "instagram_post"
+   WHERE "userId" = $1 AND "views" IS NOT NULL
+   ORDER BY "views" DESC, "postedAt" DESC NULLS LAST, "mediaId"
+   LIMIT $2
+`;
+
 // One authoritative reading per user/platform/day — a re-sync the same day
 // overwrites it rather than accumulating history.
 const UPSERT_SNAPSHOT_SQL = `
@@ -175,6 +201,30 @@ export type FollowerGrowthResult =
       /** The user's local date; the client measures its windows back from it. */
       readonly today: string;
       readonly points: readonly FollowerGrowthPoint[];
+    };
+
+export interface InstagramPostView {
+  readonly id: string;
+  readonly mediaType: string | null;
+  readonly permalink: string | null;
+  /** A Date on the way out; Nest serialises it as an ISO string. */
+  readonly postedAt: Date | null;
+  readonly caption: string | null;
+  readonly thumbnailUrl: string | null;
+  /** Null when Meta did not report the metric; never invented as zero. */
+  readonly views: number | null;
+  readonly likes: number | null;
+  readonly comments: number | null;
+}
+
+export type InstagramPostsResult =
+  | { readonly connected: false }
+  | {
+      readonly connected: true;
+      /** Newest first. */
+      readonly recent: readonly InstagramPostView[];
+      /** Most viewed first; posts with no view count are left out. */
+      readonly top: readonly InstagramPostView[];
     };
 
 @Injectable()
@@ -394,6 +444,25 @@ export class InstagramService {
     );
 
     return { connected: true, today, points };
+  }
+
+  /** The analytics posts lists, read from stored post data only. */
+  async getPosts(userId: string): Promise<InstagramPostsResult> {
+    const [connections, recent, top] = await Promise.all([
+      this.dataSource.query(GET_LIVE_CONNECTION_FOR_ANALYTICS_SQL, [userId, PLATFORM]),
+      this.dataSource.query(GET_RECENT_POSTS_SQL, [userId, POSTS_PER_LIST]),
+      this.dataSource.query(GET_TOP_POSTS_SQL, [userId, POSTS_PER_LIST]),
+    ]);
+
+    if (returnedRows(connections).length === 0) {
+      return { connected: false };
+    }
+
+    return {
+      connected: true,
+      recent: returnedRows<InstagramPostView>(recent),
+      top: returnedRows<InstagramPostView>(top),
+    };
   }
 
   private async localDateForUser(

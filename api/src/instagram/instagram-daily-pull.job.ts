@@ -98,6 +98,32 @@ const SCOPE_SQL = `
   )
 `;
 
+// Each post's current state: identity plus its latest numbers. Upserted from
+// the same page of media, so a post's caption and image link are stored once
+// and refreshed whenever the post is in the newest page Meta returns.
+const UPSERT_POSTS_SQL = `
+  INSERT INTO "instagram_post"
+    ("userId", "mediaId", "mediaType", "permalink", "postedAt", "caption",
+     "thumbnailUrl", "views", "likes", "comments")
+  SELECT $1, "mediaId", "mediaType", "permalink", "postedAt", "caption",
+         "thumbnailUrl", "views", "likes", "comments"
+  FROM unnest(
+    $2::text[], $3::text[], $4::text[], $5::timestamptz[], $6::text[],
+    $7::text[], $8::int[], $9::int[], $10::int[]
+  ) AS t("mediaId", "mediaType", "permalink", "postedAt", "caption",
+         "thumbnailUrl", "views", "likes", "comments")
+  ON CONFLICT ("userId", "mediaId") DO UPDATE SET
+    "mediaType" = EXCLUDED."mediaType",
+    "permalink" = EXCLUDED."permalink",
+    "postedAt" = EXCLUDED."postedAt",
+    "caption" = EXCLUDED."caption",
+    "thumbnailUrl" = EXCLUDED."thumbnailUrl",
+    "views" = EXCLUDED."views",
+    "likes" = EXCLUDED."likes",
+    "comments" = EXCLUDED."comments",
+    "updatedAt" = now()
+`;
+
 @Injectable()
 export class InstagramDailyPullJob implements SweepJob {
   readonly name = "instagram.daily-pull";
@@ -309,6 +335,19 @@ export class InstagramDailyPullJob implements SweepJob {
       column((post) => post.comments),
       column((post) => post.shares),
       column((post) => post.saved),
+    ]);
+
+    await this.dataSource.query(UPSERT_POSTS_SQL, [
+      userId,
+      column((post) => post.mediaId),
+      column((post) => post.mediaType),
+      column((post) => post.permalink),
+      column((post) => post.postedAt),
+      column((post) => post.caption),
+      column((post) => post.thumbnailUrl),
+      column((post) => post.views),
+      column((post) => post.likes),
+      column((post) => post.comments),
     ]);
   }
 

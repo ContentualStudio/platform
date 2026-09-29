@@ -1,4 +1,4 @@
-import { serverApiGet } from "@/lib/api-client";
+import { serverApiGetOrThrow } from "@/lib/api-client";
 import {
   programmeHistorySchema,
   type ProgrammeHistory,
@@ -11,12 +11,10 @@ import {
  * answer here ("you haven't started one yet"), so an outage must not render
  * as it. The page's RetryBoundary turns the throw into error-and-retry.
  */
-export async function getProgrammeHistoryServer(): Promise<ProgrammeHistory> {
-  const history = await serverApiGet("/programmes/history", programmeHistorySchema);
-
-  if (!history) {
-    throw new Error("Programme history is unavailable");
-  }
-
-  return history;
+export function getProgrammeHistoryServer(): Promise<ProgrammeHistory> {
+  return serverApiGetOrThrow(
+    "/programmes/history",
+    programmeHistorySchema,
+    "Programme history is unavailable",
+  );
 }

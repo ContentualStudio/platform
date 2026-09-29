@@ -1,13 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { fetchAnalytics } from "@/components/analytics/analytics-service";
 import type { AnalyticsData } from "@/components/analytics/data";
 
 export type ConnectionStatus =
   | "disconnected"
-  | "connecting"
   | "loading"
   | "ready"
   | "error";
@@ -15,22 +13,18 @@ export type ConnectionStatus =
 export interface AnalyticsState {
   status: ConnectionStatus;
   data: AnalyticsData | null;
-  connect: () => void;
   retry: () => void;
-  upgrade: () => void;
 }
 
 /**
  * Owns the analytics view's loading state.
  *
- * Connecting is no longer part of it: there is one real connect surface now
- * (/platforms), and a second in-page connect that only pretended would be a
- * worse answer than a link to the real one. `connect` therefore navigates.
+ * Connecting is not part of it: there is one real connect surface
+ * (/platforms), and the connect card links there.
  *
  * The data itself is still a fixture — see analytics-service.ts for why.
  */
 export function useAnalytics(): AnalyticsState {
-  const router = useRouter();
   const [status, setStatus] = React.useState<ConnectionStatus>("disconnected");
   const [data, setData] = React.useState<AnalyticsData | null>(null);
 
@@ -45,24 +39,13 @@ export function useAnalytics(): AnalyticsState {
     }
   }, []);
 
-  const connect = React.useCallback(() => {
-    setStatus("connecting");
-    window.location.assign("/platforms");
-  }, []);
-
   const retry = React.useCallback(() => {
     void load();
   }, [load]);
 
-  const upgrade = React.useCallback(() => {
-    router.push("/settings/account");
-  }, [router]);
-
   return {
     status,
     data,
-    connect,
     retry,
-    upgrade,
   };
 }

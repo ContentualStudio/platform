@@ -90,6 +90,8 @@ function build(options: Options = {}) {
               mediaType: "REELS",
               permalink: null,
               postedAt: null,
+              caption: "Behind the scenes",
+              thumbnailUrl: "https://cdn.example/m1.jpg",
               views: 900,
               reach: 700,
               likes: 12,
@@ -282,6 +284,25 @@ test("post metrics are written per media with absent values kept null", async ()
   assert.deepEqual(post.params[2], ["m1"]);
   assert.deepEqual(post.params[6], [900], "views");
   assert.deepEqual(post.params[11], [null], "an absent save count stays null");
+});
+
+// The posts lists read a post's current state, not its daily history, so the
+// caption and image are stored once per post rather than once a day.
+test("each post's current state is upserted beside its daily reading", async () => {
+  const { job, statements } = build();
+
+  await job.run(USER, DATE);
+
+  const post = statements.find((entry) =>
+    entry.sql.includes(`INSERT INTO "instagram_post"\n`),
+  );
+
+  assert.ok(post);
+  assert.ok(post.sql.includes(`ON CONFLICT ("userId", "mediaId")`));
+  assert.deepEqual(post.params[1], ["m1"]);
+  assert.deepEqual(post.params[5], ["Behind the scenes"], "caption");
+  assert.deepEqual(post.params[6], ["https://cdn.example/m1.jpg"], "thumbnail");
+  assert.deepEqual(post.params[7], [900], "views");
 });
 
 // The follower snapshot and its milestone gate live in InstagramService. Two

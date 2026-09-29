@@ -140,6 +140,9 @@ export class StubInstagramApi implements InstagramApiPort {
         mediaType: index === 0 ? "REELS" : "IMAGE",
         permalink: `https://www.instagram.com/p/stub-${index}/`,
         postedAt: new Date(Date.UTC(2026, 0, 1 + index)),
+        // One post without a caption or image, so the fallbacks get exercised.
+        caption: index === 1 ? null : `Stub post ${index + 1}`,
+        thumbnailUrl: index === 1 ? null : `https://picsum.photos/seed/stub-${index}/96`,
         views: account.followerCount * (index + 1),
         reach: Math.round(account.followerCount * 0.6),
         likes: Math.round(account.followerCount * 0.05),

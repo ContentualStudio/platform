@@ -168,6 +168,20 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * MS_PER_DAY);
 }
 
+const utcDayLabel = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+/**
+ * "Oct 7" for an instant, read in UTC: calendar dates here are UTC midnights,
+ * and a fixed zone keeps the server render and the browser on the same label.
+ */
+export function formatUtcDay(date: Date): string {
+  return utcDayLabel.format(date);
+}
+
 /** A YYYY-MM-DD calendar date as its UTC midnight. */
 export function parseDateKey(dateKey: string): Date {
   const [year, month, day] = dateKey.split("-").map(Number);

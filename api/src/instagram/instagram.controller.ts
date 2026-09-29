@@ -98,4 +98,9 @@ export class InstagramController {
   async getFollowerGrowth(@CurrentUser() user: AuthenticatedUser) {
     return this.instagram.getFollowerGrowth(user.id);
   }
+
+  @Get("analytics/posts")
+  async getPosts(@CurrentUser() user: AuthenticatedUser) {
+    return this.instagram.getPosts(user.id);
+  }
 }

@@ -1,12 +1,15 @@
 "use client";
 
 import * as React from "react";
+import { ConnectInstagramCard } from "@/components/analytics/connect-instagram-card";
 import { PostsEmpty } from "@/components/analytics/posts-empty";
 import { PostsTabs, type TabDef } from "@/components/analytics/posts-tabs";
-import { RecentPostsTable } from "@/components/analytics/recent-posts-table";
+import { PostsTable } from "@/components/analytics/posts-table";
 import { SectionHeading } from "@/components/analytics/section-heading";
-import { TopPostsTable } from "@/components/analytics/top-posts-table";
-import { toTopPosts, type PostRow } from "@/components/analytics/data";
+import type {
+  ConnectedInstagramPosts,
+  InstagramPostsResponse,
+} from "@/lib/instagram-posts";
 
 const TABS: TabDef[] = [
   { value: "recent", label: "Recent Posts" },
@@ -37,43 +40,48 @@ function Panel({
   );
 }
 
-export function PostsSection({ posts }: { posts: PostRow[] }) {
-  const [tab, setTab] = React.useState("recent");
-
-  if (posts.length === 0) {
-    return (
-      <section className="mb-12">
-        <SectionHeading
-          subtitle="Your latest content performance."
-          title="Recent Posts"
-        />
-        <PostsEmpty />
-      </section>
-    );
-  }
-
-  const topPosts = toTopPosts(posts);
-
+export function PostsSection({ posts }: { posts: InstagramPostsResponse }) {
   return (
     <section className="mb-12">
       <SectionHeading
         subtitle="Your latest content performance."
         title="Recent Posts"
       />
+      {!posts.connected ? (
+        <ConnectInstagramCard
+          description="Connect your Instagram to see how each of your posts is performing."
+          title="No post data yet"
+        />
+      ) : posts.recent.length === 0 ? (
+        <PostsEmpty />
+      ) : (
+        <PostsTabsView posts={posts} />
+      )}
+    </section>
+  );
+}
+
+function PostsTabsView({ posts }: { posts: ConnectedInstagramPosts }) {
+  const [tab, setTab] = React.useState("recent");
+
+  return (
+    <>
       <PostsTabs
         idBase={ID_BASE}
         onValueChange={setTab}
         tabs={TABS}
         value={tab}
       />
-
       <Panel active={tab === "recent"} value="recent">
-        <RecentPostsTable posts={posts} />
+        <PostsTable posts={posts.recent} variant="recent" />
       </Panel>
-
       <Panel active={tab === "top"} value="top">
-        <TopPostsTable posts={topPosts} />
+        {posts.top.length > 0 ? (
+          <PostsTable posts={posts.top} variant="top" />
+        ) : (
+          <PostsEmpty description="Top posts appear here once Instagram reports view counts for your posts." />
+        )}
       </Panel>
-    </section>
+    </>
   );
 }

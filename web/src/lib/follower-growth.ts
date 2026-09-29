@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { GrowthPoint, GrowthWindow } from "@/components/analytics/data";
-import { MS_PER_DAY, parseDateKey } from "./challenge-progress";
+import { formatUtcDay, MS_PER_DAY, parseDateKey } from "./challenge-progress";
 
 export const followerGrowthResponseSchema = z.discriminatedUnion("connected", [
   z.object({ connected: z.literal(false) }).strict(),
@@ -27,14 +27,6 @@ export type ConnectedFollowerGrowth = Extract<
   { connected: true }
 >;
 
-// Pinned to UTC, like the dates it formats, so a label never shifts a day in
-// the viewer's timezone.
-const dayLabel = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
 /**
  * The snapshots inside a window ending on the user's local today — `window`
  * days including today — as chart points, oldest first.
@@ -48,7 +40,7 @@ export function growthWindowPoints(
   return growth.points
     .map((point) => ({ date: parseDateKey(point.date), value: point.followers }))
     .filter((point) => point.date.getTime() >= start)
-    .map((point) => ({ day: dayLabel.format(point.date), value: point.value }));
+    .map((point) => ({ day: formatUtcDay(point.date), value: point.value }));
 }
 
 export interface GrowthChange {
