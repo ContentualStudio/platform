@@ -232,3 +232,16 @@ export function ProgrammeHistorySkeleton() {
     </div>
   );
 }
+
+/** The analytics growth graph's card: heading row, window selector, chart. */
+export function GrowthGraphSkeleton() {
+  return (
+    <div aria-hidden data-skeleton className="mb-16 rounded-3xl bg-surface p-7">
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <div className="h-6 w-40 rounded-lg bg-foreground/5" />
+        <div className="h-10 w-48 rounded-full bg-foreground/5" />
+      </div>
+      <div className="h-65 w-full animate-pulse rounded-4xl bg-foreground/5" />
+    </div>
+  );
+}

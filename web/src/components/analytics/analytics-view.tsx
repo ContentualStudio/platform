@@ -3,7 +3,6 @@
 import { AlertCircle } from "lucide-react";
 import { AnalyticsMessage } from "@/components/analytics/analytics-message";
 import { ConnectInstagramCard } from "@/components/analytics/connect-instagram-card";
-import { GrowthSection } from "@/components/analytics/growth-section";
 import { PostsSection } from "@/components/analytics/posts-section";
 import { SnapshotCards } from "@/components/analytics/snapshot-section";
 import { useAnalytics } from "@/components/analytics/use-analytics";
@@ -20,11 +19,12 @@ function SnapshotSkeleton() {
 }
 
 export function AnalyticsView({
-  allowedWindows,
+  growthSection,
 }: {
-  allowedWindows: readonly number[];
+  /** The growth graph, read and streamed on the server by the page. */
+  growthSection: React.ReactNode;
 }) {
-  const { status, data, connect, retry, upgrade } = useAnalytics();
+  const { status, data, connect, retry } = useAnalytics();
 
   const connected = status === "ready";
   const connecting = status === "connecting";
@@ -57,17 +57,7 @@ export function AnalyticsView({
         ) : null}
       </section>
 
-      <GrowthSection
-        connected={connected}
-        connecting={connecting}
-        error={status === "error"}
-        growth={data?.growth ?? null}
-        loading={status === "loading"}
-        onConnect={connect}
-        onRetry={retry}
-        onUpgrade={upgrade}
-        allowedWindows={allowedWindows}
-      />
+      {growthSection}
 
       {connected && data ? (
         <PostsSection posts={data.recentPosts} />

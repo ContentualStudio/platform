@@ -1,6 +1,6 @@
-// Placeholder data + entitlement model for the Analytics UI. The shapes here
-// mirror what a real Instagram analytics API would return so the components can
-// be re-pointed at live data without structural change.
+// Shared types and formatting for the Analytics UI, plus the placeholder data
+// the snapshot tiles and posts lists still read. The growth graph is live — see
+// lib/follower-growth.ts.
 
 export type GrowthWindow = 7 | 30 | 90;
 
@@ -39,46 +39,8 @@ export interface PostRow {
 
 export interface AnalyticsData {
   snapshot: SnapshotData;
-  growth: Record<GrowthWindow, GrowthPoint[]>;
   recentPosts: PostRow[];
 }
-
-const GROWTH_DATA: Record<GrowthWindow, GrowthPoint[]> = {
-  7: [
-    { day: "Oct 1", value: 11500 },
-    { day: "Oct 2", value: 11620 },
-    { day: "Oct 3", value: 11780 },
-    { day: "Oct 4", value: 11950 },
-    { day: "Oct 5", value: 12100 },
-    { day: "Oct 6", value: 12430 },
-    { day: "Oct 7", value: 12847 },
-  ],
-  30: [
-    { day: "Sep 8", value: 10200 },
-    { day: "Sep 11", value: 10350 },
-    { day: "Sep 14", value: 10580 },
-    { day: "Sep 17", value: 10720 },
-    { day: "Sep 20", value: 10950 },
-    { day: "Sep 23", value: 11200 },
-    { day: "Sep 26", value: 11450 },
-    { day: "Sep 29", value: 11730 },
-    { day: "Oct 2", value: 11980 },
-    { day: "Oct 5", value: 12350 },
-    { day: "Oct 7", value: 12847 },
-  ],
-  90: [
-    { day: "Jul 12", value: 8600 },
-    { day: "Jul 22", value: 8950 },
-    { day: "Aug 1", value: 9200 },
-    { day: "Aug 11", value: 9480 },
-    { day: "Aug 21", value: 9750 },
-    { day: "Sep 1", value: 10100 },
-    { day: "Sep 11", value: 10450 },
-    { day: "Sep 21", value: 10900 },
-    { day: "Oct 1", value: 11500 },
-    { day: "Oct 7", value: 12847 },
-  ],
-};
 
 const RECENT_POSTS: PostRow[] = [
   {
@@ -127,7 +89,6 @@ export const ANALYTICS_FIXTURE: AnalyticsData = {
     impressions: 24300,
     profileVisits: 1892,
   },
-  growth: GROWTH_DATA,
   recentPosts: RECENT_POSTS,
 };
 

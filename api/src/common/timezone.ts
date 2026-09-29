@@ -66,3 +66,19 @@ export function localDateFor(instant: Date, timezone: string): string {
 
   return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
 }
+
+// `timezone` if the runtime recognises it, else UTC. Profile timezones are free
+// text, and `Intl` throws on an unknown one — a read should degrade that one
+// user to UTC rather than fail.
+export function resolveTimezone(timezone: string | null | undefined): string {
+  if (!timezone) {
+    return "UTC";
+  }
+
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+    return timezone;
+  } catch {
+    return "UTC";
+  }
+}

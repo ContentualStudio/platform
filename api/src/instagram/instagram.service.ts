@@ -5,7 +5,7 @@ import {
   followerMilestoneTiers,
   type FollowerMilestoneTier,
 } from "@contentual/content-engine-vocabulary";
-import { localDateFor } from "../common/timezone";
+import { localDateFor, resolveTimezone } from "../common/timezone";
 import { ContentEventBatch, dispatchAfterCommit } from "../content-engine/event-batch";
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
@@ -22,6 +22,9 @@ import {
 // vocabulary token — the payload field it fills is a plain string, not an
 // enum.
 const PLATFORM = "instagram";
+
+// The longest growth window the analytics screen offers.
+const GROWTH_HISTORY_DAYS = 90;
 
 // At most one live connection per user/platform (the partial unique index
 // this targets), so this doubles as the platform.connected emit gate and the
@@ -82,6 +85,31 @@ const GET_PREVIOUS_WEEK_SNAPSHOT_SQL = `
   LIMIT 1
 `;
 
+// The live connection the growth graph is framed by, with the timezone its
+// dates are read in.
+const GET_GROWTH_CONNECTION_SQL = `
+  SELECT c."connectedAt", p."timezone"
+    FROM "platform_connection" c
+    LEFT JOIN "user_profile" p ON p."userId" = c."userId"
+   WHERE c."userId" = $1 AND c."platform" = $2 AND c."disconnectedAt" IS NULL
+   ORDER BY c."connectedAt" DESC
+   LIMIT 1
+`;
+
+// Every snapshot inside the longest window, never earlier than connect day:
+// history is not backfilled, and a previous connection's rows are purged on
+// disconnect.
+const GET_GROWTH_POINTS_SQL = `
+  SELECT to_char("localDate", 'YYYY-MM-DD') AS "date", "followerCount" AS "followers"
+    FROM "follower_snapshot"
+   WHERE "userId" = $1
+     AND "platform" = $2
+     AND "localDate" > $3::date - ${GROWTH_HISTORY_DAYS}
+     AND "localDate" <= $3::date
+     AND "localDate" >= $4::date
+   ORDER BY "localDate"
+`;
+
 // One authoritative reading per user/platform/day — a re-sync the same day
 // overwrites it rather than accumulating history.
 const UPSERT_SNAPSHOT_SQL = `
@@ -134,6 +162,20 @@ export interface AnalyticsSnapshotResult {
     readonly connectedSince: string;
   } | null;
 }
+
+export interface FollowerGrowthPoint {
+  readonly date: string;
+  readonly followers: number;
+}
+
+export type FollowerGrowthResult =
+  | { readonly connected: false }
+  | {
+      readonly connected: true;
+      /** The user's local date; the client measures its windows back from it. */
+      readonly today: string;
+      readonly points: readonly FollowerGrowthPoint[];
+    };
 
 @Injectable()
 export class InstagramService {
@@ -319,6 +361,39 @@ export class InstagramService {
         connectedSince: new Date(connection.connectedAt).toISOString(),
       },
     };
+  }
+
+  /**
+   * Follower history for the growth graph: up to the last 90 local days, from
+   * connect day forward, oldest first. The client slices it into the 7/30/90
+   * windows and computes each window's change, so switching windows is free.
+   */
+  async getFollowerGrowth(userId: string): Promise<FollowerGrowthResult> {
+    const [connection] = returnedRows<{
+      connectedAt: Date | string;
+      timezone: string | null;
+    }>(
+      await this.dataSource.query(GET_GROWTH_CONNECTION_SQL, [userId, PLATFORM]),
+    );
+
+    if (!connection) {
+      return { connected: false };
+    }
+
+    const timezone = resolveTimezone(connection.timezone);
+    const today = localDateFor(new Date(), timezone);
+    const connectDay = localDateFor(new Date(connection.connectedAt), timezone);
+
+    const points = returnedRows<FollowerGrowthPoint>(
+      await this.dataSource.query(GET_GROWTH_POINTS_SQL, [
+        userId,
+        PLATFORM,
+        today,
+        connectDay,
+      ]),
+    );
+
+    return { connected: true, today, points };
   }
 
   private async localDateForUser(

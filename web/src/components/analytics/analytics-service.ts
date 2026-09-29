@@ -1,7 +1,7 @@
-// The analytics *view* still reads a fixture. The Instagram integration now
-// stores real follower snapshots, account metrics and per-post metrics, but the
-// endpoints that shape them into this screen's growth graph, top posts and
-// plan-gated tiers belong to the Analytics UI tickets, which are not built yet.
+// The snapshot tiles and the posts lists still read a fixture. The growth graph
+// is real — the page reads it on the server (lib/server-follower-growth.ts). The
+// posts endpoints and plan-gated tiers belong to Analytics UI tickets that are
+// not built yet.
 //
 // The dashboard snapshot widget is already real — see
 // services/analytics-snapshot.service.ts — and connecting is real too, which is

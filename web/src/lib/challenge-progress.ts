@@ -137,7 +137,7 @@ interface DateParts {
   day: number;
 }
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+export const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** The Y/M/D an instant falls on when read in `timezone`. */
 function zonedParts(instant: Date, timezone: string): DateParts {
@@ -168,7 +168,8 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * MS_PER_DAY);
 }
 
-function parseDateKey(dateKey: string): Date {
+/** A YYYY-MM-DD calendar date as its UTC midnight. */
+export function parseDateKey(dateKey: string): Date {
   const [year, month, day] = dateKey.split("-").map(Number);
 
   return new Date(Date.UTC(year, month - 1, day));
