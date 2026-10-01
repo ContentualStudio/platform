@@ -973,6 +973,52 @@ main {
 .pg-4-title { color: var(--fg); font-size: clamp(24px,3vw,32px); font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
 .pg-4-head .pg-sub { margin-top: 10px; font-size: 15px; }
 .pg-4-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+/* Active Program — Welcome 5 (focus board) */
+.pg-5-intro { max-width: 780px; margin: 0 auto 26px; text-align: center; }
+.pg-5-intro .pg-sub { margin-left: auto; margin-right: auto; }
+.pg-5-intro .pg-actions { justify-content: center; }
+.pg-5-tags { display: flex; justify-content: center; margin-top: 16px; }
+.pg-5-tags .pg-4-facts { margin-top: 0; justify-content: center; }
+.pg-5-board { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+.pg-5-span { grid-column: 1 / -1; }
+.pg-5-media { margin-bottom: 18px; }
+@media (max-width: 820px) { .pg-5-board { grid-template-columns: 1fr; } }
+/* ─── Badge celebration takeover ─── */
+.bcx { position:fixed; inset:0; z-index:4000; display:none; align-items:center; justify-content:center; padding:24px; }
+.bcx.is-open { display:flex; }
+.bcx-scrim { position:absolute; inset:0; background:rgba(8,6,5,.62); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); opacity:0; transition:opacity .3s ease; }
+.bcx.is-in .bcx-scrim { opacity:1; }
+.bcx-confetti { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1; }
+.bcx-confetti i { position:absolute; top:-16px; width:9px; height:14px; border-radius:2px; opacity:0; }
+.bcx.is-in .bcx-confetti i { animation:bcxFall var(--dur,1.8s) ease-in var(--delay,0s) forwards; }
+@keyframes bcxFall { 0%{opacity:1;transform:translate3d(0,-10px,0) rotate(0)} 100%{opacity:0;transform:translate3d(var(--tx,0),108vh,0) rotate(var(--rot,360deg))} }
+.bcx-fireworks { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1; }
+.bcx-burst { position:absolute; width:0; height:0; }
+.bcx-burst i { position:absolute; left:0; top:0; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; opacity:0; box-shadow:0 0 10px 2px var(--sc,#fff); }
+.bcx.is-in .bcx-burst i { animation:bcxSpark var(--sdur,1.1s) ease-out var(--sdelay,0s) forwards; }
+.bcx.is-in .bcx-burst::after { content:''; position:absolute; left:0; top:0; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:var(--sc,#fff); opacity:0; animation:bcxFlash .55s ease-out var(--sdelay,0s) forwards; }
+@keyframes bcxSpark { 0%{opacity:0;transform:translate3d(0,0,0) scale(.4)} 12%{opacity:1} 100%{opacity:0;transform:translate3d(var(--dx,0),var(--dy,0),0) scale(1)} }
+@keyframes bcxFlash { 0%{opacity:.85;transform:scale(.3)} 100%{opacity:0;transform:scale(5.5)} }
+.bcx-card { position:relative; z-index:2; width:min(440px,100%); padding:44px 34px 34px; border-radius:30px; background:var(--bg); color:var(--fg); text-align:center; box-shadow:0 40px 90px rgba(0,0,0,.45); transform:translateY(16px) scale(.95); opacity:0; transition:transform .45s cubic-bezier(.2,.7,.2,1), opacity .45s ease; }
+.bcx.is-in .bcx-card { transform:none; opacity:1; }
+.bcx-art { width:200px; height:200px; margin:0 auto 18px; display:grid; place-items:center; }
+.bcx-art img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 18px 30px rgba(0,0,0,.28)); }
+.bcx.is-in .bcx-art img { animation:bcxPop .6s cubic-bezier(.2,.9,.3,1.4) both; }
+@keyframes bcxPop { 0%{transform:scale(.5);opacity:0} 60%{transform:scale(1.08);opacity:1} 100%{transform:scale(1)} }
+.bcx-kicker { font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin-bottom:8px; }
+.bcx-title { font-size:26px; font-weight:800; letter-spacing:-.02em; margin:0 0 10px; }
+.bcx-desc { font-size:15px; line-height:1.55; color:var(--muted); margin:0 auto 26px; max-width:34ch; }
+.bcx-continue { min-height:48px; padding:0 34px; border:0; border-radius:999px; background:var(--fg); color:var(--bg); font-size:15px; font-weight:700; cursor:pointer; transition:transform .2s ease, opacity .2s ease; }
+.bcx-continue:hover { transform:translateY(-1px); opacity:.92; }
+.bcx-continue:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.bcx-close { position:absolute; top:14px; right:14px; width:40px; height:40px; display:grid; place-items:center; border:0; border-radius:50%; background:var(--surface); color:var(--muted); cursor:pointer; transition:background .2s ease, color .2s ease; }
+.bcx-close:hover { background:var(--border-soft); color:var(--fg); }
+.bcx-close:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) {
+  .bcx-scrim, .bcx-card { transition:none; }
+  .bcx-confetti, .bcx-fireworks { display:none; }
+  .bcx.is-in .bcx-art img { animation:none; }
+}
 .pg-tag { display: inline-flex; align-items: center; align-self: flex-start; padding: 6px 12px; border-radius: 999px; background: var(--bg); color: var(--fg); font-size: 12px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--border-soft); }
 .pg-4-head .pg-actions { margin-top: 22px; }
 .pg-4-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin-top: 24px; }
@@ -3054,7 +3100,6 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
   .welcome-actions button { flex:1; }
 }
 </style>
-<link rel="stylesheet" href="review-concepts.css">
 </head>
 <body data-v="4">
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -3679,6 +3724,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
           <button class="ch-tag" type="button" data-program-sample="2" aria-pressed="false" onclick="switchProgramSample(2,this)">Welcome 2</button>
           <button class="ch-tag" type="button" data-program-sample="3" aria-pressed="false" onclick="switchProgramSample(3,this)">Welcome 3</button>
           <button class="ch-tag" type="button" data-program-sample="4" aria-pressed="false" onclick="switchProgramSample(4,this)">Welcome 4</button>
+          <button class="ch-tag" type="button" data-program-sample="5" aria-pressed="false" onclick="openBadgeCelebrationDemo()" style="margin-left:auto;">Badge celebration</button>
         </div>
         <div class="pg-host" id="programSampleHost" data-od-id="programme-sample-host"></div>
         <div class="ch-pg-card" style="display:flex;background:#f7f7f7;border-radius:32px;overflow:hidden;margin-bottom:64px;">
@@ -3686,10 +3732,10 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
           </div>
           <div style="width:65%;padding:48px 52px;display:flex;flex-direction:column;justify-content:center;">
             <h2 class="ch-pg-card-title" style="font-size:40px;font-weight:900;color:#111;margin:0 0 8px;line-height:1.15;">15 Day Jumpstart</h2>
-            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Build a consistent publishing rhythm for 15 days, one focused task at a time.</p>
+            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Help Creators Post And Consistent, Meaningful Content For 14 Days Straight, Without Burnout.</p>
             <button class="ch-pg-card-btn" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:28px;" onclick="startProgramme(this,'jumpstart')">Start programme</button>
             <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 15-Day Consistency Sprint</div>
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 14-Day Consistency Sprint</div>
               <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Daily micro-prompts + Accountability Streaks</div>
             </div>
             <div class="ch-pg-card-divider" style="height:1px;background:#e0e0e0;margin-bottom:28px;"></div>
@@ -3700,7 +3746,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
               </div>
               <div>
                 <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Duration</div>
-                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>15 Days</div>
+                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>2 Weeks</div>
               </div>
             </div>
 </div>
@@ -3710,15 +3756,15 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
           </div>
           <div style="width:65%;padding:48px 52px;display:flex;flex-direction:column;justify-content:center;">
             <h2 class="ch-pg-card-title" style="font-size:40px;font-weight:900;color:#111;margin:0 0 8px;line-height:1.15;">30 Day Foundation</h2>
-            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Build the habits and audience foundations of a sustainable creative practice over 30 days.</p>
+            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Help Creators Post And Consistent, Meaningful Content For 14 Days Straight, Without Burnout.</p>
             <button class="ch-pg-card-btn" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:28px;" onclick="startProgramme(this,'foundation')">Start programme</button>
             <div class="ch-pg-card-error" role="alert" aria-live="assertive">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
               <span class="ch-pg-card-error-text"></span>
             </div>
             <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 30-Day Foundation Builder</div>
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Core habits + Audience foundations</div>
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 14-Day Consistency Sprint</div>
+              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Daily micro-prompts + Accountability Streaks</div>
             </div>
             <div class="ch-pg-card-divider" style="height:1px;background:#e0e0e0;margin-bottom:28px;"></div>
             <div style="display:flex;align-items:center;gap:48px;">
@@ -3728,58 +3774,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
               </div>
               <div>
                 <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Duration</div>
-                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>30 Days</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="ch-pg-card is-disabled" style="display:flex;background:#f7f7f7;border-radius:32px;overflow:hidden;margin-bottom:64px;">
-          <div class="ch-pg-card-cover" style="width:35%;background:url('assets/tristan/auth-creator-camera.jpg') center/cover no-repeat;position:relative;min-height:360px;">
-          </div>
-          <div style="width:65%;padding:48px 52px;display:flex;flex-direction:column;justify-content:center;">
-            <h2 class="ch-pg-card-title" style="font-size:40px;font-weight:900;color:#111;margin:0 0 8px;line-height:1.15;">30 Day Growth</h2>
-            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Help Creators Grow Their Audience With A Repeatable System Over 30 Days.</p>
-            <button class="ch-pg-card-btn" type="button" disabled aria-disabled="true" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:not-allowed;margin-bottom:20px;">Start programme</button>
-            <p class="ch-pg-card-disabled-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>You're already doing 15 Day Jumpstart. Finish it to unlock this programme.</p>
-            <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 30-Day Growth System</div>
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Audience growth + Sustainable systems</div>
-            </div>
-            <div class="ch-pg-card-divider" style="height:1px;background:#e0e0e0;margin-bottom:28px;"></div>
-            <div style="display:flex;align-items:center;gap:48px;">
-              <div>
-                <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Difficulty</div>
-                <div style="display:flex;align-items:center;gap:4px;"><span class="ch-pg-card-star-filled" style="font-size:14px;color:#111;">★★★★</span><span class="ch-pg-card-star-empty" style="font-size:14px;color:#ccc;">☆</span><span class="ch-pg-card-val" style="font-size:13px;color:#555;margin-left:8px;">Advanced</span></div>
-              </div>
-              <div>
-                <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Duration</div>
-                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>4 Weeks</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="ch-pg-card is-completed" style="display:flex;background:#f7f7f7;border-radius:32px;overflow:hidden;margin-bottom:64px;">
-          <div class="ch-pg-card-cover" style="width:35%;background:url('assets/tristan/auth-creator-skate.jpg') center/cover no-repeat;position:relative;min-height:360px;">
-            <span class="ch-pg-card-status"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Completed</span>
-          </div>
-          <div style="width:65%;padding:48px 52px;display:flex;flex-direction:column;justify-content:center;">
-            <h2 class="ch-pg-card-title" style="font-size:40px;font-weight:900;color:#111;margin:0 0 8px;line-height:1.15;">First 100 Fans</h2>
-            <p class="ch-pg-card-done-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>Completed 24 September 2025</p>
-            <p class="ch-pg-card-desc" style="font-size:14px;color:#555;margin:0 0 28px;line-height:1.5;">Build the foundations of an audience that shows up — and celebrate your first hundred.</p>
-            <button class="ch-pg-card-btn" type="button" onclick="showStudioActionToast('Viewing First 100 Fans')" style="width:180px;height:40px;background:#000;color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:28px;">View programme</button>
-            <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:28px;">
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Challenge Type:</span> 21-Day Audience Sprint</div>
-              <div class="ch-pg-card-val" style="display:flex;align-items:center;gap:8px;font-size:14px;color:#555;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="ch-pg-card-label" style="font-weight:600;color:#333;">Focus:</span> Community + Audience foundations</div>
-            </div>
-            <div class="ch-pg-card-divider" style="height:1px;background:#e0e0e0;margin-bottom:28px;"></div>
-            <div style="display:flex;align-items:center;gap:48px;">
-              <div>
-                <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Difficulty</div>
-                <div style="display:flex;align-items:center;gap:4px;"><span class="ch-pg-card-star-filled" style="font-size:14px;color:#111;">★</span><span class="ch-pg-card-star-empty" style="font-size:14px;color:#ccc;">☆☆☆☆</span><span class="ch-pg-card-val" style="font-size:13px;color:#555;margin-left:8px;">Beginner</span></div>
-              </div>
-              <div>
-                <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Duration</div>
-                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>30 Days</div>
+                <div class="ch-pg-card-title" style="display:flex;align-items:center;gap:6px;font-size:14px;color:#111;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>2 Weeks</div>
               </div>
             </div>
           </div>
@@ -4035,19 +4030,6 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         </div>
       </section>
       <section class="challenge-pg" id="programmeDetailScreen" data-od-id="programme-detail-screen" aria-label="Programme details">
-        <header class="app-page-header">
-          <div>
-            <div class="app-page-date"><strong>Today</strong> — 08 October 2025</div>
-            <h1 class="app-page-title">Programme details</h1>
-          </div>
-          <div class="app-page-actions">
-            <button type="button" aria-label="Open notifications" style="width:40px;height:40px;border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;color:var(--fg);" onclick="toggleNotifications(event)">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              <span style="position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--accent);"></span>
-            </button>
-            <button class="db-avatar" type="button" aria-label="Open profile menu" style="position:static;cursor:pointer;border:0;background:linear-gradient(135deg,#f95616,#ff7b3d);" onclick="toggleAvatarDropdown(event)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg></button>
-          </div>
-        </header>
         <div class="pd-shell" id="programmeDetailContent"></div>
       </section>
       <section class="challenge-pg" id="historyScreen" data-od-id="programme-history-screen" aria-label="Programme history">
@@ -4555,9 +4537,9 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
               <article class="st-badge-item locked" data-badge-category="community" title="Receive ten upvotes on one post"><img class="st-badge-art" src="assets/badges/mvp.png" alt="" loading="lazy" decoding="async"><div class="st-badge-category">Community</div><div class="st-badge-name">MVP</div><div class="st-badge-state">Locked</div></article>
               <article class="st-badge-item locked" data-badge-category="community" title="Complete a weekly community challenge"><img class="st-badge-art" src="assets/badges/finisher.png" alt="" loading="lazy" decoding="async"><div class="st-badge-category">Community</div><div class="st-badge-name">Finisher</div><div class="st-badge-state">Locked</div></article>
 
-              <article class="st-badge-item pending" data-badge-category="marketplace"><div class="st-badge-pending-art">Artwork<br>pending</div><div class="st-badge-category">Marketplace</div><div class="st-badge-name">Big Break</div><div class="st-badge-state">Phase 3+</div></article>
-              <article class="st-badge-item pending" data-badge-category="marketplace"><div class="st-badge-pending-art">Artwork<br>pending</div><div class="st-badge-category">Marketplace</div><div class="st-badge-name">Going Pro</div><div class="st-badge-state">Phase 3+</div></article>
-              <article class="st-badge-item pending" data-badge-category="marketplace"><div class="st-badge-pending-art">Artwork<br>pending</div><div class="st-badge-category">Marketplace</div><div class="st-badge-name">Starting Lineup</div><div class="st-badge-state">Phase 3+</div></article>
+              <article class="st-badge-item locked" data-badge-category="marketplace" title="Publish a template that becomes a Marketplace best-seller"><img class="st-badge-art" src="assets/badges/big-break.png" alt="" loading="lazy" decoding="async"><div class="st-badge-category">Marketplace</div><div class="st-badge-name">Big Break</div><div class="st-badge-state">Locked</div></article>
+              <article class="st-badge-item locked" data-badge-category="marketplace" title="Launch a paid Marketplace offering"><img class="st-badge-art" src="assets/badges/going-pro.png" alt="" loading="lazy" decoding="async"><div class="st-badge-category">Marketplace</div><div class="st-badge-name">Going Pro</div><div class="st-badge-state">Locked</div></article>
+              <article class="st-badge-item locked" data-badge-category="marketplace" title="Publish your first Marketplace template"><img class="st-badge-art" src="assets/badges/starting-lineup.png" alt="" loading="lazy" decoding="async"><div class="st-badge-category">Marketplace</div><div class="st-badge-name">Starting Lineup</div><div class="st-badge-state">Locked</div></article>
             </div>
           </section>
           <div>
@@ -4720,7 +4702,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 
   <div class="welcome-video" id="welcomeVideo" role="dialog" aria-modal="true" aria-labelledby="welcomeVideoTitle">
     <div class="welcome-bridge" aria-live="polite"><div class="welcome-bridge-glow"></div><div class="welcome-cee-stage" id="welcomeCeeLottie"></div><div class="welcome-message"><h2>Thank you for answering the questions.</h2><p>Now please watch this video.</p></div></div>
-    <div class="welcome-card"><video class="welcome-player" id="welcomePlayer" title="Contentual.ai welcome video" controls playsinline preload="metadata" poster="assets/media/welcome-video-poster.jpg"><source src="assets/media/welcome-video.mp4" type="video/mp4"></video><div class="welcome-copy"><div><h2 id="welcomeVideoTitle">Welcome to Contentual.ai</h2><p>A quick introduction before you begin.</p></div><div class="welcome-actions"><button class="welcome-skip" onclick="finishWelcomeVideo()">Skip</button><button class="welcome-continue" onclick="finishWelcomeVideo()">Continue to dashboard</button></div></div></div>
+    <div class="welcome-card"><video class="welcome-player" id="welcomePlayer" title="Contentual.ai welcome video" controls playsinline preload="none" poster="assets/media/welcome-video-poster.jpg"><source src="assets/media/welcome-video.mp4" type="video/mp4"></video><div class="welcome-copy"><div><h2 id="welcomeVideoTitle">Welcome to Contentual.ai</h2><p>A quick introduction before you begin.</p></div><div class="welcome-actions"><button class="welcome-skip" onclick="finishWelcomeVideo()">Skip</button><button class="welcome-continue" onclick="finishWelcomeVideo()">Continue to dashboard</button></div></div></div>
   </div>
 
 <script src="assets/cee/lottie.min.js"></script>
@@ -5476,11 +5458,7 @@ function switchHistTab(tab, el) {
 
 function hideAppScreens() {
   ['screenHome','dashboardScreen','challengePage','programmeDetailScreen','historyScreen','analyticsScreen','settingsScreen','planningScreen','studioScreen','ceeScreen'].forEach(function(id) {
-    var screen = document.getElementById(id);
-    if (screen) {
-      screen.classList.remove('active');
-      screen.scrollTop = 0;
-    }
+    var screen = document.getElementById(id); if (screen) screen.classList.remove('active');
   });
 }
 
@@ -7320,6 +7298,26 @@ function programSampleFour(p) {
     '</div>';
 }
 
+function programSampleFive(p) {
+  var video = sampleVideo(p);
+  return '<div class="pg pg-5">' +
+      '<div class="pg-5-intro">' +
+        '<div class="pg-eyebrow">Your matched programme</div>' +
+        '<h2 class="pg-title">' + p.title + '</h2>' +
+        '<p class="pg-sub">' + p.tagline + '</p>' +
+        '<div class="pg-5-tags">' + sampleFactsInline(p) + '</div>' +
+        '<div class="pg-actions">' + sampleCta() + sampleSupport() + '</div>' +
+        sampleNoteBlock(p) +
+      '</div>' +
+      '<div class="pg-5-board">' +
+        '<section class="pg-card pg-5-span">' + sampleMedia(p, 'pg-5-media') + '<h3>How the programme works</h3><ol class="pg-steps">' + sampleSteps(p) + '</ol></section>' +
+        sampleCard('What to expect', '<div class="pg-items">' + sampleExpectations(p) + '</div>') +
+        sampleCard('Rewards', sampleRewards(p)) +
+        (video ? sampleCard('Intro video', video) : '') +
+      '</div>' +
+    '</div>';
+}
+
 function renderProgramSample(option) {
   var host = document.getElementById('programSampleHost');
   var overview = document.getElementById('tabOverview');
@@ -7327,7 +7325,7 @@ function renderProgramSample(option) {
   if (option === 1) { overview.classList.remove('is-sample'); host.innerHTML = ''; return; }
   overview.classList.add('is-sample');
   var p = getSampleProgramme();
-  host.innerHTML = option === 3 ? programSampleThree(p) : option === 4 ? programSampleFour(p) : programSampleTwo(p);
+  host.innerHTML = option === 3 ? programSampleThree(p) : option === 4 ? programSampleFour(p) : option === 5 ? programSampleFive(p) : programSampleTwo(p);
 }
 
 function switchProgramSample(option, button) {
@@ -8620,7 +8618,6 @@ if (location.hash === '#preview-programme-intro') {
 </script>
 
 <!-- Notification Center -->
-<script src="review-concepts.js"></script>
 <div class="nc-overlay" id="ncOverlay" onclick="closeNotifications()"></div>
 <div class="nc-panel" id="ncPanel" style="display:none;">
   <div class="nc-header">
@@ -8838,4 +8835,180 @@ if (location.hash === '#preview-programme-intro') {
 </script>
 
 </main>
+
+<!-- ─── Badge celebration — full-screen takeover ─── -->
+<div class="bcx" id="badgeCelebration" role="dialog" aria-modal="true" aria-labelledby="bcxTitle" aria-hidden="true" data-od-id="badge-celebration">
+  <div class="bcx-scrim" aria-hidden="true"></div>
+  <div class="bcx-confetti" aria-hidden="true"></div>
+  <div class="bcx-fireworks" aria-hidden="true"></div>
+  <div class="bcx-card">
+    <button class="bcx-close" type="button" aria-label="Close and open Overview" onclick="closeBadgeCelebrationToOverview()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="bcx-art"><img id="bcxArt" src="" alt="" onerror="this.style.visibility='hidden'"></div>
+    <div class="bcx-kicker">Badge unlocked</div>
+    <h2 class="bcx-title" id="bcxTitle"></h2>
+    <p class="bcx-desc" id="bcxDesc"></p>
+    <button class="bcx-continue" id="bcxContinue" type="button" onclick="dismissBadgeCelebration()">Continue</button>
+  </div>
+</div>
+
+<script>
+/* ─── Badge celebration — released-badge takeover (dedicated surface) ───
+   Receives badge releases from the 24h cooldown queue over the shared
+   in-app channel and presents them full-screen, one dismissal at a time. */
+var badgeCatalogue = {
+  'foundations-built': { id: 'foundations-built', user: 'james', name: 'Foundations Built', desc: 'Complete the 30-Day Foundations programme.', art: 'assets/badges/foundations-built.png' },
+  'the-thousand-club': { id: 'the-thousand-club', user: 'james', name: 'The Thousand Club', desc: 'Reach 1,000 followers on a connected platform.', art: 'assets/badges/the-thousand-club.png' },
+  'first-100-fans': { id: 'first-100-fans', user: 'james', name: 'First 100 Fans', desc: 'Reach 100 followers on a connected platform.', art: 'assets/badges/first-100-fans.png' }
+};
+// Releases pending celebration (spaced by the 24h cooldown queue).
+var badgeReleaseQueue = ['foundations-built', 'the-thousand-club'];
+var badgeCelebrationQueue = [];
+var badgeCelebrationShown = {};
+var badgeCelebrationActive = false;
+var badgeCelebrationCurrentId = null;
+var badgeCelebrationLastFocus = null;
+var badgeDemoIndex = 0;
+
+function badgeUser() { return (typeof contentualUserKey === 'function') ? contentualUserKey() : 'james'; }
+
+function enqueueBadgeRelease(id) {
+  var b = badgeCatalogue[id];
+  if (!b) return false;
+  if (b.user !== badgeUser()) return false;            // only the authenticated user's badges
+  if (badgeCelebrationShown[id]) return false;         // never re-present a dismissed release
+  if (badgeCelebrationQueue.indexOf(id) !== -1) return false;
+  badgeCelebrationQueue.push(id);
+  return true;
+}
+
+// Shared in-app channel entry point: a badge released from the cooldown queue.
+function deliverBadgeRelease(id) {
+  if (!enqueueBadgeRelease(id)) return;
+  if (!document.hidden && !badgeCelebrationActive) showNextBadgeCelebration();
+}
+
+// Prototype trigger (the "Badge celebration" tag). Each press shows a single
+// celebration; the realtime channel path (deliverBadgeRelease) is unchanged.
+function openBadgeCelebrationDemo() {
+  if (badgeCelebrationActive) return;
+  var ids = badgeReleaseQueue.filter(function (id) {
+    var b = badgeCatalogue[id];
+    return b && b.user === badgeUser();
+  });
+  if (!ids.length) return;
+  badgeCelebrationShown = {};
+  badgeCelebrationQueue = [ids[badgeDemoIndex % ids.length]];
+  badgeDemoIndex = (badgeDemoIndex + 1) % ids.length;
+  showNextBadgeCelebration();
+}
+
+function showNextBadgeCelebration() {
+  var overlay = document.getElementById('badgeCelebration');
+  if (!overlay) return;
+  if (!badgeCelebrationQueue.length) { closeBadgeCelebration(); return; }
+  var id = badgeCelebrationQueue.shift();
+  var b = badgeCatalogue[id];
+  if (!b) { showNextBadgeCelebration(); return; }
+  badgeCelebrationActive = true;
+  badgeCelebrationCurrentId = id;
+  badgeCelebrationLastFocus = document.activeElement;
+  document.getElementById('bcxArt').src = b.art;
+  document.getElementById('bcxArt').style.visibility = 'visible';
+  document.getElementById('bcxTitle').textContent = b.name;
+  document.getElementById('bcxDesc').textContent = b.desc;
+  buildBadgeConfetti(overlay);
+  buildBadgeFireworks(overlay);
+  overlay.classList.add('is-open');
+  overlay.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(function () { overlay.classList.add('is-in'); });
+  document.addEventListener('keydown', bcxKeydown);
+  var btn = document.getElementById('bcxContinue');
+  if (btn) setTimeout(function () { btn.focus(); }, 80);
+}
+
+function dismissBadgeCelebration() {
+  var overlay = document.getElementById('badgeCelebration');
+  if (!overlay) return;
+  if (badgeCelebrationCurrentId) badgeCelebrationShown[badgeCelebrationCurrentId] = true; // marked shown
+  badgeCelebrationCurrentId = null;
+  overlay.classList.remove('is-in');
+  document.removeEventListener('keydown', bcxKeydown);
+  var back = badgeCelebrationLastFocus;
+  setTimeout(function () {
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+    badgeCelebrationActive = false;
+    if (badgeCelebrationQueue.length) { showNextBadgeCelebration(); return; }
+    if (back && back.focus) { try { back.focus(); } catch (error) { /* returning focus is best-effort */ } }
+  }, 300);
+}
+
+function closeBadgeCelebration() {
+  var overlay = document.getElementById('badgeCelebration');
+  badgeCelebrationActive = false;
+  badgeCelebrationCurrentId = null;
+  if (!overlay) return;
+  overlay.classList.remove('is-in', 'is-open');
+  overlay.setAttribute('aria-hidden', 'true');
+}
+
+// X: close the takeover and land the user on the Active Program Overview.
+function closeBadgeCelebrationToOverview() {
+  dismissBadgeCelebration();
+  if (typeof showChallengePage === 'function') showChallengePage();
+}
+
+function bcxKeydown(e) { if (e.key === 'Escape') dismissBadgeCelebration(); }
+
+function buildBadgeConfetti(overlay) {
+  var wrap = overlay.querySelector('.bcx-confetti');
+  if (!wrap) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { wrap.innerHTML = ''; return; }
+  var colors = ['#f95616', '#f7c84b', '#34c759', '#ffffff', '#ff7b3d'];
+  var html = '';
+  for (var i = 0; i < 26; i++) {
+    var tx = Math.round((Math.random() * 2 - 1) * 160);
+    var rot = Math.round((Math.random() * 2 - 1) * 720);
+    var dur = (1.4 + Math.random() * 1.1).toFixed(2);
+    var delay = (Math.random() * 0.5).toFixed(2);
+    var left = Math.round(Math.random() * 100);
+    html += '<i style="left:' + left + '%;background:' + colors[i % colors.length] + ';--tx:' + tx + 'px;--rot:' + rot + 'deg;--dur:' + dur + 's;--delay:' + delay + 's;"></i>';
+  }
+  wrap.innerHTML = html;
+}
+
+function buildBadgeFireworks(overlay) {
+  var wrap = overlay.querySelector('.bcx-fireworks');
+  if (!wrap) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { wrap.innerHTML = ''; return; }
+  var colors = ['#f95616', '#f7c84b', '#34c759', '#ffffff', '#ff7b3d'];
+  var html = '';
+  var bursts = 6;
+  for (var b = 0; b < bursts; b++) {
+    var left = (10 + Math.random() * 80).toFixed(1);
+    var top = (10 + Math.random() * 46).toFixed(1);
+    var burstDelay = (b * 0.3 + Math.random() * 0.25).toFixed(2);
+    var burstColor = colors[b % colors.length];
+    var inner = '';
+    var sparks = 26;
+    for (var s = 0; s < sparks; s++) {
+      var ang = (s / sparks) * Math.PI * 2 + Math.random() * 0.25;
+      var dist = 100 + Math.random() * 90;
+      var dx = Math.round(Math.cos(ang) * dist);
+      var dy = Math.round(Math.sin(ang) * dist);
+      var sdur = (0.9 + Math.random() * 0.6).toFixed(2);
+      var sc = colors[(b + s) % colors.length];
+      inner += '<i style="background:' + sc + ';--sc:' + sc + ';--dx:' + dx + 'px;--dy:' + dy + 'px;--sdur:' + sdur + 's;--sdelay:' + burstDelay + 's;"></i>';
+    }
+    html += '<span class="bcx-burst" style="left:' + left + '%;top:' + top + '%;--sc:' + burstColor + ';">' + inner + '</span>';
+  }
+  wrap.innerHTML = html;
+}
+
+// A release while the user is inactive is held and shown at the start of the
+// next active session — never silently dropped.
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && badgeCelebrationQueue.length && !badgeCelebrationActive) showNextBadgeCelebration();
+});
+</script>
 </body></html>

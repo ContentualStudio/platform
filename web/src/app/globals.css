@@ -415,6 +415,63 @@ code {
     }
   }
 
+  /* Badge celebration takeover — design/index.html `.bcx-*`. */
+  @keyframes badge-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+
+    60% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes badge-confetti-fall {
+    0% {
+      opacity: 1;
+      transform: translate3d(0, -10px, 0) rotate(0);
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--tx, 0), 108vh, 0) rotate(var(--rot, 360deg));
+    }
+  }
+
+  @keyframes badge-spark {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale(0.4);
+    }
+
+    12% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--dx, 0), var(--dy, 0), 0) scale(1);
+    }
+  }
+
+  @keyframes badge-flash {
+    0% {
+      opacity: 0.85;
+      transform: scale(0.3);
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(5.5);
+    }
+  }
+
   @keyframes onboarding-cee-hop {
     0% {
       transform: translateY(0) scale(1);

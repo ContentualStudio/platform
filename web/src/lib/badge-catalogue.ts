@@ -5,11 +5,11 @@ export type BadgeCategory =
   | "community"
   | "marketplace";
 
-export type BadgeState = "earned" | "locked" | "pending";
+export type BadgeState = "earned" | "locked";
 
 export interface BadgeDefinition {
   category: BadgeCategory;
-  image?: string;
+  image: string;
   name: string;
   state: BadgeState;
   title: string;
@@ -216,21 +216,24 @@ export const badgeCatalogue: BadgeDefinition[] = [
   },
   {
     category: "marketplace",
+    image: "big-break.png",
     name: "Big Break",
-    state: "pending",
-    title: "Phase 3+ marketplace badge",
+    state: "locked",
+    title: "Publish a template that becomes a Marketplace best-seller",
   },
   {
     category: "marketplace",
+    image: "going-pro.png",
     name: "Going Pro",
-    state: "pending",
-    title: "Phase 3+ marketplace badge",
+    state: "locked",
+    title: "Launch a paid Marketplace offering",
   },
   {
     category: "marketplace",
+    image: "starting-lineup.png",
     name: "Starting Lineup",
-    state: "pending",
-    title: "Phase 3+ marketplace badge",
+    state: "locked",
+    title: "Publish your first Marketplace template",
   },
 ];
 

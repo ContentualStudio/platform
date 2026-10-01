@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Badge celebration — review</title>
+<style>
+:root { --bg:#ffffff; --surface:#f5f5f5; --fg:#000000; --muted:#a0a0a0; --border-soft:#e0e0e0; --accent:#f95616; --accent-green:#34c759; }
+[data-theme="dark"] { --bg:#121212; --surface:#1e1e1e; --fg:#f0f0f0; --muted:#888888; --border-soft:#333333; }
+* { box-sizing: border-box; }
+body { margin:0; min-height:100vh; background:var(--surface); color:var(--fg); font:400 15px/1.5 'Inter','Metropolis',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif; }
+.demo { max-width:720px; margin:0 auto; padding:56px 24px; }
+.demo h1 { font-size:28px; font-weight:800; letter-spacing:-.02em; margin:0 0 8px; }
+.demo p { color:var(--muted); margin:0 0 22px; }
+.demo-row { display:flex; gap:10px; flex-wrap:wrap; }
+.demo button { min-height:44px; padding:0 22px; border-radius:999px; border:1px solid var(--border-soft); background:var(--bg); color:var(--fg); font:700 14px inherit; cursor:pointer; }
+.demo .primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+.demo .ghost { background:transparent; }
+.note { margin-top:26px; padding:16px 18px; border:1px solid var(--border-soft); border-radius:18px; background:var(--bg); color:var(--muted); font-size:13px; }
+
+/* ─── takeover ─── */
+.bcx { position:fixed; inset:0; z-index:4000; display:none; align-items:center; justify-content:center; padding:24px; }
+.bcx.is-open { display:flex; }
+.bcx-scrim { position:absolute; inset:0; background:rgba(8,6,5,.62); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); opacity:0; transition:opacity .3s ease; }
+.bcx.is-in .bcx-scrim { opacity:1; }
+.bcx-confetti { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1; }
+.bcx-confetti i { position:absolute; top:-16px; width:9px; height:14px; border-radius:2px; opacity:0; }
+.bcx.is-in .bcx-confetti i { animation:bcxFall var(--dur,1.8s) ease-in var(--delay,0s) forwards; }
+@keyframes bcxFall { 0%{opacity:1;transform:translate3d(0,-10px,0) rotate(0)} 100%{opacity:0;transform:translate3d(var(--tx,0),108vh,0) rotate(var(--rot,360deg))} }
+.bcx-fireworks { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1; }
+.bcx-burst { position:absolute; width:0; height:0; }
+.bcx-burst i { position:absolute; left:0; top:0; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; opacity:0; box-shadow:0 0 10px 2px var(--sc,#fff); }
+.bcx.is-in .bcx-burst i { animation:bcxSpark var(--sdur,1.1s) ease-out var(--sdelay,0s) forwards; }
+.bcx.is-in .bcx-burst::after { content:''; position:absolute; left:0; top:0; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:var(--sc,#fff); opacity:0; animation:bcxFlash .55s ease-out var(--sdelay,0s) forwards; }
+@keyframes bcxSpark { 0%{opacity:0;transform:translate3d(0,0,0) scale(.4)} 12%{opacity:1} 100%{opacity:0;transform:translate3d(var(--dx,0),var(--dy,0),0) scale(1)} }
+@keyframes bcxFlash { 0%{opacity:.85;transform:scale(.3)} 100%{opacity:0;transform:scale(5.5)} }
+.bcx-card { position:relative; z-index:2; width:min(440px,100%); padding:44px 34px 34px; border-radius:30px; background:var(--bg); color:var(--fg); text-align:center; box-shadow:0 40px 90px rgba(0,0,0,.45); transform:translateY(16px) scale(.95); opacity:0; transition:transform .45s cubic-bezier(.2,.7,.2,1), opacity .45s ease; }
+.bcx.is-in .bcx-card { transform:none; opacity:1; }
+.bcx-art { width:200px; height:200px; margin:0 auto 18px; display:grid; place-items:center; }
+.bcx-art img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 18px 30px rgba(0,0,0,.28)); }
+.bcx.is-in .bcx-art img { animation:bcxPop .6s cubic-bezier(.2,.9,.3,1.4) both; }
+@keyframes bcxPop { 0%{transform:scale(.5);opacity:0} 60%{transform:scale(1.08);opacity:1} 100%{transform:scale(1)} }
+.bcx-kicker { font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin-bottom:8px; }
+.bcx-title { font-size:26px; font-weight:800; letter-spacing:-.02em; margin:0 0 10px; }
+.bcx-desc { font-size:15px; line-height:1.55; color:var(--muted); margin:0 auto 26px; max-width:34ch; }
+.bcx-continue { min-height:48px; padding:0 34px; border:0; border-radius:999px; background:var(--fg); color:var(--bg); font-size:15px; font-weight:700; cursor:pointer; }
+.bcx-continue:hover { opacity:.92; }
+.bcx-continue:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.bcx-close { position:absolute; top:14px; right:14px; width:40px; height:40px; display:grid; place-items:center; border:0; border-radius:50%; background:var(--surface); color:var(--muted); cursor:pointer; transition:background .2s ease, color .2s ease; }
+.bcx-close:hover { background:var(--border-soft); color:var(--fg); }
+.bcx-close:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) {
+  .bcx-scrim, .bcx-card { transition:none; }
+  .bcx-confetti, .bcx-fireworks { display:none; }
+  .bcx.is-in .bcx-art img { animation:none; }
+}
+</style>
+</head>
+<body>
+<div class="demo">
+  <h1>Badge celebration</h1>
+  <p>Full-screen takeover for a badge released from the 24-hour cooldown queue.</p>
+  <div class="demo-row">
+    <button class="primary" onclick="openBadgeCelebrationDemo()">Trigger badge celebration</button>
+    <button class="ghost" onclick="toggleTheme()" id="themeBtn">Dark mode</button>
+  </div>
+  <div class="note">Two releases are pending here, so they present <b>one at a time</b> — dismiss each with <b>Continue</b> (or Esc). A dismissed release is not re-presented. With <b>reduced motion</b> enabled, the takeover shows statically (no confetti / entrance).</div>
+</div>
+
+<div class="bcx" id="badgeCelebration" role="dialog" aria-modal="true" aria-labelledby="bcxTitle" aria-hidden="true" data-od-id="badge-celebration">
+  <div class="bcx-scrim" aria-hidden="true"></div>
+  <div class="bcx-confetti" aria-hidden="true"></div>
+  <div class="bcx-fireworks" aria-hidden="true"></div>
+  <div class="bcx-card">
+    <button class="bcx-close" type="button" aria-label="Close" onclick="dismissBadgeCelebration()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="bcx-art"><img id="bcxArt" src="" alt="" onerror="this.style.visibility='hidden'"></div>
+    <div class="bcx-kicker">Badge unlocked</div>
+    <h2 class="bcx-title" id="bcxTitle"></h2>
+    <p class="bcx-desc" id="bcxDesc"></p>
+    <button class="bcx-continue" id="bcxContinue" type="button" onclick="dismissBadgeCelebration()">Continue</button>
+  </div>
+</div>
+
+<script>
+var badgeCatalogue = {
+  'foundations-built': { id:'foundations-built', name:'Foundations Built', desc:'Complete the 30-Day Foundations programme.', art:'assets/badges/foundations-built.png' },
+  'the-thousand-club': { id:'the-thousand-club', name:'The Thousand Club', desc:'Reach 1,000 followers on a connected platform.', art:'assets/badges/the-thousand-club.png' },
+  'first-100-fans': { id:'first-100-fans', name:'First 100 Fans', desc:'Reach 100 followers on a connected platform.', art:'assets/badges/first-100-fans.png' }
+};
+var badgeReleaseQueue = ['foundations-built', 'the-thousand-club'];
+var badgeCelebrationQueue = [];
+var badgeCelebrationShown = {};
+var badgeCelebrationActive = false;
+var badgeCelebrationCurrentId = null;
+var badgeCelebrationLastFocus = null;
+var badgeDemoIndex = 0;
+
+function openBadgeCelebrationDemo() {
+  if (badgeCelebrationActive) return;
+  var ids = badgeReleaseQueue.filter(function (id) { return !!badgeCatalogue[id]; });
+  if (!ids.length) return;
+  badgeCelebrationShown = {};
+  badgeCelebrationQueue = [ids[badgeDemoIndex % ids.length]];
+  badgeDemoIndex = (badgeDemoIndex + 1) % ids.length;
+  showNextBadgeCelebration();
+}
+function showNextBadgeCelebration() {
+  var overlay = document.getElementById('badgeCelebration');
+  if (!overlay) return;
+  if (!badgeCelebrationQueue.length) { closeBadgeCelebration(); return; }
+  var id = badgeCelebrationQueue.shift();
+  var b = badgeCatalogue[id];
+  if (!b) { showNextBadgeCelebration(); return; }
+  badgeCelebrationActive = true;
+  badgeCelebrationCurrentId = id;
+  badgeCelebrationLastFocus = document.activeElement;
+  document.getElementById('bcxArt').src = b.art;
+  document.getElementById('bcxTitle').textContent = b.name;
+  document.getElementById('bcxDesc').textContent = b.desc;
+  buildConfetti(overlay);
+  buildFireworks(overlay);
+  overlay.classList.add('is-open');
+  overlay.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(function () { overlay.classList.add('is-in'); });
+  document.addEventListener('keydown', onKey);
+  var btn = document.getElementById('bcxContinue');
+  if (btn) setTimeout(function () { btn.focus(); }, 80);
+}
+function dismissBadgeCelebration() {
+  var overlay = document.getElementById('badgeCelebration');
+  if (!overlay) return;
+  if (badgeCelebrationCurrentId) badgeCelebrationShown[badgeCelebrationCurrentId] = true;
+  badgeCelebrationCurrentId = null;
+  overlay.classList.remove('is-in');
+  document.removeEventListener('keydown', onKey);
+  var back = badgeCelebrationLastFocus;
+  setTimeout(function () {
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+    badgeCelebrationActive = false;
+    if (badgeCelebrationQueue.length) { showNextBadgeCelebration(); return; }
+    if (back && back.focus) { try { back.focus(); } catch (e) {} }
+  }, 300);
+}
+function closeBadgeCelebration() {
+  var overlay = document.getElementById('badgeCelebration');
+  badgeCelebrationActive = false;
+  if (overlay) { overlay.classList.remove('is-in', 'is-open'); overlay.setAttribute('aria-hidden', 'true'); }
+}
+function onKey(e) { if (e.key === 'Escape') dismissBadgeCelebration(); }
+function buildConfetti(overlay) {
+  var wrap = overlay.querySelector('.bcx-confetti');
+  if (!wrap) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { wrap.innerHTML = ''; return; }
+  var colors = ['#f95616', '#f7c84b', '#34c759', '#ffffff', '#ff7b3d'], html = '';
+  for (var i = 0; i < 26; i++) {
+    html += '<i style="left:' + Math.round(Math.random()*100) + '%;background:' + colors[i%colors.length] +
+      ';--tx:' + Math.round((Math.random()*2-1)*160) + 'px;--rot:' + Math.round((Math.random()*2-1)*720) +
+      'deg;--dur:' + (1.4+Math.random()*1.1).toFixed(2) + 's;--delay:' + (Math.random()*0.5).toFixed(2) + 's;"></i>';
+  }
+  wrap.innerHTML = html;
+}
+function buildFireworks(overlay) {
+  var wrap = overlay.querySelector('.bcx-fireworks');
+  if (!wrap) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { wrap.innerHTML = ''; return; }
+  var colors = ['#f95616', '#f7c84b', '#34c759', '#ffffff', '#ff7b3d'], html = '';
+  for (var b = 0; b < 6; b++) {
+    var inner = '', burstDelay = (b * 0.3 + Math.random() * 0.25).toFixed(2), burstColor = colors[b % colors.length];
+    for (var s = 0; s < 26; s++) {
+      var ang = (s / 26) * Math.PI * 2 + Math.random() * 0.25;
+      var dist = 100 + Math.random() * 90;
+      var sc = colors[(b + s) % colors.length];
+      inner += '<i style="background:' + sc + ';--sc:' + sc + ';--dx:' + Math.round(Math.cos(ang) * dist) + 'px;--dy:' + Math.round(Math.sin(ang) * dist) + 'px;--sdur:' + (0.9 + Math.random() * 0.6).toFixed(2) + 's;--sdelay:' + burstDelay + 's;"></i>';
+    }
+    html += '<span class="bcx-burst" style="left:' + (10 + Math.random() * 80).toFixed(1) + '%;top:' + (10 + Math.random() * 46).toFixed(1) + '%;--sc:' + burstColor + ';">' + inner + '</span>';
+  }
+  wrap.innerHTML = html;
+}
+function toggleTheme() {
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = dark ? 'Dark mode' : 'Light mode';
+}
+openBadgeCelebrationDemo();
+</script>
+</body></html>

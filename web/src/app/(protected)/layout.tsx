@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ReferralCapture } from "@/components/billing/referral-capture";
+import { BadgeCelebrationHost } from "@/components/notifications/badge-celebration";
 import { InAppNotificationsProvider } from "@/components/notifications/in-app-notifications-provider";
 import { ProfileGate } from "@/components/dashboard/profile-gate";
 
@@ -19,7 +20,10 @@ export default function ProtectedLayout({
         <ProfileGate />
       </Suspense>
       <ReferralCapture />
-      <InAppNotificationsProvider>{children}</InAppNotificationsProvider>
+      <InAppNotificationsProvider>
+        {children}
+        <BadgeCelebrationHost />
+      </InAppNotificationsProvider>
     </>
   );
 }

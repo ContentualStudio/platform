@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { AuthenticatedUser } from "../auth/guards/session.guard";
+import { isBigserialId } from "../common/bigserial-id";
 import {
   PROGRAMME_CONTENT_READER,
   type ProgrammeContentReader,
@@ -50,10 +51,6 @@ const INSERT_DISMISSAL_SQL = `
   VALUES ($1, $2)
   ON CONFLICT ("suggestionId") DO NOTHING
 `;
-
-// Suggestion ids are bigserial. Anything else cannot name a row, and passing
-// it through would surface as a Postgres cast error rather than a 404.
-const SUGGESTION_ID_PATTERN = /^[1-9]\d{0,17}$/;
 
 interface LatestSuggestionRow {
   id: string;
@@ -143,7 +140,7 @@ export class ProgrammeSuggestionService {
    * so the response cannot be used to probe other users' ids.
    */
   async dismiss(user: AuthenticatedUser, suggestionId: string): Promise<void> {
-    if (!SUGGESTION_ID_PATTERN.test(suggestionId)) {
+    if (!isBigserialId(suggestionId)) {
       throw suggestionNotFound();
     }
 

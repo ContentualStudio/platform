@@ -322,40 +322,24 @@ function totalBadgeLabel() {
 }
 
 function BadgeTile({ badge }: { badge: BadgeDefinition }) {
-  const stateLabel =
-    badge.state === "earned"
-      ? "Earned"
-      : badge.state === "pending"
-        ? "Phase 3+"
-        : "Locked";
+  const stateLabel = badge.state === "earned" ? "Earned" : "Locked";
 
   return (
     <article
-      className={cn(
-        "relative flex min-h-[188px] flex-col items-center justify-start overflow-hidden rounded-[20px] border border-border bg-background px-2.5 pb-3 pt-3.5 text-center",
-        badge.state === "pending" && "border-dashed",
-      )}
+      className="relative flex min-h-[188px] flex-col items-center justify-start overflow-hidden rounded-[20px] border border-border bg-background px-2.5 pb-3 pt-3.5 text-center"
       title={badge.title}
     >
-      {badge.state === "pending" || !badge.image ? (
-        <div className="mb-2 grid size-24 place-items-center rounded-full border border-dashed border-muted text-[9px] font-extrabold uppercase leading-tight tracking-[0.05em] text-muted">
-          Artwork
-          <br />
-          pending
-        </div>
-      ) : (
-        <Image
-          alt=""
-          className={cn(
-            "mb-1 size-[104px] object-contain drop-shadow-[0_8px_11px_rgba(37,20,11,0.16)] transition-transform hover:-translate-y-0.5",
-            badge.state === "locked" &&
-              "opacity-[0.42] grayscale filter drop-shadow-[0_5px_8px_rgba(37,20,11,0.1)]",
-          )}
-          height={104}
-          src={`/brand/badges/${badge.image}`}
-          width={104}
-        />
-      )}
+      <Image
+        alt=""
+        className={cn(
+          "mb-1 size-[104px] object-contain drop-shadow-[0_8px_11px_rgba(37,20,11,0.16)] transition-transform hover:-translate-y-0.5",
+          badge.state === "locked" &&
+            "opacity-[0.42] grayscale filter drop-shadow-[0_5px_8px_rgba(37,20,11,0.1)]",
+        )}
+        height={104}
+        src={`/brand/badges/${badge.image}`}
+        width={104}
+      />
       <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.06em] text-muted">
         {badgeCategoryLabels[badge.category]}
       </p>
