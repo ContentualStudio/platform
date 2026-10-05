@@ -9,6 +9,7 @@
     "format": "prettier --write \"src/**/*.ts\"",
     "start": "yarn build:deps && nest start",
     "start:dev": "yarn build:deps && nest start --watch",
+    "start:dev:https": "API_PUBLIC_URL=https://localhost:3000/api-proxy WEB_ORIGIN=https://localhost:3000 BETTER_AUTH_TRUSTED_ORIGINS=https://localhost:3000 yarn start:dev",
     "test": "yarn build:deps && node --require ts-node/register --test src/**/*.test.ts",
     "test:integration": "yarn build:deps && node --require ts-node/register --test --test-concurrency=1 src/**/*.integration.test.ts",
     "start:prod": "node dist/main.js",

@@ -36,3 +36,6 @@ docs/
 output/
 tmp/
 packages/design-check/
+
+# Local mkcert certificates (yarn dev:web:https)
+.certs/
