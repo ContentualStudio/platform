@@ -520,7 +520,9 @@ main {
 .db-editorial-kicker i { width:6px; height:6px; border-radius:50%; background:var(--accent); }
 .db-editorial-copy h2 { margin:0 0 6px; font-size:29px; line-height:1.08; letter-spacing:-.025em; }
 .db-editorial-copy p { color:rgba(255,255,255,.78); font-size:14px; }
-.db-week-overview { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; align-items:center; margin-bottom:22px; }
+.db-week-overview { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; align-items:stretch; margin-bottom:22px; }
+.db-week-overview .db-status-pills { align-items:stretch; }
+.db-week-overview .db-status-pill { justify-content:center; }
 .db-calendar { display:grid; grid-template-columns:repeat(7,minmax(56px,1fr)); gap:8px; padding:10px; border:1px solid var(--border-soft); border-radius:24px; background:var(--bg); }
 .db-day { display:flex; min-width:0; height:68px; flex-direction:column; align-items:center; justify-content:center; gap:1px; border:0; border-radius:18px; background:var(--surface); color:var(--muted); font-family:inherit; cursor:pointer; transition:transform var(--transition-base),background var(--transition-base),color var(--transition-base); }
 .db-day:hover { transform:translateY(-2px); color:var(--fg); }
@@ -567,12 +569,6 @@ main {
 .db-primary-action:hover:not(:disabled) { opacity:.88; transform:translateY(-1px); }
 .db-primary-action:disabled { cursor:not-allowed; opacity:.42; }
 .db-primary-action svg { width:17px; height:17px; }
-.db-outcome-group { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0 15px; }
-.db-outcome { display:flex; min-height:64px; flex-direction:column; align-items:center; justify-content:center; gap:6px; border:1px solid var(--border-soft); border-radius:19px; background:var(--bg); color:var(--fg); font:700 12px/1 'Inter','Metropolis',sans-serif; cursor:pointer; transition:border-color var(--transition-base),background var(--transition-base),transform var(--transition-base); }
-.db-outcome:hover { transform:translateY(-1px); border-color:var(--accent); }
-.db-outcome svg { width:20px; height:20px; }
-.db-outcome.selected { border-color:var(--accent); background:#fff0e9; color:var(--accent); box-shadow:0 0 0 2px rgba(249,86,22,.08); }
-[data-theme="dark"] .db-outcome.selected { background:#3b2017; }
 .db-note-label { display:block; margin-bottom:7px; color:var(--muted); font-size:11px; font-weight:700; }
 .db-note { width:100%; min-height:60px; resize:vertical; padding:12px 14px; border:1px solid var(--border-soft); border-radius:16px; outline:0; background:var(--bg); color:var(--fg); font:500 12px/1.45 'Inter','Metropolis',sans-serif; transition:border-color var(--transition-base),box-shadow var(--transition-base); }
 .db-note:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(249,86,22,.1); }
@@ -609,6 +605,59 @@ main {
 .db-circle-action svg { width:19px; height:19px; }
 .db-momentum-number { color:var(--accent); font-size:31px; font-weight:900; line-height:1; letter-spacing:-.03em; }
 .db-momentum-number span { color:var(--fg); font-size:18px; font-weight:700; }
+
+/* Active dashboard — daily productivity redesign (components under the calendar). */
+.db-dash-grid { display:grid; grid-template-columns:56fr 44fr; gap:24px; align-items:stretch; }
+.db-dash-col { display:flex; min-width:0; flex-direction:column; gap:24px; }
+.db-dash-col > .db-task-card,.db-dash-col > .db-dash-momentum { flex:1 1 auto; }
+.db-dash-label { font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.db-dash-next { display:flex; min-height:134px; align-items:center; justify-content:space-between; gap:22px; padding:28px; border-radius:30px; background:#111; }
+.db-dash-next .db-dash-label { color:rgba(255,255,255,.45); }
+.db-dash-next-title { margin:8px 0 0; color:#fff; font-size:26px; font-weight:700; line-height:1.1; letter-spacing:-.02em; }
+.db-dash-next-meta { margin-top:7px; color:rgba(255,255,255,.55); font-size:15px; }
+.db-dash-circle { display:grid; width:50px; height:50px; flex:0 0 auto; place-items:center; border:0; border-radius:50%; background:var(--accent); color:#fff; cursor:pointer; transition:background var(--transition-base),transform var(--transition-base); }
+.db-dash-circle:hover { background:color-mix(in srgb,var(--accent) 86%,#000); transform:translateX(2px) scale(1.05); }
+.db-dash-circle:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.db-dash-circle svg { width:20px; height:20px; }
+.db-dash-momentum { display:flex; min-height:134px; align-items:center; justify-content:space-between; gap:20px; padding:28px; border-radius:30px; background:var(--surface); }
+.db-dash-mom-copy { min-width:0; }
+.db-dash-momentum .db-momentum-number { font-size:36px; font-weight:800; }
+.db-dash-mom-meta { margin-top:8px; color:var(--muted); font-size:14px; }
+.db-dash-pill { display:inline-flex; min-height:48px; flex:0 0 auto; align-items:center; gap:9px; padding:0 20px; border:0; border-radius:999px; background:#fff; color:#111; font:800 11px/1 'Inter','Metropolis',sans-serif; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.06); transition:transform var(--transition-base),box-shadow var(--transition-base); }
+.db-dash-pill:hover { transform:translateY(-1px); box-shadow:0 10px 22px rgba(0,0,0,.1); }
+.db-dash-pill:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.db-dash-pill svg { width:14px; height:14px; }
+.db-dash-task-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
+.db-dash-task-head h2 { margin:0; color:var(--fg); font-size:34px; font-weight:750; line-height:1.1; letter-spacing:-1px; }
+.db-dash-task-copy { margin-top:10px; color:var(--muted); font-size:15px; line-height:1.5; }
+.db-dash-grid .db-log-card h2 { margin:0; color:var(--fg); font-size:34px; font-weight:750; line-height:1.1; letter-spacing:-1px; }
+.db-dash-grid .db-log-copy { margin-top:10px; font-size:15px; line-height:1.5; }
+.db-dash-grid .db-task-step { min-height:55px; border-radius:17px; font-weight:650; }
+.db-dash-grid .db-task-step-mark { width:26px; height:26px; }
+.db-dash-divider { height:1px; margin:18px 0 16px; background:var(--border-soft); }
+.db-dash-skip { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.db-dash-skip-copy strong { display:block; color:var(--fg); font-size:13px; }
+.db-dash-skip-copy span { display:block; margin-top:2px; color:var(--muted); font-size:12px; }
+.db-dash-skip-btn { display:inline-flex; min-height:44px; flex:0 0 auto; align-items:center; gap:8px; padding:0 14px; border:1px solid var(--border-soft); border-radius:999px; background:transparent; color:var(--muted); font:700 12px/1 'Inter','Metropolis',sans-serif; cursor:pointer; transition:border-color var(--transition-base),color var(--transition-base),background var(--transition-base); }
+.db-dash-skip-btn:hover { border-color:var(--fg); color:var(--fg); }
+.db-dash-skip-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.db-dash-skip-btn.confirm { border-color:var(--accent); background:#fff0e9; color:var(--accent); }
+.db-dash-skip-btn svg { width:13px; height:13px; }
+.db-dash-grid .db-task-card { display:flex; flex-direction:column; }
+.db-dash-grid .db-task-card .db-primary-action { align-self:flex-start; margin-top:auto; }
+.db-dash-grid .db-task-progress-row { margin:24px 0 8px; }
+.db-dash-grid .db-note-label { font-size:12px; font-weight:600; }
+.db-dash-grid .db-note { min-height:76px; font-size:13px; }
+.db-dash-grid .db-log-submit { margin-top:12px; }
+.db-log-submit:disabled { opacity:1; background:color-mix(in srgb,var(--accent) 52%,#fff); cursor:not-allowed; }
+.db-log-submit:not(:disabled) { background:var(--accent); }
+@media (max-width:1100px) { .db-dash-grid { grid-template-columns:1fr; } }
+@media (max-width:768px) {
+  .db-dash-next,.db-dash-momentum { padding:20px; }
+  .db-dash-grid .db-task-card,.db-dash-grid .db-log-card { padding:20px; border-radius:24px; }
+  .db-dash-task-head h2,.db-dash-grid .db-log-card h2 { font-size:26px; letter-spacing:-.5px; }
+  .db-dash-skip { flex-direction:column; align-items:flex-start; }
+}
 
 /* Dashboard concept 02 — image-led visual brief. */
 .dashboard[data-dashboard-variant="visual"] .db-daily-content { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(310px,.6fr); gap:22px; }
@@ -1246,6 +1295,75 @@ main {
 .hse-rule { height: 1px; margin: 48px 0 36px; background: var(--border-soft); }
 .hse-body { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(280px,.6fr); gap: 48px; align-items: start; }
 .hse-list-head { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--border-soft); color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+/* Empty dashboard — Welcome 4 "launchpad" structure. */
+.hsf-home { display:flex; flex-direction:column; gap:24px; }
+.hsf-hero { position:relative; overflow:hidden; padding:48px 44px; border-radius:32px; background:var(--surface); }
+.hsf-hero-glow { position:absolute; top:-150px; right:-130px; width:430px; height:430px; border-radius:50%; background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 68%); pointer-events:none; }
+.hsf-hero-body { position:relative; z-index:1; max-width:760px; }
+.hsf-kicker { display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border-radius:999px; background:var(--bg); color:var(--fg); font-size:12px; font-weight:700; }
+.hsf-kicker i { width:7px; height:7px; border-radius:50%; background:var(--accent); }
+.hsf-title { margin:20px 0 0; color:var(--fg); font-size:clamp(34px,4.4vw,54px); font-weight:800; line-height:1.04; letter-spacing:-.03em; }
+.hsf-sub { margin-top:14px; max-width:560px; color:var(--muted); font-size:16px; line-height:1.55; }
+.hsf-cta-row { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-top:26px; }
+.hsf-meta { color:var(--muted); font-size:13px; font-weight:600; }
+.hsf-roadmap { padding:28px 30px; border-radius:30px; background:var(--surface); }
+.hsf-roadmap-head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.hsf-roadmap-head .db-card-eyebrow { margin-bottom:0; }
+.hsf-roadmap-copy { margin:10px 0 18px; color:var(--muted); font-size:14px; line-height:1.5; }
+.hsf-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:0; padding:0; list-style:none; }
+.hsf-step { display:flex; flex-direction:column; gap:10px; padding:18px; border-radius:20px; border:1px solid var(--border-soft); background:var(--bg); }
+.hsf-step-no { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:#111; color:#fff; font-size:13px; font-weight:800; }
+.hsf-step-text { color:var(--fg); font-size:14px; font-weight:650; line-height:1.35; }
+.hsf-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.hsf-action { display:flex; flex-direction:column; gap:14px; padding:24px; border-radius:26px; background:var(--surface); }
+.hsf-action-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.hsf-action-label { color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.hsf-action-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:14px; background:var(--bg); color:var(--accent); }
+.hsf-action-icon svg { width:20px; height:20px; }
+.hsf-action-title { margin:0; color:var(--fg); font-size:18px; font-weight:750; letter-spacing:-.01em; }
+.hsf-action-meta { margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
+.hsf-action-btn { display:inline-flex; align-items:center; gap:7px; margin-top:auto; padding:0; border:0; background:none; color:var(--accent); font:700 13px 'Inter','Metropolis',sans-serif; cursor:pointer; }
+.hsf-action-btn svg { width:15px; height:15px; transition:transform var(--transition-base); }
+.hsf-action-btn:hover svg { transform:translateX(3px); }
+.hsf-action-btn:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:4px; }
+[data-theme="dark"] .hsf-step-no { background:#fff; color:#111; }
+@media (max-width:1100px) { .hsf-steps { grid-template-columns:1fr 1fr; } .hsf-actions { grid-template-columns:1fr; } }
+@media (max-width:600px) { .hsf-hero { padding:30px 24px; border-radius:26px; } .hsf-roadmap { padding:20px; } .hsf-steps { grid-template-columns:1fr; } }
+/* Empty dashboard — Welcome 3 "planner" structure. */
+.hst-home { display:flex; flex-direction:column; gap:24px; }
+.hst-split { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:24px; align-items:stretch; }
+.hst-intro { display:flex; flex-direction:column; padding:40px; border-radius:32px; background:var(--surface); }
+.hst-kicker { display:inline-flex; align-items:center; gap:8px; align-self:flex-start; padding:7px 14px; border-radius:999px; background:var(--bg); color:var(--fg); font-size:12px; font-weight:700; }
+.hst-kicker i { width:7px; height:7px; border-radius:50%; background:var(--accent); }
+.hst-title { margin:20px 0 0; color:var(--fg); font-size:clamp(30px,3.4vw,44px); font-weight:800; line-height:1.06; letter-spacing:-.03em; }
+.hst-sub { margin-top:14px; color:var(--muted); font-size:15px; line-height:1.55; }
+.hst-cta-row { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-top:auto; padding-top:28px; }
+.hst-meta { color:var(--muted); font-size:13px; font-weight:600; }
+.hst-plan { padding:32px; border-radius:32px; background:#111; color:#fff; }
+.hst-plan-head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.hst-plan .db-card-eyebrow { margin-bottom:0; color:rgba(255,255,255,.62); }
+.hst-plan .db-task-state { background:rgba(255,255,255,.14); color:#fff; }
+.hst-plan-copy { margin:12px 0 22px; color:rgba(255,255,255,.66); font-size:14px; line-height:1.5; }
+.hst-timeline { position:relative; display:flex; flex-direction:column; margin:0; padding:0; list-style:none; }
+.hst-step { position:relative; display:flex; align-items:center; gap:14px; padding:11px 0; }
+.hst-step:not(:last-child)::before { content:''; position:absolute; top:36px; bottom:-6px; left:15px; width:2px; background:rgba(255,255,255,.16); }
+.hst-node { position:relative; z-index:1; display:grid; place-items:center; width:32px; height:32px; flex:0 0 auto; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; font-size:13px; font-weight:800; }
+.hst-step-text { color:#fff; font-size:14px; font-weight:600; }
+.hst-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.hst-link { display:flex; align-items:center; gap:14px; width:100%; padding:18px 20px; border:0; border-radius:22px; background:var(--surface); text-align:left; cursor:pointer; transition:transform var(--transition-base),box-shadow var(--transition-base); }
+.hst-link:hover { transform:translateY(-2px); box-shadow:0 12px 26px rgba(0,0,0,.08); }
+.hst-link:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.hst-link-icon { display:grid; place-items:center; width:44px; height:44px; flex:0 0 auto; border-radius:14px; background:var(--bg); color:var(--accent); }
+.hst-link-icon svg { width:20px; height:20px; }
+.hst-link-copy { min-width:0; }
+.hst-link-label { display:block; color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.hst-link-copy strong { display:block; margin-top:3px; color:var(--fg); font-size:15px; font-weight:750; }
+.hst-link-meta { display:block; margin-top:2px; color:var(--muted); font-size:13px; line-height:1.4; }
+.hst-link > svg { width:16px; height:16px; flex:0 0 auto; margin-left:auto; color:var(--accent); transition:transform var(--transition-base); }
+.hst-link:hover > svg { transform:translateX(3px); }
+[data-theme="dark"] .hst-plan { background:#1e1e1e; }
+@media (max-width:1100px) { .hst-split { grid-template-columns:1fr; } .hst-links { grid-template-columns:1fr; } }
+@media (max-width:600px) { .hst-intro,.hst-plan { padding:24px; border-radius:26px; } }
 .hse-row { display: flex; align-items: center; gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--border-soft); }
 .hse-row.is-locked { opacity: .6; }
 .hse-num { min-width: 28px; color: var(--muted); font-size: 14px; font-weight: 800; }
@@ -2131,7 +2249,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 .st-jh-viewall:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .st-lvl-card { background: var(--surface); border-radius: 22px; padding: 28px; }
 .st-lvl-header { display: flex; align-items: center; gap: 22px; margin-bottom: 22px; }
-.st-lvl-badge { width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.st-lvl-badge { width: 130px; height: 130px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .st-lvl-badge img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 20px rgba(37,20,11,.22)); }
 .st-lvl-info { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .st-lvl-name { font-size: 20px; font-weight: 800; letter-spacing: -.02em; color: var(--fg); }
@@ -2146,7 +2264,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
 .st-lvl-source-pts { font-size: 13px; font-weight: 700; color: var(--accent); }
 .st-level-tiers { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 7px; margin-top: 18px; }
 .st-tier-item { min-width: 0; padding: 8px 4px 7px; border: 1px solid transparent; border-radius: 14px; text-align: center; color: var(--muted); }
-.st-tier-item img { display: block; width: 52px; height: 52px; margin: 0 auto 5px; object-fit: contain; opacity: .62; filter: saturate(.65); }
+.st-tier-item img { display: block; width: 100%; max-width: 86px; height: auto; aspect-ratio: 1; margin: 0 auto 5px; object-fit: contain; opacity: .62; filter: saturate(.65); }
 .st-tier-item strong { display: block; overflow: hidden; font-size: 10px; line-height: 1.2; text-overflow: ellipsis; }
 .st-tier-item span { display: block; margin-top: 2px; font-size: 9px; line-height: 1.2; white-space: nowrap; }
 .st-tier-item.current { border-color: rgba(249,86,22,.24); background: var(--bg); color: var(--fg); }
@@ -2289,7 +2407,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
   .st-badge-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .st-badge-collection { padding: 18px; }
   .st-level-tiers { display: flex; overflow-x: auto; padding-bottom: 4px; }
-  .st-tier-item { width: 78px; flex: 0 0 auto; }
+  .st-tier-item { width: 96px; flex: 0 0 auto; }
 }
 @media (max-width: 480px) {
   .st-profile-identity { align-items: flex-start; }
@@ -3704,7 +3822,7 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
         <span class="theme-icon" id="themeIcon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></span>
         <span id="themeLabel">Dark mode</span>
       </button>
-      <button class="nav-item" data-od-id="nav-cee" onclick="showCeePlaceholder()" style="color:var(--accent); font-weight:600; font-size:16px;"><span class="nav-icon" style="opacity:1;"><img src="characterv2.png" alt="" style="width:20px;height:20px;"></span> Cee AI <span class="coming-soon" style="margin-left:auto;">COMING SOON</span></button>
+      <button class="nav-item" data-od-id="nav-cee" onclick="showCeePlaceholder()" style="color:var(--accent); font-weight:600; font-size:16px;"><span class="nav-icon" style="opacity:1;"><img src="characterv2.png" alt="" style="width:20px;height:20px;"></span> Cee AI <span class="coming-soon" style="margin-left:auto;color:var(--accent);">COMING SOON</span></button>
     </aside>
     <nav class="mobile-app-nav" aria-label="Mobile app navigation">
       <button class="mobile-nav-item active" data-mobile-nav="home" onclick="showHome()" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10M9 20v-6h6v6"></path></svg><span>Home</span></button>
@@ -3803,61 +3921,69 @@ font-size: 15px; font-weight: 500; color: #aaaaaa;
             </div>
           </section>
 
-          <div class="db-daily-grid">
-            <div class="db-daily-stack">
-            <section class="db-task-card" aria-labelledby="dbTodayTaskTitle">
-              <div class="db-card-eyebrow">Today's task</div>
-              <div class="db-task-head">
-                <div>
-                  <h2 id="dbTodayTaskTitle">Record your video</h2>
-                  <p class="db-task-copy">Set up, hit record and capture your 60-second video using the script you wrote.</p>
+          <div class="db-dash-grid">
+            <div class="db-dash-col">
+              <section class="db-dash-next" aria-labelledby="dbNextTitle">
+                <div class="db-dash-next-copy">
+                  <div class="db-dash-label">Up next</div>
+                  <h2 class="db-dash-next-title" id="dbNextTitle">Record your video</h2>
+                  <p class="db-dash-next-meta">Unlocks tomorrow · about 20 min</p>
                 </div>
-                <span class="db-task-state" id="dbTaskState">In progress</span>
-              </div>
-              <div class="db-task-progress-row"><span id="dbStepCount">2 of 4 steps complete</span><span>About 20 min</span></div>
-              <div class="db-task-progress"><span id="dbStepProgress"></span></div>
-              <div class="db-task-steps" aria-label="Task checklist">
-                <button class="db-task-step complete" type="button" aria-pressed="true" onclick="toggleDashboardStep(this)"><span class="db-task-step-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4L19 6"></path></svg></span>Set up your shot</button>
-                <button class="db-task-step complete" type="button" aria-pressed="true" onclick="toggleDashboardStep(this)"><span class="db-task-step-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4L19 6"></path></svg></span>Check lighting and audio</button>
-                <button class="db-task-step" type="button" aria-pressed="false" onclick="toggleDashboardStep(this)"><span class="db-task-step-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4L19 6"></path></svg></span>Record the video</button>
-                <button class="db-task-step" type="button" aria-pressed="false" onclick="toggleDashboardStep(this)"><span class="db-task-step-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4L19 6"></path></svg></span>Review the take</button>
-              </div>
-              <button class="db-primary-action" type="button" onclick="openDashboardTask()">Open daily task <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
-            </section>
-            <section class="db-next-card" aria-labelledby="dbNextTitle">
-              <div><div class="db-lower-label">Up next</div><div class="db-lower-title" id="dbNextTitle">Write your first video script</div><div class="db-lower-meta">Unlocks tomorrow · about 15 min</div></div>
-              <button class="db-circle-action" type="button" aria-label="Preview tomorrow's task" onclick="openDashboardTask()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
-            </section>
+                <button class="db-dash-circle" type="button" aria-label="Preview tomorrow's task" onclick="openDashboardTask()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+              </section>
+
+              <section class="db-task-card" aria-labelledby="dbTodayTaskTitle">
+                <div class="db-card-eyebrow">Today's task</div>
+                <div class="db-dash-task-head">
+                  <h2 id="dbTodayTaskTitle">Write your first video script</h2>
+                  <span class="db-task-state logged" id="dbTaskState">Task complete</span>
+                </div>
+                <p class="db-dash-task-copy">Turn one strong idea into a clear 60-second script you can confidently record tomorrow.</p>
+                <div class="db-task-progress-row"><span id="dbStepCount">4 of 4 steps complete</span><span>About 15 min</span></div>
+                <div class="db-task-progress"><span id="dbStepProgress" style="width:100%;"></span></div>
+                <div class="db-task-steps" aria-label="Task checklist">
+                  <button class="db-task-step complete" type="button" aria-pressed="true" onclick="toggleDashboardStep(this)"><span class="db-task-step-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4L19 6"></path></svg></span>Choose the idea</button>
+                  <button class="db-task-step complete" type="button" aria-pressed="true" onclick="toggleDashboardStep(this)"><span class="db-task-step-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4L19 6"></path></svg></span>Draft the hook</button>
+                  <button class="db-task-step complete" type="button" aria-pressed="true" onclick="toggleDashboardStep(this)"><span class="db-task-step-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4L19 6"></path></svg></span>Write the body</button>
+                  <button class="db-task-step complete" type="button" aria-pressed="true" onclick="toggleDashboardStep(this)"><span class="db-task-step-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4L19 6"></path></svg></span>Review and refine</button>
+                </div>
+                <button class="db-primary-action" type="button" onclick="openDashboardTask()">Review task <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+              </section>
             </div>
 
-            <section class="db-log-card" aria-labelledby="dbLogTitle">
-              <div class="db-log-celebration" aria-hidden="true">
-                <div class="db-log-celebration-core"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12 4 4 8-9"></path></svg></div>
-                <i style="--tx:-24px;--ty:-18px;--particle-delay:0ms;"></i><i style="--tx:0px;--ty:-27px;--particle-delay:35ms;--particle-color:#f7c84b;"></i><i style="--tx:25px;--ty:-15px;--particle-delay:60ms;"></i><i style="--tx:27px;--ty:13px;--particle-delay:90ms;--particle-color:#f7c84b;"></i><i style="--tx:2px;--ty:27px;--particle-delay:120ms;"></i><i style="--tx:-25px;--ty:16px;--particle-delay:75ms;--particle-color:#f7c84b;"></i>
-              </div>
-              <div class="db-card-eyebrow">Daily check-in</div>
-              <h2 id="dbLogTitle">Log activity</h2>
-              <p class="db-log-copy">How did today's recording go?</p>
-              <div class="db-outcome-group" role="group" aria-label="Choose an activity outcome">
-                <button class="db-outcome" type="button" aria-pressed="false" data-outcome="completed" onclick="selectDashboardOutcome('completed',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 3 3 5-6"></path></svg>Completed</button>
-                <button class="db-outcome" type="button" aria-pressed="false" data-outcome="skipped" onclick="selectDashboardOutcome('skipped',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6m0-6-6 6"></path></svg>Skipped</button>
-              </div>
-              <label class="db-note-label" for="dbActivityNote">Quick reflection <span style="font-weight:500;">(optional)</span></label>
-              <textarea class="db-note" id="dbActivityNote" maxlength="180" placeholder="Anything you want to remember for tomorrow?" oninput="markDashboardActivityDirty()"></textarea>
-              <button class="db-primary-action db-log-submit" id="dbSaveActivity" type="button" disabled="" onclick="saveDashboardActivity()">Save activity</button>
-              <p class="db-log-feedback" id="dbLogFeedback" role="status" aria-live="polite">Choose an outcome to log today's task.</p>
-              <div class="db-log-stats">
-                <div class="db-log-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><div><strong id="dbStreakValue">2 days</strong><span>Current streak</span></div></div>
-                <div class="db-log-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v9l6 3"></path></svg><div><strong id="dbCompletionValue">20%</strong><span>Challenge progress</span></div></div>
-              </div>
-            </section>
-          </div>
+            <div class="db-dash-col">
+              <section class="db-log-card" aria-labelledby="dbLogTitle">
+                <div class="db-log-celebration" aria-hidden="true">
+                  <div class="db-log-celebration-core"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12 4 4 8-9"></path></svg></div>
+                  <i style="--tx:-24px;--ty:-18px;--particle-delay:0ms;"></i><i style="--tx:0px;--ty:-27px;--particle-delay:35ms;--particle-color:#f7c84b;"></i><i style="--tx:25px;--ty:-15px;--particle-delay:60ms;"></i><i style="--tx:27px;--ty:13px;--particle-delay:90ms;--particle-color:#f7c84b;"></i><i style="--tx:2px;--ty:27px;--particle-delay:120ms;"></i><i style="--tx:-25px;--ty:16px;--particle-delay:75ms;--particle-color:#f7c84b;"></i>
+                </div>
+                <div class="db-card-eyebrow">Daily check-in</div>
+                <h2 id="dbLogTitle">Log activity</h2>
+                <p class="db-log-copy">Task complete. Add a short reflection to finish today's check-in.</p>
+                <label class="db-note-label" for="dbActivityNote">Reflection (required)</label>
+                <textarea class="db-note" id="dbActivityNote" maxlength="180" placeholder="What worked, what felt difficult, or what will you change tomorrow?" oninput="markDashboardActivityDirty()"></textarea>
+                <button class="db-primary-action db-log-submit" id="dbSaveActivity" type="button" disabled="" onclick="saveDashboardActivity()">Save reflection</button>
+                <p class="db-log-feedback" id="dbLogFeedback" role="status" aria-live="polite">Add a reflection to save today's check-in.</p>
+                <div class="db-dash-divider"></div>
+                <div class="db-dash-skip">
+                  <div class="db-dash-skip-copy"><strong>Need to stop here?</strong><span>You can skip today's check-in.</span></div>
+                  <button class="db-dash-skip-btn" type="button" id="dbSkipActivity" onclick="skipDashboardActivity()">Skip reflection <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 9 6 6m0-6-6 6"></path></svg></button>
+                </div>
+                <div class="db-log-stats">
+                  <div class="db-log-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><div><strong id="dbStreakValue">2 days</strong><span>Current streak</span></div></div>
+                  <div class="db-log-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v9l6 3"></path></svg><div><strong id="dbCompletionValue">20%</strong><span>Challenge progress</span></div></div>
+                </div>
+              </section>
 
-          <div class="db-lower-grid">
-            <section class="db-momentum-card" aria-labelledby="dbMomentumTitle">
-              <div><div class="db-lower-label">Weekly momentum</div><div class="db-momentum-number" id="dbMomentumTitle">+24 <span>followers</span></div><div class="db-lower-meta">Analytics stays secondary to today's work.</div></div>
-              <button class="db-circle-action" type="button" aria-label="Open analytics" onclick="showAnalytics()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"></path></svg></button>
-            </section>
+              <section class="db-dash-momentum" aria-labelledby="dbMomentumTitle">
+                <div class="db-dash-mom-copy">
+                  <div class="db-dash-label">Weekly momentum</div>
+                  <div class="db-momentum-number" id="dbMomentumTitle">+24 <span>followers</span></div>
+                  <p class="db-dash-mom-meta">Analytics stays secondary to today's work.</p>
+                </div>
+                <button class="db-dash-pill" type="button" onclick="showAnalytics()">View analytics <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+              </section>
+            </div>
           </div>
         </div>
       </section>
@@ -5455,6 +5581,7 @@ var dashboardOutcome = null;
 var dashboardActivityKey = 'contentual-dashboard-activity-v1';
 var dashboardVariantKey = 'contentual-dashboard-variant-v1';
 var dashboardCelebrationTimer = null;
+var dashboardSkipConfirm = false;
 var dashboardVariants = {
   daily: {
     title: '01 · Daily cockpit',
@@ -5509,24 +5636,16 @@ function openDashboardTask() {
   showStudioActionToast('Daily tasks opened');
 }
 
-function selectDashboardOutcome(outcome, button) {
-  dashboardOutcome = outcome;
-  document.querySelectorAll('.db-outcome').forEach(function(option) {
-    var selected = option === button;
-    option.classList.toggle('selected', selected);
-    option.setAttribute('aria-pressed', selected ? 'true' : 'false');
-  });
-  markDashboardActivityDirty();
-}
-
 function markDashboardActivityDirty() {
   var save = document.getElementById('dbSaveActivity');
   var feedback = document.getElementById('dbLogFeedback');
+  var note = document.getElementById('dbActivityNote');
   if (!save || !feedback) return;
-  save.disabled = !dashboardOutcome;
-  save.textContent = 'Save activity';
+  var hasText = !!(note && note.value.trim());
+  save.disabled = !hasText;
+  save.textContent = 'Save reflection';
   feedback.classList.remove('success');
-  feedback.textContent = dashboardOutcome ? 'Ready to save your check-in.' : 'Choose an outcome to log today\'s task.';
+  feedback.textContent = hasText ? 'Ready to save your reflection.' : 'Add a reflection to save today\'s check-in.';
 }
 
 function toggleDashboardStep(button) {
@@ -5534,12 +5653,6 @@ function toggleDashboardStep(button) {
   button.classList.toggle('complete', complete);
   button.setAttribute('aria-pressed', complete ? 'true' : 'false');
   updateDashboardStepProgress();
-  if (document.querySelectorAll('.db-task-step.complete').length === 4) {
-    var completedOutcome = document.querySelector('.db-outcome[data-outcome="completed"]');
-    if (completedOutcome) selectDashboardOutcome('completed', completedOutcome);
-  } else if (dashboardOutcome) {
-    markDashboardActivityDirty();
-  }
 }
 
 function updateDashboardStepProgress() {
@@ -5561,7 +5674,7 @@ function applyDashboardLoggedState(outcome) {
 
   taskState.classList.toggle('logged', completed);
   taskState.classList.toggle('skipped', !completed);
-  taskState.textContent = completed ? 'Logged complete' : 'Check-in saved';
+  taskState.textContent = completed ? 'Task complete' : 'Check-in skipped';
   today.classList.toggle('logged', completed);
   today.classList.toggle('skipped', !completed);
   todayState.textContent = completed ? 'Done' : 'Skipped';
@@ -5570,9 +5683,9 @@ function applyDashboardLoggedState(outcome) {
   document.getElementById('dbCompletionValue').textContent = completed ? '27%' : '20%';
   document.getElementById('dbStatusCompletion').textContent = completed ? '27% complete' : '20% complete';
   save.disabled = true;
-  save.textContent = 'Activity saved';
+  save.textContent = 'Reflection saved';
   feedback.classList.add('success');
-  feedback.textContent = completed ? 'Nice work — your streak is now 3 days.' : 'Check-in saved — keep going at your own pace.';
+  feedback.textContent = completed ? 'Nice work — your reflection is saved.' : 'Check-in skipped — pick it back up tomorrow.';
 }
 
 function celebrateDashboardActivity() {
@@ -5604,17 +5717,38 @@ function acknowledgeDashboardActivity() {
   }, 460);
 }
 
+function dashboardStepStates() {
+  return Array.from(document.querySelectorAll('.db-task-step')).map(function(step) { return step.classList.contains('complete'); });
+}
+
 function saveDashboardActivity() {
-  if (!dashboardOutcome) return;
-  var state = {
-    outcome: dashboardOutcome,
-    note: document.getElementById('dbActivityNote').value,
-    steps: Array.from(document.querySelectorAll('.db-task-step')).map(function(step) { return step.classList.contains('complete'); })
-  };
+  var noteEl = document.getElementById('dbActivityNote');
+  var note = noteEl ? noteEl.value.trim() : '';
+  if (!note) return;
+  dashboardOutcome = 'completed';
+  var state = { outcome: 'completed', note: note, steps: dashboardStepStates() };
   try { localStorage.setItem(dashboardActivityKey, JSON.stringify(state)); } catch (error) { /* Preview remains usable when storage is unavailable. */ }
-  applyDashboardLoggedState(dashboardOutcome);
-  if (dashboardOutcome === 'completed') celebrateDashboardActivity();
-  else acknowledgeDashboardActivity();
+  applyDashboardLoggedState('completed');
+  celebrateDashboardActivity();
+}
+
+function skipDashboardActivity() {
+  var button = document.getElementById('dbSkipActivity');
+  var feedback = document.getElementById('dbLogFeedback');
+  if (!dashboardSkipConfirm) {
+    dashboardSkipConfirm = true;
+    if (button) { button.classList.add('confirm'); button.innerHTML = 'Confirm skip <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 9 6 6m0-6-6 6"></path></svg>'; }
+    if (feedback) { feedback.classList.remove('success'); feedback.textContent = 'Press “Confirm skip” to skip today\'s check-in.'; }
+    return;
+  }
+  dashboardSkipConfirm = false;
+  if (button) { button.classList.remove('confirm'); button.innerHTML = 'Skip reflection <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 9 6 6m0-6-6 6"></path></svg>'; }
+  dashboardOutcome = 'skipped';
+  var noteEl = document.getElementById('dbActivityNote');
+  var state = { outcome: 'skipped', note: noteEl ? noteEl.value : '', steps: dashboardStepStates() };
+  try { localStorage.setItem(dashboardActivityKey, JSON.stringify(state)); } catch (error) { /* Preview remains usable when storage is unavailable. */ }
+  applyDashboardLoggedState('skipped');
+  acknowledgeDashboardActivity();
 }
 
 function hydrateDashboardActivity() {
@@ -5624,9 +5758,8 @@ function hydrateDashboardActivity() {
     updateDashboardStepProgress();
     return;
   }
-  var selected = document.querySelector('.db-outcome[data-outcome="' + state.outcome + '"]');
-  if (selected) selectDashboardOutcome(state.outcome, selected);
-  if (typeof state.note === 'string') document.getElementById('dbActivityNote').value = state.note;
+  var noteEl = document.getElementById('dbActivityNote');
+  if (noteEl && typeof state.note === 'string') noteEl.value = state.note;
   if (Array.isArray(state.steps)) {
     document.querySelectorAll('.db-task-step').forEach(function(step, index) {
       var complete = state.steps[index] === true;
@@ -6041,7 +6174,7 @@ function homeSampleTwo() {
 }
 
 function homeSampleThree() {
-  return homeEmptyDashboard({
+  var cfg = {
     kicker: 'Set your rhythm', title: 'Build a habit that sticks.',
     sub: "One clear task a day, a streak to protect and a check-in to keep you honest.",
     cardEyebrow: 'Plan', cardTitle: 'Plan your first week', stateLabel: 'New',
@@ -6053,7 +6186,36 @@ function homeSampleThree() {
       { label: 'Explore', title: 'Browse programmes', meta: '15-day and 30-day programmes.', action: 'showChallengePage()', icon: '<path d="M4 5h16l-4 6 4 6H7l-3 2V5Z"/>' },
       { label: 'Setup', title: 'Connect your accounts', meta: 'Activate analytics for your posts.', action: 'connectAccountsFromHome()', icon: '<path d="M4 12h16M14 6l6 6-6 6"/>' }
     ]
-  });
+  };
+  var step = function(label, index) {
+    return '<li class="hst-step"><span class="hst-node">' + (index + 1) + '</span><span class="hst-step-text">' + label + '</span></li>';
+  };
+  var link = function(r) {
+    return '<button class="hst-link" type="button" onclick="' + r.action + '">' +
+      '<span class="hst-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + r.icon + '</svg></span>' +
+      '<span class="hst-link-copy"><span class="hst-link-label">' + r.label + '</span><strong>' + r.title + '</strong><span class="hst-link-meta">' + r.meta + '</span></span>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
+      '</button>';
+  };
+  return '<div class="db-empty-home hst-home" data-od-id="home-empty-dashboard">' +
+      '<div class="hst-split">' +
+        '<section class="hst-intro">' +
+          '<div class="hst-kicker"><i></i>' + cfg.kicker + '</div>' +
+          '<h2 class="hst-title">' + cfg.title + '</h2>' +
+          '<p class="hst-sub">' + cfg.sub + '</p>' +
+          '<div class="hst-cta-row">' +
+            '<button class="db-primary-action" type="button" onclick="startStage2()">' + cfg.cardTitle + ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
+            '<span class="hst-meta">' + cfg.progressText + ' · ' + cfg.rangeText + '</span>' +
+          '</div>' +
+        '</section>' +
+        '<section class="hst-plan">' +
+          '<div class="hst-plan-head"><span class="db-card-eyebrow">' + cfg.cardEyebrow + '</span><span class="db-task-state">' + cfg.stateLabel + '</span></div>' +
+          '<p class="hst-plan-copy">' + cfg.cardCopy + '</p>' +
+          '<ol class="hst-timeline">' + cfg.steps.map(step).join('') + '</ol>' +
+        '</section>' +
+      '</div>' +
+      '<section class="hse-list hst-links" aria-label="Quick actions">' + cfg.rows.map(link).join('') + '</section>' +
+    '</div>';
 }
 
 function homeChallengeTile(c) {
@@ -6064,7 +6226,7 @@ function homeChallengeTile(c) {
 }
 
 function homeSampleFour() {
-  return homeEmptyDashboard({
+  var cfg = {
     kicker: 'Your journey starts here', title: 'Everything starts with one challenge.',
     sub: "Choose a programme and we will guide the daily work from day one.",
     cardEyebrow: 'Kick off', cardTitle: 'Start your first challenge', stateLabel: 'New',
@@ -6076,7 +6238,38 @@ function homeSampleFour() {
       { label: 'Studio', title: 'Explore the Studio', meta: 'Lessons, masterclasses and templates.', action: 'showStudio()', icon: '<path d="M4 5h16l-4 6 4 6H7l-3 2V5Z"/>' },
       { label: 'Guide', title: 'Meet Cee', meta: 'Your AI content guide — coming soon.', action: 'showCeePlaceholder()', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' }
     ]
-  });
+  };
+  var step = function(label, index) {
+    return '<li class="hsf-step"><span class="hsf-step-no">' + (index + 1) + '</span><span class="hsf-step-text">' + label + '</span></li>';
+  };
+  var action = function(r) {
+    return '<article class="hsf-action">' +
+      '<div class="hsf-action-top"><span class="hsf-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + r.icon + '</svg></span><span class="hsf-action-label">' + r.label + '</span></div>' +
+      '<h3 class="hsf-action-title">' + r.title + '</h3>' +
+      '<p class="hsf-action-meta">' + r.meta + '</p>' +
+      '<button class="hsf-action-btn" type="button" onclick="' + r.action + '">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
+      '</article>';
+  };
+  return '<div class="db-empty-home hsf-home" data-od-id="home-empty-dashboard">' +
+      '<section class="hsf-hero">' +
+        '<div class="hsf-hero-glow"></div>' +
+        '<div class="hsf-hero-body">' +
+          '<div class="hsf-kicker"><i></i>' + cfg.kicker + '</div>' +
+          '<h2 class="hsf-title">' + cfg.title + '</h2>' +
+          '<p class="hsf-sub">' + cfg.sub + '</p>' +
+          '<div class="hsf-cta-row">' +
+            '<button class="db-primary-action" type="button" onclick="startStage2()">' + cfg.cardTitle + ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
+            '<span class="hsf-meta">' + cfg.progressText + ' · ' + cfg.rangeText + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+      '<section class="hsf-roadmap">' +
+        '<div class="hsf-roadmap-head"><span class="db-card-eyebrow">' + cfg.cardEyebrow + '</span><span class="db-task-state">' + cfg.stateLabel + '</span></div>' +
+        '<p class="hsf-roadmap-copy">' + cfg.cardCopy + '</p>' +
+        '<ol class="hsf-steps">' + cfg.steps.map(step).join('') + '</ol>' +
+      '</section>' +
+      '<section class="hse-list hsf-actions" aria-label="Quick actions">' + cfg.rows.map(action).join('') + '</section>' +
+    '</div>';
 }
 
 /* ─── Dashboard programme suggestion CTA — surfaces the suggest_programme effect ───
@@ -6171,8 +6364,8 @@ function renderSuggestionCTA(host) {
     slot.innerHTML = suggestionMarkup(model);
     // Sits just under the hero in whichever empty-dashboard sample is showing.
     var option = homeSampleState.option;
-    var anchor = option === 4 ? host.querySelector('.hse-list')
-      : (option === 2 || option === 3) ? host.querySelector('.hsb-plan')
+    var anchor = (option === 3 || option === 4) ? host.querySelector('.hse-list')
+      : option === 2 ? host.querySelector('.hsb-plan')
       : host.querySelector('.home-section-heading');
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(slot, anchor); else host.appendChild(slot);
   }, contentualSuggestionDelay);
