@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatDay, formatLastActive, initials, pageTokens } from "./admin-format";
-import { adminUsersHref, parseAdminUsersSearch } from "./admin-users-search";
+import { adminUsersHref, backToUsersHref, parseAdminUsersSearch } from "./admin-users-search";
 
 const now = new Date("2026-10-05T12:00:00.000Z");
 
@@ -56,4 +56,14 @@ test("hrefs omit defaults and keep the search across pages", () => {
   assert.equal(adminUsersHref({}), "/admin/users");
   assert.equal(adminUsersHref({ q: "ada", page: 1 }), "/admin/users?q=ada");
   assert.equal(adminUsersHref({ q: "ada & co", page: 3 }), "/admin/users?q=ada+%26+co&page=3");
+});
+
+test("back-to-users only ever returns a user-list URL", () => {
+  assert.equal(backToUsersHref("/admin/users?q=ada&page=2"), "/admin/users?q=ada&page=2");
+  assert.equal(backToUsersHref("/admin/users"), "/admin/users");
+  assert.equal(backToUsersHref(undefined), "/admin/users");
+  assert.equal(backToUsersHref("https://evil.example/admin/users"), "/admin/users");
+  assert.equal(backToUsersHref("//evil.example"), "/admin/users");
+  assert.equal(backToUsersHref("/admin/usersevil"), "/admin/users");
+  assert.equal(backToUsersHref("/admin/programme-completion"), "/admin/users");
 });

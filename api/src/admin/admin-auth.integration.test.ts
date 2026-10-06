@@ -21,11 +21,20 @@ let service: AdminAuthService;
 // The admin-account script speaks pg's QueryResult, not TypeORM's row arrays.
 let pool: Pool;
 const sentCodes: { to: string; code: string }[] = [];
+const IP = "203.0.113.7";
+
+function rejectsWith(code: string, status: number) {
+  return (error: unknown) => {
+    const http = error as { getStatus(): number; getResponse(): { code: string } };
+    return http.getStatus() === status && http.getResponse().code === code;
+  };
+}
 
 function config(overrides: Record<string, unknown> = {}): ConfigService {
   const values: Record<string, unknown> = {
-    // Each test signs in afresh; the throttle has its own test below.
+    // Each test signs in afresh; the throttles have their own tests below.
     "adminAuth.resendMax": 100,
+    "adminAuth.lookupMaxPerIp": 100,
     ...overrides,
     "database.url": testDatabaseUrl,
     "adminAuth.baseUrl": "http://localhost:3001/api/admin-auth",
@@ -79,7 +88,7 @@ function response() {
 
 async function signIn(address: string) {
   sentCodes.length = 0;
-  await service.sendCode(address);
+  await service.sendCode(address, IP);
   const sent = sentCodes.find((entry) => entry.to === address);
   assert.ok(sent, "expected a code to be sent");
 
@@ -112,10 +121,17 @@ after(async () => {
   await dataSource.destroy();
 });
 
-test("an email with no admin account is answered alike but sent nothing", { skip: skipWithoutDatabase }, async () => {
+test("the admin check ignores case", { skip: skipWithoutDatabase }, async () => {
   sentCodes.length = 0;
 
-  assert.deepEqual(await service.sendCode(STRANGER_EMAIL), { success: true });
+  assert.deepEqual(await service.sendCode(ADMIN_EMAIL.toUpperCase(), IP), { success: true });
+  assert.equal(sentCodes.length, 1);
+});
+
+test("an email with no admin account is refused at the first step and sent nothing", { skip: skipWithoutDatabase }, async () => {
+  sentCodes.length = 0;
+
+  await assert.rejects(service.sendCode(STRANGER_EMAIL, IP), rejectsWith("ADMIN_NOT_FOUND", 403));
   assert.equal(sentCodes.length, 0);
 
   const [{ count }] = await dataSource.query(
@@ -127,7 +143,7 @@ test("an email with no admin account is answered alike but sent nothing", { skip
 
 test("a wrong code is refused without issuing a session", { skip: skipWithoutDatabase }, async () => {
   sentCodes.length = 0;
-  await service.sendCode(ADMIN_EMAIL);
+  await service.sendCode(ADMIN_EMAIL, IP);
   const out = response();
 
   await assert.rejects(
@@ -180,16 +196,37 @@ test("removing the account locks the admin out on the next request", { skip: ski
   await addAdmin(pool, ADMIN_EMAIL, "Integration Admin");
 });
 
-test("resends past the per-minute limit are answered alike but not sent", { skip: skipWithoutDatabase }, async () => {
+test("resends past the per-minute limit are refused and not sent", { skip: skipWithoutDatabase }, async () => {
   const throttled = new AdminAuthService(config({ "adminAuth.resendMax": 2 }), email);
   sentCodes.length = 0;
 
   try {
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      assert.deepEqual(await throttled.sendCode(ADMIN_EMAIL), { success: true });
-    }
+    await throttled.sendCode(ADMIN_EMAIL, IP);
+    await throttled.sendCode(ADMIN_EMAIL, IP);
+    await assert.rejects(throttled.sendCode(ADMIN_EMAIL, IP), rejectsWith("TOO_MANY_ATTEMPTS", 429));
 
     assert.equal(sentCodes.length, 2);
+  } finally {
+    await throttled.onModuleDestroy();
+  }
+});
+
+test("one client cannot probe emails past the per-IP limit", { skip: skipWithoutDatabase }, async () => {
+  const throttled = new AdminAuthService(config({ "adminAuth.lookupMaxPerIp": 3 }), email);
+
+  try {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await assert.rejects(
+        throttled.sendCode(`probe-${attempt}@contentual.test`, IP),
+        rejectsWith("ADMIN_NOT_FOUND", 403),
+      );
+    }
+
+    // Past the limit even a real admin email is refused, so the answer stops
+    // telling the prober anything.
+    await assert.rejects(throttled.sendCode(ADMIN_EMAIL, IP), rejectsWith("TOO_MANY_ATTEMPTS", 429));
+    // Another client is unaffected.
+    assert.deepEqual(await throttled.sendCode(ADMIN_EMAIL, "198.51.100.1"), { success: true });
   } finally {
     await throttled.onModuleDestroy();
   }

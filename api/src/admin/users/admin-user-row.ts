@@ -81,19 +81,36 @@ export function currentStreak(streak: StreakState | null, now: Date): number {
   return streak.lastActiveDate >= previousDate(today) ? streak.length : 0;
 }
 
+/**
+ * A StreakState from raw `user_streak` columns, or null when the user has no
+ * streak row. Shared by the list row and the user view's progress panel.
+ */
+export function streakStateFrom(columns: {
+  length: number | null;
+  lastActiveDate: string | null;
+  brokenAt: Date | null;
+  timezone: string | null;
+}): StreakState | null {
+  return columns.length !== null && columns.lastActiveDate !== null
+    ? {
+        length: columns.length,
+        lastActiveDate: columns.lastActiveDate,
+        brokenAt: columns.brokenAt,
+        timezone: columns.timezone,
+      }
+    : null;
+}
+
 export function toAdminUserListRow(
   record: AdminUserListRecord,
   now: Date,
 ): AdminUserListRow {
-  const streak =
-    record.streakLength !== null && record.streakLastActiveDate !== null
-      ? {
-          length: record.streakLength,
-          lastActiveDate: record.streakLastActiveDate,
-          brokenAt: record.streakBrokenAt,
-          timezone: record.timezone,
-        }
-      : null;
+  const streak = streakStateFrom({
+    length: record.streakLength,
+    lastActiveDate: record.streakLastActiveDate,
+    brokenAt: record.streakBrokenAt,
+    timezone: record.timezone,
+  });
 
   return {
     id: record.id,

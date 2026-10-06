@@ -8,8 +8,8 @@ interface AdminPageHeaderProps {
 }
 
 /**
- * Every admin section opens with this. The serif title is what keeps the
- * console reading as Contentual rather than a stock dashboard.
+ * Every admin section opens with this, so titles, eyebrows and actions sit
+ * the same way on every page.
  */
 export function AdminPageHeader({
   eyebrow,
@@ -20,10 +20,10 @@ export function AdminPageHeader({
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="flex max-w-2xl flex-col gap-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-accent">
+        <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">
           {eyebrow}
         </p>
-        <h1 className="font-ivypresto text-4xl font-normal text-foreground">{title}</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">{title}</h1>
         {description ? (
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         ) : null}

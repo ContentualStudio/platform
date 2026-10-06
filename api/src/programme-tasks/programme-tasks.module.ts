@@ -20,5 +20,7 @@ import { UpcomingTasksService } from "./upcoming-tasks.service";
   ],
   controllers: [ProgrammeTaskController, ProgrammeHistoryController],
   providers: [ProgrammeTaskService, UpcomingTasksService, ProgrammeHistoryService],
+  // The admin user view shows a user's history exactly as they see it.
+  exports: [ProgrammeHistoryService],
 })
 export class ProgrammeTasksModule {}

@@ -975,15 +975,7 @@ function DayButton({
       className={cn(
         "flex min-w-0 flex-col items-center justify-center gap-px rounded-[18px] border-0 font-inherit transition-[transform,background,color,box-shadow] duration-200",
         compact ? "h-15.25 rounded-[14px]" : "h-17",
-        isToday
-          ? "bg-accent text-white shadow-[0_10px_24px_rgba(249,86,22,0.2)]"
-          : "bg-surface",
-        !isToday &&
-          (day.state === "elapsed" ||
-            day.state === "completed" ||
-            day.date < todayDateKey)
-          ? "text-foreground hover:-translate-y-0.5"
-          : !isToday && "text-muted hover:-translate-y-0.5 hover:text-foreground",
+        DAY_STATUS_CLASS[statusLabel],
         selected && !isToday && "ring-2 ring-accent/40",
         !day.dayNumber && "cursor-default",
       )}
@@ -1011,7 +1003,19 @@ function DayButton({
   );
 }
 
-function dayStatusLabel(day: CalendarStripDay, todayDateKey: string): string {
+// Background follows the same status as the label underneath, so a done day
+// reads green at a glance and a rest day stays quiet.
+const DAY_STATUS_CLASS = {
+  Today: "bg-accent text-white shadow-[0_10px_24px_rgba(249,86,22,0.2)]",
+  // Green text on the light mint; on the dark green fill the pale green text
+  // washes out, so dark mode reads white instead.
+  Done: "bg-tint-green-soft text-tint-green hover:-translate-y-0.5 dark:text-foreground",
+  Rest: "bg-surface text-muted hover:-translate-y-0.5 hover:text-foreground",
+} as const;
+
+type DayStatus = keyof typeof DAY_STATUS_CLASS;
+
+function dayStatusLabel(day: CalendarStripDay, todayDateKey: string): DayStatus {
   if (day.date === todayDateKey) {
     return "Today";
   }

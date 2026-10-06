@@ -1,6 +1,8 @@
 import { Flame, SearchX, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { EmptyState, emptyStateActionClassName } from "@/components/admin/empty-state";
+import { TierBadge } from "@/components/admin/users/tier-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -30,27 +32,14 @@ import {
   adminUserAvatarUrl,
   getAdminUsers,
   type AdminUserListRow,
-  type AdminUserTier,
 } from "@/lib/admin/admin-users";
 import {
   adminUsersHref,
   parseAdminUsersSearch,
 } from "@/lib/admin/admin-users-search";
 
-const TIER_LABEL: Record<AdminUserTier, string> = {
-  free: "Free",
-  creator: "Creator",
-  pro: "Pro",
-};
-
-const TIER_VARIANT = {
-  free: "outline",
-  creator: "secondary",
-  pro: "default",
-} as const;
-
 const headClassName =
-  "h-10 px-4 text-2xs font-semibold uppercase tracking-wide text-muted";
+  "h-10 px-4 text-2xs font-semibold uppercase tracking-wide text-muted-foreground";
 
 export async function AdminUsersResults({
   searchParams,
@@ -74,6 +63,7 @@ export async function AdminUsersResults({
     return <PastLastPage lastPage={totalPages} query={search.q} />;
   }
 
+  const from = adminUsersHref(search);
   const first = (result.page - 1) * result.pageSize + 1;
   const last = first + result.users.length - 1;
 
@@ -92,7 +82,12 @@ export async function AdminUsersResults({
           </TableHeader>
           <TableBody>
             {result.users.map((user) => (
-              <AdminUserRow key={user.id} now={now} user={user} />
+              <AdminUserRow
+                from={from}
+                key={user.id}
+                now={now}
+                user={user}
+              />
             ))}
           </TableBody>
       </Table>
@@ -111,7 +106,16 @@ export async function AdminUsersResults({
   );
 }
 
-function AdminUserRow({ user, now }: { user: AdminUserListRow; now: Date }) {
+function AdminUserRow({
+  user,
+  now,
+  from,
+}: {
+  user: AdminUserListRow;
+  now: Date;
+  /** The list URL this row sits on, so the user view can link back to it. */
+  from: string;
+}) {
   const avatarUrl = adminUserAvatarUrl(user);
 
   return (
@@ -130,7 +134,7 @@ function AdminUserRow({ user, now }: { user: AdminUserListRow; now: Date }) {
             <span className="flex items-center gap-2">
               <Link
                 className="truncate font-semibold text-foreground outline-none after:absolute after:inset-0 focus-visible:underline"
-                href={`/admin/users/${encodeURIComponent(user.id)}`}
+                href={`/admin/users/${encodeURIComponent(user.id)}?from=${encodeURIComponent(from)}`}
               >
                 {user.name || "Unnamed user"}
               </Link>
@@ -146,7 +150,7 @@ function AdminUserRow({ user, now }: { user: AdminUserListRow; now: Date }) {
       </TableCell>
 
       <TableCell className="px-4 py-3">
-        <Badge variant={TIER_VARIANT[user.tier]}>{TIER_LABEL[user.tier]}</Badge>
+        <TierBadge tier={user.tier} />
       </TableCell>
 
       <TableCell className="max-w-64 px-4 py-3">
@@ -158,23 +162,23 @@ function AdminUserRow({ user, now }: { user: AdminUserListRow; now: Date }) {
               <span className="truncate font-mono text-xs text-foreground">
                 {user.currentProgramme.slug}
               </span>
-              <span className="text-xs text-muted">Not in published content</span>
+              <span className="text-xs text-muted-foreground">Not in published content</span>
             </span>
           )
         ) : (
-          <span className="text-muted">None</span>
+          <span className="text-muted-foreground">None</span>
         )}
       </TableCell>
 
       <TableCell className="px-4 py-3 text-right tabular-nums">
         {user.currentStreak > 0 ? (
           <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-            <Flame aria-hidden className="size-4 text-accent" />
+            <Flame aria-hidden className="size-4 text-accent-text" />
             {user.currentStreak}
             <span className="sr-only">{user.currentStreak === 1 ? "day" : "days"}</span>
           </span>
         ) : (
-          <span className="text-muted">0</span>
+          <span className="text-muted-foreground">0</span>
         )}
       </TableCell>
 
@@ -184,7 +188,7 @@ function AdminUserRow({ user, now }: { user: AdminUserListRow; now: Date }) {
             {formatLastActive(user.lastActive, now)}
           </time>
         ) : (
-          <span className="text-muted">Never</span>
+          <span className="text-muted-foreground">Never</span>
         )}
       </TableCell>
 
@@ -245,29 +249,6 @@ function AdminUsersPagination({
   );
 }
 
-function EmptyState({
-  icon: Icon,
-  title,
-  description,
-  action,
-}: {
-  icon: typeof UsersRound;
-  title: string;
-  description: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 px-6 py-20 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-control text-muted-foreground">
-        <Icon className="size-5" />
-      </span>
-      <h2 className="text-lg font-bold text-foreground">{title}</h2>
-      <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
-      {action}
-    </div>
-  );
-}
-
 function NoUsers() {
   return (
     <EmptyState
@@ -282,7 +263,7 @@ function NoMatches({ query }: { query: string }) {
   return (
     <EmptyState
       action={
-        <Link className="text-sm font-semibold text-accent hover:underline" href="/admin/users">
+        <Link className={emptyStateActionClassName} href="/admin/users">
           Clear search
         </Link>
       }
@@ -303,7 +284,7 @@ function PastLastPage({ lastPage, query }: { lastPage: number; query: string }) 
     <EmptyState
       action={
         <Link
-          className="text-sm font-semibold text-accent hover:underline"
+          className={emptyStateActionClassName}
           href={adminUsersHref({ q: query, page: lastPage })}
         >
           Go to page {lastPage}

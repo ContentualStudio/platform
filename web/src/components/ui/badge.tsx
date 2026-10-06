@@ -14,7 +14,9 @@ const badgeVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground [a&]:hover:bg-destructive/90",
         // The brand tint, for the few flags that should catch the eye.
-        accent: "bg-accent-soft text-accent [a&]:hover:bg-accent-soft/80",
+        // accent-text: the bright accent is under 4.5:1 on accent-soft in
+        // light mode.
+        accent: "bg-accent-soft text-accent-text [a&]:hover:bg-accent-soft/80",
         outline:
           "border-border text-muted-foreground [a&]:hover:bg-control [a&]:hover:text-foreground",
         ghost: "[a&]:hover:bg-control [a&]:hover:text-foreground",

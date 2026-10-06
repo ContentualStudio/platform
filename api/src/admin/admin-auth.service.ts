@@ -1,4 +1,7 @@
 import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -61,6 +64,10 @@ const importEsm = new Function(
 const OTP_EXPIRES_SECONDS = 300;
 const OTP_ALLOWED_ATTEMPTS = 3;
 const RESEND_WINDOW_MS = 60_000;
+// Bounds how fast one client can ask "is this email an admin?", now that the
+// answer is visible. Generous for a person retyping, useless for a list.
+const LOOKUP_WINDOW_MS = 10 * 60_000;
+const PRUNE_AT = 5_000;
 const DEV_SECRET = "contentual-development-admin-auth-secret-change-before-prod";
 
 export const ADMIN_COOKIE_PREFIX = "contentual-admin";
@@ -70,9 +77,14 @@ export const ADMIN_COOKIE_PREFIX = "contentual-admin";
  *
  * Shares no state with AuthService: its models are mapped onto the `admin_*`
  * tables, its cookies carry their own prefix, and it signs with its own
- * secret. Sign-up is disabled, so an email with no `admin_account` row gets
- * the same `{ success: true }` as a real admin but is never sent a code — the
- * sign-in screen cannot be used to discover who is on the team.
+ * secret.
+ *
+ * Only an email with an `admin_account` row gets past the first step: anyone
+ * else is told plainly that the email has no admin access and never reaches
+ * the code screen. That answer does reveal who is on the team, so how often a
+ * client may ask is capped per IP. Sign-up is also disabled on the instance
+ * itself, so even a call that skipped this check could never create an
+ * account or sign in an unknown email.
  *
  * Its HTTP router is intentionally not mounted. The only ways in are the three
  * calls below, exposed by AdminAuthController.
@@ -84,6 +96,7 @@ export class AdminAuthService implements OnModuleInit, OnModuleDestroy {
   private initPromise?: Promise<void>;
   private pool?: Pool;
   private readonly recentSends = new Map<string, number[]>();
+  private readonly recentLookups = new Map<string, number[]>();
 
   constructor(
     private readonly configService: ConfigService,
@@ -98,34 +111,42 @@ export class AdminAuthService implements OnModuleInit, OnModuleDestroy {
     await this.pool?.end();
   }
 
-  async sendCode(email: string) {
+  async sendCode(email: string, clientIp: string) {
+    // Better Auth's own rate limiter only guards its HTTP router, which is not
+    // mounted here, so both limits are kept in-process. The per-IP one runs
+    // first: it is a map lookup, and a throttled caller costs nothing more.
+    const lookupMax = this.configService.get<number>("adminAuth.lookupMaxPerIp") ?? 10;
+    if (!takeSlot(this.recentLookups, clientIp, lookupMax, LOOKUP_WINDOW_MS)) {
+      throw tooManyRequests("Too many sign-in attempts. Please wait a few minutes and try again.");
+    }
+
     const auth = await this.getAuth();
 
-    // Better Auth's own rate limiter only guards its HTTP router, which is not
-    // mounted here, so resends are throttled in-process. Over the limit still
-    // answers success: a 429 would only appear for addresses being targeted.
-    if (this.withinResendLimit(email)) {
-      await auth.api.sendVerificationOTP({ body: { email, type: "sign-in" } });
+    if (!(await this.adminExists(email))) {
+      throw new ForbiddenException({
+        code: "ADMIN_NOT_FOUND",
+        message: "This email doesn't have admin access.",
+      });
     }
+
+    const resendMax = this.configService.get<number>("adminAuth.resendMax") ?? 3;
+    if (!takeSlot(this.recentSends, email, resendMax, RESEND_WINDOW_MS)) {
+      throw tooManyRequests("Too many codes requested. Please wait a minute and try again.");
+    }
+
+    await auth.api.sendVerificationOTP({ body: { email, type: "sign-in" } });
 
     return { success: true };
   }
 
-  private withinResendLimit(email: string, now = Date.now()) {
-    const recent = (this.recentSends.get(email) ?? []).filter(
-      (sentAt) => now - sentAt < RESEND_WINDOW_MS,
+  // Called only after getAuth(), which creates the pool.
+  private async adminExists(email: string) {
+    const { rowCount } = await this.pool!.query(
+      `SELECT 1 FROM "admin_account" WHERE lower("email") = lower($1) LIMIT 1`,
+      [email],
     );
 
-    const max = this.configService.get<number>("adminAuth.resendMax") ?? 3;
-
-    if (recent.length >= max) {
-      this.recentSends.set(email, recent);
-      return false;
-    }
-
-    recent.push(now);
-    this.recentSends.set(email, recent);
-    return true;
+    return (rowCount ?? 0) > 0;
   }
 
   async verifyCode(
@@ -305,4 +326,40 @@ function forwardSetCookie(headers: Headers, response: ExpressResponse) {
   for (const cookie of cookies) {
     response.append("Set-Cookie", cookie);
   }
+}
+
+function tooManyRequests(message: string) {
+  return new HttpException({ code: "TOO_MANY_ATTEMPTS", message }, HttpStatus.TOO_MANY_REQUESTS);
+}
+
+/**
+ * Records an attempt under `key` if it is within `max` per `windowMs`.
+ *
+ * Keys whose attempts have all aged out are dropped, and once the map passes
+ * PRUNE_AT every such key is swept, so a caller rotating addresses cannot grow
+ * it without bound.
+ */
+function takeSlot(
+  log: Map<string, number[]>,
+  key: string,
+  max: number,
+  windowMs: number,
+  now = Date.now(),
+): boolean {
+  if (log.size > PRUNE_AT) {
+    for (const [staleKey, attempts] of log) {
+      if (attempts.every((at) => now - at >= windowMs)) log.delete(staleKey);
+    }
+  }
+
+  const recent = (log.get(key) ?? []).filter((at) => now - at < windowMs);
+
+  if (recent.length >= max) {
+    log.set(key, recent);
+    return false;
+  }
+
+  recent.push(now);
+  log.set(key, recent);
+  return true;
 }

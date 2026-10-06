@@ -8,6 +8,13 @@ import { z } from "zod";
  * a future change that started returning one would fail loudly here rather than
  * quietly reaching a browser.
  */
+export const instagramConnectionStatusSchema = z.enum([
+  "connected",
+  "reconnect_required",
+  "disconnected",
+]);
+export const instagramAccountTypeSchema = z.enum(["professional", "personal"]);
+
 export const instagramConnectionResponseSchema = z
   .object({
     connected: z.boolean(),
@@ -17,8 +24,8 @@ export const instagramConnectionResponseSchema = z
     connection: z
       .object({
         username: z.string().min(1),
-        accountType: z.enum(["professional", "personal"]).nullable(),
-        status: z.enum(["connected", "reconnect_required", "disconnected"]),
+        accountType: instagramAccountTypeSchema.nullable(),
+        status: instagramConnectionStatusSchema,
         dataConsent: z.boolean(),
         connectedAt: z.string().min(1),
         scopes: z.array(z.string()),

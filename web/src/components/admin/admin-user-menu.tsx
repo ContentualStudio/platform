@@ -47,7 +47,7 @@ export function AdminUserMenu({ admin }: { admin: AdminIdentity }) {
             </span>
             <span className="truncate text-xs text-muted-foreground">{admin.email}</span>
           </span>
-          <ChevronsUpDown className="hidden size-4 text-muted sm:block" />
+          <ChevronsUpDown className="hidden size-4 text-muted-foreground sm:block" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64 rounded-md p-1" sideOffset={8}>
@@ -87,7 +87,7 @@ function AdminAvatar({ admin }: { admin: AdminIdentity }) {
   return (
     <Avatar className="size-8">
       {admin.image ? <AvatarImage alt="" src={admin.image} /> : null}
-      <AvatarFallback className="bg-accent-soft text-xs font-bold text-accent">
+      <AvatarFallback className="bg-accent-soft text-xs font-bold text-accent-text">
         {initials(admin.name)}
       </AvatarFallback>
     </Avatar>

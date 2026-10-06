@@ -33,7 +33,7 @@ export const adminNavGroups: AdminNavGroup[] = [
         href: "/admin/programme-completion",
         label: "Programme completion",
         icon: ChartNoAxesColumn,
-        available: false,
+        available: true,
       },
       {
         href: "/admin/engine-activity",

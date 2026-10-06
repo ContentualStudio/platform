@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { serverApiBaseUrl } from "@/lib/api-client";
 
 /**
@@ -23,6 +23,11 @@ export async function adminServerGet<T>(
 
   if (response.status === 401) {
     redirect("/admin/sign-in");
+  }
+
+  // A missing record is a page that does not exist, not a failure to retry.
+  if (response.status === 404) {
+    notFound();
   }
 
   if (!response.ok) {

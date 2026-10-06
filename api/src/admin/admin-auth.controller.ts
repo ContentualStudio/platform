@@ -11,6 +11,7 @@ import {
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { emailSchema, otpCodeSchema } from "../auth/auth.schemas";
+import { clientIp } from "../common/client-ip";
 import { parseWithSchema } from "../common/zod-http";
 import { AdminAuthService } from "./admin-auth.service";
 
@@ -43,11 +44,11 @@ export class AdminAuthController {
 
   @Post("send-code")
   @HttpCode(200)
-  async sendCode(@Body() body: unknown) {
+  async sendCode(@Body() body: unknown, @Req() request: Request) {
     const { email } = parsePayload(body, sendCodeSchema);
 
     try {
-      return await this.adminAuth.sendCode(email);
+      return await this.adminAuth.sendCode(email, clientIp(request));
     } catch (error) {
       throw toHttpException(error, "ADMIN_SEND_CODE_FAILED");
     }

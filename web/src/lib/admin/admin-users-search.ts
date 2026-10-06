@@ -30,3 +30,14 @@ export function adminUsersHref({ q, page }: Partial<AdminUsersSearch>) {
   const query = params.toString();
   return query ? `/admin/users?${query}` : "/admin/users";
 }
+
+/**
+ * Where a user view's "Back to users" goes: the list URL the row was opened
+ * from, so the search and page survive. Only an /admin/users URL is accepted,
+ * so the parameter can never send the team member somewhere else.
+ */
+export function backToUsersHref(from: string | string[] | undefined) {
+  const value = Array.isArray(from) ? from[0] : from;
+
+  return value && /^\/admin\/users(\?|$)/.test(value) ? value : "/admin/users";
+}

@@ -4,11 +4,8 @@ import type { AuthenticatedUser } from "../auth/guards/session.guard";
 import type { ProgrammeContentReader } from "../challenge-setup/programmes/programme-content.repository";
 import type { Programme } from "../challenge-setup/programmes/programme-content";
 import type { ProgrammeTask } from "../challenge-setup/programmes/programme-task-content";
-import {
-  ProgrammeHistoryService,
-  completionPercent,
-  countCompletedDays,
-} from "./programme-history.service";
+import { completionPercent, countCompletedDays } from "./enrolment-completion";
+import { ProgrammeHistoryService } from "./programme-history.service";
 
 const user: AuthenticatedUser = {
   id: "user-1",

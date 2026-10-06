@@ -33,8 +33,10 @@ export default () => {
       baseUrl: `${publicUrl}/api/admin-auth`,
       secret: readOptional(process.env.ADMIN_AUTH_SECRET),
       sessionHours: parsePositiveInt(process.env.ADMIN_SESSION_HOURS, 12),
-      // Codes per email per minute. Over the limit still answers success.
+      // Codes per email per minute; over the limit answers 429.
       resendMax: parsePositiveInt(process.env.ADMIN_AUTH_RESEND_MAX, 3),
+      // "Is this an admin?" checks per client IP per ten minutes.
+      lookupMaxPerIp: parsePositiveInt(process.env.ADMIN_AUTH_LOOKUP_MAX, 10),
     },
   };
 };

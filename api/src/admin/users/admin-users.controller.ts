@@ -1,8 +1,10 @@
 import { Controller, Get, Param, Query, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { parseWithSchema } from "../../common/zod-http";
+import { ProgrammeHistoryService } from "../../programme-tasks/programme-history.service";
 import { AvatarStoreService } from "../../profile/avatar-store.service";
 import { AdminSessionGuard } from "../admin-session.guard";
+import { AdminUserDetailService } from "./admin-user-detail.service";
 import { adminUsersQuerySchema } from "./admin-users.schemas";
 import { AdminUsersService } from "./admin-users.service";
 
@@ -12,6 +14,8 @@ export class AdminUsersController {
   constructor(
     private readonly users: AdminUsersService,
     private readonly avatars: AvatarStoreService,
+    private readonly detail: AdminUserDetailService,
+    private readonly history: ProgrammeHistoryService,
   ) {}
 
   @Get()
@@ -24,6 +28,35 @@ export class AdminUsersController {
     );
 
     return this.users.list(parsed);
+  }
+
+  // The single-user view: one endpoint per panel so each loads and fails on
+  // its own. Only the header 404s; the panels answer empty for a user with
+  // no data of that kind.
+  @Get(":id")
+  one(@Param("id") id: string) {
+    return this.users.findOne(id);
+  }
+
+  @Get(":id/programmes")
+  programmes(@Param("id") id: string) {
+    // The user's own programme history, so the percentages match theirs.
+    return this.history.forUserId(id);
+  }
+
+  @Get(":id/progress")
+  progress(@Param("id") id: string) {
+    return this.detail.progress(id);
+  }
+
+  @Get(":id/badges")
+  badges(@Param("id") id: string) {
+    return this.detail.badges(id);
+  }
+
+  @Get(":id/platform")
+  platform(@Param("id") id: string) {
+    return this.detail.platform(id);
   }
 
   /**

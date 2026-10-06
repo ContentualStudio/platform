@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { serverApiBaseUrl } from "@/lib/api-client";
+import { clientIpFromHeaders } from "@/lib/rate-limit/identifier";
 import { ActionFailure } from "@/lib/server/result";
 
 /**
@@ -24,12 +25,17 @@ export async function proxyJsonToApi(
 ): Promise<NextResponse> {
   const distinctId = request.headers.get(POSTHOG_DISTINCT_ID_HEADER);
   const cookie = request.headers.get("cookie");
+  // The api sees this server as the caller; pass the client's address on so
+  // anything the api meters per client is metered per client, not globally.
+  // Same reading as this app's own limiter, so both bucket a client alike.
+  const ip = clientIpFromHeaders(request.headers);
 
   const upstream = await fetch(`${serverApiBaseUrl}${apiPath}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...(cookie ? { cookie } : {}),
+      ...(ip !== "unknown" ? { "x-forwarded-for": ip } : {}),
       ...(distinctId ? { [POSTHOG_DISTINCT_ID_HEADER]: distinctId } : {}),
     },
     body: JSON.stringify(body),

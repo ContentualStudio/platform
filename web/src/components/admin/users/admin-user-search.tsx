@@ -68,7 +68,7 @@ export function AdminUserSearch() {
     <div className="relative w-full max-w-md">
       <Search
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
       />
       <Input
         aria-label="Search users by name or email"
@@ -90,14 +90,14 @@ export function AdminUserSearch() {
       <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
         {isPending ? (
           <span role="status">
-            <Spinner className="size-4 text-muted" />
+            <Spinner className="size-4 text-muted-foreground" />
             <span className="sr-only">Searching</span>
           </span>
         ) : null}
         {value ? (
           <button
             aria-label="Clear search"
-            className="flex size-6 items-center justify-center rounded-sm text-muted transition-colors hover:bg-control hover:text-foreground"
+            className="flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-control hover:text-foreground"
             onClick={() => {
               setValue("");
               inputRef.current?.focus();
@@ -107,7 +107,7 @@ export function AdminUserSearch() {
             <X className="size-4" />
           </button>
         ) : (
-          <kbd className="hidden h-6 items-center rounded-xs border border-border px-2 font-sans text-2xs font-semibold text-muted sm:flex">
+          <kbd className="hidden h-6 items-center rounded-xs border border-border px-2 font-sans text-2xs font-semibold text-muted-foreground sm:flex">
             /
           </kbd>
         )}

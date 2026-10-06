@@ -27,7 +27,7 @@ import {
 // The orange tick on the left edge is the active marker; the fill alone reads
 // too close to hover on the recessed sidebar surface.
 const itemClassName =
-  "relative h-9 gap-2.5 px-2.5 font-medium text-muted-foreground transition-colors before:absolute before:top-1/2 before:left-0 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-accent before:opacity-0 before:transition-opacity hover:text-foreground data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:before:opacity-100 data-[active=true]:[&>svg]:text-accent group-data-[collapsible=icon]:before:hidden";
+  "relative h-9 gap-2.5 px-2.5 font-medium text-muted-foreground transition-colors before:absolute before:top-1/2 before:left-0 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-accent before:opacity-0 before:transition-opacity hover:text-foreground data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:before:opacity-100 data-[active=true]:[&>svg]:text-accent-text group-data-[collapsible=icon]:before:hidden";
 
 export function AdminSidebar() {
   return (
@@ -42,10 +42,10 @@ export function AdminSidebar() {
             <Image alt="" fill sizes="32px" src="/brand/contentual-favicon.png" />
           </span>
           <span className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
-            <span className="font-ivypresto text-xl leading-none text-foreground">
+            <span className="text-base font-bold leading-none tracking-tight text-foreground">
               Contentual
             </span>
-            <span className="mt-1 text-2xs font-semibold uppercase tracking-wide text-accent">
+            <span className="mt-1 text-2xs font-semibold uppercase tracking-wide text-accent-text">
               Admin console
             </span>
           </span>
@@ -80,7 +80,7 @@ function AdminNav() {
 function AdminNavMenu({ pathname }: { pathname: string | null }) {
   return adminNavGroups.map((group) => (
     <SidebarGroup key={group.label}>
-      <SidebarGroupLabel className="px-3 text-2xs font-semibold uppercase tracking-wide text-muted">
+      <SidebarGroupLabel className="px-3 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
         {group.label}
       </SidebarGroupLabel>
       <SidebarMenu className="gap-1">
@@ -111,7 +111,7 @@ function AdminNavMenu({ pathname }: { pathname: string | null }) {
                     <item.icon />
                     <span>{item.label}</span>
                   </SidebarMenuButton>
-                  <SidebarMenuBadge className="rounded-full bg-control px-1.5 text-2xs font-semibold text-muted">
+                  <SidebarMenuBadge className="rounded-full bg-control px-1.5 text-2xs font-semibold text-muted-foreground">
                     Soon
                   </SidebarMenuBadge>
                 </>

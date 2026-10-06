@@ -30,6 +30,7 @@
   --color-control: var(--ds-control);
   --color-control-hover: var(--ds-control-hover);
   --color-admin-panel: var(--ds-admin-panel);
+  --color-accent-text: var(--ds-accent-text);
 
   --color-immersive-bg: var(--ds-immersive-bg);
   --color-immersive-surface: var(--ds-immersive-surface);
@@ -292,6 +293,12 @@
   --ds-sidebar: var(--ds-surface);
   --ds-sidebar-accent: var(--ds-control-hover);
   --ds-admin-panel: var(--ds-bg);
+
+  /* The brand orange as small text. --ds-accent is 3.3:1 on white, under the
+     4.5:1 small text needs; this darker step is 5.2:1 on white, 4.75:1 on
+     --ds-surface and 4.66:1 on --ds-accent-soft. Fills, bars and markers
+     keep --ds-accent. */
+  --ds-accent-text: #c2410c;
 }
 
 [data-theme="dark"] {
@@ -336,6 +343,10 @@
   --ds-sidebar: var(--ds-bg);
   --ds-sidebar-accent: var(--ds-surface-raised);
   --ds-admin-panel: var(--ds-surface);
+  /* Dark surfaces already give the brand orange 4.8:1 or better, so this is
+     the accent itself — written as a literal so design:check can resolve it,
+     and declared an alias of --ds-accent in design-allowlist.json. */
+  --ds-accent-text: #f95616;
 
   --ds-accent-focus-ring: rgb(249 86 22 / 0.28);
   --ds-accent-selection: rgb(249 86 22 / 0.32);

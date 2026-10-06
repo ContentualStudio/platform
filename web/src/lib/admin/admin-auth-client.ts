@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiFetch } from "@/lib/api-client";
+import { apiBaseUrl } from "@/lib/api-client";
 
 const errorSchema = z
   .object({ code: z.string().optional(), message: z.string().optional() })
@@ -15,14 +15,22 @@ export class AdminAuthError extends Error {
   }
 }
 
-async function post(path: string, body: Record<string, unknown> = {}) {
-  const { response, rawPayload } = await apiFetch(path, {
+/**
+ * Sign-in goes through same-origin route handlers (`/api/admin-auth/...`), so
+ * the shared per-IP "auth" limiter meters it like product sign-in and the
+ * session cookie is set on the web origin. Sign-out needs neither and goes
+ * straight to the api.
+ */
+async function post(url: string, body: Record<string, unknown> = {}) {
+  const response = await fetch(url, {
     method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 
   if (!response.ok) {
-    const payload = errorSchema.parse(rawPayload);
+    const payload = errorSchema.parse(await response.json().catch(() => ({})));
 
     throw new AdminAuthError(
       payload.message ?? "Something went wrong. Please try again.",
@@ -31,18 +39,15 @@ async function post(path: string, body: Record<string, unknown> = {}) {
   }
 }
 
-/**
- * Always resolves for a well-formed email: the api answers the same way
- * whether or not the address belongs to an admin, so neither does this.
- */
+/** Rejects with ADMIN_NOT_FOUND for an email that has no admin account. */
 export function sendAdminCode(email: string) {
-  return post("/admin-auth/send-code", { email });
+  return post("/api/admin-auth/send-code", { email });
 }
 
 export function verifyAdminCode(email: string, code: string) {
-  return post("/admin-auth/verify-code", { email, code });
+  return post("/api/admin-auth/verify-code", { email, code });
 }
 
 export function signOutAdmin() {
-  return post("/admin-auth/sign-out");
+  return post(`${apiBaseUrl}/admin-auth/sign-out`);
 }

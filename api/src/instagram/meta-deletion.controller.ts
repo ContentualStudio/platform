@@ -13,6 +13,7 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 import { z } from "zod";
+import { clientIp } from "../common/client-ip";
 import { parseWithSchema } from "../common/zod-http";
 import { FixedWindowLimiter } from "./deletion-rate-limit";
 import { MetaDeauthorizeService } from "./meta-deauthorize.service";
@@ -59,7 +60,7 @@ export class MetaDeletionController {
   @Post("deauthorize")
   @HttpCode(HttpStatus.OK)
   async handleDeauthorize(@Req() request: Request, @Body() body: unknown) {
-    if (!this.limiter.tryConsume(callerKey(request))) {
+    if (!this.limiter.tryConsume(clientIp(request))) {
       throw new HttpException(
         { code: "RATE_LIMITED", message: "Too many deauthorize requests." },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -90,7 +91,7 @@ export class MetaDeletionController {
   @Post("data-deletion")
   @HttpCode(HttpStatus.OK)
   async handle(@Req() request: Request, @Body() body: unknown) {
-    if (!this.limiter.tryConsume(callerKey(request))) {
+    if (!this.limiter.tryConsume(clientIp(request))) {
       throw new HttpException(
         { code: "RATE_LIMITED", message: "Too many deletion requests." },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -140,15 +141,4 @@ export class MetaDeletionController {
 
     return status;
   }
-}
-
-// Behind Railway's proxy the socket address is the proxy's, so the forwarded
-// header is the only thing that distinguishes callers. Spoofable, which is
-// acceptable here: this limiter is a courtesy bound, and the confirmation-code
-// record is what actually makes a repeat request harmless.
-function callerKey(request: Request): string {
-  const forwarded = request.headers["x-forwarded-for"];
-  const first = Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(",")[0];
-
-  return (first ?? request.ip ?? "unknown").trim();
 }

@@ -63,7 +63,9 @@ const INSERT_WEEK_COMPLETION_SQL = `
   RETURNING "id"
 `;
 
-const COUNT_LIFETIME_COMPLETIONS_SQL = `
+// Exported: the admin user view shows this count beside the level it decides,
+// so both must read the one definition.
+export const COUNT_LIFETIME_COMPLETIONS_SQL = `
   SELECT COUNT(DISTINCT ("programmeId", "taskId")) AS "count"
   FROM "programme_task_progress"
   WHERE "userId" = $1 AND "outcome" = 'completed'

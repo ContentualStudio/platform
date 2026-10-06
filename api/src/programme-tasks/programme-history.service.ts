@@ -6,24 +6,19 @@ import {
   PROGRAMME_CONTENT_READER,
   type ProgrammeContentReader,
 } from "../challenge-setup/programmes/programme-content.repository";
-import { tasksForEnrolment } from "../programme-enrolment/enrolment-tasks";
 import type { ProgrammeEnrolmentStatus } from "../programme-enrolment/entities/programme-enrolment.entity";
-import { ledgerKeyFor } from "../programme-enrolment/ledger-key";
 import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
+import {
+  COMPLETED_PROGRESS_COLUMNS,
+  measureEnrolmentCompletion,
+  type CompletedProgressRow,
+} from "./enrolment-completion";
 
-// Completed only: a skipped day is the user choosing not to do it, and the
-// percentage answers "how much of the programme did I do".
 const SELECT_COMPLETED_PROGRESS_SQL = `
-  SELECT "assignmentId"::text AS "ledgerKey", "taskId", "localDate"::text AS "localDate"
+  SELECT ${COMPLETED_PROGRESS_COLUMNS}
   FROM "programme_task_progress"
   WHERE "userId" = $1 AND "outcome" = 'completed'
 `;
-
-interface CompletedProgressRow {
-  ledgerKey: string;
-  taskId: string;
-  localDate: string;
-}
 
 export interface ProgrammeHistoryEntry {
   readonly enrolmentId: string;
@@ -62,57 +57,52 @@ export class ProgrammeHistoryService {
     private readonly contentReader: ProgrammeContentReader,
   ) {}
 
-  async forUser(user: AuthenticatedUser): Promise<ProgrammeHistory> {
+  forUser(user: AuthenticatedUser): Promise<ProgrammeHistory> {
+    return this.forUserId(user.id);
+  }
+
+  /** The same history for any user id — the admin user view reads this. */
+  async forUserId(userId: string): Promise<ProgrammeHistory> {
     const [enrolments, progress] = await Promise.all([
-      this.enrolments.listForUser(user.id),
+      this.enrolments.listForUser(userId),
       this.dataSource.query<CompletedProgressRow[]>(SELECT_COMPLETED_PROGRESS_SQL, [
-        user.id,
+        userId,
       ]),
     ]);
 
-    const progressByLedgerKey = groupBy(progress, (row) => row.ledgerKey);
     // The current name, not the version the journey ran: history names what
-    // the programme is called now. A missing row is not an error.
-    const programmes = new Map<string, Promise<Programme | undefined>>();
-    const taskDays = new Map<string, Promise<Map<string, number>>>();
-
-    const entries = await Promise.all(
-      enrolments.map(async (enrolment) => {
-        const [programme, dayByTask] = await Promise.all([
-          memo(programmes, enrolment.programmeSlug, () =>
-            this.contentReader.findProgramme(enrolment.programmeSlug),
-          ),
-          // Day numbers come from the content the journey actually ran, so a
-          // republished programme with reordered days does not shift old
-          // progress.
-          memo(taskDays, enrolment.programmeVersionId ?? enrolment.programmeSlug, async () =>
-            dayNumbersByTask(await tasksForEnrolment(this.contentReader, enrolment)),
-          ),
-        ]);
-
-        const completedDays = countCompletedDays(
-          progressByLedgerKey.get(ledgerKeyFor(enrolment)) ?? [],
-          dayByTask,
-        );
-        const endedAt = enrolment.completedAt ?? enrolment.abandonedAt;
-
-        return {
-          enrolmentId: enrolment.id,
-          slug: enrolment.programmeSlug,
-          title: programme?.title ?? null,
-          track: programme?.track ?? null,
-          status: enrolment.status,
-          startedAt: new Date(enrolment.startedAt).toISOString(),
-          endedAt: endedAt ? new Date(endedAt).toISOString() : null,
-          durationDays: enrolment.durationDays,
-          completedDays,
-          completionPercent: completionPercent(
-            completedDays,
-            enrolment.durationDays,
-          ),
-        } satisfies ProgrammeHistoryEntry;
-      }),
+    // the programme is called now. One read per slug; a missing row is not an
+    // error.
+    const slugs = [...new Set(enrolments.map((enrolment) => enrolment.programmeSlug))];
+    const [completion, programmeList] = await Promise.all([
+      measureEnrolmentCompletion(this.contentReader, enrolments, progress),
+      Promise.all(slugs.map((slug) => this.contentReader.findProgramme(slug))),
+    ]);
+    const programmes = new Map<string, Programme | undefined>(
+      slugs.map((slug, index) => [slug, programmeList[index]]),
     );
+
+    const entries = enrolments.map((enrolment) => {
+      const programme = programmes.get(enrolment.programmeSlug);
+      const { completedDays, completionPercent } = completion.get(enrolment.id) ?? {
+        completedDays: 0,
+        completionPercent: 0,
+      };
+      const endedAt = enrolment.completedAt ?? enrolment.abandonedAt;
+
+      return {
+        enrolmentId: enrolment.id,
+        slug: enrolment.programmeSlug,
+        title: programme?.title ?? null,
+        track: programme?.track ?? null,
+        status: enrolment.status,
+        startedAt: new Date(enrolment.startedAt).toISOString(),
+        endedAt: endedAt ? new Date(endedAt).toISOString() : null,
+        durationDays: enrolment.durationDays,
+        completedDays,
+        completionPercent,
+      } satisfies ProgrammeHistoryEntry;
+    });
 
     // Only a journey that has ended is past; anything else — including any
     // future non-ended status such as paused — reads as in progress.
@@ -125,82 +115,4 @@ export class ProgrammeHistoryService {
 
 function hasEnded(status: ProgrammeEnrolmentStatus): boolean {
   return status === "completed" || status === "abandoned";
-}
-
-function dayNumbersByTask(
-  tasks: readonly { id: string; dayNumber?: number }[],
-): Map<string, number> {
-  return new Map(
-    tasks.flatMap((task) =>
-      task.dayNumber === undefined ? [] : [[task.id, task.dayNumber] as const],
-    ),
-  );
-}
-
-/**
- * A day counts only once every one of its tasks is completed. A completed task
- * the journey's content no longer carries cannot show its day was finished,
- * so it does not count.
- */
-export function countCompletedDays(
-  rows: readonly CompletedProgressRow[],
-  dayByTask: ReadonlyMap<string, number>,
-): number {
-  const tasksPerDay = new Map<number, number>();
-  for (const day of dayByTask.values()) {
-    tasksPerDay.set(day, (tasksPerDay.get(day) ?? 0) + 1);
-  }
-
-  // Distinct task ids: the same task completed on two dates is still one task.
-  const doneByDay = new Map<number, Set<string>>();
-  for (const row of rows) {
-    const day = dayByTask.get(row.taskId);
-
-    if (day !== undefined) {
-      doneByDay.set(day, (doneByDay.get(day) ?? new Set()).add(row.taskId));
-    }
-  }
-
-  let completed = 0;
-  for (const [day, done] of doneByDay) {
-    if (done.size === tasksPerDay.get(day)) {
-      completed += 1;
-    }
-  }
-
-  return completed;
-}
-
-export function completionPercent(
-  completedDays: number,
-  durationDays: number,
-): number {
-  if (durationDays <= 0) {
-    return 0;
-  }
-
-  return Math.min(100, Math.round((completedDays / durationDays) * 100));
-}
-
-function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-
-  for (const row of rows) {
-    const groupKey = key(row);
-    groups.set(groupKey, [...(groups.get(groupKey) ?? []), row]);
-  }
-
-  return groups;
-}
-
-// Two journeys on the same programme share one content read.
-function memo<T>(cache: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
-  let cached = cache.get(key);
-
-  if (!cached) {
-    cached = load();
-    cache.set(key, cached);
-  }
-
-  return cached;
 }

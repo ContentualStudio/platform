@@ -59,7 +59,7 @@ function AdminSignInAside() {
       </div>
 
       <div className="relative z-10 flex max-w-md flex-col gap-6">
-        <p className="font-ivypresto text-5xl text-immersive-fg">
+        <p className="text-4xl font-bold tracking-tight text-immersive-fg">
           Every creator, every programme, one quiet room.
         </p>
         <p className="text-base text-immersive-fg/60">
@@ -155,19 +155,24 @@ function AdminSignInForm() {
         </button>
       ) : null}
 
-      <h1 className="font-ivypresto text-4xl font-normal text-foreground">
+      <h1 className="text-3xl font-bold tracking-tight text-foreground">
         {step === "email" ? "Sign in" : "Check your inbox"}
       </h1>
       <p className="mt-2 text-base text-muted-foreground">
         {step === "email" ? (
-          <>Use your Contentual team email. We&apos;ll send you a 6-digit code.</>
-        ) : (
           <>
-            If{" "}
+            Only Contentual team accounts can sign in here. We&apos;ll send a 6-digit
+            code to your team email.
+          </>
+        ) : (
+          // Only reachable for an admin email: the api refuses anyone else at
+          // the first step, so this can say plainly that a code was sent.
+          <>
+            We sent a 6-digit code to{" "}
             <strong className="font-semibold text-foreground">
               {maskEmail(email.trim())}
-            </strong>{" "}
-            has admin access, a code is on its way.
+            </strong>
+            .
           </>
         )}
       </p>
@@ -234,7 +239,7 @@ function AdminSignInForm() {
           <p className="mt-6 text-sm text-muted-foreground">
             Didn&apos;t get it?{" "}
             <button
-              className="font-semibold text-accent disabled:cursor-not-allowed disabled:text-muted"
+              className="font-semibold text-accent-text disabled:cursor-not-allowed disabled:text-muted-foreground"
               disabled={resendIn > 0 || pending}
               onClick={() => void requestCode()}
               type="button"
@@ -254,7 +259,7 @@ function MobileMark() {
       <span className="relative size-8 overflow-hidden rounded-sm">
         <Image alt="" fill sizes="32px" src="/brand/contentual-favicon.png" />
       </span>
-      <span className="text-xs font-semibold uppercase tracking-wide text-accent">
+      <span className="text-xs font-semibold uppercase tracking-wide text-accent-text">
         Admin console
       </span>
     </div>

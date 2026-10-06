@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { returnedRows } from "../../content-engine/returned-rows";
 import {
@@ -32,7 +32,7 @@ const COUNT_SQL = `
 // The programme title is today's, joined by slug. A version-pinned journey
 // started under an older title shows the current one; the single-user view is
 // where the pinned title belongs.
-const PAGE_SQL = `
+const ROW_SQL = `
   SELECT u."id",
          u."name",
          u."email",
@@ -63,9 +63,20 @@ const PAGE_SQL = `
         FROM "session" s
        WHERE s."userId" = u."id"
     ) se ON true
+`;
+
+const PAGE_SQL = `
+  ${ROW_SQL}
    WHERE ${SEARCH_PREDICATE}
    ORDER BY u."createdAt" DESC, u."id" DESC
    LIMIT $2 OFFSET $3
+`;
+
+// The same row the list shows, for one user: the single-user view's header
+// reads exactly what the list row it was opened from read.
+const ONE_SQL = `
+  ${ROW_SQL}
+   WHERE u."id" = $1
 `;
 
 export interface AdminUserListPage {
@@ -99,5 +110,20 @@ export class AdminUsersService {
       pageSize: query.pageSize,
       query: query.q ?? null,
     };
+  }
+
+  async findOne(id: string, now = new Date()): Promise<AdminUserListRow> {
+    const [record] = returnedRows<AdminUserListRecord>(
+      await this.dataSource.query(ONE_SQL, [id]),
+    );
+
+    if (!record) {
+      throw new NotFoundException({
+        code: "ADMIN_USER_NOT_FOUND",
+        message: "No user with that id.",
+      });
+    }
+
+    return toAdminUserListRow(record, now);
   }
 }
