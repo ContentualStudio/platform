@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { ConfigModule } from "@nestjs/config";
+import adminAuthConfig from "./config/admin-auth.config";
 import awsConfig from "./config/aws.config";
 import authConfig from "./config/auth.config";
 import billingConfig from "./config/billing.config";
@@ -12,6 +13,7 @@ import gamificationConfig from "./config/gamification.config";
 import instagramConfig from "./config/instagram.config";
 import posthogConfig from "./config/posthog.config";
 import programmeMatchingConfig from "./config/programme-matching.config";
+import { AdminModule } from "./admin/admin.module";
 import { AuthModule } from "./auth/auth.module";
 import { BillingModule } from "./billing/billing.module";
 import { ChallengeSetupModule } from "./challenge-setup/challenge-setup.module";
@@ -38,6 +40,7 @@ import { StorageModule } from "./storage/storage.module";
     ConfigModule.forRoot({
       envFilePath: [".env.local", ".env"],
       load: [
+        adminAuthConfig,
         awsConfig,
         authConfig,
         billingConfig,
@@ -56,6 +59,7 @@ import { StorageModule } from "./storage/storage.module";
     ObservabilityModule,
     DatabaseModule,
     AuthModule,
+    AdminModule,
     ProfileModule,
     BillingModule,
     ChallengeSetupModule,

@@ -29,6 +29,7 @@
   --color-error: var(--ds-error);
   --color-control: var(--ds-control);
   --color-control-hover: var(--ds-control-hover);
+  --color-admin-panel: var(--ds-admin-panel);
 
   --color-immersive-bg: var(--ds-immersive-bg);
   --color-immersive-surface: var(--ds-immersive-surface);
@@ -172,6 +173,17 @@
   --shadow-focus-error: var(--ds-shadow-focus-error);
 
   --ease-contentual: cubic-bezier(0.2, 0, 0, 1);
+
+  /* shadcn Sidebar, used by the internal admin shell. Mapped onto the --ds-*
+     palette in the theme blocks below rather than carrying its own colours. */
+  --color-sidebar: var(--ds-sidebar);
+  --color-sidebar-foreground: var(--ds-muted-strong);
+  --color-sidebar-primary: var(--ds-accent);
+  --color-sidebar-primary-foreground: var(--ds-accent-on);
+  --color-sidebar-accent: var(--ds-sidebar-accent);
+  --color-sidebar-accent-foreground: var(--ds-fg);
+  --color-sidebar-border: var(--ds-border);
+  --color-sidebar-ring: var(--ds-accent);
 }
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -273,6 +285,13 @@
      when it is missing. */
 
   --ds-transition: 200ms var(--ease-contentual);
+
+  /* Admin shell frame: the sidebar sits on the recessed surface and the
+     content panel is lifted onto --ds-bg. Dark mode inverts which is lighter
+     so the panel still reads as raised. */
+  --ds-sidebar: var(--ds-surface);
+  --ds-sidebar-accent: var(--ds-control-hover);
+  --ds-admin-panel: var(--ds-bg);
 }
 
 [data-theme="dark"] {
@@ -313,6 +332,10 @@
   --ds-tint-indigo-soft: #1e2440;
   --ds-tint-purple: #ce93d8;
   --ds-tint-purple-soft: #2e1b33;
+
+  --ds-sidebar: var(--ds-bg);
+  --ds-sidebar-accent: var(--ds-surface-raised);
+  --ds-admin-panel: var(--ds-surface);
 
   --ds-accent-focus-ring: rgb(249 86 22 / 0.28);
   --ds-accent-selection: rgb(249 86 22 / 0.32);

@@ -28,6 +28,7 @@
     "nextjs-toploader": "^3.9.17",
     "posthog-js": "^1.417.1",
     "posthog-node": "^5.49.1",
+    "radix-ui": "^1.6.7",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-is": "^19.2.7",

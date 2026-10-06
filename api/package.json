@@ -20,6 +20,8 @@
     "migration:run:prod": "typeorm migration:run -d dist/database/data-source.js",
     "migration:revert": "yarn typeorm migration:revert -d src/database/data-source.ts",
     "reset:test-user": "node --require ts-node/register src/scripts/reset-test-user.ts",
+    "admin:account": "node --require ts-node/register/transpile-only src/scripts/admin-account.ts",
+    "admin:account:prod": "node dist/scripts/admin-account.js",
     "reset:challenge": "node --require ts-node/register src/scripts/reset-challenge.ts",
     "replay:pending": "node dist/scripts/replay-pending-events.js",
     "backfill:rule": "node dist/scripts/backfill-rule.js",
