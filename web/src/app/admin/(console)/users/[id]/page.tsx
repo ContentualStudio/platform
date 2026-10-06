@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import {
   AdminUserBadges,
   AdminUserHeader,
@@ -9,8 +9,8 @@ import {
   AdminUserPlatform,
   AdminUserProgrammes,
   AdminUserProgress,
-  PanelSkeleton,
 } from "@/components/admin/users/admin-user-detail";
+import { PanelBoundary } from "@/components/admin/panel";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { backToUsersHref } from "@/lib/admin/admin-users-search";
 
@@ -53,23 +53,6 @@ export default function AdminUserPage({ params, searchParams }: PageProps<"/admi
         </div>
       </div>
     </>
-  );
-}
-
-// One title drives the skeleton, the error and (inside the panel) the heading.
-function PanelBoundary({
-  title,
-  rows,
-  children,
-}: {
-  title: string;
-  rows?: number;
-  children: ReactNode;
-}) {
-  return (
-    <RetryBoundary description={`We couldn't load ${title.toLowerCase()}.`} title={`${title} unavailable`}>
-      <Suspense fallback={<PanelSkeleton rows={rows} title={title} />}>{children}</Suspense>
-    </RetryBoundary>
   );
 }
 

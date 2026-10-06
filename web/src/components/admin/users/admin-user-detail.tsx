@@ -1,6 +1,7 @@
 import { AtSign, Award, Flame, NotebookPen, Wrench } from "lucide-react";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { EmptyLine, Panel } from "@/components/admin/panel";
 import { ProgressBar } from "@/components/admin/progress-bar";
 import { TierBadge } from "@/components/admin/users/tier-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -94,33 +95,6 @@ export function AdminUserHeaderSkeleton() {
 }
 
 /* ------------------------------------------------------------------ panels */
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col rounded-lg border border-border bg-background">
-      <h2 className="border-b border-border px-5 py-3 text-sm font-semibold text-foreground">
-        {title}
-      </h2>
-      <div className="flex-1 px-5 py-4">{children}</div>
-    </section>
-  );
-}
-
-function EmptyLine({ children }: { children: ReactNode }) {
-  return <p className="py-6 text-center text-sm text-muted-foreground">{children}</p>;
-}
-
-export function PanelSkeleton({ title, rows = 3 }: { title: string; rows?: number }) {
-  return (
-    <Panel title={title}>
-      <div aria-hidden className="flex flex-col gap-3" data-skeleton>
-        {Array.from({ length: rows }).map((_, index) => (
-          <div className="h-10 rounded-sm bg-foreground/5" key={index} />
-        ))}
-      </div>
-    </Panel>
-  );
-}
 
 /* Programme history ------------------------------------------------------- */
 

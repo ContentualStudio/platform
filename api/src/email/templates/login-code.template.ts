@@ -1,4 +1,5 @@
 import { EmailTemplate } from "../email.types";
+import { escapeHtml } from "./escape-html";
 
 export function loginCodeTemplate(input: {
   code: string;
@@ -25,13 +26,4 @@ export function loginCodeTemplate(input: {
     html,
     text,
   };
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }

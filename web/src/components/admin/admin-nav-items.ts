@@ -2,6 +2,7 @@ import {
   Activity,
   ChartNoAxesColumn,
   Layers,
+  UserCog,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -53,6 +54,10 @@ export const adminNavGroups: AdminNavGroup[] = [
         available: false,
       },
     ],
+  },
+  {
+    label: "Settings",
+    items: [{ href: "/admin/team", label: "Team", icon: UserCog, available: true }],
   },
 ];
 
