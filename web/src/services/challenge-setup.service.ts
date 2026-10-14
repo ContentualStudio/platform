@@ -9,6 +9,10 @@ import {
   type ProgrammeWelcome,
   type Stage2PartialAnswers,
 } from "@/schemas/challenge-setup.schema";
+import {
+  eligibleProgrammeSchema,
+  type EligibleProgramme,
+} from "@/schemas/eligible-programme.schema";
 
 export class ChallengeSetupServiceError extends Error {
   constructor(
@@ -90,4 +94,14 @@ export async function startProgramme(slug: string): Promise<ChallengeSetupStatus
 export async function beginProgramme(): Promise<ChallengeSetupStatus> {
   const payload = await request("/challenge-setup/begin", { method: "POST" });
   return challengeSetupStatusSchema.parse(payload);
+}
+
+/**
+ * Every programme the user may start. The recommendation carousel uses it to
+ * show alternatives beside the matched programme; a failure only costs those
+ * alternatives, so callers treat it as optional.
+ */
+export async function getEligibleProgrammes(): Promise<EligibleProgramme[]> {
+  const payload = await request("/programmes/eligible");
+  return eligibleProgrammeSchema.array().parse(payload);
 }

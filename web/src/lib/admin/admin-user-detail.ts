@@ -28,7 +28,6 @@ export function getAdminUserProgress(id: string) {
       currentStreak: z.number(),
       longestStreak: z.number(),
       level: z.string(),
-      lifetimeCompletions: z.number(),
     }),
   );
 }

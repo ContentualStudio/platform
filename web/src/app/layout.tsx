@@ -36,7 +36,7 @@ const ivyPresto = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Contentual",
+  title: "Contentual.studio",
   description: "Contentual web app",
   icons: {
     icon: [{ url: "/brand/contentual-favicon.png", type: "image/png" }],

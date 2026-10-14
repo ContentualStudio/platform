@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
-const NO_VALUE = "—";
+const NO_VALUE = "-";
 
 const pointSources = [
   "Daily Tasks",
@@ -222,7 +222,7 @@ function AchievementsSummaryCard() {
         Recently unlocked
       </p>
       <p className="mb-4 text-sm text-muted">
-        No badges unlocked yet — complete daily tasks to earn your first.
+        No badges unlocked yet - complete daily tasks to earn your first.
       </p>
 
       <p className="text-[13px] leading-relaxed text-muted">

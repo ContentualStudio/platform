@@ -122,10 +122,9 @@ export function AuthCollage() {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        "absolute inset-0 overflow-hidden transition-colors duration-200",
-        currentFrame.tone === "light" ? "bg-white" : "bg-black",
-      )}
+      // The gaps between tiles follow the theme, not the photo: white for the
+      // whole cycle in light mode, black only in dark mode.
+      className="absolute inset-0 overflow-hidden bg-white dark:bg-black"
       ref={rootRef}
     >
       {!geometry ? (

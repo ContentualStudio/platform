@@ -17,7 +17,9 @@ import {
  *   - One retry on transient failures only. A daily job's real retry is
  *     tomorrow's run; retrying an auth failure would just burn quota.
  *   - The token travels in the Authorization header, never in the query string,
- *     so it cannot land in an upstream access log we do not control.
+ *     so it cannot land in an upstream access log we do not control. The only
+ *     exceptions are the long-lived exchange and refresh grants, which Meta
+ *     reads from the query string alone (see GraphInstagramApi.tokenGrant).
  *   - Every error string is scrubbed before it is returned, because the request
  *     url is the most likely place for a token to leak into a message.
  */

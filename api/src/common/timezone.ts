@@ -82,3 +82,26 @@ export function resolveTimezone(timezone: string | null | undefined): string {
     return "UTC";
   }
 }
+
+// The YYYY-MM-DD calendar day before `localDate`. Pure calendar arithmetic on
+// the date string, so no timezone is involved.
+export function previousLocalDate(localDate: string): string {
+  const [year, month, day] = localDate.split("-").map(Number);
+  const previous = new Date(Date.UTC(year, month - 1, day - 1));
+
+  return previous.toISOString().slice(0, 10);
+}
+
+// The instant `localDate` begins in `timezone` - local midnight, as UTC. The
+// offset is read twice because the first guess can sit on the wrong side of a
+// DST change; the second read, taken at the corrected instant, is the one in
+// force at that midnight.
+export function startOfLocalDay(localDate: string, timezone: string): Date {
+  const [year, month, day] = localDate.split("-").map(Number);
+  const wallClock = Date.UTC(year, month - 1, day);
+  const firstGuess = wallClock - timezoneOffsetMs(new Date(wallClock), timezone);
+
+  return new Date(
+    wallClock - timezoneOffsetMs(new Date(firstGuess), timezone),
+  );
+}

@@ -12,6 +12,8 @@ import { ContentEngineEventEntity } from "../content-engine/entities/content-eng
 import { ContentEventDispatcher } from "../content-engine/event-dispatcher";
 import { ContentEventEmitter } from "../content-engine/event-emitter";
 import type { ContentEventEvaluator } from "../content-engine/event-evaluator.port";
+import { staticProgrammeContentReader } from "../challenge-setup/programmes/programme-content.testing";
+import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
 import { ProgressionService } from "./progression.service";
 import { noopProductAnalytics } from "../observability/product-analytics.port";
 
@@ -47,11 +49,22 @@ function buildService() {
       dataSource,
       emitter,
       dispatcher,
-      {
-        completeActiveInTransaction: async () => undefined,
-      } as never,
+      new ProgrammeEnrolmentService(dataSource, staticProgrammeContentReader),
     ),
   };
+}
+
+// Completion finishes the active enrolment, so starting a programme here
+// means opening one, as well as recording it on the setup row.
+async function startEnrolment(programmeId: string) {
+  await dataSource.query(
+    `INSERT INTO "programme_enrolment"
+       ("userId", "programmeSlug", "programmeVersionId", "status", "startedAt",
+        "currentDay", "durationDays", "day1ScheduledFor")
+     VALUES ($1, $2, $3, 'active', now(), 1, 30, current_date)`,
+    // Pinned, as a matched journey is: the completion event carries it.
+    [USER_ID, programmeId, `${programmeId}-v1`],
+  );
 }
 
 async function assignProgramme(programmeId: string) {
@@ -61,6 +74,7 @@ async function assignProgramme(programmeId: string) {
      WHERE "userId" = $1`,
     [USER_ID, programmeId],
   );
+  await startEnrolment(programmeId);
 }
 
 before(async () => {
@@ -84,7 +98,12 @@ beforeEach(async () => {
     return;
   }
 
-  for (const table of ["content_engine_events", "programme_completion", "challenge_setup"]) {
+  for (const table of [
+    "content_engine_events",
+    "programme_completion",
+    "programme_enrolment",
+    "challenge_setup",
+  ]) {
     await dataSource.query(`DELETE FROM "${table}" WHERE "userId" = $1`, [USER_ID]);
   }
   await dataSource.query(`DELETE FROM "user" WHERE "id" = $1`, [USER_ID]);
@@ -99,6 +118,7 @@ beforeEach(async () => {
      VALUES ($1, now(), $2, now(), now())`,
     [USER_ID, PROGRAMME_A],
   );
+  await startEnrolment(PROGRAMME_A);
 });
 
 after(async () => {
@@ -106,7 +126,12 @@ after(async () => {
     return;
   }
 
-  for (const table of ["content_engine_events", "programme_completion", "challenge_setup"]) {
+  for (const table of [
+    "content_engine_events",
+    "programme_completion",
+    "programme_enrolment",
+    "challenge_setup",
+  ]) {
     await dataSource.query(`DELETE FROM "${table}" WHERE "userId" = $1`, [USER_ID]);
   }
   await dataSource.query(`DELETE FROM "user" WHERE "id" = $1`, [USER_ID]);
@@ -119,17 +144,25 @@ test("the first completion writes ordinal 1 and emits both events", { skip }, as
   const result = await service.completeProgramme(user);
   assert.equal(result.recorded, true);
 
+  // Keyed by name: both rows share one transaction's `now()`, so their
+  // `createdAt` ties and gives no order.
   const rows = (await dataSource.query(
     `SELECT "eventName", "payload" FROM "content_engine_events"
-     WHERE "userId" = $1 ORDER BY "createdAt"`,
+     WHERE "userId" = $1`,
     [USER_ID],
   )) as { eventName: string; payload: Record<string, unknown> }[];
+  const payloads = new Map(rows.map((row) => [row.eventName, row.payload]));
 
-  assert.deepEqual(
-    rows.map((row) => row.eventName),
-    [eventNameTokens.programmeCompleted, eventNameTokens.programmeCountReached],
-  );
-  assert.deepEqual(rows[1]?.payload, { userId: USER_ID, count: 1 });
+  assert.equal(rows.length, 2);
+  assert.deepEqual(payloads.get(eventNameTokens.programmeCompleted), {
+    userId: USER_ID,
+    programmeId: PROGRAMME_A,
+    programmeVersionId: `${PROGRAMME_A}-v1`,
+  });
+  assert.deepEqual(payloads.get(eventNameTokens.programmeCountReached), {
+    userId: USER_ID,
+    count: 1,
+  });
 
   const [setup] = (await dataSource.query(
     `SELECT "programmeCompletedAt" FROM "challenge_setup" WHERE "userId" = $1`,
@@ -142,9 +175,12 @@ test("replaying the same completion twice writes one row", { skip }, async () =>
   const { service } = buildService();
 
   await service.completeProgramme(user);
-  const second = await service.completeProgramme(user);
 
-  assert.equal(second.recorded, false);
+  // The first completion closes the enrolment, so a replay finds no journey
+  // under way and is refused rather than recorded again.
+  await assert.rejects(() => service.completeProgramme(user), {
+    response: { code: "NO_ACTIVE_PROGRAMME", message: "No programme is currently under way." },
+  });
 
   const rows = await dataSource.query(
     `SELECT COUNT(*) AS "count" FROM "programme_completion" WHERE "userId" = $1`,
@@ -181,6 +217,9 @@ test(
     const migration = new ProgrammeCompletion1784720000000();
     const runner = dataSource.createQueryRunner();
     await runner.connect();
+    // Always rolled back: replaying an old migration on the shared test
+    // database would otherwise drop every column later migrations added.
+    await runner.startTransaction();
 
     try {
       await migration.down(runner);
@@ -214,12 +253,8 @@ test(
           ),
         /UQ_programme_completion_user_ordinal/,
       );
-
-      await runner.query(
-        `DELETE FROM "programme_completion" WHERE "userId" = $1`,
-        [USER_ID],
-      );
     } finally {
+      await runner.rollbackTransaction();
       await runner.release();
     }
   },

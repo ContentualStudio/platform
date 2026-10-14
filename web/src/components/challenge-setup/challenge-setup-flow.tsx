@@ -52,6 +52,7 @@ export function ChallengeSetupFlow({
     >
       {isTestimonialStep ? (
         <QuestionnaireProgressHeader
+          className="z-2"
           mascotLayout="inline"
           showProgress={false}
           showStepLabel={false}
@@ -66,7 +67,10 @@ export function ChallengeSetupFlow({
       )}
 
       <div
-        className={cn("auth-screen-enter w-full", isTestimonialStep && "relative z-1")}
+        className={cn(
+          "w-full",
+          isTestimonialStep ? "auth-screen-fade relative z-1" : "auth-screen-enter",
+        )}
         key={flow.stepIndex}
       >
         {renderStep(flow)}

@@ -96,12 +96,11 @@ after(async () => {
   await dataSource.destroy();
 });
 
-test("progress reads the live streak, level and lifetime completions", { skip }, async () => {
+test("progress reads the live streak and level", { skip }, async () => {
   assert.deepEqual(await detail.progress(FULL, now), {
     currentStreak: 7,
     longestStreak: 12,
     level: "Silver",
-    lifetimeCompletions: 3,
   });
 });
 
@@ -110,7 +109,6 @@ test("a user with no activity sits at the base level with zeros", { skip }, asyn
     currentStreak: 0,
     longestStreak: 0,
     level: "Bronze",
-    lifetimeCompletions: 0,
   });
 });
 

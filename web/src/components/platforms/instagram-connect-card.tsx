@@ -120,7 +120,7 @@ export function InstagramConnectCard({
       {callback.kind === "connected" && callback.limitedFollowers ? (
         <Notice tone="info">
           Instagram is connected. Some growth metrics need at least 100
-          followers, so they will appear as your account grows — everything else
+          followers, so they will appear as your account grows - everything else
           is tracking from today.
         </Notice>
       ) : null}
@@ -160,7 +160,7 @@ export function InstagramConnectCard({
 
       {state.kind === "needs-reconnect" ? (
         <Notice tone="warning">
-          Instagram needs reconnecting — the permission we were given has
+          Instagram needs reconnecting - the permission we were given has
           expired. Your history is safe; reconnect to keep it growing.
         </Notice>
       ) : null}
@@ -225,7 +225,7 @@ export function InstagramConnectCard({
       {connected ? (
         <p className="mt-5 flex items-center gap-2 border-t border-border pt-4 text-sm text-muted">
           <Clock aria-hidden className="size-4" />
-          Growth is tracked from the day you connected — there is no history to
+          Growth is tracked from the day you connected - there is no history to
           backfill, so your graph fills in from now.
         </p>
       ) : null}

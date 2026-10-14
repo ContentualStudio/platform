@@ -62,10 +62,23 @@ export interface InstagramAccount {
  * `impressions` is deprecated in favour of `views`, and an account under 100
  * followers is refused the demographic metrics outright.
  */
+/**
+ * A completed window to read account insights for, e.g. one local day.
+ * Without one Meta answers for the day still in progress, which reads as
+ * near-zero for most of it.
+ */
+export interface InsightsRange {
+  readonly since: Date;
+  readonly until: Date;
+}
+
 export interface InstagramAccountInsights {
   readonly reach: number | null;
   readonly totalInteractions: number | null;
   readonly profileLinksTaps: number | null;
+  /** Times the account's content was seen; Meta's successor to impressions. */
+  readonly views: number | null;
+  readonly profileViews: number | null;
 }
 
 export interface InstagramMediaMetric {
@@ -103,6 +116,7 @@ export interface InstagramApiPort {
   fetchAccountInsights(
     accessToken: string,
     accountId: string,
+    range?: InsightsRange,
   ): Promise<InstagramResult<InstagramAccountInsights>>;
 
   fetchMediaWithInsights(

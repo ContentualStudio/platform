@@ -103,7 +103,7 @@ export function StudioBrowse({
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] pb-24">
+    <div className="w-full pb-24">
       <Link
         className="mb-7 inline-flex items-center gap-2 text-[13px] font-bold text-muted transition-colors hover:text-foreground"
         href="/studio"

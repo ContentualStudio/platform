@@ -79,7 +79,7 @@ function DataConsentRow({ granted }: { granted: boolean }) {
           <p className="text-xs text-muted">
             {consent
               ? "Contentual pulls and stores your Instagram data daily"
-              : "Paused — your history is kept, but nothing new is collected"}
+              : "Paused - your history is kept, but nothing new is collected"}
           </p>
         </div>
         <SettingsToggle

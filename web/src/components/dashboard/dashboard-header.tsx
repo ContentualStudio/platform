@@ -6,7 +6,6 @@ import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { InstagramIcon } from "@/components/settings/platform-icons";
 import { greetingFirstName, displayNameFromProfile } from "@/lib/display-name";
-import { cn } from "@/lib/utils";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
 interface DashboardHeaderProps {
@@ -95,7 +94,6 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
     }) ?? profile.user.email;
   const pageTitle = pageTitleFromPath(pathname);
   const now = useClientNow();
-  const isPrograms = pathname === "/programs";
   const firstName = firstNameFromProfile(profile);
 
   const formattedDate = now
@@ -111,21 +109,14 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
       <div className="min-w-0">
         <p className="mb-2 text-[15px] font-semibold text-muted">
           <span className="text-foreground">Today</span>
-          {formattedDate ? ` — ${formattedDate}` : null}
+          {formattedDate ? ` - ${formattedDate}` : null}
         </p>
         {pageTitle ? (
-          <h1
-            className={cn(
-              "leading-[1.15] tracking-[-0.03em] text-foreground",
-              isPrograms
-                ? "text-[32px] font-semibold"
-                : "text-[40px] font-extrabold",
-            )}
-          >
+          <h1 className="text-4xl font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground">
             {pageTitle}
           </h1>
         ) : (
-          <h1 className="text-[40px] font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground">
+          <h1 className="text-4xl font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground">
             {now ? timeGreeting(now) : "Hello"}
             {firstName ? `, ${firstName}` : ""}
           </h1>

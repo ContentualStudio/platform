@@ -122,6 +122,6 @@ export function dailyTaskEmptyState(
 
   return {
     title: "Rest day",
-    body: "There is nothing to do today. Your programme picks up again tomorrow — no streak lost, nothing to log.",
+    body: "There is nothing to do today. Your programme picks up again tomorrow - no streak lost, nothing to log.",
   };
 }

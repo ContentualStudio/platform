@@ -58,7 +58,7 @@ export function DashboardSkeleton() {
   return (
     <div aria-hidden data-skeleton className="w-full pb-14">
       <div className="flex flex-col gap-5.5">
-        <div className="h-22 rounded-xl bg-foreground/5" />
+        <div className="min-h-46 rounded-2xl bg-foreground/5" />
         <div className="grid grid-cols-1 items-center gap-4.5 xl:grid-cols-[minmax(0,1fr)_auto]">
           <div className="h-27 rounded-2xl bg-foreground/5" />
           <div className="grid grid-cols-3 gap-2">
@@ -67,14 +67,17 @@ export function DashboardSkeleton() {
             ))}
           </div>
         </div>
-        <div className="grid gap-5.5 lg:grid-cols-[1.12fr_0.88fr]">
-          <TaskCardSkeleton />
-          <div className="min-h-115 rounded-2xl bg-foreground/5" />
+        <div className="grid items-start gap-5.5 lg:grid-cols-[minmax(0,1.12fr)_minmax(360px,0.88fr)]">
+          <div className="flex flex-col gap-5.5">
+            <TaskCardSkeleton />
+            <div className="min-h-31.5 rounded-2xl bg-foreground/5" />
+          </div>
+          <div className="flex flex-col gap-5.5">
+            <div className="min-h-115 rounded-2xl bg-foreground/5" />
+            <div className="min-h-31.5 rounded-2xl bg-foreground/5" />
+          </div>
         </div>
-        <div className="grid gap-5.5 lg:grid-cols-[1.12fr_0.88fr]">
-          <div className="min-h-31.5 rounded-2xl bg-foreground/5" />
-          <div className="min-h-31.5 rounded-2xl bg-foreground/5" />
-        </div>
+        <div className="h-22 rounded-xl bg-foreground/5" />
       </div>
     </div>
   );

@@ -3,7 +3,10 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { readCallbackResult } from "@/lib/instagram-connection";
+import {
+  describeCallbackError,
+  readCallbackResult,
+} from "@/lib/instagram-connection";
 import {
   InstagramServiceError,
   startInstagramConnect,
@@ -49,21 +52,29 @@ export function ConnectInstagramStep({
       new URLSearchParams(window.location.search),
     );
 
-    // A personal account authorised too — it just cannot serve insights yet,
-    // which is the platforms screen's prompt to make, not this step's.
-    if (result.kind !== "connected" && result.kind !== "personal") {
+    if (result.kind === "none") {
       return;
     }
 
     // Clear it first, so a refresh or a back-navigation cannot replay the
-    // advance against a step the user has already moved past.
+    // advance (or the banner) against a step the user has already moved past.
     const url = new URL(window.location.href);
     url.searchParams.delete("instagram");
     url.searchParams.delete("username");
     url.searchParams.delete("accountType");
     url.searchParams.delete("limited");
+    url.searchParams.delete("reason");
     window.history.replaceState(null, "", url.toString());
 
+    // A failed authorization keeps the user on this step with a retryable
+    // banner; Connect and Skip both still work.
+    if (result.kind === "error") {
+      setError(describeCallbackError(result.reason));
+      return;
+    }
+
+    // A personal account authorised too — it just cannot serve insights yet,
+    // which is the platforms screen's prompt to make, not this step's.
     onConnected();
   }, [onConnected]);
 

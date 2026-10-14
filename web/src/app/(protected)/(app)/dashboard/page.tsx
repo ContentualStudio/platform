@@ -1,14 +1,15 @@
 import { Suspense } from "react";
-import { AlignJustify, Clock } from "lucide-react";
-import Link from "next/link";
 import { DailyCockpitDashboard } from "@/components/dashboard/daily-cockpit-dashboard";
 import { DashboardArrivalFade } from "@/components/dashboard/dashboard-arrival-fade";
+import { FirstProgrammeHome } from "@/components/dashboard/first-programme-home";
 import { ProgrammeSuggestionCta } from "@/components/dashboard/programme-suggestion-cta";
 import { DashboardSkeleton } from "@/components/dashboard/shell-skeletons";
 import { RetryBoundary } from "@/components/error/retry-boundary";
-import { Button } from "@/components/ui/button";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
+import { getEligibleProgrammesServer } from "@/lib/server-eligible-programmes";
+import { getInstagramConnectionServer } from "@/lib/server-instagram-connection";
+import { getProgrammeHistoryServer } from "@/lib/server-programme-history";
 import { getCurrentProgrammeServer } from "@/lib/server-current-programme";
 import { getProgrammeSuggestionServer } from "@/lib/server-programme-suggestion";
 import {
@@ -123,86 +124,26 @@ async function ProgrammeSuggestion() {
   ) : null;
 }
 
-function FirstChallengePrompt() {
+// The no-programme home. Each read is optional: a failure falls back to the
+// first-time wording, no tick, or no starter list rather than an error page.
+async function FirstChallengePrompt() {
+  const [history, programmes, instagram] = await Promise.all([
+    getProgrammeHistoryServer().catch(() => null),
+    getEligibleProgrammesServer().catch(() => []),
+    getInstagramConnectionServer().catch(() => null),
+  ]);
+  const hasChosenBefore = history
+    ? history.inProgress.length + history.past.length > 0
+    : false;
+  const starters = programmes
+    .filter((programme) => !programme.locked && !programme.requiresUpgrade)
+    .slice(0, 3);
+
   return (
-    <main className="w-full">
-      <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-[1.2fr_0.8fr]">
-        <div className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-2xl bg-accent p-6 text-accent-foreground min-[560px]:flex-row min-[560px]:items-center md:p-15">
-          <div>
-            <h2 className="text-fluid-md font-black leading-snug tracking-tight">
-              Start Your
-              <br />
-              First Challenge.
-            </h2>
-            <p className="mt-2 text-base text-accent-foreground/85">
-              Let&apos;s help you get set up for your first creative challenge.
-            </p>
-          </div>
-          <Button
-            asChild
-            className="shrink-0 bg-background text-foreground hover:opacity-90"
-          >
-            <Link href="/challenge-setup">Get Started</Link>
-          </Button>
-        </div>
-
-        <div className="flex min-h-[280px] flex-col items-start justify-between gap-6 rounded-2xl bg-surface p-6 min-[560px]:flex-row min-[560px]:items-center md:p-15">
-          <div>
-            <h2 className="text-fluid-sm font-black leading-snug tracking-tight text-foreground">
-              View Your
-              <br />
-              <span className="text-accent">Insights.</span>
-            </h2>
-            <p className="mt-2 text-base text-muted-foreground">
-              Set up your social accounts to activate analytics.
-            </p>
-          </div>
-          <Button className="shrink-0" variant="default">
-            Connect Accounts
-          </Button>
-        </div>
-      </div>
-
-      <h2 className="mb-3 text-3xl font-extrabold tracking-tight text-foreground">
-        Browse Popular Challenges
-      </h2>
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
-        {[
-          { title: "The Jump Start", days: "15 Day", level: "Beginner" },
-          { title: "The Foundation", days: "30 Day", level: "Intermediate" },
-          { title: "The Growth", days: "30 Day", level: "Advanced" },
-        ].map((challenge) => (
-          <div
-            className="flex min-h-[260px] flex-col rounded-2xl bg-surface p-6 text-center"
-            key={challenge.title}
-          >
-            <div className="flex w-full items-center justify-between text-sm font-semibold text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Clock aria-hidden className="size-4 opacity-60" />
-                {challenge.days}
-              </span>
-              <span className="flex items-center gap-1">
-                <AlignJustify aria-hidden className="size-4 opacity-60" />
-                {challenge.level}
-              </span>
-            </div>
-            <div className="flex flex-1 flex-col items-center justify-center">
-              <p className="text-4xl font-semibold leading-tight tracking-tight text-foreground">
-                {challenge.title}
-              </p>
-              <p className="mb-4 font-georgia text-3xl italic leading-none text-muted-foreground">
-                Challenge
-              </p>
-              <Button
-                className="bg-border text-foreground hover:opacity-80"
-                size="sm"
-              >
-                View Plan
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </main>
+    <FirstProgrammeHome
+      accountsConnected={Boolean(instagram?.connected)}
+      hasChosenBefore={hasChosenBefore}
+      programmes={starters}
+    />
   );
 }

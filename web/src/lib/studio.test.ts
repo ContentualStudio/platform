@@ -365,7 +365,7 @@ test("each For-you branch has its own copy", () => {
     ),
     {
       heading: "Fresh from the library",
-      subcopy: "No programme in progress — here are the newest lessons.",
+      subcopy: "No programme in progress - here are the newest lessons.",
     },
   );
   assert.deepEqual(
@@ -373,7 +373,7 @@ test("each For-you branch has its own copy", () => {
     {
       heading: "For you",
       subcopy:
-        "Nothing lines up with day 4 of your programme yet — the full library is open.",
+        "Nothing lines up with day 4 of your programme yet - the full library is open.",
     },
   );
   assert.deepEqual(

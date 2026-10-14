@@ -107,6 +107,29 @@ test("follower.milestone accepts every declared tier and rejects a non-tier", ()
   );
 });
 
+// The api emits these with the enrolment's pinned version whenever it has
+// one; a strict schema without the field rejected every versioned journey.
+test("journey payloads accept an optional programme version", () => {
+  const completed = { userId: "user-1", programmeId: "first-take" };
+  const task = { ...completed, taskId: "task-1", contentType: "video" };
+
+  for (const [schema, payload] of [
+    [eventPayloadSchemas["task.completed"], task],
+    [eventPayloadSchemas["programme.completed"], completed],
+  ] as const) {
+    assert.equal(schema.safeParse(payload).success, true);
+    assert.equal(
+      schema.safeParse({ ...payload, programmeVersionId: "first-take-v1" })
+        .success,
+      true,
+    );
+    assert.equal(
+      schema.safeParse({ ...payload, programmeVersionId: "" }).success,
+      false,
+    );
+  }
+});
+
 test("marks only grant_call as author-time rejected", () => {
   const rejected = Object.entries(contentEngineCatalogue.effects)
     .filter(([, definition]) => !definition.authorTimeAllowed)

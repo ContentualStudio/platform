@@ -38,6 +38,8 @@ const user: AuthenticatedUser = {
 };
 
 let dataSource: DataSource;
+// The active journey's ledger key: progress rows are filed under it.
+let enrolmentId: string;
 let evaluatorBehaviour: (eventId: string) => void = () => {};
 
 const evaluator: ContentEventEvaluator = {
@@ -111,6 +113,7 @@ beforeEach(async () => {
     "programme_week_completion",
     "user_streak",
     "user_level",
+    "programme_enrolment",
     "challenge_setup",
     "user_profile",
   ]) {
@@ -145,6 +148,16 @@ beforeEach(async () => {
      VALUES ($1, now(), $2, $3, now(), now())`,
     [USER_ID, PROGRAMME_ID, PROGRAMME_VERSION_ID],
   );
+  // Tasks resolve from the active enrolment, not the setup row.
+  const [enrolment] = (await dataSource.query(
+    `INSERT INTO "programme_enrolment"
+       ("userId", "programmeSlug", "programmeVersionId", "status", "startedAt",
+        "currentDay", "durationDays", "day1ScheduledFor")
+     VALUES ($1, $2, $3, 'active', now(), 1, 15, current_date)
+     RETURNING "id"`,
+    [USER_ID, PROGRAMME_ID, PROGRAMME_VERSION_ID],
+  )) as { id: string }[];
+  enrolmentId = enrolment!.id;
 });
 
 after(async () => {
@@ -158,6 +171,7 @@ after(async () => {
     "programme_week_completion",
     "user_streak",
     "user_level",
+    "programme_enrolment",
     "challenge_setup",
     "user_profile",
   ]) {
@@ -176,9 +190,9 @@ test(
     for (let index = 0; index < 9; index += 1) {
       await dataSource.query(
         `INSERT INTO "programme_task_progress"
-           ("userId", "programmeId", "taskId", "outcome", "weekIndex", "contentType", "localDate")
-         VALUES ($1, $2, $3, 'completed', 1, 'video', $4::date)`,
-        [USER_ID, PROGRAMME_ID, `seed-task-${index}`, isoDaysAgo(10)],
+           ("assignmentId", "userId", "programmeId", "taskId", "outcome", "weekIndex", "contentType", "localDate")
+         VALUES ($5, $1, $2, $3, 'completed', 1, 'video', $4::date)`,
+        [USER_ID, PROGRAMME_ID, `seed-task-${index}`, isoDaysAgo(10), enrolmentId],
       );
     }
 
@@ -203,15 +217,16 @@ test(
     const result = await service.completeTask(user, LAST_TASK_ID);
     assert.equal(result.recorded, true);
 
+    // Sorted: all four share one transaction's `now()`, so `createdAt` ties.
     const rows = await outboxRows();
     assert.deepEqual(
-      rows.map((row) => row.eventName),
+      rows.map((row) => row.eventName).sort(),
       [
         eventNameTokens.taskCompleted,
         eventNameTokens.weekCompleted,
         eventNameTokens.streakReached,
         eventNameTokens.levelChanged,
-      ],
+      ].sort(),
     );
     assert.ok(
       rows.every((row) => row.status === "pending"),
@@ -251,13 +266,19 @@ test("replaying the same completion twice records the fact once", { skip }, asyn
 });
 
 test("completing an unassigned/unstarted task is rejected before any write", { skip }, async () => {
+  // "Under way" is the active enrolment now, not the setup row's start time.
   await dataSource.query(
     `UPDATE "challenge_setup" SET "programmeStartedAt" = NULL WHERE "userId" = $1`,
     [USER_ID],
   );
+  await dataSource.query(`DELETE FROM "programme_enrolment" WHERE "userId" = $1`, [
+    USER_ID,
+  ]);
   const { service } = buildService();
 
-  await assert.rejects(() => service.completeTask(user, LAST_TASK_ID));
+  await assert.rejects(() => service.completeTask(user, LAST_TASK_ID), {
+    response: { code: "NO_ACTIVE_PROGRAMME", message: "No programme is currently under way." },
+  });
 
   const rows = await dataSource.query(
     `SELECT COUNT(*) AS "count" FROM "programme_task_progress" WHERE "userId" = $1`,
@@ -273,6 +294,9 @@ test(
     const migration = new ProgrammeTaskProgress1784700000000();
     const runner = dataSource.createQueryRunner();
     await runner.connect();
+    // Always rolled back: replaying an old migration on the shared test
+    // database would otherwise drop every column later migrations added.
+    await runner.startTransaction();
 
     try {
       await migration.down(runner);
@@ -299,12 +323,8 @@ test(
           ),
         /CHK_programme_task_progress_outcome/,
       );
-
-      await runner.query(
-        `DELETE FROM "programme_task_progress" WHERE "userId" = $1`,
-        [USER_ID],
-      );
     } finally {
+      await runner.rollbackTransaction();
       await runner.release();
     }
   },

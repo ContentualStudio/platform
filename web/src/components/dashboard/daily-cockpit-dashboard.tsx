@@ -54,34 +54,6 @@ interface DailyCockpitDashboardProps {
 }
 
 type Outcome = "completed" | "skipped";
-type DashboardVariant = "daily" | "visual" | "momentum";
-
-const DASHBOARD_VARIANT_KEY = "contentual-dashboard-variant-v1";
-
-const DASHBOARD_VARIANTS: Record<
-  DashboardVariant,
-  { number: string; label: string; title: string; description: string }
-> = {
-  daily: {
-    number: "01",
-    label: "Daily cockpit",
-    title: "01 · Daily cockpit",
-    description: "Balanced around one task, one check-in and one next step.",
-  },
-  visual: {
-    number: "02",
-    label: "Visual focus",
-    title: "02 · Visual focus",
-    description: "Image-led and editorial, with the weekly pulse kept close at hand.",
-  },
-  momentum: {
-    number: "03",
-    label: "Momentum board",
-    title: "03 · Momentum board",
-    description:
-      "Compact and progress-led, with status and supporting signals up front.",
-  },
-};
 
 const DAY_TYPE_LABELS: Record<string, string> = {
   push: "Push",
@@ -117,7 +89,6 @@ export function DailyCockpitDashboard({
     () => resolveSelectedDay(progress, todayDateKey),
     [progress, todayDateKey],
   );
-  const [variant, setVariant] = React.useState<DashboardVariant>("daily");
   const [selectedDay, setSelectedDay] = React.useState(defaultDay);
   const selectedCalendarDay = progress.days[selectedDay - 1];
   const selectedTask = taskForDay(tasks, selectedDay);
@@ -157,25 +128,6 @@ export function DailyCockpitDashboard({
   const canInteract =
     dayState === "active" && Boolean(selectedTask) && !recordedOutcome;
   const streakDays = Math.max(0, progress.currentDay - 1);
-  const variantMeta = DASHBOARD_VARIANTS[variant];
-  const isVisual = variant === "visual";
-  const isMomentum = variant === "momentum";
-
-  React.useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(DASHBOARD_VARIANT_KEY);
-
-      if (
-        stored === "daily" ||
-        stored === "visual" ||
-        stored === "momentum"
-      ) {
-        setVariant(stored);
-      }
-    } catch {
-      // Switching still works without storage.
-    }
-  }, []);
 
   React.useEffect(() => {
     setSelectedDay(resolveSelectedDay(progress, todayDateKey));
@@ -273,78 +225,38 @@ export function DailyCockpitDashboard({
     setFeedback("Save activity to record today's outcome.");
   }
 
-  function switchVariant(next: DashboardVariant) {
-    setVariant(next);
-
-    try {
-      window.localStorage.setItem(DASHBOARD_VARIANT_KEY, next);
-    } catch {
-      // Preference is optional.
-    }
-  }
-
-  const visualStatusPills = (
-    <div className="grid min-h-44 flex-1 grid-cols-2 grid-rows-[auto_minmax(0,1fr)] gap-2 min-[1100px]:min-h-0 min-[1100px]:grid-rows-[88px_minmax(0,1fr)]">
-      <StatusPill
-        icon={CalendarDays}
-        label="Current programme"
-        progressBar
-        progressPercent={Math.max(progress.progressPercent, 4)}
-        value={`Day ${progress.currentDay || 1} of ${progress.totalDays}`}
-        variant="visual"
-      />
-      <StatusPill
-        icon={Flame}
-        label="Current rhythm"
-        value={`${streakDays} day streak`}
-        variant="visual"
-      />
-      <StatusPill
-        icon={Clock}
-        label={programmeTitle}
-        value={`${progress.progressPercent}% complete`}
-        variant="visual"
-      />
-    </div>
-  );
-
-  const statusPills = isVisual ? (
-    visualStatusPills
-  ) : (
+  const statusPills = (
     <>
       <StatusPill
         icon={CalendarDays}
         label="Current programme"
         value={`Day ${progress.currentDay || 1} of ${progress.totalDays}`}
-        variant={variant}
       />
       <StatusPill
         icon={Flame}
         label="Current rhythm"
         value={`${streakDays} day streak`}
-        variant={variant}
       />
       <StatusPill
         icon={Clock}
         label={programmeTitle}
         value={`${progress.progressPercent}% complete`}
-        variant={variant}
       />
     </>
   );
 
+  function outcomeForDay(dayNumber: number | null): Outcome | null {
+    const task = dayNumber ? taskForDay(tasks, dayNumber) : undefined;
+    return task ? (recordedOutcomes[task.id]?.outcome ?? null) : null;
+  }
+
   const calendarStrip = (
     <div
       aria-label="This week's programme activity"
-      className={cn(
-        "grid grid-cols-7 gap-2 rounded-[24px] border border-border bg-background p-2.5",
-        isVisual && "gap-1 p-1.75",
-        isMomentum && "bg-surface",
-      )}
+      className="grid grid-cols-7 gap-2 rounded-[24px] border border-border bg-background p-2.5"
     >
       {visibleDays.map((day) => (
         <DayButton
-          compact={isVisual}
           day={day}
           key={day.date}
           onSelect={() => {
@@ -352,6 +264,8 @@ export function DailyCockpitDashboard({
               setSelectedDay(day.dayNumber);
             }
           }}
+          outcome={outcomeForDay(day.dayNumber)}
+          hasTask={day.dayNumber ? Boolean(taskForDay(tasks, day.dayNumber)) : false}
           selected={day.dayNumber === selectedDay}
           todayDateKey={todayDateKey}
         />
@@ -362,20 +276,12 @@ export function DailyCockpitDashboard({
   const editorialStrip = (
     <section
       aria-label="Today's programme focus"
-      className={cn(
-        "relative flex min-h-46 items-end overflow-hidden rounded-[28px] px-7 py-6.5 text-white",
-        !isMomentum && !isVisual && "mb-5.5",
-        isVisual &&
-          "mb-5.5 min-h-87.5 px-9 py-9 min-[1100px]:mb-0 min-[1100px]:h-full",
-      )}
+      className="relative flex min-h-46 items-end overflow-hidden rounded-[28px] px-7 py-6.5 text-white"
     >
       <Image
         alt=""
         aria-hidden
-        className={cn(
-          "object-cover object-[center_45%]",
-          isVisual && "object-[58%_center]",
-        )}
+        className="object-cover object-[center_45%]"
         fill
         priority
         sizes="(min-width: 1024px) 900px, 100vw"
@@ -389,24 +295,18 @@ export function DailyCockpitDashboard({
         aria-hidden
         className="absolute inset-0 bg-[linear-gradient(135deg,rgba(249,86,22,0.22),transparent_52%)]"
       />
-      <div className={cn("relative z-1 max-w-140", isVisual && "max-w-120")}>
+      <div className="relative z-1 max-w-140">
         <div className="mb-2.5 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.1em]">
           <i className="size-1.5 rounded-full bg-accent" />
           Day {progress.currentDay || 1} · {programmeTitle}
         </div>
         <h2
-          className={cn(
-            "mb-1.5 text-[29px] leading-[1.08] tracking-tight",
-            isVisual && "max-w-97.5 text-[42px]",
-          )}
+          className="mb-1.5 text-[29px] leading-[1.08] tracking-tight"
         >
           {selectedTask?.title ?? "One clear action today."}
         </h2>
         <p
-          className={cn(
-            "max-w-120 text-sm text-white/78",
-            isVisual && "max-w-92.5 text-[15px]",
-          )}
+          className="max-w-120 text-sm text-white/78"
         >
           {selectedTask
             ? taskDescription(selectedTask, programmeDescription)
@@ -416,50 +316,28 @@ export function DailyCockpitDashboard({
     </section>
   );
 
-  const taskCtaClass = cn(
-    "relative h-11.5 rounded-full bg-accent px-5.5 text-sm font-bold text-white hover:opacity-90",
-    isMomentum && "bg-[#111] hover:opacity-100",
-  );
+  const taskCtaClass = "relative h-11.5 rounded-full bg-accent px-5.5 text-sm font-bold text-white hover:opacity-90";
 
   const taskCard = (
     <section
       aria-labelledby="today-task-title"
-      className={cn(
-        "relative min-h-115 w-full overflow-hidden rounded-[30px] bg-surface p-7.5",
-        isVisual && "shadow-[inset_4px_0_0_var(--accent)]",
-        isMomentum && "bg-accent text-white",
-      )}
+      className="relative min-h-115 w-full overflow-hidden rounded-[30px] bg-surface p-7.5"
     >
-      {isMomentum ? (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-11 -bottom-18 size-65 rounded-full border-[48px] border-white/9"
-        />
-      ) : null}
       <p
-        className={cn(
-          "relative mb-2 text-[11px] font-extrabold uppercase tracking-[0.09em] text-accent",
-          isMomentum && "text-white",
-        )}
+        className="relative mb-2 text-[11px] font-extrabold uppercase tracking-[0.09em] text-accent"
       >
         Today&apos;s task
       </p>
       <div className="relative mb-4 flex flex-wrap items-start justify-between gap-5">
         <div>
           <h2
-            className={cn(
-              "text-[30px] font-bold leading-[1.12] tracking-tight text-foreground",
-              isMomentum && "text-white",
-            )}
+            className="text-[30px] font-bold leading-[1.12] tracking-tight text-foreground"
             id="today-task-title"
           >
             {selectedTask?.title ?? emptyState.title}
           </h2>
           <p
-            className={cn(
-              "mt-2 text-sm leading-relaxed text-muted",
-              isMomentum && "text-white/78",
-            )}
+            className="mt-2 text-sm leading-relaxed text-muted"
           >
             {selectedTask
               ? taskDescription(selectedTask, programmeDescription)
@@ -467,7 +345,7 @@ export function DailyCockpitDashboard({
           </p>
         </div>
         <TaskStateBadge
-          inverted={isMomentum}
+          inverted={false}
           isRestDay={isRestDay}
           outcome={recordedOutcome?.outcome ?? null}
           state={dayState}
@@ -475,16 +353,13 @@ export function DailyCockpitDashboard({
       </div>
 
       {selectedTask ? (
-        <TaskMeta inverted={isMomentum} task={selectedTask} />
+        <TaskMeta inverted={false} task={selectedTask} />
       ) : null}
 
       {steps.length > 0 ? (
         <>
           <div
-            className={cn(
-              "relative mb-2 flex justify-between gap-3.5 text-xs font-semibold text-muted",
-              isMomentum && "text-white/78",
-            )}
+            className="relative mb-2 flex justify-between gap-3.5 text-xs font-semibold text-muted"
           >
             <span>
               {stepCount} of {steps.length} steps complete
@@ -494,16 +369,10 @@ export function DailyCockpitDashboard({
             ) : null}
           </div>
           <div
-            className={cn(
-              "relative mb-5 h-1.5 overflow-hidden rounded-full bg-border",
-              isMomentum && "bg-white/28",
-            )}
+            className="relative mb-5 h-1.5 overflow-hidden rounded-full bg-border"
           >
             <div
-              className={cn(
-                "h-full rounded-full bg-accent transition-[width] duration-300",
-                isMomentum && "bg-white",
-              )}
+              className="h-full rounded-full bg-accent transition-[width] duration-300"
               style={{ width: `${stepProgress}%` }}
             />
           </div>
@@ -522,9 +391,6 @@ export function DailyCockpitDashboard({
                     complete
                       ? "text-foreground"
                       : "text-muted hover:border-border hover:text-foreground",
-                    isMomentum &&
-                      "bg-black/14 text-white/72 hover:border-transparent hover:text-white",
-                    isMomentum && complete && "text-white",
                     !canInteract && "cursor-default opacity-70",
                   )}
                   disabled={!canInteract}
@@ -536,11 +402,6 @@ export function DailyCockpitDashboard({
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-transparent",
                       complete && "border-success bg-success text-white",
-                      isMomentum &&
-                        "border-white/32 bg-black/12 text-transparent",
-                      isMomentum &&
-                        complete &&
-                        "border-white bg-white text-accent",
                     )}
                   >
                     {complete ? (
@@ -692,105 +553,82 @@ export function DailyCockpitDashboard({
     </section>
   );
 
-  const lowerGrid = (
-    <div
-      className={cn(
-        "grid gap-5.5 lg:grid-cols-[1.12fr_0.88fr]",
-        isMomentum && "mb-4",
-        isVisual && "min-[1100px]:col-span-2",
-      )}
-    >
-      <section
-        className={cn(
-          "flex min-h-31.5 items-center justify-between gap-5.5 rounded-[30px] bg-surface px-6.5 py-6",
-          isMomentum && "bg-foreground text-background",
-        )}
-      >
-        <div>
-          <p
-            className={cn(
-              "text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted",
-              isMomentum && "text-background/58",
-            )}
-          >
-            Up next
-          </p>
-          <p
-            className={cn(
-              "mt-1 text-[22px] font-extrabold tracking-tight text-foreground",
-              isMomentum && "text-background",
-            )}
-          >
-            {nextTask?.title ?? "Programme complete"}
-          </p>
-          <p
-            className={cn(
-              "mt-1 text-xs text-muted",
-              isMomentum && "text-background/58",
-            )}
-          >
-            {nextTask
-              ? `Unlocks on day ${dayNumberOf(nextTask)}`
-              : "You have reached the final day."}
-          </p>
-          {/* The planning surface: this card names one day, the week-ahead
-              view names the next six. */}
-          <Link
-            className={cn(
-              "mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent transition-opacity hover:opacity-80",
-              isMomentum && "text-background",
-            )}
-            href="/week-ahead"
-          >
-            See the week ahead
-            <ArrowRight aria-hidden className="size-3.5" />
-          </Link>
-          <Link
-            className={cn(
-              "mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent transition-opacity hover:opacity-80",
-              isMomentum && "text-background",
-            )}
-            href="/programs/available"
-          >
-            Browse programmes
-            <ArrowRight aria-hidden className="size-3.5" />
-          </Link>
-        </div>
-        {nextTask ? (
-          <Button
-            aria-label="Preview next task"
-            className={cn(
-              "size-11.5 shrink-0 rounded-full bg-background hover:bg-accent hover:text-white",
-              isMomentum && "bg-accent text-white hover:opacity-90",
-            )}
-            onClick={() => setSelectedDay(dayNumberOf(nextTask))}
-            size="icon"
-            type="button"
-            variant="outline"
-          >
-            <ArrowRight aria-hidden className="size-4" />
-          </Button>
-        ) : null}
-      </section>
-
-      <WeeklyMomentumCard />
-    </div>
+  const upNextCard = (
+    <section className="flex min-h-31.5 items-center justify-between gap-5.5 rounded-[30px] bg-surface px-6.5 py-6">
+      <div>
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted">
+          Up next
+        </p>
+        <p className="mt-1 text-[22px] font-extrabold tracking-tight text-foreground">
+          {nextTask?.title ?? "Programme complete"}
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          {nextTask
+            ? `Unlocks on day ${dayNumberOf(nextTask)}`
+            : "You have reached the final day."}
+        </p>
+        {/* The planning surface: this card names one day, the week-ahead
+            view names the next six. */}
+        <Link
+          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
+          href="/week-ahead"
+        >
+          See the week ahead
+          <ArrowRight aria-hidden className="size-3.5" />
+        </Link>
+        <Link
+          className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
+          href="/programs/available"
+        >
+          Browse programmes
+          <ArrowRight aria-hidden className="size-3.5" />
+        </Link>
+      </div>
+      {nextTask ? (
+        <Button
+          aria-label="Preview next task"
+          className="size-11.5 shrink-0 rounded-full bg-background hover:bg-accent hover:text-white"
+          onClick={() => setSelectedDay(dayNumberOf(nextTask))}
+          size="icon"
+          type="button"
+          variant="outline"
+        >
+          <ArrowRight aria-hidden className="size-4" />
+        </Button>
+      ) : null}
+    </section>
   );
 
   return (
-    <main className="w-full pb-14" data-dashboard-variant={variant}>
-      <div
-        className={cn(
-          "flex flex-col gap-5.5",
-          isVisual &&
-            "min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1.4fr)_minmax(310px,0.6fr)] min-[1100px]:items-stretch",
-        )}
-      >
+    <main className="w-full pb-14">
+      <div className="flex flex-col gap-5.5">
+        {editorialStrip}
+
+        <section
+          aria-label="Your current programme status"
+          className="grid grid-cols-1 items-center gap-4.5 xl:grid-cols-[minmax(0,1fr)_auto]"
+        >
+          <div className="shrink-0">{calendarStrip}</div>
+          <div className="flex items-stretch gap-2 max-xl:grid max-xl:grid-cols-3">
+            {statusPills}
+          </div>
+        </section>
+
+        {/* Up next sits under today's task and the weekly pulse under the
+            check-in, so each column reads top-down as one thread. */}
+        <div className="grid items-start gap-5.5 lg:grid-cols-[minmax(0,1.12fr)_minmax(360px,0.88fr)]">
+          <div className="flex min-w-0 flex-col gap-5.5">
+            {taskCard}
+            {upNextCard}
+          </div>
+          <div className="flex min-w-0 flex-col gap-5.5">
+            {checkInCard}
+            <WeeklyMomentumCard />
+          </div>
+        </div>
+
         <Link
-          className={cn(
-            "group flex min-h-22 items-center gap-5 rounded-xl bg-accent/10 px-6.5 py-4 transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-0.5 hover:bg-accent/15 hover:shadow-[0_16px_34px_rgb(249_86_22/0.18)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-            isVisual && "min-[1100px]:col-span-2",
-          )}
+          className="group flex min-h-22 items-center gap-5 rounded-xl bg-accent/10 px-6.5 py-4 transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-0.5 hover:bg-accent/15 hover:shadow-[0_16px_34px_rgb(249_86_22/0.18)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           href="/programs/history"
         >
           <span
@@ -811,90 +649,6 @@ export function DailyCockpitDashboard({
             </span>
           </span>
         </Link>
-        <section
-          aria-label="Dashboard concept switcher"
-          className={cn(
-            "flex flex-col items-start justify-between gap-3 rounded-[22px] border border-border bg-surface p-3.5 pl-5 pr-4 lg:flex-row lg:items-center lg:gap-6",
-            isVisual && "min-[1100px]:col-span-2",
-          )}
-        >
-          <div aria-live="polite" className="min-w-55">
-            <span className="mb-0.5 block text-[9px] font-extrabold uppercase tracking-[0.1em] text-accent">
-              Compare dashboard concepts
-            </span>
-            <strong className="block text-[15px] leading-tight text-foreground">
-              {variantMeta.title}
-            </strong>
-            <p className="mt-0.5 text-[11px] leading-snug text-muted">
-              {variantMeta.description}
-            </p>
-          </div>
-          <div
-            aria-label="Choose a dashboard concept"
-            className="flex w-full items-center gap-1.5 rounded-[18px] bg-background p-1 lg:w-auto"
-            role="tablist"
-          >
-            {(Object.keys(DASHBOARD_VARIANTS) as DashboardVariant[]).map((key) => (
-              <VariantTab
-                active={variant === key}
-                key={key}
-                label={DASHBOARD_VARIANTS[key].label}
-                number={DASHBOARD_VARIANTS[key].number}
-                onSelect={() => switchVariant(key)}
-              />
-            ))}
-          </div>
-        </section>
-
-        {!isMomentum ? editorialStrip : null}
-
-        <section
-          aria-label="Your current programme status"
-          className={cn(
-            "gap-4.5",
-            !isVisual &&
-              !isMomentum &&
-              "mb-5.5 grid grid-cols-1 items-center xl:grid-cols-[minmax(0,1fr)_auto]",
-            isVisual &&
-              "mb-5.5 flex min-h-0 flex-col gap-3 rounded-[28px] bg-surface p-4.5 min-[1100px]:mb-0 min-[1100px]:min-h-87.5",
-            isMomentum &&
-              "mb-4 grid grid-cols-1 rounded-[28px] bg-surface p-4 xl:grid-cols-[minmax(370px,0.9fr)_minmax(440px,1.1fr)]",
-          )}
-        >
-          {isMomentum ? (
-            <div className="grid h-22.5 grid-cols-3 gap-2 xl:order-1">
-              {statusPills}
-            </div>
-          ) : null}
-
-          <div className={cn("shrink-0", isMomentum && "xl:order-2")}>
-            {calendarStrip}
-          </div>
-
-          {!isMomentum && !isVisual ? (
-            <div className="flex items-stretch gap-2 max-xl:grid max-xl:grid-cols-3">
-              {statusPills}
-            </div>
-          ) : null}
-
-          {isVisual ? statusPills : null}
-        </section>
-
-        {isMomentum ? lowerGrid : null}
-
-        <div
-          className={cn(
-            "grid gap-5.5 lg:grid-cols-[minmax(0,1.12fr)_minmax(360px,0.88fr)]",
-            isVisual && "min-[1100px]:col-span-2",
-            isMomentum && "mb-0",
-            !isMomentum && "mb-5.5",
-          )}
-        >
-          {taskCard}
-          {checkInCard}
-        </div>
-
-        {!isMomentum ? lowerGrid : null}
       </div>
     </main>
   );
@@ -913,58 +667,23 @@ function resolveSelectedDay(
   );
 }
 
-function VariantTab({
-  active = false,
-  label,
-  number,
-  onSelect,
-}: {
-  active?: boolean;
-  label: string;
-  number: string;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      aria-selected={active}
-      className={cn(
-        "flex min-h-10.5 flex-1 items-center justify-center gap-2 rounded-[14px] px-3.25 py-2.25 text-[11px] font-bold transition-colors lg:flex-none",
-        active
-          ? "bg-foreground text-background shadow-[0_7px_18px_rgba(0,0,0,0.1)]"
-          : "text-muted hover:text-foreground",
-      )}
-      onClick={onSelect}
-      role="tab"
-      type="button"
-    >
-      <span
-        className={cn(
-          "grid size-5.5 place-items-center rounded-lg text-[9px]",
-          active ? "bg-accent text-white" : "bg-surface text-muted",
-        )}
-      >
-        {number}
-      </span>
-      {label}
-    </button>
-  );
-}
-
 function DayButton({
   day,
+  hasTask,
+  outcome,
   selected,
   todayDateKey,
   onSelect,
-  compact = false,
 }: {
   day: CalendarStripDay;
+  hasTask: boolean;
+  outcome: Outcome | null;
   selected: boolean;
   todayDateKey: string;
   onSelect: () => void;
-  compact?: boolean;
 }) {
   const isToday = day.date === todayDateKey;
-  const statusLabel = dayStatusLabel(day, todayDateKey);
+  const statusLabel = dayStatusLabel(day, todayDateKey, hasTask, outcome);
 
   return (
     <button
@@ -973,8 +692,7 @@ function DayButton({
         day.dayNumber ? `, day ${day.dayNumber}` : ""
       }${isToday ? ", today" : ""}`}
       className={cn(
-        "flex min-w-0 flex-col items-center justify-center gap-px rounded-[18px] border-0 font-inherit transition-[transform,background,color,box-shadow] duration-200",
-        compact ? "h-15.25 rounded-[14px]" : "h-17",
+        "flex h-17 min-w-0 flex-col items-center justify-center gap-px rounded-[18px] border-0 font-inherit transition-[transform,background,color,box-shadow] duration-200",
         DAY_STATUS_CLASS[statusLabel],
         selected && !isToday && "ring-2 ring-accent/40",
         !day.dayNumber && "cursor-default",
@@ -984,21 +702,14 @@ function DayButton({
       type="button"
     >
       <span className="text-[9px] font-extrabold uppercase">
-        {isToday && compact ? "Today" : day.weekdayLabel}
+        {day.weekdayLabel}
       </span>
-      <span
-        className={cn(
-          "font-bold leading-none",
-          compact ? "text-[17px]" : "text-[21px]",
-        )}
-      >
+      <span className="text-[21px] font-bold leading-none">
         {day.dayOfMonth}
       </span>
-      {!compact ? (
-        <span className="mt-0.5 min-h-2.75 text-[8px] font-extrabold uppercase tracking-wide">
-          {statusLabel}
-        </span>
-      ) : null}
+      <span className="mt-0.5 min-h-2.75 text-[8px] font-extrabold uppercase tracking-wide">
+        {statusLabel}
+      </span>
     </button>
   );
 }
@@ -1010,93 +721,51 @@ const DAY_STATUS_CLASS = {
   // Green text on the light mint; on the dark green fill the pale green text
   // washes out, so dark mode reads white instead.
   Done: "bg-tint-green-soft text-tint-green hover:-translate-y-0.5 dark:text-foreground",
+  Skipped: "bg-surface text-muted hover:-translate-y-0.5 hover:text-foreground",
+  "Not logged": "bg-surface text-muted hover:-translate-y-0.5 hover:text-foreground",
   Rest: "bg-surface text-muted hover:-translate-y-0.5 hover:text-foreground",
 } as const;
 
 type DayStatus = keyof typeof DAY_STATUS_CLASS;
 
-function dayStatusLabel(day: CalendarStripDay, todayDateKey: string): DayStatus {
+// Green is earned: a past day only reads "Done" when its task was logged as
+// completed, so the strip is a record of the work rather than of the calendar.
+function dayStatusLabel(
+  day: CalendarStripDay,
+  todayDateKey: string,
+  hasTask: boolean,
+  outcome: Outcome | null,
+): DayStatus {
   if (day.date === todayDateKey) {
     return "Today";
   }
 
-  if (!day.isProgrammeDay) {
+  if (!day.isProgrammeDay || !hasTask) {
     return "Rest";
   }
 
-  if (day.state === "elapsed" || day.state === "completed") {
+  if (outcome === "completed") {
     return "Done";
   }
 
-  if (day.date < todayDateKey) {
-    return "Done";
+  if (outcome === "skipped") {
+    return "Skipped";
   }
 
-  return "Rest";
+  return day.date < todayDateKey ? "Not logged" : "Rest";
 }
 
 function StatusPill({
   icon: Icon,
   label,
   value,
-  variant = "daily",
-  progressBar = false,
-  progressPercent = 0,
 }: {
   icon: typeof CalendarDays;
   label: string;
   value: string;
-  variant?: DashboardVariant;
-  progressBar?: boolean;
-  progressPercent?: number;
 }) {
-  const isVisual = variant === "visual";
-  const isMomentum = variant === "momentum";
-
-  if (isVisual && progressBar) {
-    return (
-      <div className="relative col-span-2 flex min-h-22 items-center gap-2.5 overflow-hidden rounded-[20px] border border-border bg-background px-3.5 py-3.5 pb-5.75">
-        <span className="grid size-8.5 shrink-0 place-items-center rounded-xl bg-surface text-accent">
-          <Icon aria-hidden className="size-4.25" />
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold leading-tight text-foreground">
-            {value}
-          </p>
-          <p className="mt-0.5 text-[10px] text-muted">{label}</p>
-        </div>
-        <div
-          aria-hidden
-          className="absolute right-3.5 bottom-2.75 left-3.5 h-1 overflow-hidden rounded-full bg-border"
-        >
-          <div
-            className="h-full rounded-full bg-accent"
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (isVisual) {
-    return (
-      <div className="flex h-full min-h-0 flex-col justify-center gap-1.75 rounded-[20px] border border-border bg-background p-3.5">
-        <span className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-surface text-accent">
-          <Icon aria-hidden className="size-4.25" />
-        </span>
-        <p className="text-lg font-bold leading-tight text-foreground">{value}</p>
-        <p className="text-[10px] text-muted">{label}</p>
-      </div>
-    );
-  }
-
   return (
-    <div
-      className={cn(
-        "relative flex min-w-28 items-center gap-2.5 rounded-[20px] border border-border bg-background px-3.5 py-3.25",
-        isMomentum && "h-full min-w-0",
-      )}
-    >
+    <div className="relative flex min-w-28 items-center gap-2.5 rounded-[20px] border border-border bg-background px-3.5 py-3.25">
       <span className="grid size-8.5 shrink-0 place-items-center rounded-xl bg-surface text-accent">
         <Icon aria-hidden className="size-4.25" />
       </span>
@@ -1419,7 +1088,7 @@ function resolvedCopy(record: ProgrammeTaskProgress) {
   const what =
     record.outcome === "completed"
       ? "Completed"
-      : "Skipped — this day is at risk, and the programme carries on";
+      : "Skipped - this day is at risk, and the programme carries on";
 
   return stamp ? `${what} at ${stamp}.` : `${what}.`;
 }

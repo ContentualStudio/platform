@@ -65,6 +65,9 @@ export function ChallengeSetupExperience({
   if (step.kind === "recommendation" && step.status.assignedProgramme) {
     return (
       <RecommendationScreen
+        onChooseAlternative={(slug) =>
+          router.replace(`/programs/${encodeURIComponent(slug)}/welcome`)
+        }
         onContinue={() => router.replace("/challenge-setup/welcome")}
         programme={step.status.assignedProgramme}
       />

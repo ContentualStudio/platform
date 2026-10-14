@@ -39,3 +39,7 @@ packages/design-check/
 
 # Local mkcert certificates (yarn dev:web:https)
 .certs/
+
+# Full-size design source exports (kept locally, too large for git)
+design/source/
+design/assets/media/welcome-video.mp4

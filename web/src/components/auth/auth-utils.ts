@@ -4,7 +4,7 @@ export function maskEmail(email: string) {
   const [name, domain] = email.split("@");
 
   if (!name || !domain) {
-    return "—";
+    return "-";
   }
 
   if (name.length <= 2) {

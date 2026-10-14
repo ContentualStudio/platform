@@ -1,6 +1,9 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  followerTicks,
+  growthWindowRange,
+  growthWindowTicks,
   followerGrowthResponseSchema,
   growthChange,
   growthWindowPoints,
@@ -20,10 +23,13 @@ const growth: ConnectedFollowerGrowth = {
 };
 
 test("a window counts back from the user's today, today included", () => {
-  assert.deepEqual(growthWindowPoints(growth, 7), [
-    { day: "Oct 25", value: 1_150 },
-    { day: "Oct 31", value: 1_200 },
-  ]);
+  assert.deepEqual(
+    growthWindowPoints(growth, 7).map(({ day, value }) => ({ day, value })),
+    [
+      { day: "Oct 25", value: 1_150 },
+      { day: "Oct 31", value: 1_200 },
+    ],
+  );
   // 30 days ending Oct 31 starts on Oct 2, so Oct 1 falls outside.
   assert.deepEqual(
     growthWindowPoints(growth, 30).map((point) => point.value),
@@ -44,12 +50,12 @@ test("day labels never shift with the viewer's timezone", () => {
 test("the change is the latest in-window value minus the earliest", () => {
   assert.deepEqual(
     growthChange([
-      { day: "Oct 1", value: 1_000 },
-      { day: "Oct 31", value: 1_200 },
+      { time: 0, day: "Oct 1", value: 1_000 },
+      { time: 0, day: "Oct 31", value: 1_200 },
     ]),
     { change: 200, percent: 20 },
   );
-  assert.deepEqual(growthChange([{ day: "Oct 1", value: 500 }]), {
+  assert.deepEqual(growthChange([{ time: 0, day: "Oct 1", value: 500 }]), {
     change: 0,
     percent: 0,
   });
@@ -71,4 +77,31 @@ test("a disconnected response carries no history", () => {
   assert.throws(() =>
     followerGrowthResponseSchema.parse({ connected: false, today: "2026-10-31" }),
   );
+});
+
+test("the window spans its full length ending today", () => {
+  const [start, end] = growthWindowRange("2026-10-31", 30);
+
+  assert.equal(new Date(start).toISOString().slice(0, 10), "2026-10-02");
+  assert.equal(new Date(end).toISOString().slice(0, 10), "2026-10-31");
+});
+
+test("axis ticks count back from today so the last tick is today", () => {
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+  assert.equal(growthWindowTicks("2026-10-31", 7).length, 7);
+  assert.deepEqual(growthWindowTicks("2026-10-31", 30).map(day), [
+    "2026-10-03",
+    "2026-10-10",
+    "2026-10-17",
+    "2026-10-24",
+    "2026-10-31",
+  ]);
+  assert.equal(day(growthWindowTicks("2026-10-31", 90).at(-1) ?? 0), "2026-10-31");
+});
+
+test("follower ticks are round, padded around the data, and never negative", () => {
+  assert.deepEqual(followerTicks([455]), [440, 450, 460, 470]);
+  assert.deepEqual(followerTicks([1_000, 1_200]), [800, 1_000, 1_200, 1_400]);
+  assert.deepEqual(followerTicks([0, 3]), [0, 5, 10, 15]);
 });

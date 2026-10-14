@@ -70,11 +70,35 @@ const GET_LIVE_CONNECTION_FOR_ANALYTICS_SQL = `
   LIMIT 1
 `;
 
+// The latest pull of any kind, metrics or not: a pull for a personal account
+// still completes, it just has nothing to report.
+const GET_LAST_PULL_SQL = `
+  SELECT max("pulledAt") AS "pulledAt"
+  FROM "instagram_account_metric"
+  WHERE "userId" = $1
+`;
+
+// How long after a connect the page treats an absent pull as "still running".
+// Past this the pull has failed or stalled, and the sweep will catch up, so
+// the page falls back to its ordinary "next daily update" wording.
+const INITIAL_SYNC_WINDOW_MS = 10 * 60_000;
+
 const GET_LATEST_SNAPSHOT_SQL = `
   SELECT "localDate", "followerCount"
   FROM "follower_snapshot"
   WHERE "userId" = $1 AND "platform" = $2
   ORDER BY "localDate" DESC, "recordedAt" DESC
+  LIMIT 1
+`;
+
+// The most recent day the daily pull got account insights for. Insights are
+// per day (period=day), so these are "yesterday's" numbers, not totals.
+const GET_LATEST_ACCOUNT_METRIC_SQL = `
+  SELECT "localDate"::text AS "localDate", "reach", "totalInteractions",
+         "views", "profileViews"
+  FROM "instagram_account_metric"
+  WHERE "userId" = $1 AND "metricsAvailable"
+  ORDER BY "localDate" DESC, "pulledAt" DESC
   LIMIT 1
 `;
 
@@ -182,10 +206,27 @@ export interface SyncFollowersResult {
 
 export interface AnalyticsSnapshotResult {
   readonly connected: boolean;
+  /**
+   * True while the first pull after a connect is still running: connected in
+   * the last few minutes and no pull completed since. Lets the analytics page
+   * say "pulling your data" and refresh, instead of reading as empty.
+   */
+  readonly syncing: boolean;
   readonly snapshot: {
     readonly followers: number;
     readonly followerDeltaWeek: number | null;
     readonly connectedSince: string;
+    /**
+     * The latest day's account insights; null until the first daily pull
+     * returns them. Each metric is null when Instagram did not report it.
+     */
+    readonly latestDay: {
+      readonly localDate: string;
+      readonly reach: number | null;
+      readonly interactions: number | null;
+      readonly views: number | null;
+      readonly profileViews: number | null;
+    } | null;
   } | null;
 }
 
@@ -376,39 +417,65 @@ export class InstagramService {
     );
 
     if (!connection) {
-      return { connected: false, snapshot: null };
+      return { connected: false, syncing: false, snapshot: null };
     }
 
+    const [latestResult, lastPullResult] = await Promise.all([
+      this.dataSource.query(GET_LATEST_SNAPSHOT_SQL, [userId, PLATFORM]),
+      this.dataSource.query(GET_LAST_PULL_SQL, [userId]),
+    ]);
     const [latest] = returnedRows<{
       localDate: string;
       followerCount: number;
-    }>(
-      await this.dataSource.query(GET_LATEST_SNAPSHOT_SQL, [
-        userId,
-        PLATFORM,
-      ]),
+    }>(latestResult);
+    const [lastPull] = returnedRows<{ pulledAt: Date | string | null }>(
+      lastPullResult,
+    );
+    const syncing = initialSyncPending(
+      new Date(connection.connectedAt),
+      lastPull?.pulledAt ? new Date(lastPull.pulledAt) : null,
+      new Date(),
     );
 
     if (!latest) {
-      return { connected: true, snapshot: null };
+      return { connected: true, syncing, snapshot: null };
     }
 
-    const [previousWeek] = returnedRows<{ followerCount: number }>(
-      await this.dataSource.query(GET_PREVIOUS_WEEK_SNAPSHOT_SQL, [
+    const [previousWeekResult, latestDayResult] = await Promise.all([
+      this.dataSource.query(GET_PREVIOUS_WEEK_SNAPSHOT_SQL, [
         userId,
         PLATFORM,
         latest.localDate,
       ]),
-    );
+      this.dataSource.query(GET_LATEST_ACCOUNT_METRIC_SQL, [userId]),
+    ]);
+    const [previousWeek] = returnedRows<{ followerCount: number }>(previousWeekResult);
+    const [latestDay] = returnedRows<{
+      localDate: string;
+      reach: number | null;
+      totalInteractions: number | null;
+      views: number | null;
+      profileViews: number | null;
+    }>(latestDayResult);
 
     return {
       connected: true,
+      syncing,
       snapshot: {
         followers: latest.followerCount,
         followerDeltaWeek: previousWeek
           ? latest.followerCount - previousWeek.followerCount
           : null,
         connectedSince: new Date(connection.connectedAt).toISOString(),
+        latestDay: latestDay
+          ? {
+              localDate: latestDay.localDate,
+              reach: latestDay.reach,
+              interactions: latestDay.totalInteractions,
+              views: latestDay.views,
+              profileViews: latestDay.profileViews,
+            }
+          : null,
       },
     };
   }
@@ -525,4 +592,22 @@ export class InstagramService {
 
     return reachedTiers;
   }
+}
+
+/**
+ * Whether the pull a connect starts is still outstanding: the connection is
+ * recent and nothing has been pulled since it was made. A reconnect counts as
+ * a fresh connection, so rows from an earlier one do not end the wait.
+ */
+export function initialSyncPending(
+  connectedAt: Date,
+  lastPulledAt: Date | null,
+  now: Date,
+): boolean {
+  const recentlyConnected =
+    now.getTime() - connectedAt.getTime() < INITIAL_SYNC_WINDOW_MS;
+  const pulledSinceConnect =
+    lastPulledAt !== null && lastPulledAt.getTime() >= connectedAt.getTime();
+
+  return recentlyConnected && !pulledSinceConnect;
 }

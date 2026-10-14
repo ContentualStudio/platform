@@ -84,7 +84,7 @@ export function StudioHome({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] pb-24">
+    <div className="w-full pb-24">
       <header className="mb-[38px] flex flex-wrap items-end justify-between gap-7">
         <div>
           {/* The app header renders this route's <h1>; repeating it here gave

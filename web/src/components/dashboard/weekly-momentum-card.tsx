@@ -55,7 +55,7 @@ export function WeeklyMomentumCard() {
           Weekly momentum
         </p>
         <p className="mt-1 text-[31px] font-black leading-none tracking-tight text-accent">
-          {loading ? "—" : label ?? "Connect accounts"}
+          {loading ? "-" : label ?? "Connect accounts"}
           {!loading && label ? (
             <span className="ml-2 text-lg font-bold text-foreground">
               followers

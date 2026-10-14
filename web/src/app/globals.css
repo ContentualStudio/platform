@@ -391,6 +391,16 @@ code {
     outline-offset: 3px;
   }
 
+  @keyframes auth-fade-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
   @keyframes auth-fade-slide-in {
     from {
       opacity: 0;
@@ -532,6 +542,12 @@ code {
 @layer components {
   .auth-screen-enter {
     animation: auth-fade-slide-in 300ms ease;
+  }
+
+  /* For steps that carry a full-viewport fixed background: a transform on the
+     step would re-anchor that background to the step and slide its edge in. */
+  .auth-screen-fade {
+    animation: auth-fade-in 320ms ease;
   }
 
   .onboarding-cee-hop {

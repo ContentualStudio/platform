@@ -119,7 +119,7 @@ export const SEED_OUTPUTS: TaskOutput[] = [
     id: "pt",
     lastModified: "2025-10-06",
     name: "Practice Tape",
-    preview: "2:14 recording — reviewed by Cee AI.",
+    preview: "2:14 recording - reviewed by Cee AI.",
     status: "draft",
     tags: ["practice"],
     task: "Speaking Practice",

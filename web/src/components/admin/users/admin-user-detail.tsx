@@ -172,7 +172,7 @@ export async function AdminUserProgress({ params }: { params: IdParams }) {
 
   return (
     <Panel title="Streak & level">
-      <dl className="grid grid-cols-2 gap-4">
+      <dl className="grid grid-cols-3 gap-4">
         <Stat
           icon={
             progress.currentStreak > 0 ? (
@@ -184,9 +184,6 @@ export async function AdminUserProgress({ params }: { params: IdParams }) {
         />
         <Stat label="Longest streak" value={days(progress.longestStreak)} />
         <Stat label="Level" value={progress.level} />
-        {/* Shown in place of "total points", which the product doesn't have;
-            it is the number the level is based on. Pending client feedback. */}
-        <Stat label="Tasks completed" value={progress.lifetimeCompletions.toLocaleString("en-GB")} />
       </dl>
     </Panel>
   );
@@ -298,7 +295,7 @@ function InstagramDetails({ instagram }: { instagram: AdminUserInstagram }) {
           {instagram.lastSyncedAt ? formatDay(instagram.lastSyncedAt) : "No successful sync yet"}
         </Row>
         {/* Consent is stored per connection, so it lives here rather than in
-            an account-wide panel. Pending client feedback. */}
+            an account-wide panel (confirmed with the client). */}
         <Row label="Data consent">
           {instagram.consent.granted
             ? `Granted${instagram.consent.grantedAt ? ` ${formatDay(instagram.consent.grantedAt)}` : ""}`

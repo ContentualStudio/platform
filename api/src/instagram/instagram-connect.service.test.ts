@@ -7,6 +7,7 @@ import {
   type InstagramApiPort,
 } from "./instagram-api.port";
 import { InstagramConnectService } from "./instagram-connect.service";
+import type { InstagramDailyPullJob } from "./instagram-daily-pull.job";
 import type { InstagramOauthService } from "./instagram-oauth.service";
 import type { InstagramTokenService } from "./instagram-token.service";
 import type { InstagramService } from "./instagram.service";
@@ -19,12 +20,14 @@ interface Options {
   readonly exchange?: { ok: true; accessToken: string; expiresInSeconds: number } | { ok: false; error: string };
   readonly accountType?: "professional" | "personal";
   readonly accountFails?: boolean;
+  readonly pullFails?: boolean;
 }
 
 function build(options: Options = {}) {
   const stored: unknown[] = [];
   const connects: { userId: string; credential: string }[] = [];
   const statements: { sql: string; params: readonly unknown[] }[] = [];
+  const pulls: { userId: string; localDate: string }[] = [];
 
   const oauth = {
     consumeState: async () =>
@@ -74,11 +77,29 @@ function build(options: Options = {}) {
     },
   } as unknown as DataSource;
 
+  const dailyPull = {
+    run: async (userId: string, localDate: string) => {
+      pulls.push({ userId, localDate });
+      if (options.pullFails) {
+        throw new Error("Instagram insights read failed: upstream 500");
+      }
+      return "succeeded" as const;
+    },
+  } as unknown as InstagramDailyPullJob;
+
   return {
-    service: new InstagramConnectService(dataSource, instagram, oauth, tokens, api),
+    service: new InstagramConnectService(
+      dataSource,
+      instagram,
+      oauth,
+      tokens,
+      api,
+      dailyPull,
+    ),
     stored,
     connects,
     statements,
+    pulls,
   };
 }
 
@@ -120,6 +141,22 @@ test("a cancelled authorization stores no token and does not connect", async () 
   assert.equal(outcome.reason, "cancelled");
   assert.equal(stored.length, 0);
   assert.equal(connects.length, 0);
+});
+
+// The failure still knows where the user started, so the callback can send
+// them back to that flow rather than to /platforms.
+test("a failure after the state is consumed carries its return path", async () => {
+  const { service } = build({
+    state: { userId: USER, dataConsent: true, returnPath: "/challenge-setup" },
+  });
+
+  const outcome = await service.completeAuthorization({
+    state: "s",
+    error: "access_denied",
+  });
+
+  assert.ok(!outcome.ok);
+  assert.equal(outcome.returnPath, "/challenge-setup");
 });
 
 test("a missing or already-used state is refused before anything else runs", async () => {
@@ -221,4 +258,36 @@ test("recheck never grants consent", async () => {
   );
 
   assert.equal(record?.params[3], false);
+});
+
+test("a successful connect pulls the account's data straight away", async () => {
+  const { service, pulls } = build();
+
+  const outcome = await service.completeAuthorization({ code: "code", state: "state" });
+  await service.initialPull;
+
+  assert.equal(outcome.ok, true);
+  assert.equal(pulls.length, 1);
+  assert.equal(pulls[0]?.userId, USER);
+  assert.match(pulls[0]?.localDate ?? "", /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("a failed initial pull leaves the connect successful", async () => {
+  const { service, pulls } = build({ pullFails: true });
+
+  const outcome = await service.completeAuthorization({ code: "code", state: "state" });
+  await service.initialPull;
+
+  assert.equal(outcome.ok, true);
+  assert.equal(pulls.length, 1);
+});
+
+test("a failed connect does not pull", async () => {
+  const { service, pulls } = build({ accountFails: true });
+
+  const outcome = await service.completeAuthorization({ code: "code", state: "state" });
+  await service.initialPull;
+
+  assert.equal(outcome.ok, false);
+  assert.equal(pulls.length, 0);
 });

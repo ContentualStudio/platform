@@ -7,9 +7,21 @@ import { cn } from "@/lib/utils";
 
 const BALL_FRACTION = 0.346;
 
+type CeeExpression = "idle" | "looking" | "yes" | "idea";
+
+// One-shots play once and hold their last frame; the rest loop.
+const ONE_SHOT: ReadonlySet<CeeExpression> = new Set(["yes", "idea"]);
+
+// "idea" (the lightbulb) is specified but its Lottie has not been delivered
+// yet. Until /brand/cee/cee_idea.json exists, a failed load falls back to the
+// "yes" nod so the moment still reads as a result.
+const FALLBACK: Partial<Record<CeeExpression, CeeExpression>> = {
+  idea: "yes",
+};
+
 interface CeeMascotProps {
   className?: string;
-  expression?: "idle" | "looking" | "yes";
+  expression?: CeeExpression;
   size?: number;
 }
 
@@ -42,14 +54,25 @@ export function CeeMascot({
         return;
       }
 
-      animation = lottie.loadAnimation({
-        autoplay: true,
-        container: host,
-        loop: expression !== "yes",
-        path: `/brand/cee/cee_${expression}.json`,
-        renderer: "svg",
-      });
-      animation.addEventListener("DOMLoaded", () => setIsReady(true));
+      const load = (name: CeeExpression) => {
+        animation?.destroy();
+        animation = lottie.loadAnimation({
+          autoplay: true,
+          container: host,
+          loop: !ONE_SHOT.has(name),
+          path: `/brand/cee/cee_${name}.json`,
+          renderer: "svg",
+        });
+        animation.addEventListener("DOMLoaded", () => setIsReady(true));
+        animation.addEventListener("data_failed", () => {
+          const fallback = FALLBACK[name];
+          if (fallback && !cancelled) {
+            load(fallback);
+          }
+        });
+      };
+
+      load(expression);
     });
 
     return () => {

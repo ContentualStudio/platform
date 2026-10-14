@@ -311,6 +311,9 @@ test("the outbox migration is reversible and round-trips its columns", { skip },
   const migration = new ContentEngineEvents1784690000000();
   const runner = dataSource.createQueryRunner();
   await runner.connect();
+  // Always rolled back: replaying an old migration on the shared test
+  // database would otherwise drop every column later migrations added.
+  await runner.startTransaction();
 
   try {
     await migration.down(runner);
@@ -386,12 +389,8 @@ test("the outbox migration is reversible and round-trips its columns", { skip },
         ),
       /CHK_content_engine_events_status/,
     );
-
-    await runner.query(
-      `DELETE FROM "content_engine_events" WHERE "id" = $1`,
-      ["migration-round-trip"],
-    );
   } finally {
+    await runner.rollbackTransaction();
     await runner.release();
   }
 });

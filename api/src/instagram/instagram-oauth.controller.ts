@@ -173,7 +173,7 @@ export class InstagramOauthController {
     // Only a path from our own state row is ever honoured, so the callback
     // cannot be turned into an open redirect by a crafted query string.
     const path =
-      outcome.ok && outcome.returnPath?.startsWith("/")
+      outcome.returnPath?.startsWith("/") && !outcome.returnPath.startsWith("//")
         ? outcome.returnPath
         : "/platforms";
     const url = new URL(path, webOrigin);

@@ -1,8 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { returnedRows } from "../../content-engine/returned-rows";
-import { levelForCompletions } from "../../gamification/levels";
-import { COUNT_LIFETIME_COMPLETIONS_SQL } from "../../programme-tasks/programme-task.service";
+import { baseLevel } from "../../gamification/levels";
 import type { PlatformConnectionEntity } from "../../instagram/entities/platform-connection.entity";
 import { currentStreak, streakStateFrom } from "./admin-user-row";
 
@@ -43,8 +42,7 @@ const CONNECTION_SQL = `
 `;
 
 // "Last successful sync" is the latest daily pull that returned metrics —
-// recorded already, so no separate sync column is kept. (Agreed default,
-// pending client confirmation.)
+// recorded already, so no separate sync column is kept.
 const LAST_SYNC_SQL = `
   SELECT max("pulledAt") AS "lastSyncedAt"
     FROM "instagram_account_metric"
@@ -54,13 +52,9 @@ const LAST_SYNC_SQL = `
 export interface AdminUserProgress {
   currentStreak: number;
   longestStreak: number;
+  // The ticket also asked for total points and streak freeze state; the
+  // product has neither, and the client chose to leave them out for now.
   level: string;
-  /**
-   * Distinct completed tasks — the number the level is derived from. Shown in
-   * place of "total points", which the product does not have. (Agreed
-   * default, pending client confirmation; there is likewise no streak freeze.)
-   */
-  lifetimeCompletions: number;
 }
 
 export interface AdminUserBadge {
@@ -81,8 +75,8 @@ export interface AdminUserPlatform {
     lastSyncedAt: string | null;
     /**
      * The data consent recorded on this connection. Consent is stored per
-     * connection, so it is shown here rather than as an account-wide panel.
-     * (Agreed default, pending client confirmation.)
+     * connection, so it is shown here rather than as an account-wide panel
+     * (confirmed with the client).
      */
     consent: { granted: boolean; grantedAt: string | null };
   } | null;
@@ -95,10 +89,6 @@ export class AdminUserDetailService {
   constructor(private readonly dataSource: DataSource) {}
 
   async progress(userId: string, now = new Date()): Promise<AdminUserProgress> {
-    const [streakResult, countResult] = await Promise.all([
-      this.dataSource.query(STREAK_SQL, [userId]),
-      this.dataSource.query(COUNT_LIFETIME_COMPLETIONS_SQL, [userId]),
-    ]);
     const [row] = returnedRows<{
       currentLength: number | null;
       longestLength: number | null;
@@ -106,9 +96,7 @@ export class AdminUserDetailService {
       brokenAt: Date | null;
       timezone: string | null;
       level: string | null;
-    }>(streakResult);
-    const [{ count }] = returnedRows<{ count: string }>(countResult);
-    const lifetimeCompletions = Number(count);
+    }>(await this.dataSource.query(STREAK_SQL, [userId]));
 
     return {
       currentStreak: currentStreak(
@@ -121,10 +109,9 @@ export class AdminUserDetailService {
         now,
       ),
       longestStreak: row?.longestLength ?? 0,
-      // A user who has never completed a task has no level row yet; they are
-      // at the level zero completions gives.
-      level: row?.level ?? levelForCompletions(lifetimeCompletions),
-      lifetimeCompletions,
+      // The level row is written on a user's first completed task, so a user
+      // without one has completed none and sits at the base level.
+      level: row?.level ?? baseLevel,
     };
   }
 

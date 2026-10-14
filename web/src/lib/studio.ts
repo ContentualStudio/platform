@@ -364,7 +364,7 @@ export function forYouSectionCopy(
   if (selection.kind === "general") {
     return {
       heading: "Fresh from the library",
-      subcopy: "No programme in progress — here are the newest lessons.",
+      subcopy: "No programme in progress - here are the newest lessons.",
     };
   }
 
@@ -373,8 +373,8 @@ export function forYouSectionCopy(
       heading: "For you",
       subcopy:
         context.currentDay > 0
-          ? `Nothing lines up with day ${context.currentDay} of your programme yet — the full library is open.`
-          : "Nothing lines up with your programme yet — the full library is open.",
+          ? `Nothing lines up with day ${context.currentDay} of your programme yet - the full library is open.`
+          : "Nothing lines up with your programme yet - the full library is open.",
     };
   }
 

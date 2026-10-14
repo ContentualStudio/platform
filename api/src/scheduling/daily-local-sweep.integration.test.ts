@@ -246,13 +246,16 @@ test("a failed run is not retried until its backoff has passed", { skip }, async
 
 test("a failed run is retried after its backoff has passed", { skip }, async () => {
   await seed("UTC");
-  let attempts = 0;
+  // Counted per user: both seeded users are served on every tick, and each
+  // one's first attempt fails.
+  const attempts = new Map<string, number>();
   const sweep = new DailyLocalSweepService(dataSource, [
     job({
-      run: async () => {
-        attempts += 1;
+      run: async (userId) => {
+        const attempt = (attempts.get(userId) ?? 0) + 1;
+        attempts.set(userId, attempt);
 
-        if (attempts === 1) {
+        if (attempt === 1) {
           throw new Error("nope");
         }
 
@@ -262,7 +265,10 @@ test("a failed run is retried after its backoff has passed", { skip }, async () 
   ]);
 
   await sweep.tick(0);
-  assert.equal(attempts, 1);
+  assert.deepEqual(
+    USERS.map((userId) => attempts.get(userId)),
+    [1, 1],
+  );
 
   await dataSource.query(
     `UPDATE "daily_local_sweep_run"
@@ -272,6 +278,10 @@ test("a failed run is retried after its backoff has passed", { skip }, async () 
   );
   await sweep.tick(0);
 
-  assert.equal(attempts, 2, "a failed run is re-offered after backoff");
+  assert.deepEqual(
+    USERS.map((userId) => attempts.get(userId)),
+    [2, 2],
+    "a failed run is re-offered after backoff",
+  );
   assert.ok((await runRows()).every((row) => row.status === "succeeded"));
 });

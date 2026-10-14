@@ -7,7 +7,11 @@ import { deriveChallengeProgress } from "@/lib/challenge-progress";
 import { getDashboardRenderTime } from "@/lib/dashboard-render-time";
 import { parseProgramsTab } from "@/lib/programs";
 import { getCurrentProgrammeServer } from "@/lib/server-current-programme";
-import { getProgrammeTasksServer } from "@/lib/server-programme-tasks";
+import { getEligibleProgrammesServer } from "@/lib/server-eligible-programmes";
+import {
+  getProgrammeTaskProgressServer,
+  getProgrammeTasksServer,
+} from "@/lib/server-programme-tasks";
 import { loadStageContext } from "@/lib/stage-gate";
 
 export default function ProgramsPage({
@@ -27,23 +31,32 @@ async function ProgramsContent({
 }: {
   searchParams: PageProps<"/programs">["searchParams"];
 }) {
-  // All three are independent — the api resolves the enrolment itself for
-  // tasks — so they go together rather than in three serial round trips.
-  const [{ profile, setup }, current, tasks, params] = await Promise.all([
-    loadStageContext(),
-    getCurrentProgrammeServer(),
-    getProgrammeTasksServer(),
-    searchParams as Promise<Record<string, string | string[] | undefined>>,
-  ]);
+  // All independent - the api resolves the enrolment itself for tasks - so
+  // they go together rather than in serial round trips. The eligible list only
+  // feeds the "All Programmes" tab, so its failure is contained to that tab.
+  const [{ profile, setup }, current, tasks, taskProgress, programmes, params] =
+    await Promise.all([
+      loadStageContext(),
+      getCurrentProgrammeServer(),
+      getProgrammeTasksServer(),
+      getProgrammeTaskProgressServer(),
+      getEligibleProgrammesServer().catch(() => null),
+      searchParams as Promise<Record<string, string | string[] | undefined>>,
+    ]);
+
   if (!current) {
-    // No journey under way: either nothing assigned yet, or one finished and
-    // no new one started. The setup record says which prompt to show.
-    redirect(
-      setup?.programmeStarted
-        ? "/programs/available"
-        : setup?.assignedProgramme
-          ? "/challenge-setup/welcome"
-          : "/challenge-setup",
+    // Nothing assigned yet: the questionnaire comes first. Otherwise the
+    // catalogue is the page, as the "All Programmes" tab.
+    if (!setup?.setupCompleted) {
+      redirect("/challenge-setup");
+    }
+
+    return (
+      <ProgramsView
+        initialTab="programmes"
+        programme={null}
+        programmes={programmes}
+      />
     );
   }
 
@@ -62,7 +75,9 @@ async function ProgramsContent({
     <ProgramsView
       initialTab={parseProgramsTab(params.tab)}
       programme={current.programme}
+      programmes={programmes}
       progress={progress}
+      taskProgress={taskProgress}
       tasks={tasks}
     />
   );

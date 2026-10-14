@@ -10,6 +10,8 @@ import databaseConfig from "../../config/database.config";
 import appDataSource from "../../database/data-source";
 import { assertDisposableTestDatabase } from "../../database/test-database-guard";
 import { ChallengeSetupService } from "../challenge-setup.service";
+import { noopProductAnalytics } from "../../observability/product-analytics.port";
+import { MatchingRollout } from "./matching-rollout";
 import { ProgrammeAssignmentRepository } from "./programme-assignment.repository";
 import { ProgrammeContentRepository } from "./programme-content.repository";
 import { ProgrammeMatcher } from "./programme-matcher";
@@ -67,6 +69,9 @@ function buildService() {
       completeActiveInTransaction: async () => undefined,
     } as never,
     { startRefusal: async () => null } as never,
+    // This suite proves the published reader. The default rollout mode is
+    // shadow, where the legacy matcher's answer is the one recorded.
+    new MatchingRollout(noopProductAnalytics, undefined, "published"),
   );
 }
 
@@ -216,13 +221,14 @@ beforeEach(async () => {
 
   await unpublishProgramme();
   await unpublishMatchingSetup();
+  // The setup row references its assignment, so it goes first.
+  await dataSource.query(`DELETE FROM "challenge_setup" WHERE "userId" = $1`, [
+    USER_ID,
+  ]);
   await dataSource.query(
     `DELETE FROM "programme_assignment" WHERE "userId" = $1`,
     [USER_ID],
   );
-  await dataSource.query(`DELETE FROM "challenge_setup" WHERE "userId" = $1`, [
-    USER_ID,
-  ]);
   await dataSource.query(`DELETE FROM "user_profile" WHERE "userId" = $1`, [
     USER_ID,
   ]);

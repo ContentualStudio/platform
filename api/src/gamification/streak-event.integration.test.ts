@@ -164,6 +164,9 @@ test(
     const migration = new GamificationState1784710000000();
     const runner = dataSource.createQueryRunner();
     await runner.connect();
+    // Always rolled back: replaying an old migration on the shared test
+    // database would otherwise drop every column later migrations added.
+    await runner.startTransaction();
 
     try {
       await migration.down(runner);
@@ -189,9 +192,8 @@ test(
           ),
         /CHK_user_streak_current_length/,
       );
-
-      await runner.query(`DELETE FROM "user_streak" WHERE "userId" = $1`, [USER_ID]);
     } finally {
+      await runner.rollbackTransaction();
       await runner.release();
     }
   },

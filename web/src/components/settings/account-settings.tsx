@@ -216,7 +216,7 @@ function SubscriptionSection({
       if (attempts >= CONFIRM_POLL_ATTEMPTS) {
         setConfirming(false);
         setError(
-          "Your payment is taking a moment to confirm. Refresh in a minute — if it still shows Free, contact support.",
+          "Your payment is taking a moment to confirm. Refresh in a minute - if it still shows Free, contact support.",
         );
         return;
       }
@@ -568,7 +568,7 @@ function ReferralSection({
         description={
           referral
             ? referral.enabled
-              ? `${referral.link} — a free month for you when someone you refer subscribes.`
+              ? `${referral.link} - a free month for you when someone you refer subscribes.`
               : referral.link
             : "Your referral link will appear here."
         }

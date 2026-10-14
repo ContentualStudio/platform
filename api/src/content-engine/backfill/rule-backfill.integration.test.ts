@@ -338,8 +338,9 @@ test("a user condition is read from app Postgres, same as live", { skip }, async
   await seedStreak(USERS[0], { length: 10 });
   await seedStreak(USERS[1], { length: 10 });
   await dataSource.query(
-    `INSERT INTO "programme_completion" ("userId", "programmeId", "completionOrdinal")
-     VALUES ($1, 'programme-1', 1)`,
+    `INSERT INTO "programme_completion"
+       ("assignmentId", "userId", "programmeId", "completionOrdinal")
+     VALUES (gen_random_uuid(), $1, 'programme-1', 1)`,
     [USERS[0]],
   );
 

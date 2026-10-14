@@ -4,6 +4,7 @@ import type { DataSource } from "typeorm";
 import {
   apiFailure,
   apiSuccess,
+  type InsightsRange,
   type InstagramApiPort,
 } from "./instagram-api.port";
 import { InstagramDailyPullJob } from "./instagram-daily-pull.job";
@@ -24,6 +25,7 @@ interface Options {
   readonly accountFails?: "auth" | "transient";
   readonly insightsFail?: "permission" | "transient";
   readonly mediaFail?: "permission" | "transient";
+  readonly timezone?: string | null;
 }
 
 function build(options: Options = {}) {
@@ -31,6 +33,7 @@ function build(options: Options = {}) {
   const statusWrites: string[] = [];
   const syncs: string[] = [];
   const storedTokens: unknown[] = [];
+  const insightRanges: (InsightsRange | undefined)[] = [];
 
   const issuedAt = new Date(Date.now() - (options.tokenAgeMs ?? 60_000));
 
@@ -77,10 +80,22 @@ function build(options: Options = {}) {
             followerCount: 1200,
             accountType: options.accountType ?? "professional",
           }),
-    fetchAccountInsights: async () =>
-      options.insightsFail
+    fetchAccountInsights: async (
+      _token: string,
+      _accountId: string,
+      range?: InsightsRange,
+    ) => {
+      insightRanges.push(range);
+      return options.insightsFail
         ? apiFailure(options.insightsFail, "insights failed")
-        : apiSuccess({ reach: 640, totalInteractions: 96, profileLinksTaps: null }),
+        : apiSuccess({
+            reach: 640,
+            totalInteractions: 96,
+            profileLinksTaps: null,
+            views: 1_500,
+            profileViews: 30,
+          });
+    },
     fetchMediaWithInsights: async () =>
       options.mediaFail
         ? apiFailure(options.mediaFail, "media failed")
@@ -112,6 +127,9 @@ function build(options: Options = {}) {
   const dataSource = {
     query: async (sql: string, params?: readonly unknown[]) => {
       statements.push({ sql, params: params ?? [] });
+      if (sql.includes(`FROM "user_profile"`)) {
+        return [{ timezone: "timezone" in options ? options.timezone : "Europe/London" }];
+      }
       return [[], 1];
     },
   } as unknown as DataSource;
@@ -122,6 +140,7 @@ function build(options: Options = {}) {
     statusWrites,
     syncs,
     storedTokens,
+    insightRanges,
   };
 }
 
@@ -218,7 +237,7 @@ test("an account downgraded to personal records, prompts and does not error", as
   assert.ok(metric);
   assert.equal(metric.params[2], 1200, "the follower count is still stored");
   assert.equal(metric.params[3], null, "no professional-only metric is invented");
-  assert.equal(metric.params[6], false, "the row records that insights were unavailable");
+  assert.equal(metric.params[8], false, "the row records that insights were unavailable");
 
   assert.equal(
     statements.some((entry) =>
@@ -240,7 +259,35 @@ test("a gated insights refusal writes what is available and omits the rest", asy
   assert.ok(metric);
   assert.equal(metric.params[2], 1200);
   assert.equal(metric.params[3], null);
-  assert.equal(metric.params[6], false);
+  assert.equal(metric.params[8], false);
+  // Nothing describes yesterday, so the row stays on the run's own day.
+  assert.equal(metric.params[1], DATE);
+});
+
+test("account insights are read for the last completed local day", async () => {
+  const { job, statements, insightRanges } = build({ timezone: "Europe/London" });
+
+  assert.equal(await job.run(USER, DATE), "succeeded");
+
+  // 24 Aug 2026 in London (BST): 23:00 UTC on the 23rd to 23:00 UTC on the 24th.
+  assert.equal(insightRanges.length, 1);
+  assert.equal(insightRanges[0]?.since.toISOString(), "2026-08-23T23:00:00.000Z");
+  assert.equal(insightRanges[0]?.until.toISOString(), "2026-08-24T23:00:00.000Z");
+
+  const metric = accountMetric(statements);
+
+  assert.ok(metric);
+  assert.equal(metric.params[1], "2026-08-24", "filed under the day it describes");
+  assert.equal(metric.params[3], 640);
+});
+
+test("a user without a timezone gets UTC day boundaries", async () => {
+  const { job, insightRanges } = build({ timezone: null });
+
+  await job.run(USER, DATE);
+
+  assert.equal(insightRanges[0]?.since.toISOString(), "2026-08-24T00:00:00.000Z");
+  assert.equal(insightRanges[0]?.until.toISOString(), "2026-08-25T00:00:00.000Z");
 });
 
 test("a gated media refusal does not fail the run", async () => {

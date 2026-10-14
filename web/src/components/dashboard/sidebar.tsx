@@ -92,8 +92,8 @@ export function DashboardSidebar() {
         href="/dashboard/cee-ai"
       >
         <Image alt="" aria-hidden="true" height={20} src="/brand/onboarding-character.png" width={20} />
-        Cee
-        <span className="ml-auto rounded bg-border px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-muted">
+        <span className="whitespace-nowrap">Cee AI</span>
+        <span className="ml-auto shrink-0 whitespace-nowrap rounded bg-border px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-muted">
           Coming Soon
         </span>
       </Link>

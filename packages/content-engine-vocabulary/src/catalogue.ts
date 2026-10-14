@@ -156,6 +156,10 @@ export interface FieldDefinition {
 
 const requiredId = z.string().trim().min(1);
 const nonNegativeInteger = z.number().int().nonnegative();
+// The immutable programme version the journey is pinned to. Optional because a
+// journey started outside matching may have none. Carried for traceability,
+// not offered as a rule field, so it is absent from `eventFields`.
+const programmeVersionId = requiredId.optional();
 const positiveInteger = z.number().int().positive();
 
 // Built from `followerMilestoneTiers` rather than restating the three
@@ -171,6 +175,7 @@ export const eventPayloadSchemas = {
       programmeId: requiredId,
       taskId: requiredId,
       contentType: requiredId,
+      programmeVersionId,
     })
     .strict(),
   "task.skipped": z
@@ -185,7 +190,7 @@ export const eventPayloadSchemas = {
     .object({ userId: requiredId, programmeId: requiredId })
     .strict(),
   "programme.completed": z
-    .object({ userId: requiredId, programmeId: requiredId })
+    .object({ userId: requiredId, programmeId: requiredId, programmeVersionId })
     .strict(),
   "programme.count_reached": z
     .object({ userId: requiredId, count: positiveInteger })

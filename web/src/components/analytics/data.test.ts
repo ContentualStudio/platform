@@ -1,8 +1,9 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
+import type { AnalyticsSnapshot } from "@/lib/analytics-snapshot";
 import {
-  ANALYTICS_FIXTURE,
   defaultWindowFor,
+  engagementRate,
   formatSignedPercent,
   growthSummaryLabel,
   periodChangePercent,
@@ -22,17 +23,54 @@ test("period change is the delta as a percent of the previous value", () => {
   assert.equal(periodChangePercent(50, 50), null);
 });
 
+const SNAPSHOT: AnalyticsSnapshot = {
+  connectedSince: "2026-10-08T09:00:00.000Z",
+  followerDeltaWeek: 342,
+  followers: 12847,
+  latestDay: {
+    localDate: "2026-10-08",
+    reach: 2000,
+    interactions: 96,
+    views: 24300,
+    profileViews: 1892,
+  },
+};
+
 test("snapshot KPIs use Instagram metrics in the design order", () => {
-  const kpis = snapshotKpis(ANALYTICS_FIXTURE.snapshot);
+  const kpis = snapshotKpis(SNAPSHOT);
 
   assert.deepEqual(
     kpis.map((kpi) => kpi.id),
-    ["impressions", "profileVisits", "engagementRate", "followers"],
+    ["views", "profileVisits", "engagementRate", "followers"],
   );
-  assert.equal(kpis[0].title, "Total Impressions");
-  assert.equal(kpis[3].title, "Followers");
+  assert.deepEqual(
+    kpis.map((kpi) => kpi.value),
+    ["24.3K", "1.9K", "4.8%", "12.8K"],
+  );
   assert.equal(kpis[3].changePercent?.toFixed(1), "2.7");
   assert.ok(kpis.slice(0, 3).every((kpi) => kpi.changePercent === null));
+});
+
+test("unreported day metrics read as a dash, never zero", () => {
+  const kpis = snapshotKpis({
+    ...SNAPSHOT,
+    followerDeltaWeek: null,
+    latestDay: null,
+  });
+
+  assert.deepEqual(
+    kpis.map((kpi) => kpi.value),
+    ["-", "-", "-", "12.8K"],
+  );
+  assert.equal(kpis[3].changePercent, null);
+});
+
+test("engagement rate is interactions over reach, absent without reach", () => {
+  assert.equal(engagementRate(96, 2000), 4.8);
+  assert.equal(engagementRate(0, 1), 0);
+  assert.equal(engagementRate(5, 0), null);
+  assert.equal(engagementRate(null, 100), null);
+  assert.equal(engagementRate(5, null), null);
 });
 
 test("the growth summary names the window and the follower change", () => {

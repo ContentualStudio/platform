@@ -2,19 +2,26 @@
 
 import * as React from "react";
 import { ArrowRight, Check, Lock, Sparkles } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { markEligibleProgrammesSeenAction } from "@/actions/eligible-programmes";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { coverForProgramme } from "@/lib/programme-cover";
 import { cn } from "@/lib/utils";
 import { tierDisplayName } from "@/schemas/billing.schema";
 import type { EligibleProgramme } from "@/schemas/eligible-programme.schema";
 
 interface EligibleProgrammesViewProps {
   programmes: EligibleProgramme[];
+  /** Rendered as the Programs page's "All Programmes" tab rather than a page. */
+  embedded?: boolean;
 }
 
-export function EligibleProgrammesView({ programmes }: EligibleProgrammesViewProps) {
+export function EligibleProgrammesView({
+  programmes,
+  embedded = false,
+}: EligibleProgrammesViewProps) {
   // Held from the first render so the newly-unlocked treatment survives the
   // call that clears it. Without this the badges would vanish under the
   // reader's eyes the moment the page settled.
@@ -41,7 +48,7 @@ export function EligibleProgrammesView({ programmes }: EligibleProgrammesViewPro
   if (programmes.length === 0) {
     return (
       <main className="w-full pb-14">
-        <EligibleHeader count={0} />
+        <EligibleHeader count={0} embedded={embedded} />
         <section
           aria-labelledby="eligible-empty-title"
           className="rounded-2xl bg-surface p-7.5 text-center"
@@ -57,7 +64,7 @@ export function EligibleProgrammesView({ programmes }: EligibleProgrammesViewPro
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-loose text-muted">
             Nothing is open to you right now. Keep going with your current work
-            — programmes unlock as you make progress.
+            - programmes unlock as you make progress.
           </p>
         </section>
       </main>
@@ -66,7 +73,7 @@ export function EligibleProgrammesView({ programmes }: EligibleProgrammesViewPro
 
   return (
     <main className="w-full pb-14">
-      <EligibleHeader count={programmes.length} />
+      <EligibleHeader count={programmes.length} embedded={embedded} />
       <ul className="grid grid-cols-1 gap-5.5 md:grid-cols-2 xl:grid-cols-3">
         {programmes.map((programme) => (
           <EligibleProgrammeCard
@@ -83,7 +90,28 @@ export function EligibleProgrammesView({ programmes }: EligibleProgrammesViewPro
   );
 }
 
-function EligibleHeader({ count }: { count: number }) {
+function EligibleHeader({
+  count,
+  embedded,
+}: {
+  count: number;
+  embedded: boolean;
+}) {
+  if (embedded) {
+    return (
+      <header className="mb-6">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+          All Programmes
+        </h2>
+        <p className="mt-1.5 text-sm text-muted">
+          {count === 0
+            ? "Programmes you unlock will appear here."
+            : "Every programme available to you - pick one to get started."}
+        </p>
+      </header>
+    );
+  }
+
   return (
     <header className="mb-6">
       <p className="mb-2 text-xs font-extrabold uppercase text-accent">
@@ -95,7 +123,7 @@ function EligibleHeader({ count }: { count: number }) {
       <p className="mt-2 max-w-xl text-sm leading-loose text-muted">
         {count === 0
           ? "Programmes you unlock will appear here."
-          : "Everything here is open to you now. Choosing one takes you to its welcome page — nothing starts until you say so."}
+          : "Everything here is open to you now. Choosing one takes you to its welcome page - nothing starts until you say so."}
       </p>
     </header>
   );
@@ -119,10 +147,21 @@ function EligibleProgrammeCard({
   return (
     <li
       className={cn(
-        "relative flex min-h-64 flex-col rounded-2xl bg-surface p-6",
+        "relative flex min-h-64 flex-col overflow-hidden rounded-xl border border-border bg-surface transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[0_18px_40px_rgba(0,0,0,0.1)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         isNew && "shadow-[inset_0_0_0_2px_var(--accent)]",
       )}
     >
+      <div className="relative h-42 shrink-0 bg-foreground">
+        <Image
+          alt=""
+          aria-hidden
+          className="object-cover"
+          fill
+          sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
+          src={coverForProgramme(programme.slug)}
+        />
+      </div>
+      <div className="flex flex-1 flex-col p-5">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {isNew ? (
           <span className="flex items-center gap-1.5 rounded-full bg-accent/12 px-3 py-1.5 text-2xs font-extrabold uppercase text-accent">
@@ -133,7 +172,7 @@ function EligibleProgrammeCard({
         {/*
           Only a gated programme is worth calling unlocked. An unlock record
           against an always-open programme is real but says nothing to the
-          user — they could always have started it.
+          user - they could always have started it.
         */}
         {programme.locked && programme.unlocked && !isNew ? (
           <span className="rounded-full bg-background px-3 py-1.5 text-2xs font-bold text-muted">
@@ -220,6 +259,7 @@ function EligibleProgrammeCard({
             </Link>
           </Button>
         )}
+      </div>
       </div>
     </li>
   );

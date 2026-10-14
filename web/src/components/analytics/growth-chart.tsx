@@ -1,6 +1,6 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -11,11 +11,20 @@ import {
   formatCompact,
   formatCount,
   type GrowthPoint,
+  type GrowthWindow,
 } from "@/components/analytics/data";
+import { formatUtcDay } from "@/lib/challenge-progress";
+import {
+  followerTicks,
+  growthWindowRange,
+  growthWindowTicks,
+} from "@/lib/follower-growth";
 
 const chartConfig = {
   value: { label: "Followers", color: "var(--ds-accent)" },
 } satisfies ChartConfig;
+
+const GRADIENT_ID = "growth-fill";
 
 // Hoisted so it isn't redefined as a nested component on every render.
 function formatFollowersTooltip(value: unknown) {
@@ -26,29 +35,66 @@ function formatFollowersTooltip(value: unknown) {
   );
 }
 
+function formatTooltipDay(_label: unknown, payload: readonly { payload?: unknown }[]) {
+  const point = payload[0]?.payload as GrowthPoint | undefined;
+  return point?.day ?? "";
+}
+
+const formatTick = (time: number) => formatUtcDay(new Date(time));
+
 /**
- * Full-width follower line chart with dots. Recharts' accessibilityLayer gives
+ * Follower area chart over the whole window on a real time axis: days with
+ * no reading are gaps in time, not squeezed out, so a new connection's first
+ * days sit at the right edge, ending today. Recharts' accessibilityLayer gives
  * keyboard navigation of points; the tooltip exposes date + follower count for
  * both pointer and keyboard.
  */
-export function GrowthChart({ data }: { data: GrowthPoint[] }) {
+// Axis labels stay quieter than the data: a fixed 10px rather than whatever
+// the container's text size happens to be.
+const AXIS_TICK = { fontSize: 10 } as const;
+
+export function GrowthChart({
+  data,
+  today,
+  window,
+}: {
+  data: GrowthPoint[];
+  today: string;
+  window: GrowthWindow;
+}) {
+  const yTicks = followerTicks(data.length ? data.map((p) => p.value) : [0]);
+
   return (
     <ChartContainer className="aspect-auto h-[260px] w-full" config={chartConfig}>
-      <LineChart
+      <AreaChart
         accessibilityLayer
         data={data}
-        margin={{ left: 4, right: 12, top: 12, bottom: 4 }}
+        margin={{ left: 4, right: 16, top: 12, bottom: 4 }}
       >
+        <defs>
+          <linearGradient id={GRADIENT_ID} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-value)" stopOpacity={0.28} />
+            <stop offset="100%" stopColor="var(--color-value)" stopOpacity={0} />
+          </linearGradient>
+        </defs>
         <CartesianGrid vertical={false} />
         <XAxis
           axisLine={false}
-          dataKey="day"
-          minTickGap={24}
+          dataKey="time"
+          domain={growthWindowRange(today, window)}
+          scale="time"
+          tick={AXIS_TICK}
+          tickFormatter={formatTick}
           tickLine={false}
           tickMargin={8}
+          ticks={growthWindowTicks(today, window)}
+          type="number"
         />
         <YAxis
           axisLine={false}
+          domain={[yTicks[0], yTicks[yTicks.length - 1]]}
+          tick={AXIS_TICK}
+          ticks={yTicks}
           tickFormatter={(value: number) => formatCompact(value)}
           tickLine={false}
           tickMargin={8}
@@ -58,18 +104,20 @@ export function GrowthChart({ data }: { data: GrowthPoint[] }) {
           content={
             <ChartTooltipContent
               formatter={formatFollowersTooltip}
+              labelFormatter={formatTooltipDay}
             />
           }
         />
-        <Line
-          dataKey="value"
-          dot={{ fill: "var(--color-value)", r: 3 }}
+        <Area
           activeDot={{ r: 5 }}
+          dataKey="value"
+          dot={data.length < 15 ? { fill: "var(--color-value)", r: 4, strokeWidth: 0 } : false}
+          fill={`url(#${GRADIENT_ID})`}
           stroke="var(--color-value)"
           strokeWidth={2.5}
           type="monotone"
         />
-      </LineChart>
+      </AreaChart>
     </ChartContainer>
   );
 }

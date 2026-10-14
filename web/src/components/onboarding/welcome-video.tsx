@@ -6,6 +6,9 @@ import { CeeMascot } from "@/components/brand/cee-mascot";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+const VIMEO_ORIGIN = "https://player.vimeo.com";
+const WELCOME_VIMEO_ID = "1235813045";
+
 export function WelcomeVideo({
   name,
   onContinue,
@@ -18,7 +21,7 @@ export function WelcomeVideo({
   const [messageVisible, setMessageVisible] = React.useState(false);
   const [videoVisible, setVideoVisible] = React.useState(false);
   const [leaving, setLeaving] = React.useState(false);
-  const videoRef = React.useRef<HTMLVideoElement>(null);
+  const playerRef = React.useRef<HTMLIFrameElement>(null);
 
   React.useEffect(() => {
     const reducedMotion = window.matchMedia(
@@ -51,24 +54,29 @@ export function WelcomeVideo({
       return;
     }
     setLeaving(true);
-    videoRef.current?.pause();
+    // The player lives on Vimeo's origin, so it is paused through its
+    // postMessage API rather than a media element.
+    playerRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ method: "pause" }),
+      VIMEO_ORIGIN,
+    );
     window.setTimeout(onContinue, 450);
   }
 
   return (
     <main
-      aria-label="Welcome to Contentual.ai"
+      aria-label="Welcome to Contentual"
       aria-modal="true"
       className={cn(
-        "fixed inset-0 z-50 min-h-dvh overflow-hidden transition-colors duration-[450ms] ease-out motion-reduce:transition-none",
-        videoVisible || leaving ? "bg-black" : "bg-transparent",
+        "fixed inset-0 z-50 min-h-dvh overflow-hidden bg-immersive-bg/72 backdrop-blur-[10px] transition-opacity duration-[450ms] ease-out motion-reduce:transition-none",
+        leaving && "opacity-0",
       )}
       role="dialog"
     >
       <section
         aria-hidden={videoVisible || undefined}
         className={cn(
-          "absolute inset-0 flex flex-col items-center justify-center overflow-hidden bg-background px-6 text-center transition-[opacity,transform] duration-700 ease-in-out motion-reduce:transition-none",
+          "absolute inset-0 flex flex-col items-center justify-center overflow-hidden px-6 text-center transition-[opacity,transform] duration-700 ease-in-out motion-reduce:transition-none",
           videoVisible
             ? "pointer-events-none scale-[0.97] opacity-0"
             : "scale-100 opacity-100",
@@ -95,19 +103,19 @@ export function WelcomeVideo({
         <div
           aria-live="polite"
           className={cn(
-            "relative z-1 mt-4 max-w-xl translate-y-4 rounded-3xl border border-border bg-surface px-7 py-6 opacity-0 shadow-raised transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none sm:px-10",
+            "relative z-1 mt-10 w-full max-w-160 translate-y-4 opacity-0 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none",
             messageVisible && "translate-y-0 opacity-100",
           )}
         >
           <span
             aria-hidden="true"
-            className="absolute -top-2.5 left-1/2 size-5 -translate-x-1/2 rotate-45 border-l border-t border-border bg-surface"
+            className="mx-auto mb-5.5 block h-1 w-12 rounded-full bg-accent"
           />
-          <h1 className="text-fluid-md font-extrabold leading-tight tracking-tight text-foreground">
-            Thank you for answering the questions{name ? `, ${name}` : ""}.
+          <h1 className="text-[clamp(1.875rem,3.6vw,2.875rem)] font-extrabold leading-snug tracking-tighter text-immersive-fg">
+            Thank You{name ? `, ${name}` : ""}!
           </h1>
-          <p className="mt-2 font-georgia text-xl italic text-accent sm:text-2xl">
-            Now please watch this video.
+          <p className="mt-3.5 text-[clamp(1rem,1.6vw,1.1875rem)] font-medium leading-normal text-immersive-fg/72">
+            Let&apos;s get your journey started. Welcome to Contentual.
           </p>
         </div>
       </section>
@@ -115,7 +123,7 @@ export function WelcomeVideo({
       <section
         aria-hidden={!videoVisible || leaving}
         className={cn(
-          "absolute inset-0 flex items-center justify-center bg-black px-4 py-8 text-white opacity-0 transition-opacity ease-in-out motion-reduce:transition-none sm:px-8",
+          "absolute inset-0 flex items-center justify-center px-4 py-8 opacity-0 transition-opacity ease-in-out motion-reduce:transition-none sm:px-8",
           leaving ? "duration-[450ms]" : "duration-[800ms]",
           videoVisible && !leaving
             ? "pointer-events-auto opacity-100"
@@ -125,36 +133,39 @@ export function WelcomeVideo({
       >
         <div
           className={cn(
-            "w-full max-w-5xl translate-y-4 scale-[0.985] overflow-hidden rounded-3xl border border-white/10 bg-[#111] opacity-0 shadow-2xl transition-[opacity,transform] delay-200 duration-[600ms] ease-out motion-reduce:transition-none",
+            "w-full max-w-245 translate-y-4 scale-[0.985] overflow-hidden rounded-2xl bg-background text-foreground opacity-0 shadow-[0_30px_90px_rgba(0,0,0,0.35)] transition-[opacity,transform] delay-200 duration-[600ms] ease-out motion-reduce:transition-none",
             videoVisible && "translate-y-0 scale-100 opacity-100",
           )}
         >
-          {/* The supplied master has no caption or transcript track to attach. */}
-          {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
-          <video
-            className="aspect-video w-full bg-black object-contain"
-            controls
-            playsInline
-            poster="/media/welcome-video-poster.jpg"
-            preload="metadata"
-            ref={videoRef}
-            tabIndex={videoVisible && !leaving ? 0 : -1}
-          >
-            <source src="/media/welcome-video.mp4" type="video/mp4" />
-            Your browser does not support embedded video.
-          </video>
+          <div className="relative aspect-video w-full bg-black">
+            {/* Mounted only once the card shows, so the player loads when it
+                is about to be watched rather than behind the thank-you. */}
+            {videoVisible ? (
+              <iframe
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+                // oxlint-disable-next-line iframe-missing-sandbox
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                className="absolute inset-0 size-full"
+                ref={playerRef}
+                src={`${VIMEO_ORIGIN}/video/${WELCOME_VIMEO_ID}?title=0&byline=0&portrait=0`}
+                tabIndex={leaving ? -1 : 0}
+                title="Welcome to Contentual"
+              />
+            ) : null}
+          </div>
           <div className="flex flex-col gap-6 px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
-                Welcome to Contentual.ai
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                A quick hello before you begin{name ? `, ${name}` : ""}.
+              <h2 className="text-3xl font-bold tracking-tight">
+                Welcome to Contentual
               </h2>
+              <p className="mt-1.5 text-sm text-muted">
+                A quick introduction before you begin{name ? `, ${name}` : ""}.
+              </p>
             </div>
             <div className="flex shrink-0 items-center gap-3">
               <button
-                className="rounded-full px-4 py-2.5 text-sm font-semibold text-white/65 transition-colors hover:text-white"
+                className="rounded-full border border-border px-5 py-2.75 text-sm font-bold text-foreground transition-colors hover:bg-control-hover"
                 disabled={leaving || !videoVisible}
                 onClick={handleContinue}
                 type="button"

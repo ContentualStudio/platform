@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sign in — Contentual.ai</title>
+<title>Sign in - Contentual.ai</title>
 <link rel="icon" type="image/png" href="assets/tristan/contentual-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -172,7 +172,7 @@ body {
     <div class="auth-screen hidden" data-od-id="verify-screen" id="verifyScreen">
       <div class="auth-logo" data-od-id="verify-logo"><img src="assets/tristan/contentual-favicon.png" alt="Contentual.ai"></div>
       <h1 class="auth-heading" data-od-id="verify-heading">Check your email</h1>
-      <p class="auth-sub" data-od-id="verify-sub">We sent a 6-digit code to <strong id="maskedEmail">—</strong></p>
+      <p class="auth-sub" data-od-id="verify-sub">We sent a 6-digit code to <strong id="maskedEmail">-</strong></p>
 
       <div class="otp-row" data-od-id="otp-row" id="otpRow">
         <input type="text" class="otp-input" data-od-id="otp-1" id="otp1" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" required>
@@ -255,7 +255,7 @@ function navigateToVerify() {
 emailInput.addEventListener('input', validate);
 
 function maskEmail(email) {
-  if (!email || email.indexOf('@') === -1) return '—';
+  if (!email || email.indexOf('@') === -1) return '-';
   var parts = email.split('@');
   var name = parts[0];
   var domain = parts[1];

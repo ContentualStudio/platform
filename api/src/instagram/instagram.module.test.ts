@@ -30,7 +30,11 @@ async function bindings(env: Record<string, string | undefined>) {
   Object.assign(process.env, env);
 
   const moduleRef = await Test.createTestingModule({
-    imports: [ConfigModule.forRoot({ load: [instagramConfig], isGlobal: true })],
+    // ignoreEnvFile: each case sets INSTAGRAM_* itself; reading the developer's
+    // .env would put real credentials back and bind the real adapters.
+    imports: [
+      ConfigModule.forRoot({ load: [instagramConfig], isGlobal: true, ignoreEnvFile: true }),
+    ],
     providers: [
       // The token service needs a DataSource it never touches on this path.
       { provide: DataSource, useValue: { query: async () => [] } },

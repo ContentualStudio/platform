@@ -18,6 +18,10 @@ import { BetterAuthUserEntity } from "../../auth/entities";
   "CHK_instagram_account_metric_nonneg",
   `"followerCount" >= 0 AND COALESCE("reach", 0) >= 0 AND COALESCE("totalInteractions", 0) >= 0 AND COALESCE("profileLinksTaps", 0) >= 0`,
 )
+@Check(
+  "CHK_instagram_account_metric_views_nonneg",
+  `COALESCE("views", 0) >= 0 AND COALESCE("profileViews", 0) >= 0`,
+)
 export class InstagramAccountMetricEntity {
   @PrimaryGeneratedColumn("increment", { type: "bigint" })
   id!: string;
@@ -48,6 +52,13 @@ export class InstagramAccountMetricEntity {
 
   @Column("integer", { name: "profileLinksTaps", nullable: true })
   profileLinksTaps!: number | null;
+
+  // Added by 1785200000000-InstagramAccountViews.
+  @Column("integer", { name: "views", nullable: true })
+  views!: number | null;
+
+  @Column("integer", { name: "profileViews", nullable: true })
+  profileViews!: number | null;
 
   @Column("boolean", { name: "metricsAvailable", default: true })
   metricsAvailable!: boolean;

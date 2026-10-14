@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  analyticsSnapshotResponseSchema,
   followerDeltaShare,
   formatFollowerDelta,
   formatFollowerHero,
@@ -9,14 +10,14 @@ import {
 
 test("a disconnected response produces a connect state without metrics", () => {
   assert.deepEqual(
-    toDashboardAnalyticsState({ connected: false, snapshot: null }),
+    toDashboardAnalyticsState({ connected: false, syncing: false, snapshot: null }),
     { kind: "disconnected" },
   );
 });
 
 test("a connected response with no snapshot produces a neutral history state", () => {
   assert.deepEqual(
-    toDashboardAnalyticsState({ connected: true, snapshot: null }),
+    toDashboardAnalyticsState({ connected: true, syncing: false, snapshot: null }),
     { kind: "no-history" },
   );
 });
@@ -25,10 +26,12 @@ test("a snapshot response preserves the current value and signed delta", () => {
   assert.deepEqual(
     toDashboardAnalyticsState({
       connected: true,
+      syncing: false,
       snapshot: {
         connectedSince: "2025-10-01T12:00:00.000Z",
         followerDeltaWeek: -25,
         followers: 975,
+        latestDay: null,
       },
     }),
     {
@@ -37,6 +40,7 @@ test("a snapshot response preserves the current value and signed delta", () => {
         connectedSince: "2025-10-01T12:00:00.000Z",
         followerDeltaWeek: -25,
         followers: 975,
+        latestDay: null,
       },
     },
   );
@@ -60,4 +64,13 @@ test("week-on-week change is a share of the current follower count", () => {
   assert.equal(followerDeltaShare(-25, 1000), 3);
   assert.equal(followerDeltaShare(null, 1000), 0);
   assert.equal(followerDeltaShare(50, 0), 0);
+});
+
+test("a response from an api without the syncing flag reads as not syncing", () => {
+  const parsed = analyticsSnapshotResponseSchema.parse({
+    connected: true,
+    snapshot: null,
+  });
+
+  assert.equal(parsed.syncing, false);
 });

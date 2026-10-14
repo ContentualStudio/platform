@@ -101,7 +101,7 @@ function GrowthGraph({
           label={`Unlock ${windowSize}-day analytics`}
           onUpgrade={onUpgrade}
         >
-          <GrowthChart data={points} />
+          <GrowthChart data={points} today={growth.today} window={windowSize} />
         </GatedOverlay>
       ) : points.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-14 text-center">
@@ -116,7 +116,7 @@ function GrowthGraph({
         </div>
       ) : (
         <>
-          <GrowthChart data={points} />
+          <GrowthChart data={points} today={growth.today} window={windowSize} />
           {points.length < FULL_HISTORY_POINTS ? (
             <p className="mt-4 text-center text-sm text-muted-foreground">
               Your graph fills out as more days are recorded.

@@ -4,6 +4,7 @@ import {
   apiSuccess,
   type InstagramAccessToken,
   type InstagramAccount,
+  type InsightsRange,
   type InstagramAccountInsights,
   type InstagramApiPort,
   type InstagramMediaMetric,
@@ -93,6 +94,7 @@ export class StubInstagramApi implements InstagramApiPort {
   async fetchAccountInsights(
     accessToken: string,
     _accountId: string,
+    _range?: InsightsRange,
   ): Promise<InstagramResult<InstagramAccountInsights>> {
     const account = parseToken(accessToken);
 
@@ -115,6 +117,8 @@ export class StubInstagramApi implements InstagramApiPort {
       reach: Math.round(account.followerCount * 0.6),
       totalInteractions: Math.round(account.followerCount * 0.1),
       profileLinksTaps: Math.round(account.followerCount * 0.01),
+      views: Math.round(account.followerCount * 1.5),
+      profileViews: Math.round(account.followerCount * 0.05),
     });
   }
 

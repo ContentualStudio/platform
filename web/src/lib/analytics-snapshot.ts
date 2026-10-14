@@ -3,11 +3,26 @@ import { z } from "zod";
 export const analyticsSnapshotResponseSchema = z
   .object({
     connected: z.boolean(),
+    // The first pull after a connect is still running. Optional so a web
+    // build ahead of the api still parses the older response.
+    syncing: z.boolean().default(false),
     snapshot: z
       .object({
         connectedSince: z.string().min(1),
         followerDeltaWeek: z.number().int().nullable(),
         followers: z.number().int().nonnegative(),
+        // The most recent day Instagram reported account insights for. Each
+        // metric is null when Instagram did not report it, never zero.
+        latestDay: z
+          .object({
+            localDate: z.string().min(1),
+            reach: z.number().int().nonnegative().nullable(),
+            interactions: z.number().int().nonnegative().nullable(),
+            views: z.number().int().nonnegative().nullable(),
+            profileViews: z.number().int().nonnegative().nullable(),
+          })
+          .strict()
+          .nullable(),
       })
       .nullable(),
   })

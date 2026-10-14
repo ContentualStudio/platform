@@ -1,9 +1,17 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import {
+  previousLocalDate,
+  resolveTimezone,
+  startOfLocalDay,
+} from "../common/timezone";
+import { returnedRows } from "../content-engine/returned-rows";
 import type { SweepJob } from "../scheduling/sweep-job.port";
 import {
   INSTAGRAM_API,
+  type InsightsRange,
   type InstagramAccount,
+  type InstagramAccountInsights,
   type InstagramApiPort,
   type InstagramMediaMetric,
   type InstagramResult,
@@ -37,16 +45,22 @@ import { InstagramService } from "./instagram.service";
  *     one under the follower gate legitimately returns nothing, and the run
  *     writes what it has and moves on.
  */
+const USER_TIMEZONE_SQL = `
+  SELECT "timezone" FROM "user_profile" WHERE "userId" = $1
+`;
+
 const UPSERT_ACCOUNT_METRIC_SQL = `
   INSERT INTO "instagram_account_metric"
     ("userId", "localDate", "followerCount", "reach", "totalInteractions",
-     "profileLinksTaps", "metricsAvailable")
-  VALUES ($1, $2::date, $3, $4, $5, $6, $7)
+     "profileLinksTaps", "views", "profileViews", "metricsAvailable")
+  VALUES ($1, $2::date, $3, $4, $5, $6, $7, $8, $9)
   ON CONFLICT ("userId", "localDate") DO UPDATE SET
     "followerCount" = EXCLUDED."followerCount",
     "reach" = EXCLUDED."reach",
     "totalInteractions" = EXCLUDED."totalInteractions",
     "profileLinksTaps" = EXCLUDED."profileLinksTaps",
+    "views" = EXCLUDED."views",
+    "profileViews" = EXCLUDED."profileViews",
     "metricsAvailable" = EXCLUDED."metricsAvailable",
     "pulledAt" = now()
 `;
@@ -249,6 +263,12 @@ export class InstagramDailyPullJob implements SweepJob {
       return "succeeded";
     }
 
+    // Account insights are read for the last *completed* local day. Asked
+    // without a window, Meta answers for the day in progress, which at 7am -
+    // or minutes after a connect - is close to zero and would be stored as the
+    // day's result.
+    const reported = await this.lastCompletedDay(userId, localDate);
+
     // Two independent reads on one token load, in flight together: neither
     // needs the other's answer, and running them in series doubled the job's
     // per-user wall time.
@@ -259,6 +279,7 @@ export class InstagramDailyPullJob implements SweepJob {
           this.api.fetchAccountInsights(
             accessToken,
             account.value.externalAccountId,
+            reported.range,
           ),
           this.api.fetchMediaWithInsights(accessToken),
         ]),
@@ -268,9 +289,13 @@ export class InstagramDailyPullJob implements SweepJob {
       throw new Error(`Instagram insights read failed: ${insights.error}`);
     }
 
+    // The metrics are filed under the day they describe, which is what the
+    // analytics caption names ("for 13 Oct, the latest day Instagram
+    // reported"). The follower count rides along as read now; the follower
+    // history itself is the snapshot syncFollowers writes for today.
     await this.writeAccountMetric(
       userId,
-      localDate,
+      insights.ok ? reported.localDate : localDate,
       account.value.followerCount,
       insights.ok ? insights.value : null,
     );
@@ -281,15 +306,31 @@ export class InstagramDailyPullJob implements SweepJob {
     return "succeeded";
   }
 
+  /** The local day before `localDate`, and its bounds in the user's timezone. */
+  private async lastCompletedDay(
+    userId: string,
+    localDate: string,
+  ): Promise<{ localDate: string; range: InsightsRange }> {
+    const [profile] = returnedRows<{ timezone: string | null }>(
+      await this.dataSource.query(USER_TIMEZONE_SQL, [userId]),
+    );
+    const timezone = resolveTimezone(profile?.timezone ?? null);
+    const yesterday = previousLocalDate(localDate);
+
+    return {
+      localDate: yesterday,
+      range: {
+        since: startOfLocalDay(yesterday, timezone),
+        until: startOfLocalDay(localDate, timezone),
+      },
+    };
+  }
+
   private async writeAccountMetric(
     userId: string,
     localDate: string,
     followerCount: number,
-    insights: {
-      reach: number | null;
-      totalInteractions: number | null;
-      profileLinksTaps: number | null;
-    } | null,
+    insights: InstagramAccountInsights | null,
   ): Promise<void> {
     await this.dataSource.query(UPSERT_ACCOUNT_METRIC_SQL, [
       userId,
@@ -298,6 +339,8 @@ export class InstagramDailyPullJob implements SweepJob {
       insights?.reach ?? null,
       insights?.totalInteractions ?? null,
       insights?.profileLinksTaps ?? null,
+      insights?.views ?? null,
+      insights?.profileViews ?? null,
       insights !== null,
     ]);
   }

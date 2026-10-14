@@ -222,7 +222,7 @@ function SnapshotState({
           Followers
         </p>
         <p className="mb-3 text-6xl font-extrabold leading-none tracking-tight text-foreground">
-          —
+          -
         </p>
         <p className="mb-6 inline-flex items-center gap-1 text-base font-semibold text-muted-foreground">
           <Minus aria-hidden className="size-4" />
@@ -313,7 +313,7 @@ function ChallengeSnapshot({ state }: { state: DashboardAnalyticsState }) {
         </p>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-4">
           <p className="text-5xl font-black leading-none tracking-tight text-foreground">
-            —
+            -
           </p>
           <Button asChild className={challengeCtaClass} size="sm">
             <Link href="/platforms">Connect</Link>
@@ -345,7 +345,7 @@ function ChallengeSnapshot({ state }: { state: DashboardAnalyticsState }) {
       <div className="mb-2 flex flex-wrap items-center justify-between gap-4">
         <p className="text-5xl font-black leading-none tracking-tight text-foreground">
           {state.kind === "no-history"
-            ? "—"
+            ? "-"
             : formatFollowerHero(delta, followers)}
         </p>
         <Button asChild className={challengeCtaClass} size="sm">

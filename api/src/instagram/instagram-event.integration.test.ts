@@ -211,6 +211,9 @@ test(
     const dependent = new InstagramTokenStore1784890000000();
     const runner = dataSource.createQueryRunner();
     await runner.connect();
+    // Always rolled back: replaying an old migration on the shared test
+    // database would otherwise drop every column later migrations added.
+    await runner.startTransaction();
 
     try {
       await dependent.down(runner);
@@ -240,12 +243,8 @@ test(
           ),
         /CHK_follower_milestone_tier/,
       );
-
-      await runner.query(
-        `DELETE FROM "follower_milestone" WHERE "userId" = $1`,
-        [USER_ID],
-      );
     } finally {
+      await runner.rollbackTransaction();
       await runner.release();
     }
   },

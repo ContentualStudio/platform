@@ -5,6 +5,7 @@ import {
   apiSuccess,
   type InstagramAccessToken,
   type InstagramAccount,
+  type InsightsRange,
   type InstagramAccountInsights,
   type InstagramApiPort,
   type InstagramMediaMetric,
@@ -147,6 +148,12 @@ export class GraphInstagramApi implements InstagramApiPort {
   /**
    * The two 60-day grants. Same call, same expiry default; they differ only in
    * path and in whether the app secret rides along.
+   *
+   * The one exception to "the token travels in the Authorization header":
+   * these two endpoints read the token only from the `access_token` query
+   * parameter and answer "The parameter access_token is required" to a Bearer
+   * header. Error strings stay safe — instagramRequest scrubs `access_token=`
+   * out of anything it returns.
    */
   private async tokenGrant(
     path: string,
@@ -155,7 +162,10 @@ export class GraphInstagramApi implements InstagramApiPort {
   ): Promise<InstagramResult<InstagramAccessToken>> {
     return this.toToken(
       await instagramRequest<TokenResponse>(
-        { url: this.graphUrl(path, params), accessToken, timeoutMs: this.timeoutMs() },
+        {
+          url: this.graphUrl(path, { ...params, access_token: accessToken }),
+          timeoutMs: this.timeoutMs(),
+        },
         this.fetchImpl,
       ),
       60 * 24 * 3_600,
@@ -200,12 +210,21 @@ export class GraphInstagramApi implements InstagramApiPort {
   async fetchAccountInsights(
     accessToken: string,
     accountId: string,
+    range?: InsightsRange,
   ): Promise<InstagramResult<InstagramAccountInsights>> {
     // `impressions` is deprecated in v22+; `views` and `reach` are what remain.
+    // `since`/`until` are Unix seconds; with them Meta totals the window
+    // instead of answering for the day still in progress.
     const url = this.graphUrl(`/${accountId}/insights`, {
-      metric: "reach,total_interactions,profile_links_taps",
+      metric: "reach,total_interactions,profile_links_taps,views,profile_views",
       period: "day",
       metric_type: "total_value",
+      ...(range
+        ? {
+            since: String(Math.floor(range.since.getTime() / 1_000)),
+            until: String(Math.floor(range.until.getTime() / 1_000)),
+          }
+        : {}),
     });
 
     const result = await instagramRequest<InsightsResponse>(
@@ -223,6 +242,8 @@ export class GraphInstagramApi implements InstagramApiPort {
       reach: metrics.reach ?? null,
       totalInteractions: metrics.total_interactions ?? null,
       profileLinksTaps: metrics.profile_links_taps ?? null,
+      views: metrics.views ?? null,
+      profileViews: metrics.profile_views ?? null,
     });
   }
 
@@ -232,51 +253,75 @@ export class GraphInstagramApi implements InstagramApiPort {
     // One request, not one per post: the media list carries each post's
     // insights inline, and a per-post fan-out would multiply a daily pull's
     // request count by the size of the user's feed.
-    const url = this.graphUrl("/me/media", {
-      fields:
-        "id,media_type,permalink,timestamp,caption,media_url,thumbnail_url," +
-        "like_count,comments_count," +
-        "insights.metric(views,reach,shares,saved)",
-      limit: "25",
-    });
-
     const result = await instagramRequest<MediaResponse>(
-      { url, accessToken, timeoutMs: this.timeoutMs() },
+      { url: this.mediaUrl(true), accessToken, timeoutMs: this.timeoutMs() },
       this.fetchImpl,
     );
 
-    if (!result.ok) {
+    if (result.ok) {
+      return apiSuccess(toMediaMetrics(result.value));
+    }
+
+    // Meta refuses the whole inline request when any one post cannot serve
+    // insights — notably posts published before the account became a
+    // professional one ("posted before the most recent time that the user's
+    // account was converted to a business account"). Rather than lose every
+    // post to one old one, list the posts without insights and ask for each
+    // post's insights separately, leaving the ones Meta refuses as null.
+    // Meta files this under more than one error code, so any refusal falls
+    // back; a dead token or an outage would fail the fallback too, so those
+    // are returned as they are.
+    if (result.kind === "auth" || result.kind === "transient") {
       return result;
     }
 
-    const media = (result.value.data ?? [])
-      .filter((entry): entry is { id: string } & typeof entry => Boolean(entry.id))
-      .map((entry) => {
-        const metrics = readMetrics(entry.insights ?? {});
+    return this.fetchMediaWithPerPostInsights(accessToken);
+  }
 
-        return {
-          mediaId: entry.id,
-          mediaType: entry.media_type ?? null,
-          permalink: httpsUrl(entry.permalink),
-          postedAt: entry.timestamp ? new Date(entry.timestamp) : null,
-          caption: entry.caption ?? null,
-          // A video's media_url is the video file; its image is thumbnail_url.
-          thumbnailUrl: httpsUrl(
-            entry.thumbnail_url ??
-              (entry.media_type === "VIDEO" ? undefined : entry.media_url),
-          ),
-          // A metric Meta did not return stays null. Defaulting to zero would
-          // read as "nobody viewed this", which is a different claim.
-          views: metrics.views ?? null,
-          reach: metrics.reach ?? null,
-          likes: entry.like_count ?? null,
-          comments: entry.comments_count ?? null,
-          shares: metrics.shares ?? null,
-          saved: metrics.saved ?? null,
-        };
-      });
+  private async fetchMediaWithPerPostInsights(
+    accessToken: string,
+  ): Promise<InstagramResult<readonly InstagramMediaMetric[]>> {
+    const list = await instagramRequest<MediaResponse>(
+      { url: this.mediaUrl(false), accessToken, timeoutMs: this.timeoutMs() },
+      this.fetchImpl,
+    );
 
-    return apiSuccess(media);
+    if (!list.ok) {
+      return list;
+    }
+
+    const entries = await Promise.all(
+      (list.value.data ?? []).map(async (entry) => {
+        if (!entry.id) {
+          return entry;
+        }
+
+        const insights = await instagramRequest<InsightsResponse>(
+          {
+            url: this.graphUrl(`/${entry.id}/insights`, { metric: MEDIA_METRICS }),
+            accessToken,
+            timeoutMs: this.timeoutMs(),
+          },
+          this.fetchImpl,
+        );
+
+        // A post Meta will not report on keeps its likes and comments, and its
+        // insight metrics stay null rather than reading as zero.
+        return insights.ok ? { ...entry, insights: insights.value } : entry;
+      }),
+    );
+
+    return apiSuccess(toMediaMetrics({ data: entries }));
+  }
+
+  private mediaUrl(withInsights: boolean) {
+    return this.graphUrl("/me/media", {
+      fields:
+        "id,media_type,permalink,timestamp,caption,media_url,thumbnail_url," +
+        "like_count,comments_count" +
+        (withInsights ? `,insights.metric(${MEDIA_METRICS})` : ""),
+      limit: "25",
+    });
   }
 
   async revoke(accessToken: string): Promise<InstagramResult<void>> {
@@ -338,6 +383,36 @@ export class GraphInstagramApi implements InstagramApiPort {
 // Insights come back as a list of named metrics, each carrying either a
 // `total_value` or a `values` series depending on the metric type. Flattening
 // to a name -> number map here keeps that shape out of every caller.
+const MEDIA_METRICS = "views,reach,shares,saved";
+
+function toMediaMetrics(response: MediaResponse): InstagramMediaMetric[] {
+  return (response.data ?? [])
+    .filter((entry): entry is { id: string } & typeof entry => Boolean(entry.id))
+    .map((entry) => {
+      const metrics = readMetrics(entry.insights ?? {});
+
+      return {
+        mediaId: entry.id,
+        mediaType: entry.media_type ?? null,
+        permalink: httpsUrl(entry.permalink),
+        postedAt: entry.timestamp ? new Date(entry.timestamp) : null,
+        caption: entry.caption ?? null,
+        // A video's media_url is the video file; its image is thumbnail_url.
+        thumbnailUrl: httpsUrl(
+          entry.thumbnail_url ?? (entry.media_type === "VIDEO" ? undefined : entry.media_url),
+        ),
+        // A metric Meta did not return stays null. Defaulting to zero would
+        // read as "nobody viewed this", which is a different claim.
+        views: metrics.views ?? null,
+        reach: metrics.reach ?? null,
+        likes: entry.like_count ?? null,
+        comments: entry.comments_count ?? null,
+        shares: metrics.shares ?? null,
+        saved: metrics.saved ?? null,
+      };
+    });
+}
+
 function readMetrics(response: InsightsResponse): Record<string, number | undefined> {
   const metrics: Record<string, number | undefined> = {};
 

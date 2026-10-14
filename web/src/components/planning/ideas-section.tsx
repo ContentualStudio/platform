@@ -58,7 +58,7 @@ function IdeaCard({ idea, onDelete, onEdit }: IdeaCardProps) {
         {idea.title || "Untitled"}
       </h3>
       <span className="self-start rounded bg-surface px-2 py-0.5 text-xs font-semibold text-muted">
-        {idea.contentType || "—"}
+        {idea.contentType || "-"}
       </span>
       {idea.notes ? (
         <p className="line-clamp-3 text-sm leading-loose text-foreground/80">
@@ -165,7 +165,7 @@ export function IdeasSection() {
         <IdeasGridSkeleton />
       ) : ideas.length === 0 ? (
         <PlanningEmptyState
-          description="Capture a thought the moment it lands — a hook, a format, a topic. Ideas you save show up here."
+          description="Capture a thought the moment it lands - a hook, a format, a topic. Ideas you save show up here."
           icon={<Lightbulb className="size-6" />}
           title="No ideas yet"
         />

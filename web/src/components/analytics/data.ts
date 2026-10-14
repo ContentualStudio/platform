@@ -1,10 +1,13 @@
-// Shared types and formatting for the Analytics UI, plus the placeholder data
-// the snapshot tiles still read. The growth graph and the posts lists are live —
-// see lib/follower-growth.ts and lib/instagram-posts.ts.
+// Shared types and formatting for the Analytics UI. The data itself is live —
+// see lib/analytics-snapshot.ts, lib/follower-growth.ts and lib/instagram-posts.ts.
+
+import type { AnalyticsSnapshot } from "@/lib/analytics-snapshot";
 
 export type GrowthWindow = 7 | 30 | 90;
 
 export interface GrowthPoint {
+  /** The day's UTC midnight, in ms — the chart's time axis. */
+  time: number;
   day: string;
   value: number;
 }
@@ -19,30 +22,6 @@ export function defaultWindowFor(allowed: readonly number[]): GrowthWindow {
 
   return longest === 7 || longest === 90 ? longest : 30;
 }
-
-export interface SnapshotData {
-  followers: number;
-  followerDeltaWeek: number;
-  connectedSince: string;
-  engagementRate: number;
-  impressions: number;
-  profileVisits: number;
-}
-
-export interface AnalyticsData {
-  snapshot: SnapshotData;
-}
-
-export const ANALYTICS_FIXTURE: AnalyticsData = {
-  snapshot: {
-    followers: 12847,
-    followerDeltaWeek: 342,
-    connectedSince: "12 Aug 2025",
-    engagementRate: 4.8,
-    impressions: 24300,
-    profileVisits: 1892,
-  },
-};
 
 // ── Number formatting ───────────────────────────────────────────────
 
@@ -83,7 +62,7 @@ export function periodChangePercent(
 }
 
 export type SnapshotKpiId =
-  | "impressions"
+  | "views"
   | "profileVisits"
   | "engagementRate"
   | "followers";
@@ -95,35 +74,60 @@ export interface SnapshotKpi {
   changePercent: number | null;
 }
 
-/** Four snapshot tiles, in the design's left-to-right order. */
-export function snapshotKpis(snapshot: SnapshotData): SnapshotKpi[] {
+const UNREPORTED = "-";
+
+/**
+ * Interactions as a percent of accounts reached, the latest day. `null` when
+ * either is unreported or nobody was reached — there is no rate to show.
+ */
+export function engagementRate(
+  interactions: number | null,
+  reach: number | null,
+): number | null {
+  if (interactions === null || reach === null || reach === 0) {
+    return null;
+  }
+
+  return (interactions / reach) * 100;
+}
+
+/**
+ * Four snapshot tiles, in the design's left-to-right order. Views (Instagram's
+ * successor to impressions), profile visits and engagement are the latest day
+ * Instagram reported; followers is the current count with its week change.
+ */
+export function snapshotKpis(snapshot: AnalyticsSnapshot): SnapshotKpi[] {
+  const day = snapshot.latestDay;
+  const rate = engagementRate(day?.interactions ?? null, day?.reach ?? null);
+
   return [
     {
-      id: "impressions",
-      title: "Total Impressions",
-      value: formatCompact(snapshot.impressions),
+      id: "views",
+      title: "Views",
+      value: day?.views == null ? UNREPORTED : formatCompact(day.views),
       changePercent: null,
     },
     {
       id: "profileVisits",
       title: "Profile Visits",
-      value: formatCompact(snapshot.profileVisits),
+      value:
+        day?.profileViews == null ? UNREPORTED : formatCompact(day.profileViews),
       changePercent: null,
     },
     {
       id: "engagementRate",
       title: "Engagement Rate",
-      value: formatPercent(snapshot.engagementRate),
+      value: rate === null ? UNREPORTED : formatPercent(rate),
       changePercent: null,
     },
     {
       id: "followers",
       title: "Followers",
       value: formatCompact(snapshot.followers),
-      changePercent: periodChangePercent(
-        snapshot.followerDeltaWeek,
-        snapshot.followers,
-      ),
+      changePercent:
+        snapshot.followerDeltaWeek === null
+          ? null
+          : periodChangePercent(snapshot.followerDeltaWeek, snapshot.followers),
     },
   ];
 }

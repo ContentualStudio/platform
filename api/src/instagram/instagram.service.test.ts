@@ -12,7 +12,7 @@ import type {
   FetchInstagramAccountInput,
   InstagramGraphAccount,
 } from "./instagram-graph.port";
-import { InstagramService } from "./instagram.service";
+import { initialSyncPending, InstagramService } from "./instagram.service";
 
 const user: AuthenticatedUser = {
   id: "user-1",
@@ -34,6 +34,13 @@ interface SnapshotDbOptions {
   liveConnection?: { connectedAt: Date } | null;
   latestSnapshot?: { localDate: string; followerCount: number } | null;
   previousWeekFollowerCount?: number | null;
+  latestDay?: {
+    localDate: string;
+    reach: number | null;
+    totalInteractions: number | null;
+    views: number | null;
+    profileViews: number | null;
+  } | null;
 }
 
 function fakeGraph(followerCount: number) {
@@ -118,6 +125,10 @@ function buildSnapshotService(options: SnapshotDbOptions) {
       return options.latestSnapshot ? [options.latestSnapshot] : [];
     }
 
+    if (sql.includes('FROM "instagram_account_metric"')) {
+      return options.latestDay ? [options.latestDay] : [];
+    }
+
     if (sql.includes('SELECT "followerCount"')) {
       return options.previousWeekFollowerCount === null ||
         options.previousWeekFollowerCount === undefined
@@ -146,6 +157,7 @@ test("analytics snapshot reports a disconnected user without reading snapshots",
 
   assert.deepEqual(await service.getAnalyticsSnapshot(user.id), {
     connected: false,
+    syncing: false,
     snapshot: null,
   });
   assert.equal(queries.length, 1);
@@ -162,11 +174,38 @@ test("analytics snapshot returns the current followers and signed week delta", a
 
   assert.deepEqual(await service.getAnalyticsSnapshot(user.id), {
     connected: true,
+    syncing: false,
     snapshot: {
       followers: 1_250,
       followerDeltaWeek: 250,
       connectedSince: connectedAt.toISOString(),
+      latestDay: null,
     },
+  });
+});
+
+test("analytics snapshot carries the latest day's insights", async () => {
+  const { service } = buildSnapshotService({
+    liveConnection: { connectedAt: new Date("2025-10-01T12:00:00.000Z") },
+    latestSnapshot: { localDate: "2025-10-15", followerCount: 1_250 },
+    previousWeekFollowerCount: null,
+    latestDay: {
+      localDate: "2025-10-15",
+      reach: 820,
+      totalInteractions: 41,
+      views: 1_900,
+      profileViews: 37,
+    },
+  });
+
+  const result = await service.getAnalyticsSnapshot(user.id);
+
+  assert.deepEqual(result.snapshot?.latestDay, {
+    localDate: "2025-10-15",
+    reach: 820,
+    interactions: 41,
+    views: 1_900,
+    profileViews: 37,
   });
 });
 
@@ -179,10 +218,12 @@ test("analytics snapshot keeps the current value but shows a neutral state witho
 
   assert.deepEqual(await service.getAnalyticsSnapshot(user.id), {
     connected: true,
+    syncing: false,
     snapshot: {
       followers: 250,
       followerDeltaWeek: null,
       connectedSince: "2025-10-01T12:00:00.000Z",
+      latestDay: null,
     },
   });
 });
@@ -195,8 +236,22 @@ test("analytics snapshot reports a live connection with no follower history", as
 
   assert.deepEqual(await service.getAnalyticsSnapshot(user.id), {
     connected: true,
+    syncing: false,
     snapshot: null,
   });
+});
+
+test("analytics snapshot reports syncing right after a connect", async () => {
+  const { service } = buildSnapshotService({
+    liveConnection: { connectedAt: new Date(Date.now() - 30_000) },
+    latestSnapshot: { localDate: "2025-10-15", followerCount: 454 },
+    previousWeekFollowerCount: null,
+  });
+
+  const result = await service.getAnalyticsSnapshot(user.id);
+
+  assert.equal(result.syncing, true);
+  assert.equal(result.snapshot?.followers, 454);
 });
 
 test("connecting with a follower count under every tier emits only platform.connected", async () => {
@@ -315,4 +370,43 @@ test("a large jump emits every newly crossed tier ascending, and a re-sync emits
   const reSyncResult = await reSync.service.syncFollowers(user.id, { credential: "handle" });
   assert.deepEqual(reSyncResult.reachedTiers, []);
   assert.deepEqual(reSync.emitter.emitted, []);
+});
+
+test("the first pull after a connect is pending until it completes", () => {
+  const connectedAt = new Date("2026-10-14T13:00:00.000Z");
+  const twoMinutesLater = new Date("2026-10-14T13:02:00.000Z");
+
+  assert.equal(initialSyncPending(connectedAt, null, twoMinutesLater), true);
+  assert.equal(
+    initialSyncPending(
+      connectedAt,
+      new Date("2026-10-14T13:00:20.000Z"),
+      twoMinutesLater,
+    ),
+    false,
+  );
+});
+
+test("a pull from before a reconnect does not end the wait", () => {
+  const connectedAt = new Date("2026-10-14T13:00:00.000Z");
+
+  assert.equal(
+    initialSyncPending(
+      connectedAt,
+      new Date("2026-10-13T06:00:00.000Z"),
+      new Date("2026-10-14T13:01:00.000Z"),
+    ),
+    true,
+  );
+});
+
+test("an old connection with no pull is not reported as syncing", () => {
+  assert.equal(
+    initialSyncPending(
+      new Date("2026-10-14T13:00:00.000Z"),
+      null,
+      new Date("2026-10-14T13:30:00.000Z"),
+    ),
+    false,
+  );
 });

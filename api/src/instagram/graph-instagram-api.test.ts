@@ -278,6 +278,28 @@ test("a token response with no token is invalid rather than a silent success", a
   assert.equal(result.kind, "invalid");
 });
 
+// Meta's grant endpoints ignore a Bearer header and answer "The parameter
+// access_token is required"; the token has to be in the query string.
+test("the long-lived exchange sends the short-lived token as access_token", async () => {
+  const { api, calls } = build([{ body: { access_token: "long", expires_in: 5_184_000 } }]);
+
+  const result = await api.exchangeForLongLived("short-token");
+
+  assert.ok(result.ok);
+  const url = new URL(calls[0].url);
+  assert.equal(url.searchParams.get("grant_type"), "ig_exchange_token");
+  assert.equal(url.searchParams.get("access_token"), "short-token");
+  assert.ok(url.searchParams.get("client_secret"));
+});
+
+test("refresh sends the current token as access_token", async () => {
+  const { api, calls } = build([{ body: { access_token: "fresh", expires_in: 5_184_000 } }]);
+
+  await api.refreshToken("old-token");
+
+  assert.equal(new URL(calls[0].url).searchParams.get("access_token"), "old-token");
+});
+
 test("refresh asks for ig_refresh_token and yields sixty days", async () => {
   const { api, calls } = build([{ body: { access_token: "fresh", expires_in: 5_184_000 } }]);
 
@@ -319,4 +341,78 @@ test("a network failure is transient rather than a thrown error", async () => {
 
   assert.ok(!result.ok);
   assert.equal(result.kind, "transient");
+});
+
+// Meta rejects the whole inline-insights request when any one post predates
+// the account's switch to professional. One old post must not cost every post.
+test("a post Meta won't report on falls back to per-post insights, not a failed pull", async () => {
+  const { api, calls } = build([
+    {
+      status: 400,
+      body: {
+        error: {
+          code: 100,
+          error_subcode: 2108006,
+          message:
+            "The media was posted before the most recent time that the user's account was converted to a business account from a personal account.",
+        },
+      },
+    },
+    {
+      body: {
+        data: [
+          { id: "new-post", media_type: "IMAGE", like_count: 5, comments_count: 1 },
+          { id: "old-post", media_type: "IMAGE", like_count: 2, comments_count: 0 },
+        ],
+      },
+    },
+    { body: { data: [{ name: "views", values: [{ value: 40 }] }, { name: "reach", values: [{ value: 30 }] }] } },
+    { status: 400, body: { error: { code: 10, message: "posted before conversion" } } },
+  ]);
+
+  const result = await api.fetchMediaWithInsights("token");
+
+  assert.ok(result.ok);
+  const [fresh, old] = result.value;
+  assert.deepEqual([fresh?.mediaId, fresh?.views, fresh?.reach, fresh?.likes], ["new-post", 40, 30, 5]);
+  // Insights refused: null, never zero; likes and comments still come through.
+  assert.deepEqual([old?.mediaId, old?.views, old?.reach, old?.likes], ["old-post", null, null, 2]);
+  assert.ok(!new URL(calls[1].url).searchParams.get("fields")?.includes("insights"));
+  assert.ok(calls[2].url.includes("/new-post/insights"));
+});
+
+test("a transient media failure is still a failure, not a fallback", async () => {
+  const { api, calls } = build([{ status: 500, body: { error: { code: 1, message: "boom" } } }]);
+
+  const result = await api.fetchMediaWithInsights("token");
+
+  assert.ok(!result.ok);
+  // Transient failures are retried once by the http helper, never re-planned.
+  assert.ok(calls.every((call) => call.url.includes("insights.metric")));
+});
+
+test("an insights range is sent as since/until in Unix seconds", async () => {
+  const { api, calls } = build([{ body: { data: [] } }]);
+
+  await api.fetchAccountInsights("token", "ig-1", {
+    since: new Date("2026-10-12T23:00:00.000Z"),
+    until: new Date("2026-10-13T23:00:00.000Z"),
+  });
+
+  const url = new URL(calls[0]?.url ?? "");
+
+  assert.equal(url.searchParams.get("since"), "1791846000");
+  assert.equal(url.searchParams.get("until"), "1791932400");
+  assert.equal(url.searchParams.get("period"), "day");
+});
+
+test("without a range no window is sent", async () => {
+  const { api, calls } = build([{ body: { data: [] } }]);
+
+  await api.fetchAccountInsights("token", "ig-1");
+
+  const url = new URL(calls[0]?.url ?? "");
+
+  assert.equal(url.searchParams.has("since"), false);
+  assert.equal(url.searchParams.has("until"), false);
 });

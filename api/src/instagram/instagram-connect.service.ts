@@ -1,6 +1,10 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import { localDateFor, resolveTimezone } from "../common/timezone";
+import { returnedRows } from "../content-engine/returned-rows";
+import { scrubText } from "../observability/scrub-secrets";
 import { INSTAGRAM_API, type InstagramApiPort } from "./instagram-api.port";
+import { InstagramDailyPullJob } from "./instagram-daily-pull.job";
 import { InstagramOauthService } from "./instagram-oauth.service";
 import { InstagramTokenService, PLATFORM } from "./instagram-token.service";
 import { InstagramService } from "./instagram.service";
@@ -28,7 +32,12 @@ export type ConnectOutcome =
       readonly followerCount: number;
       readonly returnPath: string | null;
     }
-  | { readonly ok: false; readonly reason: ConnectFailureReason };
+  | {
+      readonly ok: false;
+      readonly reason: ConnectFailureReason;
+      // Null when the state could not be read, so there is no path to trust.
+      readonly returnPath: string | null;
+    };
 
 export type ConnectFailureReason =
   | "cancelled"
@@ -50,9 +59,16 @@ const RECORD_ACCOUNT_SQL = `
   RETURNING "id"
 `;
 
+const USER_TIMEZONE_SQL = `
+  SELECT "timezone" FROM "user_profile" WHERE "userId" = $1
+`;
+
 @Injectable()
 export class InstagramConnectService {
   private readonly logger = new Logger(InstagramConnectService.name);
+
+  /** The most recent initial pull, so tests can wait for it to settle. */
+  initialPull: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly dataSource: DataSource,
@@ -60,6 +76,7 @@ export class InstagramConnectService {
     private readonly oauth: InstagramOauthService,
     private readonly tokens: InstagramTokenService,
     @Inject(INSTAGRAM_API) private readonly api: InstagramApiPort,
+    private readonly dailyPull: InstagramDailyPullJob,
   ) {}
 
   /**
@@ -74,7 +91,7 @@ export class InstagramConnectService {
     error?: string;
   }): Promise<ConnectOutcome> {
     if (!input.state) {
-      return { ok: false, reason: "invalid_state" };
+      return { ok: false, reason: "invalid_state", returnPath: null };
     }
 
     // Consumed even when the user cancelled, so a state cannot be replayed
@@ -82,11 +99,15 @@ export class InstagramConnectService {
     const consumed = await this.oauth.consumeState(input.state);
 
     if (!consumed) {
-      return { ok: false, reason: "invalid_state" };
+      return { ok: false, reason: "invalid_state", returnPath: null };
     }
 
+    // From here the state row is ours, so a failure can send the user back to
+    // the flow they started from rather than dropping them on /platforms.
+    const returnPath = consumed.returnPath;
+
     if (input.error || !input.code) {
-      return { ok: false, reason: "cancelled" };
+      return { ok: false, reason: "cancelled", returnPath };
     }
 
     const exchanged = await this.oauth.exchangeCodeForLongLivedToken(input.code);
@@ -96,14 +117,14 @@ export class InstagramConnectService {
       // logger regardless — belt and braces on the one path that handles a
       // token in flight.
       this.logger.warn(`Instagram code exchange failed: ${exchanged.error}`);
-      return { ok: false, reason: "exchange_failed" };
+      return { ok: false, reason: "exchange_failed", returnPath };
     }
 
     const account = await this.api.fetchAccount(exchanged.accessToken);
 
     if (!account.ok) {
       this.logger.warn(`Instagram account read failed: ${account.error}`);
-      return { ok: false, reason: "account_unreadable" };
+      return { ok: false, reason: "account_unreadable", returnPath };
     }
 
     // Creates the connection row (or reuses the live one), emits
@@ -116,7 +137,7 @@ export class InstagramConnectService {
     const connection = await this.tokens.getConnection(consumed.userId);
 
     if (!connection) {
-      return { ok: false, reason: "account_unreadable" };
+      return { ok: false, reason: "account_unreadable", returnPath };
     }
 
     await this.dataSource.query(RECORD_ACCOUNT_SQL, [
@@ -133,13 +154,47 @@ export class InstagramConnectService {
       expiresInSeconds: exchanged.expiresInSeconds,
     });
 
+    this.startInitialPull(consumed.userId);
+
     return {
       ok: true,
       username: account.value.username,
       accountType: account.value.accountType,
       followerCount: account.value.followerCount,
-      returnPath: consumed.returnPath,
+      returnPath,
     };
+  }
+
+  /**
+   * The first full pull - account metrics, posts and their insights - run as
+   * soon as the token is stored, so a new connection shows its data straight
+   * away instead of only its follower count until the 7am sweep. The sweep
+   * still runs daily and refreshes the same rows; every write in the job is an
+   * upsert keyed on the user and day, so running it twice is harmless.
+   *
+   * Not awaited: the user is waiting on this callback's redirect, and a feed
+   * with posts that need their insights fetched one by one can take a while.
+   * A failure is logged and left for the sweep rather than failing a connect
+   * that has already succeeded.
+   */
+  private startInitialPull(userId: string): void {
+    this.initialPull = this.runInitialPull(userId).catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Initial Instagram pull failed: ${scrubText(message)}`);
+    });
+  }
+
+  private async runInitialPull(userId: string): Promise<void> {
+    const [profile] = returnedRows<{ timezone: string | null }>(
+      await this.dataSource.query(USER_TIMEZONE_SQL, [userId]),
+    );
+    // The same "today" the sweep would use: the user's own local date.
+    const localDate = localDateFor(
+      new Date(),
+      resolveTimezone(profile?.timezone ?? null),
+    );
+
+    await this.dailyPull.run(userId, localDate);
   }
 
   /**
