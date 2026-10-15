@@ -10,6 +10,7 @@ import {
   AdminUserProgrammes,
   AdminUserProgress,
 } from "@/components/admin/users/admin-user-detail";
+import { AdminUserSupport } from "@/components/admin/users/admin-user-support";
 import { PanelBoundary } from "@/components/admin/panel";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 import { backToUsersHref } from "@/lib/admin/admin-users-search";
@@ -17,9 +18,9 @@ import { backToUsersHref } from "@/lib/admin/admin-users-search";
 export const metadata: Metadata = { title: "User" };
 
 /**
- * One account's operational state. Read-only: every panel reads its own
- * endpoint inside its own boundary, so one failing data source shows an
- * inline retry while the others still render.
+ * One account's operational state. Every panel reads its own endpoint inside
+ * its own boundary, so one failing data source shows an inline retry while
+ * the others still render. Support actions is the page's only write.
  */
 export default function AdminUserPage({ params, searchParams }: PageProps<"/admin/users/[id]">) {
   return (
@@ -49,6 +50,9 @@ export default function AdminUserPage({ params, searchParams }: PageProps<"/admi
           </PanelBoundary>
           <PanelBoundary rows={4} title="Instagram">
             <AdminUserPlatform params={params} />
+          </PanelBoundary>
+          <PanelBoundary rows={4} title="Support actions">
+            <AdminUserSupport params={params} />
           </PanelBoundary>
         </div>
       </div>

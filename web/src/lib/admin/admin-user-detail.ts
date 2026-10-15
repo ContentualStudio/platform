@@ -6,6 +6,7 @@ import {
   instagramAccountTypeSchema,
   instagramConnectionStatusSchema,
 } from "@/lib/instagram-connection";
+import { supportOverviewSchema } from "@/schemas/admin-support.schema";
 import { programmeHistorySchema } from "@/schemas/programme-history.schema";
 
 const path = (id: string, panel = "") =>
@@ -61,4 +62,8 @@ export function getAdminUserPlatform(id: string) {
     path(id, "platform"),
     z.object({ instagram: instagramSchema.nullable() }),
   );
+}
+
+export function getAdminUserSupport(id: string) {
+  return adminServerGet(path(id, "support"), supportOverviewSchema);
 }

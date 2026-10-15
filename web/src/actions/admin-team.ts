@@ -1,10 +1,7 @@
 "use server";
 
-import { cookies } from "next/headers";
-import type { ZodType } from "zod";
-import { serverApiBaseUrl } from "@/lib/api-client";
+import { adminServerSend } from "@/lib/admin/admin-api-write";
 import { defineServerAction } from "@/lib/server/action";
-import { ActionFailure } from "@/lib/server/result";
 import {
   inviteAdminInputSchema,
   inviteAdminResultSchema,
@@ -16,40 +13,6 @@ import {
   type RemoveAdminResult,
 } from "@/schemas/admin-team.schema";
 
-/**
- * A write to the admin team api as the signed-in team member. The api's own
- * refusals (last admin, removing yourself, an expired session) come back as
- * named failures the form shows as they are.
- */
-async function sendToAdminApi<T>(
-  method: "POST" | "DELETE",
-  path: string,
-  body: unknown,
-  schema: ZodType<T>,
-  fallbackMessage: string,
-): Promise<T> {
-  const cookieHeader = (await cookies()).toString();
-  const response = await fetch(`${serverApiBaseUrl}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    cache: "no-store",
-  });
-  const payload: { code?: unknown; message?: unknown } = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new ActionFailure(
-      typeof payload.code === "string" ? payload.code : "ADMIN_TEAM_FAILED",
-      typeof payload.message === "string" ? payload.message : fallbackMessage,
-    );
-  }
-
-  return schema.parse(payload);
-}
-
 const inviteFailure = "We couldn't add that admin. Try again.";
 const removeFailure = "We couldn't remove that admin. Try again.";
 
@@ -60,7 +23,7 @@ export const inviteAdminAction = defineServerAction<InviteAdminResult, InviteAdm
   input: inviteAdminInputSchema,
   failureMessage: inviteFailure,
   handler: (input) =>
-    sendToAdminApi("POST", "/admin/team/invite", input, inviteAdminResultSchema, inviteFailure),
+    adminServerSend("POST", "/admin/team/invite", input, inviteAdminResultSchema, inviteFailure),
 });
 
 export const removeAdminAction = defineServerAction<RemoveAdminResult, RemoveAdminInput>({
@@ -69,7 +32,7 @@ export const removeAdminAction = defineServerAction<RemoveAdminResult, RemoveAdm
   input: removeAdminInputSchema,
   failureMessage: removeFailure,
   handler: ({ id }) =>
-    sendToAdminApi(
+    adminServerSend(
       "DELETE",
       `/admin/team/${encodeURIComponent(id)}`,
       undefined,

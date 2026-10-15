@@ -2,9 +2,17 @@ import { Suspense, type ReactNode } from "react";
 import { RetryBoundary } from "@/components/error/retry-boundary";
 
 /** The admin's titled, bordered section: one per panel on a page. */
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+export function Panel({
+  title,
+  id,
+  children,
+}: {
+  title: string;
+  id?: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="flex flex-col rounded-lg border border-border bg-background">
+    <section className="flex scroll-mt-6 flex-col rounded-lg border border-border bg-background" id={id}>
       <h2 className="border-b border-border px-5 py-3 text-sm font-semibold text-foreground">
         {title}
       </h2>

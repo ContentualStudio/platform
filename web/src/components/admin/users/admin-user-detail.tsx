@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { EmptyLine, Panel } from "@/components/admin/panel";
 import { ProgressBar } from "@/components/admin/progress-bar";
+import { SUPPORT_PANEL_ID } from "@/components/admin/users/admin-user-support";
 import { TierBadge } from "@/components/admin/users/tier-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -56,11 +57,17 @@ export async function AdminUserHeader({ params }: { params: IdParams }) {
         </div>
       </div>
 
-      {/* The two write flows live in their own tickets (coaching notes,
-          logged support actions); shown so the team knows where they go. */}
+      {/* Coaching notes lives in its own ticket; shown so the team knows
+          where it goes. Support actions jumps to its panel below. */}
       <div className="flex shrink-0 gap-2">
         <SoonAction icon={NotebookPen} label="Coaching notes" />
-        <SoonAction icon={Wrench} label="Support actions" />
+        <a
+          className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-control"
+          href={`#${SUPPORT_PANEL_ID}`}
+        >
+          <Wrench className="size-4" />
+          Support actions
+        </a>
       </div>
     </div>
   );
