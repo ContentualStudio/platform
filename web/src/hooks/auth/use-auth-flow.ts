@@ -159,6 +159,19 @@ export function useAuthFlow(mode: AuthIntent) {
     lastSubmittedCode.current = "";
   }, [changeEmailInStore]);
 
+  // Coming back from Google with the Back button restores this page from the
+  // back/forward cache with the spinner still on, and nothing else resets it.
+  React.useEffect(() => {
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        setIsGoogleLoading(false);
+      }
+    }
+
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   const continueWithGoogle = React.useCallback(() => {
     setAuthError("");
     setIsGoogleLoading(true);

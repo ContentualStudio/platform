@@ -1,7 +1,13 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatDay, formatLastActive, initials, pageTokens } from "./admin-format";
-import { adminUsersHref, backToUsersHref, parseAdminUsersSearch } from "./admin-users-search";
+import { formatDateTime, formatDay, formatLastActive, initials, pageTokens } from "./admin-format";
+import {
+  adminUsersHref,
+  backToUsersHref,
+  parseAdminUsersSearch,
+  userBackLink,
+} from "./admin-users-search";
+import { engineActivityHref, parseEngineActivitySearch } from "./engine-activity-search";
 
 const now = new Date("2026-10-05T12:00:00.000Z");
 
@@ -66,4 +72,34 @@ test("back-to-users only ever returns a user-list URL", () => {
   assert.equal(backToUsersHref("//evil.example"), "/admin/users");
   assert.equal(backToUsersHref("/admin/usersevil"), "/admin/users");
   assert.equal(backToUsersHref("/admin/programme-completion"), "/admin/users");
+});
+
+test("the user view links back to engine activity only for an engine-activity URL", () => {
+  assert.deepEqual(userBackLink("/admin/engine-activity?rule=r1"), {
+    href: "/admin/engine-activity?rule=r1",
+    label: "Engine activity",
+  });
+  assert.deepEqual(userBackLink("/admin/users?q=ada"), { href: "/admin/users?q=ada", label: "Users" });
+  assert.deepEqual(userBackLink("https://evil.example/admin/engine-activity"), {
+    href: "/admin/users",
+    label: "Users",
+  });
+  assert.deepEqual(userBackLink("/admin/engine-activityevil"), { href: "/admin/users", label: "Users" });
+});
+
+test("a date-time reads as day, 24-hour time and UTC", () => {
+  assert.equal(formatDateTime("2026-10-14T08:05:00.000Z"), "14 Oct 2026, 08:05 UTC");
+});
+
+test("engine-activity URLs keep only the filters that are set", () => {
+  assert.deepEqual(parseEngineActivitySearch({ rule: " r1 ", event: ["task.completed", "x"] }), {
+    ruleId: "r1",
+    eventName: "task.completed",
+  });
+  assert.deepEqual(parseEngineActivitySearch({ rule: "" }), { ruleId: null, eventName: null });
+  assert.equal(engineActivityHref({}), "/admin/engine-activity");
+  assert.equal(
+    engineActivityHref({ ruleId: "r 1", eventName: "task.completed" }),
+    "/admin/engine-activity?rule=r+1&event=task.completed",
+  );
 });

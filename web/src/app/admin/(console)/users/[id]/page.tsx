@@ -13,7 +13,7 @@ import {
 import { AdminUserSupport } from "@/components/admin/users/admin-user-support";
 import { PanelBoundary } from "@/components/admin/panel";
 import { RetryBoundary } from "@/components/error/retry-boundary";
-import { backToUsersHref } from "@/lib/admin/admin-users-search";
+import { userBackLink } from "@/lib/admin/admin-users-search";
 
 export const metadata: Metadata = { title: "User" };
 
@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "User" };
 export default function AdminUserPage({ params, searchParams }: PageProps<"/admin/users/[id]">) {
   return (
     <>
-      <Suspense fallback={<BackLink href="/admin/users" />}>
+      <Suspense fallback={<BackLink href="/admin/users" label="Users" />}>
         <BackToUsers searchParams={searchParams} />
       </Suspense>
 
@@ -65,17 +65,17 @@ async function BackToUsers({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  return <BackLink href={backToUsersHref((await searchParams).from)} />;
+  return <BackLink {...userBackLink((await searchParams).from)} />;
 }
 
-function BackLink({ href }: { href: string }) {
+function BackLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       className="flex w-fit items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       href={href}
     >
       <ArrowLeft className="size-4" />
-      Users
+      {label}
     </Link>
   );
 }

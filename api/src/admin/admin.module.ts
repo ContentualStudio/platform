@@ -10,6 +10,8 @@ import { AdminAuthController } from "./admin-auth.controller";
 import { AdminAuthService } from "./admin-auth.service";
 import { AdminSessionGuard } from "./admin-session.guard";
 import { AdminController } from "./admin.controller";
+import { AdminEngineActivityController } from "./engine-activity/admin-engine-activity.controller";
+import { AdminEngineActivityService } from "./engine-activity/admin-engine-activity.service";
 import { AdminSupportController } from "./support/admin-support.controller";
 import { AdminSupportService } from "./support/admin-support.service";
 import { AdminTeamController } from "./team/admin-team.controller";
@@ -42,6 +44,7 @@ import { AdminUserDetailService } from "./users/admin-user-detail.service";
     AdminAnalyticsController,
     AdminTeamController,
     AdminSupportController,
+    AdminEngineActivityController,
   ],
   providers: [
     AdminAuthService,
@@ -51,6 +54,7 @@ import { AdminUserDetailService } from "./users/admin-user-detail.service";
     AdminAnalyticsService,
     AdminTeamService,
     AdminSupportService,
+    AdminEngineActivityService,
   ],
   exports: [AdminAuthService, AdminSessionGuard],
 })

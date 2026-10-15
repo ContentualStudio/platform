@@ -12,6 +12,19 @@ export function formatDay(iso: string): string {
   return dayFormatter.format(new Date(iso));
 }
 
+const timeFormatter = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "UTC",
+});
+
+/** "14 Oct 2026, 08:05 UTC": for events where the time of day matters. */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  return `${dayFormatter.format(date)}, ${timeFormatter.format(date)} UTC`;
+}
+
 function utcDayNumber(date: Date) {
   return Math.floor(date.getTime() / DAY_MS);
 }

@@ -40,7 +40,7 @@ export const adminNavGroups: AdminNavGroup[] = [
         href: "/admin/engine-activity",
         label: "Engine activity",
         icon: Activity,
-        available: false,
+        available: true,
       },
     ],
   },

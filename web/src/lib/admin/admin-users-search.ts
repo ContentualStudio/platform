@@ -41,3 +41,17 @@ export function backToUsersHref(from: string | string[] | undefined) {
 
   return value && /^\/admin\/users(\?|$)/.test(value) ? value : "/admin/users";
 }
+
+/**
+ * The user view's back link. A user opened from Engine activity goes back
+ * there, filters kept; anything else goes back to the user list.
+ */
+export function userBackLink(from: string | string[] | undefined): { href: string; label: string } {
+  const value = Array.isArray(from) ? from[0] : from;
+
+  if (value && /^\/admin\/engine-activity(\?|$)/.test(value)) {
+    return { href: value, label: "Engine activity" };
+  }
+
+  return { href: backToUsersHref(from), label: "Users" };
+}
