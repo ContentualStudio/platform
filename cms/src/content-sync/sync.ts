@@ -31,7 +31,7 @@ export async function reconcileDocument(
   try {
     const result = await payload.find({
       collection,
-      depth: 0,
+      depth: collection === "lessons" ? 1 : 0,
       limit: 1,
       overrideAccess: true,
       pagination: false,
@@ -94,7 +94,7 @@ export async function backfillCollection(
   try {
     const result = await payload.find({
       collection,
-      depth: 0,
+      depth: collection === "lessons" ? 1 : 0,
       limit: 0,
       overrideAccess: true,
       pagination: false,

@@ -39,6 +39,7 @@ export type StudioLesson = StudioLessonSummary & {
    * locked; the download URL is resolved from the id, as with attachments.
    */
   templateMediaId: string | null;
+  templateUrl: string | null;
 };
 
 /** What the library listing needs: everything `summarise` reads, nothing else. */
@@ -63,6 +64,7 @@ interface StudioLessonRow extends StudioLessonSummaryRow {
   body: unknown;
   vimeoVideoId: string | null;
   templateMediaId: string | null;
+  templateUrl: string | null;
 }
 
 // The listing deliberately omits body: it is a Lexical jsonb document per
@@ -75,14 +77,16 @@ const LESSON_SUMMARY_COLUMNS = `
 `;
 
 const LESSON_DETAIL_COLUMNS = `
-  ${LESSON_SUMMARY_COLUMNS}, "body", "vimeoVideoId", "templateMediaId"
+  ${LESSON_SUMMARY_COLUMNS}, "body", "vimeoVideoId", "templateMediaId", "templateUrl"
 `;
 
 @Injectable()
 export class StudioLessonsService {
   constructor(private readonly dataSource: DataSource) {}
 
-  async listLessons(entitlements: Entitlements): Promise<StudioLessonSummary[]> {
+  async listLessons(
+    entitlements: Entitlements,
+  ): Promise<StudioLessonSummary[]> {
     // Newest first, with the primary key as a total tiebreak: two lessons
     // published in the same sync transaction share a publishedAt to the
     // microsecond, and without the second key Postgres may return tied rows
@@ -125,6 +129,7 @@ export class StudioLessonsService {
       attachmentsIds: summary.locked ? [] : (row.attachmentsIds ?? []),
       vimeoVideoId: summary.locked ? null : row.vimeoVideoId,
       templateMediaId: summary.locked ? null : row.templateMediaId,
+      templateUrl: summary.locked ? null : (row.templateUrl ?? null),
     };
   }
 }

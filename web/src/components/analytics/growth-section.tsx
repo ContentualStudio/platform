@@ -34,7 +34,7 @@ export function GrowthSection({
   const router = useRouter();
 
   return (
-    <section aria-label="Growth Graph">
+    <section aria-label="Growth Graph" className="mb-16">
       {growth.connected ? (
         <GrowthGraph
           allowedWindows={allowedWindows}
@@ -71,7 +71,7 @@ function GrowthGraph({
   const { change, percent } = growthChange(points);
 
   return (
-    <div className="mb-16 rounded-3xl bg-surface p-7">
+    <div className="rounded-3xl bg-surface p-7">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-semibold tracking-tight text-foreground">

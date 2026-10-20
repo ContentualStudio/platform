@@ -1,11 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, Lock, Play } from "lucide-react";
+import { ChevronDown, Lock } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { studioFormatLabel, type StudioLessonCardModel } from "@/lib/studio";
+import { studioDurationLabel, type StudioLessonCardModel } from "@/lib/studio";
 import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { apiBaseUrl } from "@/lib/api-client";
+import {
+  studioLessonDetailSchema,
+  type StudioLessonDetail,
+} from "@/lib/studio-lesson";
+import { LessonContent, LessonFailure } from "./lesson-content";
 import { tierDisplayName } from "@/schemas/billing.schema";
 
 /**
@@ -190,13 +197,23 @@ export function StudioEmptyPanel({
 }
 
 /** Upgrade prompt for a locked lesson; the api has already withheld the body. */
-function LessonGate({ lesson }: { lesson: StudioLessonCardModel }) {
+function LessonGate({
+  lesson,
+}: {
+  lesson: Pick<StudioLessonCardModel, "id" | "title" | "minimumTier" | "image">;
+}) {
   const plan = tierDisplayName(lesson.minimumTier);
 
   return (
     <div className="grid items-center gap-7 rounded-3xl bg-surface p-7 min-[760px]:grid-cols-[0.75fr_1.25fr]">
       <div className="relative flex min-h-55 items-center justify-center overflow-hidden rounded-xl bg-foreground-soft text-background">
-        <Image alt="" className="object-cover opacity-40 blur-[6px]" fill src={lesson.image} />
+        <Image
+          alt=""
+          className="object-cover opacity-40 blur-[6px]"
+          sizes="(min-width: 760px) 320px, 100vw"
+          fill
+          src={lesson.image}
+        />
         <span className="relative z-1 grid size-16 place-items-center rounded-full bg-background/15 backdrop-blur-sm">
           <Lock aria-hidden className="size-7" />
         </span>
@@ -205,7 +222,9 @@ function LessonGate({ lesson }: { lesson: StudioLessonCardModel }) {
         <p className="text-xs font-extrabold uppercase text-accent">
           {plan} lesson
         </p>
-        <h3 className="mt-2 text-2xl text-foreground">Unlock the full lesson</h3>
+        <h3 className="mt-2 text-2xl text-foreground">
+          Unlock the full lesson
+        </h3>
         <p className="mt-2.5 leading-relaxed text-muted">
           You can see this lesson because the whole Studio library is open to
           browse. Its full content opens on the {plan} plan.
@@ -213,6 +232,11 @@ function LessonGate({ lesson }: { lesson: StudioLessonCardModel }) {
         <Link
           className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           href="/settings/account"
+          onClick={() => {
+            const url = new URL(window.location.href);
+            url.searchParams.set("lesson", lesson.id);
+            window.history.replaceState(null, "", url.pathname + url.search);
+          }}
         >
           View {plan} plan
         </Link>
@@ -224,163 +248,153 @@ function LessonGate({ lesson }: { lesson: StudioLessonCardModel }) {
 export function LessonDialog({
   lesson,
   onClose,
+  initialLessonId,
 }: {
   lesson: StudioLessonCardModel | null;
   onClose: () => void;
+  initialLessonId?: string | null;
 }) {
-  React.useEffect(() => {
-    if (!lesson) {
-      return;
-    }
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [lesson, onClose]);
-
-  if (!lesson) {
-    return null;
-  }
-
-  const typeLabel = studioFormatLabel(lesson.format)
-    .replace("▶ ", "")
-    .replace("Aa ", "")
-    .replace("↓ ", "");
-
+  const id = lesson?.id ?? initialLessonId;
   return (
-    <div
-      aria-labelledby="studio-lesson-title"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(12,12,12,0.7)] p-6 backdrop-blur-sm"
-      role="dialog"
+    <Dialog
+      open={Boolean(id)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <button
-        aria-label="Close lesson details"
-        className="absolute inset-0"
-        onClick={onClose}
-        type="button"
-      />
-      <div className="relative z-1 max-h-[90vh] w-full max-w-[900px] overflow-auto rounded-[30px] bg-background shadow-[0_30px_100px_rgba(0,0,0,0.34)]">
-        <div className="flex items-start justify-between gap-5 border-b border-border px-8 pb-5 pt-8">
-          <div className="min-w-0">
-            <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-accent">
-              {typeLabel} lesson
-            </p>
-            <h2
-              className="mt-2 text-[32px] leading-[1.12] tracking-[-0.03em] text-foreground"
-              id="studio-lesson-title"
-            >
-              {lesson.title}
-            </h2>
-            <div className="mt-3.5 flex flex-wrap gap-1.5">
-              <span className="rounded-full bg-surface px-2.5 py-1.5 text-[11px] font-bold text-[#ad1d07] dark:text-[#ffad86]">
-                {lesson.platformLabel}
-              </span>
-              {lesson.matched ? (
-                <span className="rounded-full bg-[#e8f7ef] px-2.5 py-1.5 text-[11px] font-bold text-[#216a49] dark:bg-[#173a29] dark:text-[#89ddb3]">
-                  Matches your day
-                </span>
-              ) : null}
-              <span className="rounded-full bg-surface px-2.5 py-1.5 text-[11px] font-bold text-muted">
-                {lesson.level}
-              </span>
-              <span className="rounded-full bg-surface px-2.5 py-1.5 text-[11px] font-bold text-muted">
-                {lesson.topicLabel}
-              </span>
-              <span className="rounded-full bg-surface px-2.5 py-1.5 text-[11px] font-bold text-muted">
-                {lesson.durationLabel}
-              </span>
-            </div>
-          </div>
-          <button
-            aria-label="Close"
-            className="grid size-[38px] shrink-0 place-items-center rounded-full bg-surface text-xl text-foreground transition-colors hover:bg-border"
-            onClick={onClose}
-            type="button"
-          >
-            ×
-          </button>
-        </div>
+      {id ? <LessonDetail key={id} id={id} card={lesson} /> : null}
+    </Dialog>
+  );
+}
 
-        <div className="px-8 py-7">
-          {lesson.locked ? (
-            <LessonGate lesson={lesson} />
-          ) : lesson.format === "template" ? (
-            <div className="grid items-center gap-7 rounded-3xl bg-surface p-7 min-[760px]:grid-cols-[0.75fr_1.25fr]">
-              <div
-                aria-label="PDF template preview"
-                className="aspect-4/5 rounded-[10px] bg-white p-6 text-[#111] shadow-[0_18px_44px_rgba(0,0,0,0.13)]"
-              >
-                <div className="mb-3 h-3.5 w-[58%] rounded-full bg-[#111]" />
-                <div className="mb-2.5 h-2 rounded-full bg-[#eee]" />
-                <div className="mb-2.5 h-2 rounded-full bg-[#eee]" />
-                <div className="mb-2.5 h-2 w-[72%] rounded-full bg-[#eee]" />
-                <div className="mb-2.5 h-2 rounded-full bg-[#eee]" />
-                <div className="mb-2.5 h-2 w-[64%] rounded-full bg-[#eee]" />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-accent">
-                  PDF template
-                </p>
-                <h3 className="mt-2 text-2xl text-foreground">
-                  Ready to use in your next planning session
-                </h3>
-                <p className="mt-2.5 leading-relaxed text-muted">
-                  {lesson.summary}
-                </p>
-                <StudioPrimaryButton className="mt-5" type="button">
-                  Download PDF
-                </StudioPrimaryButton>
-              </div>
-            </div>
-          ) : lesson.format === "article" ? (
-            <article className="mx-auto max-w-[680px] text-base leading-[1.75] text-foreground">
-              <p className="mb-6 text-lg text-muted">{lesson.summary}</p>
-              <p>
-                Full lesson content is authored in CMS. Return to your daily
-                task when you are ready to apply this guidance.
-              </p>
-            </article>
-          ) : (
-            <>
-              <div className="relative mb-6 flex min-h-[340px] items-center justify-center overflow-hidden rounded-[22px] bg-[#111] text-white">
-                <Image
-                  alt=""
-                  className="object-cover opacity-70"
-                  fill
-                  src={lesson.image}
-                />
-                <div className="absolute inset-0 bg-linear-to-b from-black/40 to-black/55" />
-                <button
-                  aria-label={`Play ${lesson.title}`}
-                  className="relative z-1 flex size-16 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm"
-                  type="button"
-                >
-                  <Play aria-hidden className="ms-0.5 size-7 fill-current" />
-                </button>
-              </div>
-              <article className="mx-auto max-w-[680px] text-base leading-[1.75] text-foreground">
-                <p className="mb-6 text-lg text-muted">
-                  This lesson opens here without taking you out of your
-                  programme.
-                </p>
-                <p>{lesson.summary}</p>
-              </article>
-            </>
-          )}
+function LessonDetail({
+  id,
+  card,
+}: {
+  id: string;
+  card: StudioLessonCardModel | null;
+}) {
+  const opener = React.useRef<HTMLElement | null>(null);
+  const [detail, setDetail] = React.useState<StudioLessonDetail | null>(null);
+  const [state, setState] = React.useState<
+    "loading" | "success" | "error" | "missing"
+  >("loading");
+  const [attempt, setAttempt] = React.useState(0);
+  function retry() {
+    setAttempt((value) => value + 1);
+  }
+  React.useEffect(() => {
+    const controller = new AbortController();
+    setState("loading");
+    setDetail(null);
+    fetch(`${apiBaseUrl}/studio/lessons/${encodeURIComponent(id)}`, {
+      credentials: "include",
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (controller.signal.aborted) return;
+        if (response.status === 404) {
+          setState("missing");
+          return;
+        }
+        if (!response.ok) throw new Error("Lesson failed to load");
+        const parsed = studioLessonDetailSchema.parse(await response.json());
+        if (!controller.signal.aborted) {
+          setDetail(parsed);
+          setState("success");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState("error");
+      });
+    return () => controller.abort();
+  }, [id, attempt]);
+  const title =
+    detail?.title ??
+    card?.title ??
+    (state === "missing"
+      ? "This lesson is no longer available"
+      : "Studio lesson");
+  const gateCard = detail
+    ? {
+        id: detail.id,
+        title: detail.title,
+        minimumTier: detail.minimumTier,
+        image: card?.image ?? "/brand/auth/creator-phone.jpg",
+      }
+    : null;
+  return (
+    <DialogContent
+      onOpenAutoFocus={() => {
+        opener.current = document.activeElement as HTMLElement | null;
+      }}
+      onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        opener.current?.focus();
+      }}
+      aria-describedby={undefined}
+      className="top-auto bottom-0 left-0 max-h-[94dvh] w-full max-w-none sm:max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-3xl rounded-b-none border-0 p-0 md:top-1/2 md:bottom-auto md:left-1/2 md:max-h-[90dvh] md:max-w-4xl md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl"
+    >
+      <header className="border-b border-border px-6 pb-5 pt-7 pr-12 md:px-8 md:pr-14">
+        <p className="text-xs font-bold uppercase text-accent">
+          {detail?.lessonType ?? card?.format ?? "Studio"} lesson
+        </p>
+        <DialogTitle className="mt-2 text-2xl md:text-3xl">{title}</DialogTitle>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted">
+          {(detail?.platforms ?? card?.platforms ?? []).map((platform) => (
+            <span className="rounded-full bg-surface px-3 py-1" key={platform}>
+              {platform}
+            </span>
+          ))}
+          <span className="rounded-full bg-surface px-3 py-1">
+            {detail?.skillLevel ?? card?.level}
+          </span>
+          {detail || card ? (
+            <span className="rounded-full bg-surface px-3 py-1">
+              {card?.durationLabel ??
+                (detail
+                  ? studioDurationLabel(detail.lessonType, detail.summary)
+                  : "")}
+            </span>
+          ) : null}
         </div>
+      </header>
+      <div className="px-6 py-7 md:px-8">
+        {state === "loading" ? (
+          <div
+            role="status"
+            aria-label="Loading lesson"
+            className="space-y-4 motion-safe:animate-pulse"
+          >
+            <div className="aspect-video rounded-3xl bg-surface" />
+            <div className="h-4 w-3/4 rounded-full bg-surface" />
+            <div className="h-4 w-1/2 rounded-full bg-surface" />
+          </div>
+        ) : null}
+        {state === "missing" ? (
+          <div className="py-8 text-center">
+            <h3 className="text-xl">Lesson not found</h3>
+            <p className="mt-3 text-muted">
+              It may have been unpublished or moved. Close this lesson to return
+              to the library.
+            </p>
+          </div>
+        ) : null}
+        {state === "error" ? (
+          <LessonFailure
+            message="We couldn't load this lesson. Check your connection and try again."
+            retry={retry}
+          />
+        ) : null}
+        {state === "success" && detail ? (
+          detail.locked && gateCard ? (
+            <LessonGate lesson={gateCard} />
+          ) : (
+            <LessonContent key={attempt} lesson={detail} retry={retry} />
+          )
+        ) : null}
       </div>
-    </div>
+    </DialogContent>
   );
 }

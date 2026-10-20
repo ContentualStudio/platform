@@ -40,7 +40,9 @@ test("projects a programme with stable source and relationship ids", () => {
     experienceLevel: "beginner",
     founderVideoUrl: "https://vimeo.com/123",
     id: 42,
-    insightMoments: [{ triggerType: "day", triggerCondition: "7", copy: { root: {} } }],
+    insightMoments: [
+      { triggerType: "day", triggerCondition: "7", copy: { root: {} } },
+    ],
     lessons: [{ id: 9 }, 10, { id: "11" }],
     milestones: [{ name: "First post", triggerDay: 3, copy: { root: {} } }],
     slug: "focus",
@@ -81,7 +83,9 @@ test("projects a programme with stable source and relationship ids", () => {
       expectations: { root: { children: [{ text: "Show up" }] } },
       experienceLevel: "beginner",
       founderVideoUrl: "https://vimeo.com/123",
-      insightMoments: [{ triggerType: "day", triggerCondition: "7", copy: { root: {} } }],
+      insightMoments: [
+        { triggerType: "day", triggerCondition: "7", copy: { root: {} } },
+      ],
       // Relationship ids are normalised to text so the mirror column type is
       // stable whichever shape Payload returns.
       lessonIds: ["9", "10", "11"],
@@ -123,6 +127,7 @@ test("projects a lesson's ordered attachment ids", () => {
     programmeDayEnd: null,
     vimeoVideoId: null,
     templateMediaId: null,
+    templateUrl: null,
   });
 });
 
@@ -162,6 +167,7 @@ test("projects a tagged lesson with every new column kind", () => {
     slug: "text",
     summary: "text",
     templateMediaId: "text",
+    templateUrl: "text",
     title: "text",
     vimeoVideoId: "text",
   });
@@ -178,8 +184,9 @@ test("projects a tagged lesson with every new column kind", () => {
     skillLevel: "beginner",
     slug: "lesson-7",
     summary: "A lesson.",
-    // Populated or bare, only the id is projected: the sync reads at depth 0.
+    // Lesson sync populates the media URL alongside its stable id.
     templateMediaId: "m1",
+    templateUrl: "https://cdn.example/t.pdf",
     title: "Lesson",
     vimeoVideoId: "123",
   });
@@ -567,4 +574,13 @@ test("does not queue a draft-only edit but reconciles a published transition", a
       task: "mirror-document",
     },
   ]);
+});
+
+test("template URL projection rejects executable media URLs", () => {
+  const lesson = projectDocument("lessons", {
+    id: 99,
+    updatedAt: "2026-10-19T00:00:00.000Z",
+    templateFile: { id: 3, url: "javascript:alert(1)" },
+  });
+  assert.equal(lesson.values.templateUrl, null);
 });

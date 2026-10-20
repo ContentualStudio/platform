@@ -363,8 +363,12 @@ export function forYouSectionCopy(
 ): ForYouCopy {
   if (selection.kind === "general") {
     return {
-      heading: "Fresh from the library",
-      subcopy: "No programme in progress - here are the newest lessons.",
+      heading: "For you",
+      subcopy: context.programmeTitle
+        ? context.currentDay > 0
+          ? "Your programme is in progress - explore the newest lessons while matching recommendations are prepared."
+          : "Your programme starts on day 1 - explore the newest lessons in the meantime."
+        : "Explore the newest lessons from the library.",
     };
   }
 

@@ -80,6 +80,18 @@ function integer(value: unknown): number | null {
   return typeof value === "number" ? value : null;
 }
 
+function mediaUrl(value: unknown): string | null {
+  if (!value || typeof value !== "object" || !("url" in value)) return null;
+  const raw = text(value.url);
+  if (!raw) return null;
+  try {
+    const url = new URL(raw, process.env.PAYLOAD_PUBLIC_SERVER_URL);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 // Payload omits an unchecked checkbox entirely on some update paths, so anything
 // that is not explicitly true mirrors as false rather than null.
 function boolean(value: unknown): boolean {
@@ -129,6 +141,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       programmeDayEnd: "integer",
       vimeoVideoId: "text",
       templateMediaId: "text",
+      templateUrl: "text",
     },
     project: (document) => ({
       slug: text(document.slug),
@@ -147,9 +160,9 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       programmeDayEnd:
         integer(document.programmeDayEnd),
       vimeoVideoId: text(document.vimeoVideoId),
-      // The sync reads at depth 0, so templateFile always arrives as a bare
-      // id. The mirror stores the id and the API resolves the download URL.
+      // Lesson sync populates media once at publish/backfill time.
       templateMediaId: relationId(document.templateFile),
+      templateUrl: mediaUrl(document.templateFile),
     }),
   },
   programmes: {

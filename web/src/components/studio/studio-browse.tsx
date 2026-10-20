@@ -43,6 +43,9 @@ export function StudioBrowse({
 
   const [filters, setFilters] = React.useState<StudioFilters>(initial.filters);
   const [query, setQuery] = React.useState(initial.query);
+  const [dismissedInitial, setDismissedInitial] = React.useState<string | null>(
+    null,
+  );
   const [selectedLesson, setSelectedLesson] =
     React.useState<StudioLessonCardModel | null>(null);
 
@@ -76,20 +79,6 @@ export function StudioBrowse({
     setFilters(defaultStudioFilters);
     setQuery("");
   }
-
-  // The daily task card deep-links here with ?lesson=<id>; the dialog opens
-  // on arrival while the filters stay exactly as linked.
-  React.useEffect(() => {
-    if (!initialLessonId) {
-      return;
-    }
-
-    const card = cards.find((candidate) => candidate.id === initialLessonId);
-
-    if (card) {
-      setSelectedLesson(card);
-    }
-  }, [cards, initialLessonId]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const filteredCards = filterStudioLessons(cards, filters).filter((card) => {
@@ -247,7 +236,13 @@ export function StudioBrowse({
 
       <LessonDialog
         lesson={selectedLesson}
-        onClose={() => setSelectedLesson(null)}
+        initialLessonId={
+          dismissedInitial === initialLessonId ? null : initialLessonId
+        }
+        onClose={() => {
+          setSelectedLesson(null);
+          setDismissedInitial(initialLessonId);
+        }}
       />
     </div>
   );

@@ -42,6 +42,9 @@ export function StudioHome({
   progressPercent,
   totalDays,
 }: StudioHomeProps) {
+  const [dismissedInitial, setDismissedInitial] = React.useState<string | null>(
+    null,
+  );
   const [selectedLesson, setSelectedLesson] =
     React.useState<StudioLessonCardModel | null>(null);
   const [nudgeDismissed, setNudgeDismissed] = React.useState(false);
@@ -64,20 +67,6 @@ export function StudioHome({
   // matches the grid is about to say do not exist.
   const hasContextualLessons = selection.kind === "contextual";
 
-  // The daily task card deep-links here with ?lesson=<id>; back returns to
-  // the dashboard, so the link only decides what opens on arrival.
-  React.useEffect(() => {
-    if (!initialLessonId) {
-      return;
-    }
-
-    const card = cards.find((candidate) => candidate.id === initialLessonId);
-
-    if (card) {
-      setSelectedLesson(card);
-    }
-  }, [cards, initialLessonId]);
-
   function dismissNudge() {
     setNudgeDismissed(true);
     window.localStorage.setItem("studio-inline-nudge-dismissed-v1", "1");
@@ -93,14 +82,11 @@ export function StudioHome({
             Creator learning library
           </p>
           <p className="max-w-[660px] text-base leading-[1.65] text-muted">
-            Learn what you need for the work in front of you, then return to
-            the full library whenever you want to go deeper.
+            Learn what you need for the work in front of you, then return to the
+            full library whenever you want to go deeper.
           </p>
         </div>
-        <Link
-          className={studioPrimaryButtonClass}
-          href="/studio/browse"
-        >
+        <Link className={studioPrimaryButtonClass} href="/studio/browse">
           Browse all lessons
         </Link>
       </header>
@@ -135,7 +121,9 @@ export function StudioHome({
             <p className="mt-2.5 max-w-[650px] leading-relaxed text-[#6f5146] dark:text-[#c4a79c]">
               {hasContextualLessons
                 ? `These lessons match your active programme and ${platformLabel} focus. Open one when you need guidance for today's work.`
-                : "Your programme is running. Nothing is tagged for today yet, so browse the library while it fills out."}
+                : currentDay > 0
+                  ? "Your programme is running. Browse the library while recommendations for your programme are prepared."
+                  : "Your programme is ready. Explore the library before day 1 begins."}
             </p>
           </div>
           <aside className="relative z-1 w-full max-w-[270px] justify-self-end rounded-[22px] bg-white/78 p-5 shadow-[0_12px_34px_rgba(124,48,15,0.08)] backdrop-blur-md dark:bg-white/7">
@@ -170,7 +158,7 @@ export function StudioHome({
         <div className="mb-5 flex flex-wrap items-end justify-between gap-5">
           <div>
             <h2
-              className="text-[28px] leading-[1.15] tracking-[-0.025em] text-foreground"
+              className="text-[28px] font-extrabold leading-[1.15] tracking-[-0.025em] text-foreground"
               id="studio-for-you-title"
             >
               {copy.heading}
@@ -200,10 +188,7 @@ export function StudioHome({
         ) : selection.kind === "none" ? (
           <StudioEmptyPanel
             action={
-              <Link
-                className={studioPrimaryButtonClass}
-                href="/studio/browse"
-              >
+              <Link className={studioPrimaryButtonClass} href="/studio/browse">
                 Browse all lessons
               </Link>
             }
@@ -249,7 +234,13 @@ export function StudioHome({
 
       <LessonDialog
         lesson={selectedLesson}
-        onClose={() => setSelectedLesson(null)}
+        initialLessonId={
+          dismissedInitial === initialLessonId ? null : initialLessonId
+        }
+        onClose={() => {
+          setSelectedLesson(null);
+          setDismissedInitial(initialLessonId);
+        }}
       />
     </div>
   );

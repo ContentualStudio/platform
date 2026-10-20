@@ -16,7 +16,9 @@ import {
 } from "./studio";
 import type { StudioLessonSummary } from "./server-studio-lessons";
 
-function lesson(overrides: Partial<StudioLessonSummary> = {}): StudioLessonSummary {
+function lesson(
+  overrides: Partial<StudioLessonSummary> = {},
+): StudioLessonSummary {
   return {
     id: "lesson-1",
     slug: "lesson-1",
@@ -79,7 +81,9 @@ test("a pre-backfill row still renders instead of blanking the page", () => {
 
 test("a multi-platform lesson survives each of its platform filters", () => {
   const cards = [
-    toStudioLessonCard(lesson({ id: "multi", platforms: ["youtube", "instagram"] })),
+    toStudioLessonCard(
+      lesson({ id: "multi", platforms: ["youtube", "instagram"] }),
+    ),
     toStudioLessonCard(lesson({ id: "single", platforms: ["youtube"] })),
   ];
 
@@ -103,9 +107,7 @@ test("a multi-platform lesson survives each of its platform filters", () => {
 });
 
 test("an untagged row stays visible under every platform filter", () => {
-  const cards = [
-    toStudioLessonCard(lesson({ id: "untagged", platforms: [] })),
-  ];
+  const cards = [toStudioLessonCard(lesson({ id: "untagged", platforms: [] }))];
 
   assert.deepEqual(
     filterStudioLessons(cards, {
@@ -364,12 +366,15 @@ test("each For-you branch has its own copy", () => {
       { currentDay: 0, programmeTitle: null },
     ),
     {
-      heading: "Fresh from the library",
-      subcopy: "No programme in progress - here are the newest lessons.",
+      heading: "For you",
+      subcopy: "Explore the newest lessons from the library.",
     },
   );
   assert.deepEqual(
-    forYouSectionCopy({ kind: "none" }, { currentDay: 4, programmeTitle: "First Take" }),
+    forYouSectionCopy(
+      { kind: "none" },
+      { currentDay: 4, programmeTitle: "First Take" },
+    ),
     {
       heading: "For you",
       subcopy:
@@ -498,5 +503,42 @@ test("selection never mutates the cards it was given", () => {
     cards[0].matched,
     false,
     "badging a contextual pick must not leak back into the browse grid",
+  );
+});
+
+test("general lessons do not deny an active programme when its mirror identity is missing", () => {
+  const selection = selectForYouLessons([forYouCard("newest")], {
+    programmeId: null,
+    currentDay: 3,
+  });
+  assert.equal(selection.kind, "general");
+  assert.deepEqual(
+    forYouSectionCopy(selection, {
+      currentDay: 3,
+      programmeTitle: "First Take",
+    }),
+    {
+      heading: "For you",
+      subcopy:
+        "Your programme is in progress - explore the newest lessons while matching recommendations are prepared.",
+    },
+  );
+});
+
+test("general lessons distinguish an enrolled programme waiting for day one", () => {
+  const selection = selectForYouLessons([forYouCard("newest")], {
+    programmeId: "7",
+    currentDay: 0,
+  });
+  assert.deepEqual(
+    forYouSectionCopy(selection, {
+      currentDay: 0,
+      programmeTitle: "First Take",
+    }),
+    {
+      heading: "For you",
+      subcopy:
+        "Your programme starts on day 1 - explore the newest lessons in the meantime.",
+    },
   );
 });
