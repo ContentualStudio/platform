@@ -143,15 +143,15 @@ function LevelProgressCard() {
           >
             <Image
               alt=""
-              className="mx-auto mb-1 size-[42px] object-contain opacity-60 saturate-[0.65]"
-              height={42}
+              className="mx-auto mb-1.5 size-16 object-contain opacity-60 saturate-[0.65]"
+              height={64}
               src={`/brand/badges/${tier.image}`}
-              width={42}
+              width={64}
             />
-            <strong className="block truncate text-[9px] leading-tight">
+            <strong className="block truncate text-xs leading-tight">
               {tier.label}
             </strong>
-            <span className="mt-0.5 block whitespace-nowrap text-[8px] leading-tight">
+            <span className="mt-0.5 block truncate text-2xs leading-tight">
               {tier.range}
             </span>
           </div>

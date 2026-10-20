@@ -21,6 +21,7 @@ import {
   type PendingBadgeCelebration,
 } from "./badge-celebration.service";
 import { GamificationService } from "./gamification.service";
+import { UserAchievementsService, type UserAchievements } from "./user-achievements.service";
 
 // The eager streak-break sweep, triggered by its own caller rather than a
 // scheduler — nothing in this repo schedules anything yet. A cross-user
@@ -37,7 +38,14 @@ export class GamificationController {
     private readonly gamification: GamificationService,
     private readonly eventDispatcher: ContentEventDispatcher,
     private readonly celebrations: BadgeCelebrationService,
+    private readonly achievements: UserAchievementsService,
   ) {}
+
+  // The Programs › Achievements tab: earned badges and the live streak.
+  @Get("achievements")
+  achievementsForUser(@CurrentUser() user: AuthenticatedUser): Promise<UserAchievements> {
+    return this.achievements.forUser(user.id);
+  }
 
   // Read at session start and whenever a badge_earned notification arrives, so
   // a badge released while the user was away is still celebrated.

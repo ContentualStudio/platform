@@ -12,6 +12,7 @@ import {
   getProgrammeTaskProgressServer,
   getProgrammeTasksServer,
 } from "@/lib/server-programme-tasks";
+import { getUserAchievementsServer } from "@/lib/server-achievements";
 import { loadStageContext } from "@/lib/stage-gate";
 
 export default function ProgramsPage({
@@ -34,13 +35,14 @@ async function ProgramsContent({
   // All independent - the api resolves the enrolment itself for tasks - so
   // they go together rather than in serial round trips. The eligible list only
   // feeds the "All Programmes" tab, so its failure is contained to that tab.
-  const [{ profile, setup }, current, tasks, taskProgress, programmes, params] =
+  const [{ profile, setup }, current, tasks, taskProgress, programmes, achievements, params] =
     await Promise.all([
       loadStageContext(),
       getCurrentProgrammeServer(),
       getProgrammeTasksServer(),
       getProgrammeTaskProgressServer(),
       getEligibleProgrammesServer().catch(() => null),
+      getUserAchievementsServer(),
       searchParams as Promise<Record<string, string | string[] | undefined>>,
     ]);
 
@@ -77,6 +79,7 @@ async function ProgramsContent({
       programme={current.programme}
       programmes={programmes}
       progress={progress}
+      achievements={achievements}
       taskProgress={taskProgress}
       tasks={tasks}
     />

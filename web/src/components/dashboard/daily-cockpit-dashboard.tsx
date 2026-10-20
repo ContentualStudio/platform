@@ -38,6 +38,7 @@ import {
   richTextText,
   taskForDay,
 } from "@/lib/programme-tasks";
+import { dayTypeLabel } from "@/lib/daily-tasks";
 import { cn } from "@/lib/utils";
 import type {
   ProgrammeTask,
@@ -265,6 +266,7 @@ export function DailyCockpitDashboard({
             }
           }}
           outcome={outcomeForDay(day.dayNumber)}
+          dayLabel={dayTypeLabel(day.dayNumber ? taskForDay(tasks, day.dayNumber) : undefined)}
           hasTask={day.dayNumber ? Boolean(taskForDay(tasks, day.dayNumber)) : false}
           selected={day.dayNumber === selectedDay}
           todayDateKey={todayDateKey}
@@ -669,6 +671,7 @@ function resolveSelectedDay(
 
 function DayButton({
   day,
+  dayLabel,
   hasTask,
   outcome,
   selected,
@@ -676,6 +679,8 @@ function DayButton({
   onSelect,
 }: {
   day: CalendarStripDay;
+  /** The kind of programme day ("Push", "Rest"…), shown under the date. */
+  dayLabel: string;
   hasTask: boolean;
   outcome: Outcome | null;
   selected: boolean;
@@ -690,7 +695,7 @@ function DayButton({
       aria-current={isToday ? "date" : undefined}
       aria-label={`${day.weekdayLabel} ${day.dayOfMonth}${
         day.dayNumber ? `, day ${day.dayNumber}` : ""
-      }${isToday ? ", today" : ""}`}
+      }, ${dayLabel}${isToday ? ", today" : `, ${statusLabel}`}`}
       className={cn(
         "flex h-17 min-w-0 flex-col items-center justify-center gap-px rounded-[18px] border-0 font-inherit transition-[transform,background,color,box-shadow] duration-200",
         DAY_STATUS_CLASS[statusLabel],
@@ -701,14 +706,14 @@ function DayButton({
       onClick={onSelect}
       type="button"
     >
-      <span className="text-[9px] font-extrabold uppercase">
+      <span className="text-2xs font-extrabold uppercase">
         {day.weekdayLabel}
       </span>
       <span className="text-[21px] font-bold leading-none">
         {day.dayOfMonth}
       </span>
-      <span className="mt-0.5 min-h-2.75 text-[8px] font-extrabold uppercase tracking-wide">
-        {statusLabel}
+      <span className="mt-0.5 max-w-full truncate px-1 text-2xs font-extrabold uppercase tracking-wide">
+        {dayLabel}
       </span>
     </button>
   );

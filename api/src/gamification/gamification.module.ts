@@ -7,6 +7,7 @@ import { BadgeCooldownProcessor } from "./badge-cooldown.processor";
 import { BadgeCooldownWorker } from "./badge-cooldown.worker";
 import { GamificationController } from "./gamification.controller";
 import { GamificationService } from "./gamification.service";
+import { UserAchievementsService } from "./user-achievements.service";
 
 @Module({
   imports: [AuthModule, ContentEngineModule, NotificationsModule],
@@ -16,6 +17,7 @@ import { GamificationService } from "./gamification.service";
     BadgeCooldownProcessor,
     BadgeCooldownWorker,
     BadgeCelebrationService,
+    UserAchievementsService,
   ],
   exports: [GamificationService],
 })
