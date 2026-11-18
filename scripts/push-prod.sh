@@ -9,7 +9,7 @@
 # Only committed work is pushed, as with a normal git push.
 set -euo pipefail
 
-EXCLUDE=(design)
+EXCLUDE=(design bridge)
 REMOTE=prod
 BRANCH="${1:-$(git rev-parse --abbrev-ref HEAD)}"
 
@@ -36,7 +36,7 @@ fi
 export GIT_AUTHOR_NAME="$(git log -1 --format=%an HEAD)"
 export GIT_AUTHOR_EMAIL="$(git log -1 --format=%ae HEAD)"
 export GIT_AUTHOR_DATE="$(git log -1 --format=%aI HEAD)"
-commit="$(git log -1 --format=%B HEAD | git commit-tree "$tree" "${parent_args[@]}")"
+commit="$(git log -1 --format=%B HEAD | git commit-tree "$tree" ${parent_args[@]+"${parent_args[@]}"})"
 
 git push "$REMOTE" "$commit:refs/heads/$BRANCH"
 echo "Pushed $(git rev-parse --short HEAD) to $REMOTE/$BRANCH as $(git rev-parse --short "$commit") (without: ${EXCLUDE[*]})."
