@@ -53,6 +53,22 @@ export const EngineRules: CollectionConfig = {
   },
   fields: [
     {
+      name: "priority",
+      type: "number",
+      defaultValue: 100,
+      required: true,
+      min: 0,
+      max: 2147483647,
+      validate: (value: unknown) =>
+        typeof value === "number" && Number.isInteger(value)
+          ? true
+          : "Priority must be an integer.",
+      admin: {
+        description:
+          "Lower numbers win competing programme suggestions. Equal priorities use the stable rule ID.",
+      },
+    },
+    {
       name: "name",
       type: "text",
       required: true,

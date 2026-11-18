@@ -1,3 +1,4 @@
+import { relatedLessonIds } from "@/lib/studio-lesson-nudge";
 import { redirect } from "next/navigation";
 import { getCurrentProgrammeServer } from "@/lib/server-current-programme";
 import { getStudioLessonsServer } from "@/lib/server-studio-lessons";
@@ -26,12 +27,16 @@ export async function loadStudioRouteContext(searchParams: SearchParams) {
   }
 
   const requestedLesson = params.lesson;
+  const relatedIds = relatedLessonIds(params.related);
 
   return {
     current,
     initialLessonId:
       typeof requestedLesson === "string" ? requestedLesson : null,
-    lessons,
+    lessons: relatedIds.length
+      ? lessons.filter((lesson) => relatedIds.includes(lesson.slug))
+      : lessons,
+    relatedLessonIds: relatedIds,
     // The viewer's own platform, used only to label a lesson that carries no
     // platform tag of its own. Dies once every row is backfilled.
     platformLabel:

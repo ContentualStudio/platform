@@ -41,18 +41,26 @@ export class SuggestProgrammeHandler implements ContentEngineEffectHandler {
       effectTypeTokens.suggestProgramme,
     );
 
-    await assertTargetExists(manager, {
-      table: "programme",
-      sourceDocumentId: programmeId,
-      effectType: effectTypeTokens.suggestProgramme,
-      requireActive: false,
-    });
-
+    if (input.event.eventName !== "programme.completed") {
+      await assertTargetExists(manager, {
+        table: "programme",
+        sourceDocumentId: programmeId,
+        effectType: effectTypeTokens.suggestProgramme,
+        requireActive: false,
+      });
+    }
+    // Completion resolution skips missing/ineligible targets. Recording a
+    // candidate must not keep the entire event retrying for a retired target.
     await manager.query(
       `INSERT INTO "engine_programme_suggestion"
-         ("userId", "programmeId", "ruleId", "eventId")
-       VALUES ($1, $2, $3, $4)`,
-      [input.event.userId, programmeId, ...provenance(input)],
+         ("userId", "programmeId", "ruleId", "eventId", "priority")
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        input.event.userId,
+        programmeId,
+        ...provenance(input),
+        input.rule.priority ?? 100,
+      ],
     );
   }
 }
@@ -200,13 +208,15 @@ export class InAppMessageHandler implements ContentEngineEffectHandler {
       effectTypeTokens.inAppMessage,
     );
 
-    const inserted = returnedRows<{ id: string }>(await manager.query(
-      `INSERT INTO "engine_in_app_message"
+    const inserted = returnedRows<{ id: string }>(
+      await manager.query(
+        `INSERT INTO "engine_in_app_message"
          ("userId", "message", "ruleId", "eventId")
        VALUES ($1, $2, $3, $4)
        RETURNING "id"`,
-      [input.event.userId, notification.message, ...provenance(input)],
-    ));
+        [input.event.userId, notification.message, ...provenance(input)],
+      ),
+    );
 
     await this.notificationsService.createInAppNotification(manager, {
       userId: input.event.userId,

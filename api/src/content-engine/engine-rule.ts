@@ -14,6 +14,7 @@ import {
 // parameters mean, so validating them here would duplicate that knowledge and
 // go stale the moment a handler changes.
 export interface RuntimeEngineRule {
+  readonly priority?: number;
   readonly id: string;
   readonly key: string;
   readonly triggerEvent: EventName;
@@ -33,9 +34,7 @@ export type RuntimeRuleParseResult =
 const UNIDENTIFIED_RULE = "unknown";
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return (
-    typeof value === "object" && value !== null && !Array.isArray(value)
-  );
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function requiredText(value: unknown): string | null {
@@ -131,6 +130,16 @@ export function parseRuntimeEngineRule(row: unknown): RuntimeRuleParseResult {
     return invalid(row, "conditions is not a list");
   }
 
+  if (
+    row.priority !== undefined &&
+    (typeof row.priority !== "number" ||
+      !Number.isInteger(row.priority) ||
+      row.priority < 0 ||
+      row.priority > 2147483647)
+  ) {
+    return invalid(row, "priority must be a non-negative 32-bit integer");
+  }
+
   const conditions: AuthoredCondition[] = [];
 
   for (const [index, entry] of row.conditions.entries()) {
@@ -159,6 +168,10 @@ export function parseRuntimeEngineRule(row: unknown): RuntimeRuleParseResult {
     valid: true,
     rule: {
       id,
+      priority:
+        typeof row.priority === "number" && Number.isInteger(row.priority)
+          ? row.priority
+          : 100,
       key,
       triggerEvent: triggerEvent.data,
       conditions,

@@ -36,7 +36,10 @@
     "design:report": "yarn workspace @contentual/design-check report",
     "design:visual": "yarn workspace @contentual/design-check visual",
     "demo:rate-limit": "yarn workspace @contentual/web demo:rate-limit",
-    "build:programme-matching-vocabulary": "yarn workspace @contentual/programme-matching-vocabulary build"
+    "build:programme-matching-vocabulary": "yarn workspace @contentual/programme-matching-vocabulary build",
+    "push:dev": "git push origin HEAD",
+    "push:prod": "git push prod HEAD",
+    "push:all": "yarn push:dev && yarn push:prod"
   },
   "packageManager": "yarn@4.18.0",
   "devDependencies": {

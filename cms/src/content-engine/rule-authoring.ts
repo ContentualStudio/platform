@@ -55,6 +55,7 @@ export interface AuthoredEngineRule {
   message?: unknown;
   dedupeScope: unknown;
   active?: unknown;
+  priority?: unknown;
 }
 
 export interface NormalizedCondition {
@@ -106,7 +107,10 @@ function normalizeConditions(
   }
 
   if (!Array.isArray(value)) {
-    errors.push({ field: conditionsField, message: "Conditions must be a list" });
+    errors.push({
+      field: conditionsField,
+      message: "Conditions must be a list",
+    });
     return [];
   }
 
@@ -116,7 +120,10 @@ function normalizeConditions(
     const label = `Condition ${index + 1}`;
 
     if (!row || typeof row !== "object" || Array.isArray(row)) {
-      errors.push({ field: conditionsField, message: `${label}: must be a condition record` });
+      errors.push({
+        field: conditionsField,
+        message: `${label}: must be a condition record`,
+      });
       return;
     }
 
@@ -126,7 +133,10 @@ function normalizeConditions(
     const operator = candidate.operator;
 
     if (typeof field !== "string" || field.trim() === "") {
-      errors.push({ field: conditionsField, message: `${label}: a field is required` });
+      errors.push({
+        field: conditionsField,
+        message: `${label}: a field is required`,
+      });
       return;
     }
 
@@ -144,7 +154,10 @@ function normalizeConditions(
     });
 
     if (!validation.valid) {
-      errors.push({ field: conditionsField, message: `${label}: ${validation.reason}` });
+      errors.push({
+        field: conditionsField,
+        message: `${label}: ${validation.reason}`,
+      });
       return;
     }
 
@@ -282,7 +295,11 @@ export function validateRuleForPublish(
     }
   }
 
-  const conditions = normalizeConditions(triggerEvent, input.conditions, errors);
+  const conditions = normalizeConditions(
+    triggerEvent,
+    input.conditions,
+    errors,
+  );
   const effect = normalizeEffect(input, errors);
 
   let dedupeScope: DedupeScope | null = null;
@@ -303,6 +320,20 @@ export function validateRuleForPublish(
         message: `${String(input.dedupeScope)} is not a known dedupe scope`,
       });
     }
+  }
+
+  if (
+    input.priority !== undefined &&
+    input.priority !== null &&
+    (typeof input.priority !== "number" ||
+      !Number.isInteger(input.priority) ||
+      input.priority < 0 ||
+      input.priority > 2147483647)
+  ) {
+    errors.push({
+      field: "priority",
+      message: "Priority must be a non-negative 32-bit integer.",
+    });
   }
 
   if (!triggerEvent || !effect || !dedupeScope || errors.length > 0) {

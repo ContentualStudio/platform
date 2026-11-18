@@ -1,3 +1,4 @@
+import * as engineRulePriority from './20261027_120000_engine_rule_priority';
 import * as migration_20260715_191132_initial from './20260715_191132_initial';
 import * as migration_20260720_094611_content_mirror_jobs from './20260720_094611_content_mirror_jobs';
 import * as migration_20260721_205539_engine_rule_authoring from './20260721_205539_engine_rule_authoring';
@@ -84,4 +85,5 @@ export const migrations = [
     down: migration_20260918_095145.down,
     name: '20260918_095145'
   },
+  { up: engineRulePriority.up, down: engineRulePriority.down, name: '20261027_120000_engine_rule_priority' },
 ];

@@ -1,3 +1,6 @@
+import { ProgrammeContentModule } from "../challenge-setup/programmes/programme-content.module";
+import { CompletionSuggestionResolver } from "../progression/completion-suggestion-resolver";
+import { CompletionSuggestionEvaluator } from "../progression/completion-suggestion-evaluator";
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { RuleBackfillRunRepository } from "./backfill/rule-backfill-run.repository";
@@ -40,6 +43,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 @Module({
   imports: [
     NotificationsModule,
+    ProgrammeContentModule,
     TypeOrmModule.forFeature([
       ContentEngineEventEntity,
       EngineFiringLedgerEntity,
@@ -54,6 +58,8 @@ import { NotificationsModule } from "../notifications/notifications.module";
     UserAttributeReaderFactory,
     RuleFiringService,
     RuleEvaluatorService,
+    CompletionSuggestionResolver,
+    CompletionSuggestionEvaluator,
     RuleBackfillRunRepository,
     RuleBackfillService,
     RuleBackfillWorker,
@@ -75,7 +81,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
     },
     {
       provide: CONTENT_EVENT_EVALUATOR,
-      useExisting: RuleEvaluatorService,
+      useExisting: CompletionSuggestionEvaluator,
     },
   ],
   // The backfill surface is exported so the admin engine view can drive it

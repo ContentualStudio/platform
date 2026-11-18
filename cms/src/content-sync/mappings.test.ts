@@ -452,6 +452,7 @@ test("projects an engine rule in evaluator shape", () => {
       effectType: "text",
       effectParams: "jsonb",
       dedupeScope: "text",
+      priority: "integer",
       active: "boolean",
     },
     publishedAt: "2026-07-21T09:00:00.000Z",
@@ -480,6 +481,7 @@ test("projects an engine rule in evaluator shape", () => {
       effectType: effectTypeTokens.inAppMessage,
       effectParams: { message: "Nice work" },
       dedupeScope: dedupeScopeTokens.oncePerUser,
+      priority: 100,
       active: true,
     },
   });
@@ -583,4 +585,20 @@ test("template URL projection rejects executable media URLs", () => {
     templateFile: { id: 3, url: "javascript:alert(1)" },
   });
   assert.equal(lesson.values.templateUrl, null);
+});
+
+test("mirrors authored suggestion priority without changing its ordering", () => {
+  assert.equal(
+    projectDocument("engine-rules", ruleDoc({ priority: 7 })).values.priority,
+    7,
+  );
+});
+
+test("refuses malformed priority rather than silently changing the winner", () => {
+  for (const priority of [-1, 0.5, "7", 2147483648]) {
+    assert.throws(
+      () => projectDocument("engine-rules", ruleDoc({ priority })),
+      /Priority/,
+    );
+  }
 });

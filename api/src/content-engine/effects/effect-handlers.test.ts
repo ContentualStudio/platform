@@ -144,6 +144,7 @@ test("suggest_programme records a suggestion for the acting user", async () => {
     "programme-9",
     "rule-1",
     "event-1",
+    100,
   ]);
 });
 
@@ -476,4 +477,24 @@ test("every write is scoped to the acting user", async () => {
       );
     }
   }
+});
+
+test("completion candidates snapshot priority even when their target is missing", async () => {
+  const { manager, queries } = fakeManager({ targetExists: false });
+  const effect = input(effectTypeTokens.suggestProgramme, {
+    programmeSourceId: "missing",
+  });
+  const completion = {
+    ...effect,
+    rule: { ...effect.rule, priority: 7 },
+    event: { ...effect.event, eventName: "programme.completed" },
+  } as EffectDispatchInput;
+  await new SuggestProgrammeHandler().write(manager, completion);
+  assert.deepEqual(writes(queries)[0].parameters, [
+    "user-1",
+    "missing",
+    "rule-1",
+    "event-1",
+    7,
+  ]);
 });

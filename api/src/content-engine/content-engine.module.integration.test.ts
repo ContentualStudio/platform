@@ -1,3 +1,4 @@
+import { CompletionSuggestionEvaluator } from '../progression/completion-suggestion-evaluator';
 import "reflect-metadata";
 import * as assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -75,7 +76,7 @@ test("the evaluator resolves with no overrides", { skip }, () => {
 test("CONTENT_EVENT_EVALUATOR is the real evaluator", { skip }, () => {
   assert.equal(
     moduleRef.get(CONTENT_EVENT_EVALUATOR),
-    moduleRef.get(RuleEvaluatorService),
+    moduleRef.get(CompletionSuggestionEvaluator),
   );
 });
 

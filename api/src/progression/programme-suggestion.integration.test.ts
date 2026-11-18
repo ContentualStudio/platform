@@ -79,6 +79,8 @@ async function enrol(programmeSlug: string, startedAt: string) {
 
 async function clear() {
   for (const table of [
+    "programme_completion_suggestion",
+    "content_engine_events",
     "programme_suggestion_dismissal",
     "challenge_setup",
     "engine_programme_suggestion",
@@ -142,20 +144,28 @@ test("another user's suggestion is never read", { skip }, async () => {
   assert.equal(await buildService().activeForUser(user), null);
 });
 
-test("dismissing clears the suggestion and does not resurface an older one", { skip }, async () => {
-  await suggest(USER_ID, "doc-growth", "2026-09-01T00:00:00Z");
-  const newest = await suggest(USER_ID, "doc-growth", "2026-09-02T00:00:00Z");
-  const service = buildService();
+test(
+  "dismissing clears the suggestion and does not resurface an older one",
+  { skip },
+  async () => {
+    await suggest(USER_ID, "doc-growth", "2026-09-01T00:00:00Z");
+    const newest = await suggest(USER_ID, "doc-growth", "2026-09-02T00:00:00Z");
+    const service = buildService();
 
-  await service.dismiss(user, newest);
-  // Idempotent: a second dismiss is not an error.
-  await service.dismiss(user, newest);
+    await service.dismiss(user, newest);
+    // Idempotent: a second dismiss is not an error.
+    await service.dismiss(user, newest);
 
-  assert.equal(await service.activeForUser(user), null);
-});
+    assert.equal(await service.activeForUser(user), null);
+  },
+);
 
 test("a user cannot dismiss another user's suggestion", { skip }, async () => {
-  const theirs = await suggest(OTHER_USER_ID, "doc-growth", "2026-09-02T00:00:00Z");
+  const theirs = await suggest(
+    OTHER_USER_ID,
+    "doc-growth",
+    "2026-09-02T00:00:00Z",
+  );
 
   await assert.rejects(buildService().dismiss(user, theirs), NotFoundException);
 
@@ -166,29 +176,117 @@ test("a user cannot dismiss another user's suggestion", { skip }, async () => {
   assert.equal(rows.length, 0);
 });
 
-test("starting the suggested programme after it was suggested resolves it", { skip }, async () => {
-  await suggest(USER_ID, "doc-growth", "2026-09-02T00:00:00Z");
-  await enrol("30-day-growth", "2026-09-03T00:00:00Z");
+test(
+  "starting the suggested programme after it was suggested resolves it",
+  { skip },
+  async () => {
+    await suggest(USER_ID, "doc-growth", "2026-09-02T00:00:00Z");
+    await enrol("30-day-growth", "2026-09-03T00:00:00Z");
 
-  assert.equal(await buildService().activeForUser(user), null);
-});
+    assert.equal(await buildService().activeForUser(user), null);
+  },
+);
 
-test("nothing is offered before challenge setup is complete", { skip }, async () => {
-  await suggest(USER_ID, "doc-growth", "2026-09-02T00:00:00Z");
-  await dataSource.query(
-    `UPDATE "challenge_setup" SET "setupCompletedAt" = NULL WHERE "userId" = $1`,
-    [USER_ID],
-  );
+test(
+  "nothing is offered before challenge setup is complete",
+  { skip },
+  async () => {
+    await suggest(USER_ID, "doc-growth", "2026-09-02T00:00:00Z");
+    await dataSource.query(
+      `UPDATE "challenge_setup" SET "setupCompletedAt" = NULL WHERE "userId" = $1`,
+      [USER_ID],
+    );
 
-  assert.equal(await buildService().activeForUser(user), null);
-});
+    assert.equal(await buildService().activeForUser(user), null);
+  },
+);
 
-test("an earlier run of the same programme does not resolve a newer suggestion", { skip }, async () => {
-  await enrol("30-day-growth", "2026-08-01T00:00:00Z");
-  await suggest(USER_ID, "doc-growth", "2026-09-02T00:00:00Z");
+test(
+  "an earlier run of the same programme does not resolve a newer suggestion",
+  { skip },
+  async () => {
+    await enrol("30-day-growth", "2026-08-01T00:00:00Z");
+    await suggest(USER_ID, "doc-growth", "2026-09-02T00:00:00Z");
 
-  assert.equal(
-    (await buildService().activeForUser(user))?.slug,
-    "30-day-growth",
-  );
-});
+    assert.equal(
+      (await buildService().activeForUser(user))?.slug,
+      "30-day-growth",
+    );
+  },
+);
+
+test(
+  "completion winner is saved once; dismissal and replay never promote a loser",
+  { skip },
+  async () => {
+    const { CompletionSuggestionResolver } =
+      await import("./completion-suggestion-resolver");
+    const eventId = "suggestion-completion-integration";
+    const event = {
+      id: eventId,
+      userId: USER_ID,
+      eventName: "programme.completed",
+      payload: {},
+    } as never;
+    await dataSource.query(
+      `INSERT INTO "content_engine_events" ("id", "userId", "eventName", "payload") VALUES ($1, $2, 'programme.completed', '{}')`,
+      [eventId, USER_ID],
+    );
+    const low = await suggest(USER_ID, "doc-growth", "2026-09-03T00:00:00Z");
+    const high = await suggest(USER_ID, "doc-growth", "2026-09-03T00:00:01Z");
+    await dataSource.query(
+      'UPDATE "engine_programme_suggestion" SET "eventId" = $1, "priority" = CASE WHEN "id" = $2 THEN 1 ELSE 90 END WHERE "id" IN ($2, $3)',
+      [eventId, low, high],
+    );
+    const resolver = new CompletionSuggestionResolver(dataSource, {
+      listActiveProgrammesWithIdentity: async () => [
+        { programme: growth, sourceDocumentId: "doc-growth" },
+      ],
+    } as never);
+    assert.equal(
+      await buildService().activeForUser(user),
+      null,
+      "pending candidates do not surface",
+    );
+    await Promise.all([resolver.resolve(event), resolver.resolve(event)]);
+    assert.equal((await buildService().activeForUser(user))?.id, low);
+    await buildService().dismiss(user, low);
+    await dataSource.query(
+      'UPDATE "engine_programme_suggestion" SET "priority" = 0 WHERE "id" = $1',
+      [high],
+    );
+    await resolver.resolve(event);
+    assert.equal(await buildService().activeForUser(user), null);
+    const resolutions = await dataSource.query(
+      'SELECT * FROM "programme_completion_suggestion" WHERE "eventId" = $1',
+      [eventId],
+    );
+    assert.equal(resolutions.length, 1);
+    assert.equal(String(resolutions[0].suggestionId), low);
+  },
+);
+
+test(
+  "a completion with no valid suggestion suppresses older suggestions",
+  { skip },
+  async () => {
+    const { CompletionSuggestionResolver } =
+      await import("./completion-suggestion-resolver");
+    await suggest(USER_ID, "doc-growth", "2020-01-01T00:00:00Z");
+    const eventId = "suggestion-empty-completion-integration";
+    await dataSource.query(
+      `INSERT INTO "content_engine_events" ("id", "userId", "eventName", "payload") VALUES ($1, $2, 'programme.completed', '{}')`,
+      [eventId, USER_ID],
+    );
+    const resolver = new CompletionSuggestionResolver(dataSource, {
+      listActiveProgrammesWithIdentity: async () => [],
+    } as never);
+    await resolver.resolve({
+      id: eventId,
+      userId: USER_ID,
+      eventName: "programme.completed",
+      payload: {},
+    } as never);
+    assert.equal(await buildService().activeForUser(user), null);
+  },
+);

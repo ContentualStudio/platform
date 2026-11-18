@@ -20,6 +20,9 @@ import {
   completeProgrammeTaskAction,
   skipProgrammeTaskAction,
 } from "@/actions/programme-tasks";
+import { claimStudioLessonNudgeAction } from "@/actions/studio-lesson-nudges";
+import { PostTaskLessonNudge } from "@/components/dashboard/post-task-lesson-nudge";
+import type { StudioLessonNudge } from "@/lib/studio-lesson-nudge";
 import { WeeklyMomentumCard } from "@/components/dashboard/weekly-momentum-card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -100,6 +103,9 @@ export function DailyCockpitDashboard({
   const [feedback, setFeedback] = React.useState<string | null>(null);
   const [isCelebrating, setIsCelebrating] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [lessonNudge, setLessonNudge] = React.useState<
+    (StudioLessonNudge & { taskId: string }) | null
+  >(null);
   // The server is the source of truth for whether a day is resolved: browser
   // storage would re-enable the actions on a new device, and the write would
   // then be silently refused.
@@ -183,8 +189,21 @@ export function DailyCockpitDashboard({
     setRecordedOutcomes((current) => ({ ...current, [record.taskId]: record }));
     setOutcome(record.outcome);
 
-    // Only a first write is worth celebrating; a retry that resolved to the
-    // event already on record is not new news.
+    if (record.outcome === "completed") {
+      // Optional follow-up: completion is already saved, and its feedback does
+      // not wait for the nudge. The server arbitrates once-per-category claims.
+      void claimStudioLessonNudgeAction({ taskId: record.taskId })
+        .then((nudge) => {
+          if (nudge.ok && nudge.data) {
+            setLessonNudge({ ...nudge.data, taskId: record.taskId });
+          }
+        })
+        .catch(() => {
+          // Completion remains successful if lessons are unavailable.
+        });
+    }
+
+    // A retry can recover an unshown nudge, but never celebrates twice.
     if (result.data.recorded && record.outcome === "completed") {
       setIsCelebrating(true);
       window.setTimeout(() => setIsCelebrating(false), 820);
@@ -537,6 +556,10 @@ export function DailyCockpitDashboard({
               ? "Nothing to log on a rest day."
               : "Check-in opens on your active programme day.")}
       </p>
+
+      {lessonNudge && lessonNudge.taskId === selectedTask?.id && recordedOutcome?.outcome === "completed" ? (
+        <PostTaskLessonNudge nudge={lessonNudge} onDismiss={() => setLessonNudge(null)} />
+      ) : null}
 
       {recordedOutcome ? (
         <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-border pt-4">

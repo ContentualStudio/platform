@@ -21,12 +21,14 @@ async function StudioBrowseContent({
 }: {
   searchParams: PageProps<"/studio/browse">["searchParams"];
 }) {
-  const { initialLessonId, lessons, platformLabel } =
+  const { initialLessonId, lessons, platformLabel, relatedLessonIds } =
     await loadStudioRouteContext(searchParams);
 
   return (
     <StudioBrowse
+      key={JSON.stringify(relatedLessonIds)}
       initialLessonId={initialLessonId}
+      relatedLessonIds={relatedLessonIds}
       lessons={lessons}
       platformLabel={platformLabel}
     />

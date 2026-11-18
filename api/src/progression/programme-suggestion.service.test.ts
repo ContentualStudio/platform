@@ -17,7 +17,10 @@ const user: AuthenticatedUser = {
   onboardingCompleted: true,
 };
 
-function programme(slug: string, overrides: Partial<Programme> = {}): Programme {
+function programme(
+  slug: string,
+  overrides: Partial<Programme> = {},
+): Programme {
   return {
     id: slug,
     title: `Title ${slug}`,
@@ -38,6 +41,7 @@ function build(options: {
   latest?: {
     id: string;
     programmeId: string;
+    programmeSlug?: string;
     dismissed?: boolean;
   } | null;
   active?: ActiveProgramme[];
@@ -157,7 +161,7 @@ test("starting the suggested programme since it was recorded resolves it", async
   const startedQuery = queries.find((query) =>
     query.sql.includes('FROM "programme_enrolment"'),
   );
-  assert.deepEqual(startedQuery?.parameters, ["user-1", "growth", suggestedAt]);
+  assert.deepEqual(startedQuery?.parameters, ["user-1", "growth", suggestedAt, "growth"]);
 });
 
 test("nothing is offered while a programme is running", async () => {
@@ -184,7 +188,10 @@ test("an absent description is returned as null so the card can omit it", async 
   const { service } = build({
     latest: { id: "7", programmeId: "doc-growth" },
     active: [
-      { programme: programme("growth", { description: "" }), sourceDocumentId: "doc-growth" },
+      {
+        programme: programme("growth", { description: "" }),
+        sourceDocumentId: "doc-growth",
+      },
     ],
   });
 
@@ -219,4 +226,23 @@ test("a malformed id is refused before it reaches the database", async () => {
     await assert.rejects(service.dismiss(user, id), NotFoundException);
     assert.equal(queries.length, 0);
   }
+});
+
+test("a persisted no-suggestion resolution renders nothing", async () => {
+  const { service } = build({
+    latest: {
+      id: null as unknown as string,
+      programmeId: null as unknown as string,
+    },
+    active: [growth],
+  });
+  assert.equal(await service.activeForUser(user), null);
+});
+
+test('a renamed programme keeps its saved winner identity', async () => {
+  const { service } = build({
+    latest: { id: '7', programmeId: 'doc-growth', programmeSlug: 'old-slug' },
+    active: [growth, { sourceDocumentId: 'different-document', programme: programme('old-slug') }],
+  });
+  assert.equal((await service.activeForUser(user))?.slug, 'growth');
 });

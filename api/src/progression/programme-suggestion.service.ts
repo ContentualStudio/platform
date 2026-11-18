@@ -8,17 +8,26 @@ import {
 } from "../challenge-setup/programmes/programme-content.repository";
 import { ProgrammeEnrolmentService } from "../programme-enrolment/programme-enrolment.service";
 
-// Only the newest suggestion is ever in contention. Once it is dismissed or
-// acted on, nothing older steps up behind it: an earlier suggestion was
-// superseded when the newer one was recorded, and resurfacing it would queue
-// suggestions behind each other.
+// A null resolution is a deliberate no-suggestion outcome and supersedes older
+// suggestions. Pending completion candidates must never surface individually.
 const SELECT_LATEST_SUGGESTION_SQL = `
-  SELECT s."id", s."programmeId", s."createdAt",
-         d."suggestionId" IS NOT NULL AS "dismissed"
-  FROM "engine_programme_suggestion" s
+  WITH choices AS (
+    SELECT r."suggestionId" AS "id", s."programmeId", r."programmeSlug", r."createdAt", r."eventId"
+    FROM "programme_completion_suggestion" r
+    LEFT JOIN "engine_programme_suggestion" s ON s."id" = r."suggestionId" AND s."userId" = r."userId"
+    WHERE r."userId" = $1
+    UNION ALL
+    SELECT s."id", s."programmeId", NULL::text, s."createdAt", s."eventId"
+    FROM "engine_programme_suggestion" s
+    WHERE s."userId" = $1 AND NOT EXISTS (
+      SELECT 1 FROM "content_engine_events" e
+      WHERE e."id" = s."eventId" AND e."userId" = s."userId" AND e."eventName" = 'programme.completed'
+    )
+  )
+  SELECT s.*, d."suggestionId" IS NOT NULL AS "dismissed"
+  FROM choices s
   LEFT JOIN "programme_suggestion_dismissal" d ON d."suggestionId" = s."id"
-  WHERE s."userId" = $1
-  ORDER BY s."createdAt" DESC, s."id" DESC
+  ORDER BY s."createdAt" DESC, s."eventId" DESC, s."id" DESC
   LIMIT 1
 `;
 
@@ -27,7 +36,7 @@ const SELECT_LATEST_SUGGESTION_SQL = `
 const SELECT_STARTED_SINCE_SQL = `
   SELECT 1
   FROM "programme_enrolment"
-  WHERE "userId" = $1 AND "programmeSlug" = $2 AND "startedAt" >= $3
+  WHERE "userId" = $1 AND ("programmeSlug" = $2 OR "programmeSlug" = $4) AND "startedAt" >= $3
   LIMIT 1
 `;
 
@@ -55,6 +64,7 @@ const INSERT_DISMISSAL_SQL = `
 interface LatestSuggestionRow {
   id: string;
   programmeId: string;
+  programmeSlug?: string | null;
   createdAt: Date | string;
   dismissed: boolean;
 }
@@ -72,9 +82,8 @@ export interface ProgrammeSuggestion {
 /**
  * The single programme suggestion a user's dashboard offers, if any.
  *
- * Interim resolution until single-winner resolution after completion lands:
- * the newest recorded suggestion is the active one. That ticket replaces how
- * the winner is chosen; dismissal and acted-on stay as they are here.
+ * Completion winners are durable; dismissal and acted-on checks never promote
+ * a losing candidate or an older suggestion.
  */
 @Injectable()
 export class ProgrammeSuggestionService {
@@ -93,7 +102,7 @@ export class ProgrammeSuggestionService {
       [user.id],
     )) as LatestSuggestionRow[];
 
-    if (!latest || latest.dismissed) {
+    if (!latest || !latest.id || latest.dismissed) {
       return null;
     }
 
@@ -107,8 +116,8 @@ export class ProgrammeSuggestionService {
 
     // Effect rows carry the mirror document id. A programme that is missing
     // or no longer active has no entry here and the suggestion drops out.
-    const programme = active.find(
-      (entry) => entry.sourceDocumentId === latest.programmeId,
+    const programme = active.find((entry) =>
+      entry.sourceDocumentId === latest.programmeId,
     )?.programme;
 
     // A running programme means the suggestion either was taken up or could
@@ -119,7 +128,7 @@ export class ProgrammeSuggestionService {
 
     const startedSince = (await this.dataSource.query(
       SELECT_STARTED_SINCE_SQL,
-      [user.id, programme.id, new Date(latest.createdAt)],
+      [user.id, programme.id, new Date(latest.createdAt), latest.programmeSlug ?? programme.id],
     )) as unknown[];
 
     if (startedSince.length > 0) {

@@ -23,7 +23,7 @@ export interface SelectedRules {
 // run did.
 const ACTIVE_BY_TRIGGER_SQL = `
   SELECT "sourceDocumentId", "key", "triggerEvent", "conditions",
-         "effectType", "effectParams", "dedupeScope"
+         "effectType", "effectParams", "dedupeScope", "priority"
   FROM "engine_rules"
   WHERE "active" = true AND "triggerEvent" = $1
   ORDER BY "sourceDocumentId" ASC
@@ -35,7 +35,7 @@ const ACTIVE_BY_TRIGGER_SQL = `
 // result for both.
 const BY_ID_SQL = `
   SELECT "sourceDocumentId", "key", "triggerEvent", "conditions",
-         "effectType", "effectParams", "dedupeScope", "active"
+         "effectType", "effectParams", "dedupeScope", "priority", "active"
   FROM "engine_rules"
   WHERE "sourceDocumentId" = $1
 `;
@@ -43,7 +43,11 @@ const BY_ID_SQL = `
 export type RuleLookup =
   | { readonly found: false }
   | { readonly found: true; readonly active: false }
-  | { readonly found: true; readonly active: true; readonly parsed: RuntimeRuleParseResult };
+  | {
+      readonly found: true;
+      readonly active: true;
+      readonly parsed: RuntimeRuleParseResult;
+    };
 
 /**
  * Reads the active rules listening for one event.

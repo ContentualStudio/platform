@@ -199,3 +199,16 @@ test("never throws on arbitrary input", () => {
     assert.equal(parseRuntimeEngineRule(row).valid, false);
   }
 });
+
+test('priority is preserved, defaults legacy rules, and rejects malformed values', () => {
+  for (const priority of [0, 7, 2147483647]) {
+    const result = parseRuntimeEngineRule(validRuleRow({ priority }));
+    assert.ok(result.valid);
+    if (result.valid) assert.equal(result.rule.priority, priority);
+  }
+  const legacy = parseRuntimeEngineRule(validRuleRow());
+  if (legacy.valid) assert.equal(legacy.rule.priority, 100);
+  for (const priority of [-1, 0.5, '7', null, 2147483648]) {
+    assert.equal(parseRuntimeEngineRule(validRuleRow({ priority })).valid, false);
+  }
+});

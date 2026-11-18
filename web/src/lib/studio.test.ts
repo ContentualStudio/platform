@@ -542,3 +542,9 @@ test("general lessons distinguish an enrolled programme waiting for day one", ()
     },
   );
 });
+
+test('related lesson scope survives browse filter and lesson URL changes', () => {
+  const url = new URL(studioBrowseHref(defaultStudioFilters, 'camera', 'film', ['film', 'edit']), 'https://example.test');
+  assert.deepEqual(url.searchParams.getAll('related'), ['film', 'edit']);
+  assert.equal(url.searchParams.get('lesson'), 'film');
+});

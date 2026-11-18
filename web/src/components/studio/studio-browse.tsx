@@ -24,15 +24,19 @@ import {
   StudioPrimaryButton,
 } from "@/components/studio/studio-lesson-card";
 
+const NO_RELATED_LESSONS: string[] = [];
+
 interface StudioBrowseProps {
   /** Lesson to open on arrival — the daily task card's Studio link. */
   initialLessonId?: string | null;
+  relatedLessonIds?: string[];
   lessons: StudioLessonSummary[];
   platformLabel: string;
 }
 
 export function StudioBrowse({
   initialLessonId = null,
+  relatedLessonIds = NO_RELATED_LESSONS,
   lessons,
   platformLabel,
 }: StudioBrowseProps) {
@@ -71,9 +75,9 @@ export function StudioBrowse({
     window.history.replaceState(
       null,
       "",
-      studioBrowseHref(filters, query, initialLessonId),
+      studioBrowseHref(filters, query, initialLessonId, relatedLessonIds),
     );
-  }, [filters, query, initialLessonId]);
+  }, [filters, query, initialLessonId, relatedLessonIds]);
 
   function resetAll() {
     setFilters(defaultStudioFilters);
@@ -104,10 +108,12 @@ export function StudioBrowse({
       <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.1em] text-accent">
-            Full library
+            {relatedLessonIds.length ? "Related lessons" : "Full library"}
           </p>
           <p className="text-muted">
-            Explore every lesson published for your programme.
+            {relatedLessonIds.length
+              ? "Go deeper into the skill behind your task."
+              : "Explore every lesson published for your programme."}
           </p>
         </div>
         <p className="text-[13px] font-bold text-muted">

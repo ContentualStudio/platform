@@ -492,6 +492,10 @@ export interface EngineCallType {
  */
 export interface EngineRule {
   id: number;
+  /**
+   * Lower numbers win competing programme suggestions. Equal priorities use the stable rule ID.
+   */
+  priority: number;
   name: string;
   key: string;
   description?: string | null;
@@ -951,6 +955,7 @@ export interface EngineCallTypesSelect<T extends boolean = true> {
  * via the `definition` "engine-rules_select".
  */
 export interface EngineRulesSelect<T extends boolean = true> {
+  priority?: T;
   name?: T;
   key?: T;
   description?: T;

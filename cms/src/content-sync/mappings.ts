@@ -18,11 +18,7 @@ export type SyncedCollection = (typeof syncedCollections)[number];
 // How a projected value is bound into the mirror INSERT. The kind drives both
 // the SQL cast and the encoding of the JavaScript value into a pg parameter.
 export type MirrorColumnKind =
-  | "boolean"
-  | "integer"
-  | "jsonb"
-  | "text"
-  | "text[]";
+  "boolean" | "integer" | "jsonb" | "text" | "text[]";
 
 export interface SourceDocument {
   id: number | string;
@@ -155,10 +151,8 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       contentType: text(document.contentType),
       platforms: Array.isArray(document.platforms) ? document.platforms : [],
       programmeRelevance: relationIds(document.programmeRelevance),
-      programmeDayStart:
-        integer(document.programmeDayStart),
-      programmeDayEnd:
-        integer(document.programmeDayEnd),
+      programmeDayStart: integer(document.programmeDayStart),
+      programmeDayEnd: integer(document.programmeDayEnd),
       vimeoVideoId: text(document.vimeoVideoId),
       // Lesson sync populates media once at publish/backfill time.
       templateMediaId: relationId(document.templateFile),
@@ -189,8 +183,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       title: text(document.title),
       description: text(document.description),
       access: text(document.access),
-      durationDays:
-        integer(document.durationDays),
+      durationDays: integer(document.durationDays),
       experienceLevel: text(document.experienceLevel),
       difficulty: text(document.difficulty),
       track: text(document.track),
@@ -200,9 +193,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       founderVideoUrl: text(document.founderVideoUrl),
       expectations: document.expectations ?? null,
       ctaText: text(document.ctaText),
-      milestones: Array.isArray(document.milestones)
-        ? document.milestones
-        : [],
+      milestones: Array.isArray(document.milestones) ? document.milestones : [],
       insightMoments: Array.isArray(document.insightMoments)
         ? document.insightMoments
         : [],
@@ -221,8 +212,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
     project: (document) => ({
       slug: text(document.slug),
       title: text(document.title),
-      moduleOrder:
-        integer(document.order),
+      moduleOrder: integer(document.order),
       programmeId: relationId(document.programme),
       lessonIds: relationIds(document.lessons),
     }),
@@ -259,16 +249,12 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       lessonId: relationId(document.lesson),
       programmeId: relationId(document.programme),
       moduleId: relationId(document.module),
-      dayNumber:
-        integer(document.dayNumber),
-      orderWithinDay:
-        integer(document.orderWithinDay),
+      dayNumber: integer(document.dayNumber),
+      orderWithinDay: integer(document.orderWithinDay),
       dayType: text(document.dayType),
-      timeEstimateMinutes:
-        integer(document.timeEstimateMinutes),
+      timeEstimateMinutes: integer(document.timeEstimateMinutes),
       publishSlot: boolean(document.publishSlot),
-      postNumber:
-        integer(document.postNumber),
+      postNumber: integer(document.postNumber),
       platform: text(document.platform),
       cameraRequired: boolean(document.cameraRequired),
       objective: text(document.objective),
@@ -289,6 +275,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       effectType: "text",
       effectParams: "jsonb",
       dedupeScope: "text",
+      priority: "integer",
       active: "boolean",
     },
     // The projection runs the same validator that gates publication, so the
@@ -317,6 +304,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
         effectType: result.rule.effectType,
         effectParams: result.rule.effectParams,
         dedupeScope: result.rule.dedupeScope,
+        priority: Number.isInteger(document.priority) ? document.priority : 100,
         active: result.rule.active,
       };
     },

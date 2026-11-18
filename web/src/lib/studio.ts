@@ -272,6 +272,7 @@ export function studioBrowseHref(
   filters: StudioFilters,
   query: string,
   lessonId?: string | null,
+  relatedLessonIds: string[] = [],
 ): string {
   const params = new URLSearchParams();
 
@@ -290,6 +291,8 @@ export function studioBrowseHref(
   if (lessonId) {
     params.set("lesson", lessonId);
   }
+
+  for (const id of relatedLessonIds) params.append("related", id);
 
   const queryString = params.toString();
 

@@ -64,7 +64,7 @@ test("selects active rules for the emitted event, ordered by source id", async (
     normalise(queries[0].sql),
     normalise(`
       SELECT "sourceDocumentId", "key", "triggerEvent", "conditions",
-             "effectType", "effectParams", "dedupeScope"
+             "effectType", "effectParams", "dedupeScope", "priority"
       FROM "engine_rules"
       WHERE "active" = true AND "triggerEvent" = $1
       ORDER BY "sourceDocumentId" ASC
