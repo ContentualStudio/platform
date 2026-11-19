@@ -10,6 +10,10 @@ import {
   taskContentTypeOptions,
   validateLessonBeforePublish,
 } from "./content-validation";
+import {
+  normaliseVimeoReference,
+  validateVimeoReference,
+} from "./vimeo-reference";
 
 const shownForLessonTypes =
   (...types: readonly string[]) =>
@@ -101,8 +105,14 @@ export const Lessons: CollectionConfig = {
     {
       name: "vimeoVideoId",
       type: "text",
+      validate: validateVimeoReference,
+      hooks: {
+        beforeValidate: [({ value }) => normaliseVimeoReference(value)],
+      },
       admin: {
         condition: shownForLessonTypes("video", "masterclass"),
+        description:
+          "Paste the Vimeo share link. Unlisted videos need the hash after the ID (e.g. https://vimeo.com/123456789/abc123def4) or they will not play.",
       },
     },
     {
