@@ -76,6 +76,18 @@ function integer(value: unknown): number | null {
   return typeof value === "number" ? value : null;
 }
 
+// Editors prefix titles with a CMS-only code such as "P1 - M1 - L1:" to tell
+// programme content apart in the admin. Creators must never see it, so the
+// code is stripped as the title is mirrored to the app.
+const cmsCodePrefix =
+  /^\s*(?:[A-Z]{1,3}\d+\s*[-\u2013\u2014]\s*)*[A-Z]{1,3}\d+\s*:\s*/;
+
+export function displayTitle(value: unknown): string | null {
+  const raw = text(value);
+  if (!raw) return null;
+  return raw.replace(cmsCodePrefix, "").trim() || raw;
+}
+
 function mediaUrl(value: unknown): string | null {
   if (!value || typeof value !== "object" || !("url" in value)) return null;
   const raw = text(value.url);
@@ -141,7 +153,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
     },
     project: (document) => ({
       slug: text(document.slug),
-      title: text(document.title),
+      title: displayTitle(document.title),
       summary: text(document.summary),
       body: document.body ?? null,
       attachmentsIds: relationIds(document.attachments),
@@ -180,7 +192,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
     },
     project: (document) => ({
       slug: text(document.slug),
-      title: text(document.title),
+      title: displayTitle(document.title),
       description: text(document.description),
       access: text(document.access),
       durationDays: integer(document.durationDays),
@@ -211,7 +223,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
     },
     project: (document) => ({
       slug: text(document.slug),
-      title: text(document.title),
+      title: displayTitle(document.title),
       moduleOrder: integer(document.order),
       programmeId: relationId(document.programme),
       lessonIds: relationIds(document.lessons),
@@ -243,7 +255,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
     },
     project: (document) => ({
       slug: text(document.slug),
-      title: text(document.title),
+      title: displayTitle(document.title),
       instructions: document.instructions ?? null,
       contentType: text(document.contentType),
       lessonId: relationId(document.lesson),

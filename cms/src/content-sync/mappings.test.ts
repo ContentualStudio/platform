@@ -602,3 +602,18 @@ test("refuses malformed priority rather than silently changing the winner", () =
     );
   }
 });
+
+test("titles drop the CMS-only code prefix when mirrored", async () => {
+  const { displayTitle } = await import("./mappings");
+  assert.equal(
+    displayTitle("P1 - M1 - L1: How People Discover Content"),
+    "How People Discover Content",
+  );
+  assert.equal(displayTitle("P1 - M2: Finding Your Angle"), "Finding Your Angle");
+  assert.equal(displayTitle("P1: First Take"), "First Take");
+  assert.equal(displayTitle("P1 – M1 – T3:  Post it"), "Post it");
+  assert.equal(displayTitle("How People Discover Content"), "How People Discover Content");
+  assert.equal(displayTitle("Step 1: Plan"), "Step 1: Plan");
+  assert.equal(displayTitle("P1 - M1 - L1:"), "P1 - M1 - L1:");
+  assert.equal(displayTitle(""), null);
+});
