@@ -76,6 +76,10 @@ export const Lessons: CollectionConfig = {
       name: "contentType",
       type: "select",
       options: optionsFrom(taskContentTypeOptions),
+      admin: {
+        description:
+          "Optional. Set it only when the lesson is specific to one medium; leave blank for lessons that apply to any medium. Studio nudges a lesson to creators working on its content type.",
+      },
     },
     {
       name: "programmeRelevance",
