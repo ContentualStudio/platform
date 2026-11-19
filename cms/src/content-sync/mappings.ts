@@ -1,3 +1,4 @@
+import { displayTitle } from "../display-title";
 import {
   validateRuleForPublish,
   type AuthoredEngineRule,
@@ -76,16 +77,17 @@ function integer(value: unknown): number | null {
   return typeof value === "number" ? value : null;
 }
 
-// Editors prefix titles with a CMS-only code such as "P1 - M1 - L1:" to tell
-// programme content apart in the admin. Creators must never see it, so the
-// code is stripped as the title is mirrored to the app.
-const cmsCodePrefix =
-  /^\s*(?:[A-Z]{1,3}\d+\s*[-\u2013\u2014]\s*)*[A-Z]{1,3}\d+\s*:\s*/;
-
-export function displayTitle(value: unknown): string | null {
-  const raw = text(value);
-  if (!raw) return null;
-  return raw.replace(cmsCodePrefix, "").trim() || raw;
+// Each programme resource mirrors as a title and a resolved download URL.
+// Items whose file is missing or has no usable URL are dropped.
+export function programmeResources(value: unknown): { title: string; url: string }[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as Record<string, unknown>;
+    const title = text(record.title);
+    const url = mediaUrl(record.file);
+    return title && url ? [{ title, url }] : [];
+  });
 }
 
 function mediaUrl(value: unknown): string | null {
@@ -188,6 +190,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       ctaText: "text",
       milestones: "jsonb",
       insightMoments: "jsonb",
+      resources: "jsonb",
       lessonIds: "text[]",
     },
     project: (document) => ({
@@ -209,6 +212,7 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       insightMoments: Array.isArray(document.insightMoments)
         ? document.insightMoments
         : [],
+      resources: programmeResources(document.resources),
       lessonIds: relationIds(document.lessons),
     }),
   },
@@ -352,3 +356,5 @@ export function projectDocument(
 export function mirrorTableFor(collection: SyncedCollection): string {
   return mappings[collection].table;
 }
+
+export { displayTitle };

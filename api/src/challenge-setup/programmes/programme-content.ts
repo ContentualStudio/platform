@@ -66,6 +66,13 @@ export interface Programme {
   minimumTier?: TierKey;
   milestones?: unknown[];
   insightMoments?: unknown[];
+  /** Programme-level downloads, e.g. a setup checklist used before Task 1. */
+  resources?: ProgrammeResource[];
+}
+
+export interface ProgrammeResource {
+  title: string;
+  url: string;
 }
 
 export const programmeContent: Programme[] = [

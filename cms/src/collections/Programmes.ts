@@ -144,6 +144,27 @@ export const Programmes: CollectionConfig = {
       type: "text",
     },
     {
+      name: "resources",
+      type: "array",
+      admin: {
+        description:
+          "Programme-level downloads that don't belong to a single lesson, e.g. the Creator Setup Checklist used before Task 1. Shown to creators in this order.",
+      },
+      fields: [
+        {
+          name: "title",
+          type: "text",
+          required: true,
+        },
+        {
+          name: "file",
+          type: "upload",
+          relationTo: "media",
+          required: true,
+        },
+      ],
+    },
+    {
       name: "milestones",
       type: "array",
       fields: [

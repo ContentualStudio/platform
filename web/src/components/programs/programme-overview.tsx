@@ -7,6 +7,7 @@ import { useRef, useState, type ReactNode } from "react";
 import type { ChallengeProgress } from "@/lib/challenge-progress";
 import { coverForProgramme } from "@/lib/programme-cover";
 import type { Programme } from "@/schemas/challenge-setup.schema";
+import { ProgrammeResources } from "@/components/programme/programme-resources";
 
 /**
  * Programs › Overview, design direction "Welcome 3": the programme as a hero
@@ -138,6 +139,12 @@ export function ProgrammeOverview({
             ))}
           </ol>
         </OverviewCard>
+
+        {programme.resources?.length ? (
+          <OverviewCard title="Resources">
+            <ProgrammeResources resources={programme.resources} />
+          </OverviewCard>
+        ) : null}
 
         <OverviewCard title="Intro video">
           <div ref={videoRef}>

@@ -224,6 +224,9 @@ export interface Lesson {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Paste the Vimeo share link. Unlisted videos need the hash after the ID (e.g. https://vimeo.com/123456789/abc123def4) or they will not play.
+   */
   vimeoVideoId?: string | null;
   templateFile?: (number | null) | Media;
   /**
@@ -281,6 +284,16 @@ export interface Programme {
     [k: string]: unknown;
   } | null;
   ctaText?: string | null;
+  /**
+   * Programme-level downloads that don't belong to a single lesson, e.g. the Creator Setup Checklist used before Task 1. Shown to creators in this order.
+   */
+  resources?:
+    | {
+        title: string;
+        file: number | Media;
+        id?: string | null;
+      }[]
+    | null;
   milestones?:
     | {
         name: string;
@@ -860,6 +873,13 @@ export interface ProgrammesSelect<T extends boolean = true> {
   founderVideoUrl?: T;
   expectations?: T;
   ctaText?: T;
+  resources?:
+    | T
+    | {
+        title?: T;
+        file?: T;
+        id?: T;
+      };
   milestones?:
     | T
     | {

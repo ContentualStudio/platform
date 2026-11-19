@@ -36,6 +36,7 @@ import type {
 import type { ReactNode } from "react";
 import { coverForProgramme } from "@/lib/programme-cover";
 import { cn } from "@/lib/utils";
+import { ProgrammeResources } from "./programme-resources";
 
 const birthstone = Birthstone({
   subsets: ["latin"],
@@ -324,6 +325,15 @@ function WelcomeContent({
           </article>
         ))}
       </section>
+
+      {programme.resources?.length ? (
+        <section className="mx-auto w-full max-w-2xl px-6 pt-16">
+          <h2 className="mb-4 text-[17px] font-bold text-foreground">
+            Before you start
+          </h2>
+          <ProgrammeResources resources={programme.resources} />
+        </section>
+      ) : null}
 
       {programme.founderVideo ? (
         <FounderVideo

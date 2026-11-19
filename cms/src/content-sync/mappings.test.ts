@@ -64,6 +64,7 @@ test("projects a programme with stable source and relationship ids", () => {
       founderVideoUrl: "text",
       insightMoments: "jsonb",
       lessonIds: "text[]",
+      resources: "jsonb",
       milestones: "jsonb",
       minimumTier: "text",
       slug: "text",
@@ -89,6 +90,7 @@ test("projects a programme with stable source and relationship ids", () => {
       // Relationship ids are normalised to text so the mirror column type is
       // stable whichever shape Payload returns.
       lessonIds: ["9", "10", "11"],
+      resources: [],
       milestones: [{ name: "First post", triggerDay: 3, copy: { root: {} } }],
       // Unset on a document published before the gate existed: open.
       minimumTier: "free",
@@ -616,4 +618,24 @@ test("titles drop the CMS-only code prefix when mirrored", async () => {
   assert.equal(displayTitle("Step 1: Plan"), "Step 1: Plan");
   assert.equal(displayTitle("P1 - M1 - L1:"), "P1 - M1 - L1:");
   assert.equal(displayTitle(""), null);
+});
+
+test("programme resources mirror as title and resolved URL", async () => {
+  const { programmeResources } = await import("./mappings");
+  const previous = process.env.PAYLOAD_PUBLIC_SERVER_URL;
+  process.env.PAYLOAD_PUBLIC_SERVER_URL = "https://cms.example.com";
+  try {
+    assert.deepEqual(
+      programmeResources([
+        { title: "Creator Setup Checklist", file: { id: 1, url: "/api/media/file/checklist.pdf" } },
+        { title: "No file", file: null },
+        { title: "", file: { id: 2, url: "/api/media/file/x.pdf" } },
+        { title: "Unpopulated", file: 3 },
+      ]),
+      [{ title: "Creator Setup Checklist", url: "https://cms.example.com/api/media/file/checklist.pdf" }],
+    );
+    assert.deepEqual(programmeResources(undefined), []);
+  } finally {
+    process.env.PAYLOAD_PUBLIC_SERVER_URL = previous;
+  }
 });

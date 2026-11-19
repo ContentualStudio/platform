@@ -140,6 +140,9 @@ export const programmeSchema = z.object({
     .optional(),
   snapshot: z.array(programmeSnapshotStatSchema).optional(),
   expectations: z.object({ title: z.string(), body: z.string() }).optional(),
+  resources: z
+    .array(z.object({ title: z.string(), url: z.string() }))
+    .optional(),
 });
 
 export type Programme = z.infer<typeof programmeSchema>;
