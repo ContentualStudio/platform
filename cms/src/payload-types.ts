@@ -228,6 +228,7 @@ export interface Lesson {
    * Paste the Vimeo share link. Unlisted videos need the hash after the ID (e.g. https://vimeo.com/123456789/abc123def4) or they will not play.
    */
   vimeoVideoId?: string | null;
+  videoDurationSeconds?: number | null;
   templateFile?: (number | null) | Media;
   /**
    * Ordered lesson resources. Existing PDF templates are migrated into this list.
@@ -847,6 +848,7 @@ export interface LessonsSelect<T extends boolean = true> {
   programmeDayEnd?: T;
   body?: T;
   vimeoVideoId?: T;
+  videoDurationSeconds?: T;
   templateFile?: T;
   attachments?: T;
   minimumTier?: T;

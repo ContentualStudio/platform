@@ -17,3 +17,10 @@ test("Vimeo embeds accept only video references and suppress branding", () => {
     true,
   );
 });
+
+test("programme videos hide Vimeo controls and preserve the unlisted hash", () => {
+  const url = new URL(vimeoPlayerUrl("12345/abc123", true)!);
+  assert.equal(url.searchParams.get("controls"), "0");
+  assert.equal(url.searchParams.get("h"), "abc123");
+  assert.equal(new URL(vimeoPlayerUrl("12345")!).searchParams.get("controls"), null);
+});

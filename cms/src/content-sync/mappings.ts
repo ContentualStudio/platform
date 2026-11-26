@@ -19,7 +19,7 @@ export type SyncedCollection = (typeof syncedCollections)[number];
 // How a projected value is bound into the mirror INSERT. The kind drives both
 // the SQL cast and the encoding of the JavaScript value into a pg parameter.
 export type MirrorColumnKind =
-  "boolean" | "integer" | "jsonb" | "text" | "text[]";
+  "boolean" | "integer" | "integer[]" | "jsonb" | "text" | "text[]";
 
 export interface SourceDocument {
   id: number | string;
@@ -90,6 +90,11 @@ export function programmeResources(value: unknown): { title: string; url: string
   });
 }
 
+function lessonOrder(value: unknown): number[] | null {
+  const code = text(value)?.match(/^\s*P(\d+)\s*[-–—]\s*M(\d+)\s*[-–—]\s*L(\d+)\s*:/);
+  return code ? code.slice(1).map(Number) : null;
+}
+
 function mediaUrl(value: unknown): string | null {
   if (!value || typeof value !== "object" || !("url" in value)) return null;
   const raw = text(value.url);
@@ -141,6 +146,9 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       summary: "text",
       body: "jsonb",
       attachmentsIds: "text[]",
+      attachments: "jsonb",
+      lessonOrder: "integer[]",
+      videoDurationSeconds: "integer",
       minimumTier: "text",
       lessonType: "text",
       skillLevel: "text",
@@ -159,6 +167,12 @@ const mappings: Record<SyncedCollection, SyncMapping> = {
       summary: text(document.summary),
       body: document.body ?? null,
       attachmentsIds: relationIds(document.attachments),
+      attachments: (Array.isArray(document.attachments) ? document.attachments : []).flatMap((file) => {
+        const url = mediaUrl(file);
+        return url ? [{ title: text(file.alt) ?? text(file.filename) ?? "Download attachment", url }] : [];
+      }),
+      lessonOrder: lessonOrder(document.title),
+      videoDurationSeconds: integer(document.videoDurationSeconds),
       minimumTier: text(document.minimumTier) ?? "free",
       lessonType: text(document.lessonType),
       skillLevel: text(document.skillLevel),

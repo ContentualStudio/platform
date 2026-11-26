@@ -37,7 +37,7 @@ export const activeStudioPlatforms = activeStudioPlatformOptions.map(
 );
 
 export interface StudioLessonCardModel {
-  durationLabel: string;
+  durationLabel: string | null;
   format: StudioLessonFormat;
   formatLabel: string;
   id: string;
@@ -113,20 +113,25 @@ export function studioFormatLabel(format: StudioLessonFormat): string {
 export function studioDurationLabel(
   format: StudioLessonFormat,
   summary: string | null,
-): string {
+  videoDurationSeconds?: number | null,
+): string | null {
   if (format === "template") {
     return "PDF template";
   }
+
+  if (videoDurationSeconds && format !== "article") {
+    const minutes = Math.floor(videoDurationSeconds / 60);
+    const seconds = String(videoDurationSeconds % 60).padStart(2, "0");
+    return `${minutes}:${seconds}`;
+  }
+
+  if (format !== "article") return null;
 
   if (summary?.match(/\d+\s*min/i)) {
     return summary.match(/\d+\s*min[^.]*/i)?.[0] ?? "Lesson";
   }
 
-  if (format === "article") {
-    return "6 min read";
-  }
-
-  return format === "masterclass" ? "30 min" : "10 min";
+  return "6 min read";
 }
 
 function hashString(value: string): number {
@@ -166,7 +171,7 @@ export function toStudioLessonCard(
       : (options.platformLabel ?? "Instagram");
 
   return {
-    durationLabel: studioDurationLabel(format, lesson.summary),
+    durationLabel: studioDurationLabel(format, lesson.summary, lesson.videoDurationSeconds),
     format,
     formatLabel: studioFormatLabel(format),
     id: lesson.id,

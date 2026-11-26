@@ -464,10 +464,10 @@ test("a programme whose slug is in the authored catalogue still reads from the m
   );
   assert.equal(programme?.title, "First Take, Second Edition");
   assert.equal(programme?.durationDays, 28);
-  assert.equal(programme?.durationLabel, "28 days");
+  assert.equal(programme?.durationLabel, "28 tasks");
   assert.equal(programme?.level, "Advanced");
   assert.deepEqual(programme?.features, [
-    { icon: "clock", label: "28 days programme" },
+    { icon: "clock", label: "28 tasks" },
   ]);
 });
 

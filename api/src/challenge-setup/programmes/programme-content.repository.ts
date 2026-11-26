@@ -424,7 +424,9 @@ function mapProgramme(row: ProgrammeMirrorRow): Programme {
   const durationDays = Number(row.durationDays ?? 0);
   const slug = row.slug || row.sourceDocumentId;
   const durationLabel = durationDays
-    ? `${durationDays} ${durationDays === 1 ? "day" : "days"}`
+    ? slug === "first-take"
+      ? `${durationDays} tasks`
+      : `${durationDays} ${durationDays === 1 ? "day" : "days"}`
     : "";
 
   return {
@@ -433,7 +435,7 @@ function mapProgramme(row: ProgrammeMirrorRow): Programme {
     access: programmeAccess(row.access),
     description: row.description ?? "",
     features: durationDays
-      ? [{ icon: "clock", label: `${durationLabel} programme` }]
+      ? [{ icon: "clock", label: slug === "first-take" ? durationLabel : `${durationLabel} programme` }]
       : [],
     difficulty: difficultyNumber(row.difficulty),
     level: levelName(row.experienceLevel),

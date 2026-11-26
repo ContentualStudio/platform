@@ -26,15 +26,35 @@ export function nextTaskForDay(
   return taskForDay(tasks, dayNumber + 1);
 }
 
-/** Pull plain checklist lines from authored Lexical-style instructions. */
-export function checklistStepsFromTask(task: ProgrammeTask): string[] {
-  const lines = richTextLines(task.instructions);
-
-  if (lines.length > 0) {
-    return lines;
+export function taskInstructions(value: unknown): { info: string[]; steps: string[] } {
+  const info: string[] = [];
+  const steps: string[] = [];
+  if (typeof value === "string") {
+    for (const line of richTextLines(value)) {
+      const item = /^\d+[.)]\s+(.+)$/.exec(line);
+      if (item) steps.push(item[1]);
+      else info.push(line);
+    }
+    return { info, steps };
   }
 
-  return [task.title];
+  const children = (value as { root?: { children?: unknown[] } } | null)
+    ?.root?.children;
+  if (!Array.isArray(children)) return { info, steps };
+
+  for (const child of children) {
+    const node = child as { type?: string; listType?: string; tag?: string; children?: unknown[] } | null;
+    if (node?.type === "list" && (node.listType === "number" || node.tag === "ol")) {
+      for (const item of node.children ?? []) {
+        const text = nodeText(item).trim();
+        if (text) steps.push(text);
+      }
+    } else {
+      const text = nodeText(child).trim();
+      if (text) info.push(text);
+    }
+  }
+  return { info, steps };
 }
 
 /**

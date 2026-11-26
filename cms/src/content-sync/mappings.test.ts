@@ -104,7 +104,7 @@ test("projects a programme with stable source and relationship ids", () => {
 test("projects a lesson's ordered attachment ids", () => {
   const projection = projectDocument("lessons", {
     _status: "published",
-    attachments: [{ id: 4 }, 8, { id: "9" }],
+    attachments: [{ id: 4, alt: "Worksheet", url: "https://cdn.example/worksheet.pdf" }, 8, { id: "9" }],
     body: null,
     id: 7,
     slug: "lesson-7",
@@ -115,6 +115,9 @@ test("projects a lesson's ordered attachment ids", () => {
 
   assert.deepEqual(projection.values, {
     attachmentsIds: ["4", "8", "9"],
+    attachments: [{ title: "Worksheet", url: "https://cdn.example/worksheet.pdf" }],
+    lessonOrder: null,
+    videoDurationSeconds: null,
     body: null,
     minimumTier: "free",
     slug: "lesson-7",
@@ -150,13 +153,17 @@ test("projects a tagged lesson with every new column kind", () => {
     slug: "lesson-7",
     summary: "A lesson.",
     templateFile: { id: "m1", url: "https://cdn.example/t.pdf" },
-    title: "Lesson",
+    title: "P1 – M10 – L2: Lesson",
+    videoDurationSeconds: 468,
     updatedAt: "2026-07-20T10:00:00.000Z",
     vimeoVideoId: "123",
   });
 
   assert.deepEqual(projection.columns, {
     attachmentsIds: "text[]",
+    attachments: "jsonb",
+    lessonOrder: "integer[]",
+    videoDurationSeconds: "integer",
     body: "jsonb",
     contentType: "text",
     lessonType: "text",
@@ -175,6 +182,9 @@ test("projects a tagged lesson with every new column kind", () => {
   });
   assert.deepEqual(projection.values, {
     attachmentsIds: [],
+    attachments: [],
+    lessonOrder: [1, 10, 2],
+    videoDurationSeconds: 468,
     body: { root: {} },
     contentType: "video",
     lessonType: "video",

@@ -12,6 +12,7 @@ export interface StudioLessonSummary {
   title: string;
   summary: string | null;
   attachmentsCount: number;
+  videoDurationSeconds: number | null;
   /** Authored in the CMS: the lowest plan that opens the body and downloads. */
   minimumTier: TierKey;
   /** True when this user's plan does not open the body. Never hides the listing. */
@@ -32,6 +33,8 @@ export type StudioLesson = StudioLessonSummary & {
    */
   body: unknown;
   attachmentsIds: string[];
+  attachments: { title: string; url: string }[];
+  programmeVideo: boolean;
   /** Withheld alongside the body when locked: body content, not a tag. */
   vimeoVideoId: string | null;
   /**
@@ -49,6 +52,7 @@ interface StudioLessonSummaryRow {
   title: string;
   summary: string | null;
   attachmentsIds: string[] | null;
+  videoDurationSeconds: number | null;
   minimumTier: string | null;
   lessonType: string | null;
   skillLevel: string | null;
@@ -62,6 +66,8 @@ interface StudioLessonSummaryRow {
 /** The listing row plus the body content only the single-lesson read returns. */
 interface StudioLessonRow extends StudioLessonSummaryRow {
   body: unknown;
+  attachments: StudioLesson["attachments"] | null;
+  lessonOrder: number[] | null;
   vimeoVideoId: string | null;
   templateMediaId: string | null;
   templateUrl: string | null;
@@ -73,11 +79,11 @@ interface StudioLessonRow extends StudioLessonSummaryRow {
 const LESSON_SUMMARY_COLUMNS = `
   "slug", "sourceDocumentId", "title", "summary", "attachmentsIds", "minimumTier",
   "lessonType", "skillLevel", "contentType", "platforms", "programmeRelevance",
-  "programmeDayStart", "programmeDayEnd"
+  "programmeDayStart", "programmeDayEnd", "videoDurationSeconds"
 `;
 
 const LESSON_DETAIL_COLUMNS = `
-  ${LESSON_SUMMARY_COLUMNS}, "body", "vimeoVideoId", "templateMediaId", "templateUrl"
+  ${LESSON_SUMMARY_COLUMNS}, "body", "attachments", "lessonOrder", "vimeoVideoId", "templateMediaId", "templateUrl"
 `;
 
 @Injectable()
@@ -87,15 +93,10 @@ export class StudioLessonsService {
   async listLessons(
     entitlements: Entitlements,
   ): Promise<StudioLessonSummary[]> {
-    // Newest first, with the primary key as a total tiebreak: two lessons
-    // published in the same sync transaction share a publishedAt to the
-    // microsecond, and without the second key Postgres may return tied rows
-    // in any order between requests. The client preserves array order
-    // everywhere, so this sort is what makes the library deterministic.
     const rows = (await this.dataSource.query(`
       SELECT ${LESSON_SUMMARY_COLUMNS}
       FROM "studio_lessons"
-      ORDER BY "publishedAt" DESC, "sourceDocumentId"
+      ORDER BY "lessonOrder" ASC NULLS LAST, "publishedAt" DESC, "sourceDocumentId"
     `)) as StudioLessonSummaryRow[];
 
     return rows.map((row) => summarise(row, entitlements));
@@ -126,6 +127,8 @@ export class StudioLessonsService {
     return {
       ...summary,
       body: summary.locked ? null : row.body,
+      programmeVideo: Boolean(row.lessonOrder || summary.programmeRelevance.length),
+      attachments: summary.locked ? [] : (row.attachments ?? []),
       attachmentsIds: summary.locked ? [] : (row.attachmentsIds ?? []),
       vimeoVideoId: summary.locked ? null : row.vimeoVideoId,
       templateMediaId: summary.locked ? null : row.templateMediaId,
@@ -146,6 +149,7 @@ function summarise(
     title: row.title,
     summary: row.summary,
     attachmentsCount: row.attachmentsIds?.length ?? 0,
+    videoDurationSeconds: row.videoDurationSeconds ?? null,
     minimumTier,
     locked: !lessonAccessible(entitlements, minimumTier),
     lessonType: row.lessonType ?? null,

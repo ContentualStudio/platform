@@ -108,6 +108,8 @@ export const Lessons: CollectionConfig = {
     },
     {
       name: "vimeoVideoId",
+      // Label only: renaming the field itself would need a DB migration.
+      label: "Vimeo share link",
       type: "text",
       validate: validateVimeoReference,
       hooks: {
@@ -117,6 +119,17 @@ export const Lessons: CollectionConfig = {
         condition: shownForLessonTypes("video", "masterclass"),
         description:
           "Paste the Vimeo share link. Unlisted videos need the hash after the ID (e.g. https://vimeo.com/123456789/abc123def4) or they will not play.",
+      },
+    },
+    {
+      name: "videoDurationSeconds",
+      label: "Video duration (seconds)",
+      type: "number",
+      min: 1,
+      validate: positiveIntegerValidator("videoDurationSeconds"),
+      admin: {
+        condition: shownForLessonTypes("video", "masterclass"),
+        description: "Enter the video's total runtime in seconds. For example, 7:48 is 468 seconds.",
       },
     },
     {

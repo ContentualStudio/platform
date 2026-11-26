@@ -14,6 +14,7 @@ import * as migration_20260914_114432_drop_lesson_paid_only from './20260914_114
 import * as migration_20260918_095145 from './20260918_095145';
 import * as migration_20261027_120000_engine_rule_priority from './20261027_120000_engine_rule_priority';
 import * as migration_20261119_130753_programme_resources from './20261119_130753_programme_resources';
+import * as migration_20261126_085606_studio_lesson_duration from './20261126_085606_studio_lesson_duration';
 
 export const migrations = [
   {
@@ -94,6 +95,11 @@ export const migrations = [
   {
     up: migration_20261119_130753_programme_resources.up,
     down: migration_20261119_130753_programme_resources.down,
-    name: '20261119_130753_programme_resources'
+    name: '20261119_130753_programme_resources',
+  },
+  {
+    up: migration_20261126_085606_studio_lesson_duration.up,
+    down: migration_20261126_085606_studio_lesson_duration.down,
+    name: '20261126_085606_studio_lesson_duration',
   },
 ];

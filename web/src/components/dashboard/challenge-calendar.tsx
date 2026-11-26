@@ -39,7 +39,7 @@ export function ChallengeCalendar({ days }: { days: ChallengeDay[] }) {
             />
           ) : null}
           <span className="sr-only">
-            Day {day.dayNumber}
+            Task {day.dayNumber}
             {day.state === "active" ? " - today" : ""}
           </span>
         </li>
