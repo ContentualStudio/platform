@@ -98,7 +98,7 @@ export function StudioBrowse({
   return (
     <div className="w-full pb-24">
       <Link
-        className="mb-7 inline-flex items-center gap-2 text-[13px] font-bold text-muted transition-colors hover:text-foreground"
+        className="mb-7 inline-flex items-center gap-2 text-sm font-bold text-muted transition-colors hover:text-foreground"
         href="/studio"
       >
         <ArrowLeft aria-hidden className="size-4" />
@@ -116,7 +116,7 @@ export function StudioBrowse({
               : "Explore every lesson published for your programme."}
           </p>
         </div>
-        <p className="text-[13px] font-bold text-muted">
+        <p className="text-sm font-bold text-muted">
           {filteredCards.length}{" "}
           {filteredCards.length === 1 ? "lesson" : "lessons"}
         </p>
@@ -260,7 +260,7 @@ function StudioBrowseEmpty({ onReset }: { onReset: () => void }) {
       <div className="mx-auto mb-4 grid size-16 place-items-center rounded-[22px] bg-[#fff0e9] text-accent dark:bg-[#4a2114]">
         <Search aria-hidden className="size-7" />
       </div>
-      <h3 className="mb-2 text-[22px] font-bold text-foreground">
+      <h3 className="mb-2 type-card-title text-foreground">
         No lessons match those filters
       </h3>
       <p className="mb-5 leading-relaxed text-muted">

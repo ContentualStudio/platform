@@ -54,7 +54,7 @@ function IdeaCard({ idea, onDelete, onEdit }: IdeaCardProps) {
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         {idea.platform || "No platform"}
       </p>
-      <h3 className="text-sm font-semibold leading-normal text-foreground">
+      <h3 className="text-base font-semibold text-foreground">
         {idea.title || "Untitled"}
       </h3>
       <span className="self-start rounded bg-surface px-2 py-0.5 text-xs font-semibold text-muted">

@@ -23,7 +23,7 @@ export function WeekAheadView({ weekAhead }: { weekAhead: WeekAhead }) {
   return (
     <main className="w-full pb-14">
       <header className="mb-6">
-        <h1 className="text-fluid-sm font-black leading-snug tracking-tight text-foreground">
+        <h1 className="type-page-title text-foreground">
           The week ahead
         </h1>
         <p className="mt-2 text-base text-muted">
@@ -64,7 +64,7 @@ function UpcomingDayRow({ day }: { day: UpcomingTaskDay }) {
       href={`/week-ahead/${day.dayNumber}`}
     >
       <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-background">
-        <span className="text-[10px] font-semibold uppercase text-muted">
+        <span className="text-2xs font-semibold uppercase text-muted">
           Day
         </span>
         <span className="text-base font-black leading-none text-foreground">

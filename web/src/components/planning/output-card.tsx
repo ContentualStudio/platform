@@ -74,7 +74,7 @@ export function OutputCard({
           <Icon className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1 pr-6">
-          <h3 className="truncate text-sm font-semibold text-foreground">
+          <h3 className="truncate text-base font-semibold text-foreground">
             {output.name}
           </h3>
           <p className="text-2xs font-semibold uppercase tracking-wide text-foreground">

@@ -105,7 +105,7 @@ export function ConnectInstagramStep({
 
   return (
     <div className="flex w-full flex-col items-start">
-      <h2 className="mb-4 text-2xl font-semibold tracking-tight text-foreground md:text-4xl">
+      <h2 className="mb-4 type-step-title text-foreground">
         <span className="text-accent">Connect</span> Your Instagram
       </h2>
       <p className="mb-10 max-w-[520px] text-base text-muted-foreground">

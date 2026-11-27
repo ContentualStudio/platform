@@ -140,7 +140,7 @@ function ConnectedInstagramCard({
           </PlatformBrandTile>
           <div className="min-w-0">
             <p className="text-base font-bold text-foreground">Instagram</p>
-            <p className="truncate text-[13px] text-muted">
+            <p className="truncate text-sm text-muted">
               {username ? `@${username}` : "Account connected"}
             </p>
           </div>
@@ -148,7 +148,7 @@ function ConnectedInstagramCard({
         <SettingsStatusBadge variant="connected">Connected</SettingsStatusBadge>
       </div>
 
-      <div className="mb-5 flex items-center gap-2 text-[13px] text-muted">
+      <div className="mb-5 flex items-center gap-2 text-sm text-muted">
         <Clock aria-hidden className="size-3.5" />
         <span>
           {connectedSince
@@ -213,13 +213,13 @@ function DisconnectedInstagramCard() {
           </PlatformBrandTile>
           <div className="min-w-0">
             <p className="text-base font-bold text-foreground">Instagram</p>
-            <p className="text-[13px] text-muted">
+            <p className="text-sm text-muted">
               Connect Instagram to unlock follower insights and analytics.
             </p>
           </div>
         </div>
         <Link
-          className="inline-flex min-h-0 items-center justify-center rounded-full border border-border bg-transparent px-4 py-2 text-[13px] font-semibold text-muted transition-colors hover:border-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-0 items-center justify-center rounded-full border border-border bg-transparent px-4 py-2 text-sm font-semibold text-muted transition-colors hover:border-muted-foreground hover:text-foreground"
           href="/platforms"
         >
           Connect
@@ -247,7 +247,7 @@ function ComingSoonCard({
           </PlatformBrandTile>
           <div className="min-w-0">
             <p className="text-base font-bold text-foreground">{name}</p>
-            <p className="text-[13px] text-muted">Coming soon</p>
+            <p className="text-sm text-muted">Coming soon</p>
           </div>
         </div>
         <SettingsStatusBadge>Coming soon</SettingsStatusBadge>

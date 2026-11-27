@@ -325,7 +325,7 @@ export function NotificationsSettings({
                   <p className="text-sm font-semibold text-foreground">
                     {preference.label}
                   </p>
-                  <p className="mt-0.5 text-[13px] leading-5 text-muted">
+                  <p className="mt-0.5 text-sm leading-5 text-muted">
                     {preference.description}
                   </p>
                 </div>

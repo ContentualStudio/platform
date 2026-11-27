@@ -146,7 +146,7 @@ export function HistoryHeader() {
         Home
       </Link>
       <p className="mb-3 text-base font-medium text-muted">Your journey</p>
-      <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+      <h1 className="type-page-title text-foreground">
         Programme history
       </h1>
       <p className="mt-2 text-sm text-muted">

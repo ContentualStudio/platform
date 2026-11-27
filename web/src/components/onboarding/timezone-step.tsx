@@ -58,7 +58,7 @@ export function TimezoneStep({ value, onChange }: TimezoneStepProps) {
     <div className="flex w-full flex-col items-start">
       <OnboardingHeading
         accent="timezone"
-        className="mb-2 text-4xl font-semibold tracking-tight text-foreground"
+        className="mb-2 type-step-title text-foreground"
         text="Confirm your timezone"
       />
       <p className="mb-6 text-sm text-muted">

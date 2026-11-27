@@ -38,7 +38,7 @@ export function NumberStepperStep({
     <div className="flex w-full flex-col items-start">
       <OnboardingHeading
         accent={accent}
-        className="mb-8 text-2xl font-semibold tracking-tight text-foreground md:text-4xl"
+        className="mb-8 type-step-title text-foreground"
         text={heading}
       />
       <div className="mb-12 flex items-center gap-6">

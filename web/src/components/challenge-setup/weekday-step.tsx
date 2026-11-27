@@ -48,7 +48,7 @@ export function WeekdayStep({
     <div className="flex w-full flex-col items-start">
       <OnboardingHeading
         accent={accent}
-        className="mb-6 text-2xl font-semibold tracking-tight text-foreground md:text-4xl"
+        className="mb-6 type-step-title text-foreground"
         text={heading}
       />
       {maxSelection !== undefined ? (

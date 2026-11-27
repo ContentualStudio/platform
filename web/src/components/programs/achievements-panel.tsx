@@ -56,7 +56,7 @@ export function AchievementsPanel({
   return (
     <div className="flex flex-col gap-5.5">
       <header>
-        <h2 className="text-4xl font-extrabold leading-heading tracking-tight text-foreground">Achievements</h2>
+        <h2 className="type-section-title text-foreground">Achievements</h2>
         <p className="mt-1 text-base text-muted">Every badge, ordered by what is closest to unlock.</p>
       </header>
 
@@ -77,7 +77,7 @@ export function AchievementsPanel({
 
       <section aria-labelledby="badge-wall-title">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-2xl font-semibold tracking-tight text-foreground" id="badge-wall-title">
+          <h3 className="type-section-title text-foreground" id="badge-wall-title">
             Badges
           </h3>
           <div aria-label="Filter badges" className="flex flex-wrap gap-2" role="group">

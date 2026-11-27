@@ -33,7 +33,7 @@ export function ChallengeSetupIntro({
           {name ? (
             <>
               ,
-              <span className="mt-2 block font-georgia font-normal italic text-accent">
+              <span className="mt-2 block font-display font-normal italic text-accent">
                 {name}.
               </span>
             </>

@@ -198,7 +198,7 @@ function MilestoneBadges({
 }) {
   return (
     <section className="rounded-3xl bg-surface p-7" aria-labelledby="milestone-badges-title">
-      <h2 className="mb-5 text-2xl font-semibold" id="milestone-badges-title">Milestone badges</h2>
+      <h2 className="mb-5 type-section-title" id="milestone-badges-title">Milestone badges</h2>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[...milestones].sort((a, b) => a.triggerDay - b.triggerDay).map((milestone, index) => {
           const earned = completedTaskNumbers.has(milestone.triggerDay);
@@ -242,7 +242,7 @@ function PotentialAchievements({ achievements }: { achievements: UserAchievement
       className="rounded-3xl bg-surface p-7"
     >
       <h2
-        className="mb-5 text-2xl font-semibold tracking-tight text-foreground"
+        className="mb-5 type-section-title text-foreground"
         id="potential-achievements-title"
       >
         Potential Achievements

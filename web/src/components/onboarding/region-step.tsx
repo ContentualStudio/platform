@@ -36,7 +36,7 @@ export function RegionStep({ value, onChange }: RegionStepProps) {
     <div className="flex w-full flex-col items-start">
       <OnboardingHeading
         accent="based"
-        className="mb-6 text-2xl md:text-4xl font-semibold tracking-tight text-foreground"
+        className="mb-6 type-step-title text-foreground"
         text="Where are you based?"
       />
       <div className="relative mb-12 w-full">

@@ -41,7 +41,7 @@ export function ContentCompass() {
       <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2
-            className="mb-0.5 flex items-center gap-2 text-2xl font-semibold text-foreground"
+            className="mb-0.5 flex items-center gap-2 type-section-title text-foreground"
             id="content-compass-title"
           >
             Content Compass

@@ -7,7 +7,7 @@ export function SectionHeading({
 }) {
   return (
     <div className="mb-6">
-      <h2 className="mb-2 text-4xl font-extrabold tracking-tight text-foreground">
+      <h2 className="mb-2 type-section-title text-foreground">
         {title}
       </h2>
       {subtitle ? <p className="text-base text-muted">{subtitle}</p> : null}
