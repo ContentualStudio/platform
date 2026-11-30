@@ -19,19 +19,7 @@ export async function AuthSessionGate({
   mode,
   searchParams,
 }: AuthSessionGateProps) {
-  // Fails open to the form: if the api is unreachable we cannot prove there is
-  // a session, and showing a working sign-in form is the right recovery. The
-  // protected routes do their own gating, so nothing is granted by guessing
-  // wrong here. redirect() throws, so it must stay outside this catch.
-  const profile = await getProfileServer().catch(() => null);
-
-  if (profile?.onboardingCompleted) {
-    redirect("/dashboard");
-  }
-
-  if (profile) {
-    redirect("/onboarding");
-  }
+  await redirectSignedInUser();
 
   const params = await searchParams;
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
@@ -45,4 +33,13 @@ export async function AuthSessionGate({
   }
 
   return null;
+}
+
+export async function redirectSignedInUser() {
+  // Keep the public entry point available if the profile API is unreachable.
+  const profile = await getProfileServer().catch(() => null);
+
+  if (profile) {
+    redirect(profile.onboardingCompleted ? "/dashboard" : "/onboarding");
+  }
 }

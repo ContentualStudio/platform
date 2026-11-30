@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { redirectSignedInUser } from "@/components/auth/auth-session-gate";
 
 // The approved landing collage: four programme covers across the top, three
 // below, desaturated so the copy stays the focus. Positions are percentages of
@@ -15,6 +17,16 @@ const PANELS = [
 ] as const;
 
 export default function LandingPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-immersive-bg" />}>
+      <LandingContent />
+    </Suspense>
+  );
+}
+
+async function LandingContent() {
+  await redirectSignedInUser();
+
   return (
     <main className="relative flex min-h-screen w-full items-center overflow-hidden bg-immersive-bg">
       <div
