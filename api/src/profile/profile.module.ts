@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { AuthModule } from "../auth/auth.module";
 import { BetterAuthUserEntity } from "../auth/entities";
+import { EmailModule } from "../email/email.module";
 import { StorageModule } from "../storage/storage.module";
 import { AvatarStoreModule } from "./avatar-store.module";
 import { UserProfileEntity } from "./entities/user-profile.entity";
@@ -12,6 +13,7 @@ import { ProfileService } from "./profile.service";
   imports: [
     AuthModule,
     AvatarStoreModule,
+    EmailModule,
     StorageModule,
     TypeOrmModule.forFeature([UserProfileEntity, BetterAuthUserEntity]),
   ],

@@ -4,21 +4,25 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Inject,
   Patch,
   Post,
   Req,
   Res,
+  ServiceUnavailableException,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { Request, Response } from "express";
+import { z } from "zod";
 import { AuthService } from "../auth/auth.service";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AuthenticatedUser, SessionGuard } from "../auth/guards/session.guard";
 import { parseWithSchema } from "../common/zod-http";
+import { EmailService } from "../email/email.service";
 import {
   PRODUCT_ANALYTICS,
   type ProductAnalytics,
@@ -32,12 +36,15 @@ import {
 } from "./profile.schemas";
 import { ProfileService } from "./profile.service";
 
+const accountDeletionRequestSchema = z.strictObject({ confirmed: z.literal(true) });
+
 @Controller("profile")
 @UseGuards(SessionGuard)
 export class ProfileController {
   constructor(
     private readonly profileService: ProfileService,
     private readonly authService: AuthService,
+    private readonly emailService: EmailService,
     @Inject(PRODUCT_ANALYTICS)
     private readonly analytics: ProductAnalytics,
   ) {}
@@ -45,6 +52,28 @@ export class ProfileController {
   @Get("me")
   async getMe(@CurrentUser() user: AuthenticatedUser) {
     return this.profileService.getProfile(user);
+  }
+
+  @Post("me/account-deletion")
+  @HttpCode(202)
+  async requestAccountDeletion(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: unknown,
+  ) {
+    parseWithSchema(
+      accountDeletionRequestSchema,
+      body,
+      "DELETION_CONFIRMATION_REQUIRED",
+      "Confirm that you want to request account deletion.",
+    );
+
+    const result = await this.emailService.sendAccountDeletionRequest(user);
+    if (!result.ok) {
+      throw new ServiceUnavailableException({
+        code: "ACCOUNT_DELETION_REQUEST_FAILED",
+        message: "We couldn't submit your request. Try again or email support@contentual.studio.",
+      });
+    }
   }
 
   @Patch("me")
