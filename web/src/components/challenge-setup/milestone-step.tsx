@@ -8,7 +8,7 @@ interface MilestoneStepProps {
 export function MilestoneStep({ value, onChange }: MilestoneStepProps) {
   return (
     <div className="flex w-full flex-col items-start">
-      <h2 className="mb-6 text-2xl font-semibold tracking-tight text-foreground md:text-4xl">
+      <h2 className="mb-6 type-step-title text-foreground">
         What&apos;s your biggest <span className="text-accent">milestone</span>?
       </h2>
       <textarea

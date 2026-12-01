@@ -15,7 +15,7 @@ export function SettingsFrame({ profile }: { profile: ProfileResponse }) {
       <header className="mb-2 flex items-start justify-between gap-5">
         <div>
           <p className="text-sm font-medium text-muted">Settings</p>
-          <h1 className="text-[32px] font-semibold leading-normal tracking-tight text-foreground">
+          <h1 className="type-page-title text-foreground">
             Profile
           </h1>
         </div>

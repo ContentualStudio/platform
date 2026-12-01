@@ -45,10 +45,10 @@ function JourneyMetric({
 }) {
   return (
     <div>
-      <strong className="block text-[32px] font-extrabold leading-none tracking-[-0.03em] text-foreground">
+      <strong className="block text-4xl font-extrabold leading-none tracking-[-0.03em] text-foreground">
         {value ?? NO_VALUE}
       </strong>
-      <span className="mt-1.5 block text-[13px] text-muted">{label}</span>
+      <span className="mt-1.5 block text-sm text-muted">{label}</span>
     </div>
   );
 }
@@ -115,7 +115,7 @@ function LevelProgressCard() {
           <p className="text-base font-bold text-foreground">
             Level tracking not available yet
           </p>
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             Your XP and tier appear here once level tracking goes live.
           </p>
         </div>
@@ -168,10 +168,10 @@ function LevelProgressCard() {
               className="flex items-center justify-between border-b border-border py-2 last:border-0"
               key={source}
             >
-              <span className="text-[13px] font-medium text-foreground">
+              <span className="text-sm font-medium text-foreground">
                 {source}
               </span>
-              <span className="text-[13px] font-bold text-accent">{NO_VALUE}</span>
+              <span className="text-sm font-bold text-accent">{NO_VALUE}</span>
             </li>
           ))}
         </ul>
@@ -200,7 +200,7 @@ function AchievementsSummaryCard() {
 
       <div className="mb-3 flex items-center justify-between gap-[18px]">
         <div>
-          <strong className="block text-[34px] font-extrabold leading-none tracking-[-0.04em] text-foreground">
+          <strong className="block text-4xl font-extrabold leading-none tracking-[-0.04em] text-foreground">
             {earnedCount}
           </strong>
           <span className="mt-1 block text-xs text-muted">
@@ -218,14 +218,14 @@ function AchievementsSummaryCard() {
         </div>
       </div>
 
-      <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.07em] text-muted">
+      <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.07em] text-muted">
         Recently unlocked
       </p>
       <p className="mb-4 text-sm text-muted">
         No badges unlocked yet - complete daily tasks to earn your first.
       </p>
 
-      <p className="text-[13px] leading-relaxed text-muted">
+      <p className="text-sm leading-relaxed text-muted">
         Keep showing up to unlock the rest of your collection.
       </p>
     </section>
@@ -277,7 +277,7 @@ function BadgeCollectionSection() {
           >
             Badge Collection
           </h2>
-          <p className="mt-1.5 max-w-[560px] text-[13px] leading-relaxed text-muted">
+          <p className="mt-1.5 max-w-[560px] text-sm leading-relaxed text-muted">
             Achievement badges celebrate consistency, programme progress,
             audience growth and community participation.
           </p>
@@ -295,7 +295,7 @@ function BadgeCollectionSection() {
           <button
             aria-pressed={filter === item.id}
             className={cn(
-              "rounded-full border border-border bg-background px-[13px] py-2 text-[11px] font-bold text-muted transition-colors hover:border-muted-foreground hover:text-foreground",
+              "rounded-full border border-border bg-background px-[13px] py-2 text-xs font-bold text-muted transition-colors hover:border-muted-foreground hover:text-foreground",
               filter === item.id &&
                 "border-accent bg-accent text-white hover:border-accent hover:text-white",
             )}
@@ -340,7 +340,7 @@ function BadgeTile({ badge }: { badge: BadgeDefinition }) {
         src={`/brand/badges/${badge.image}`}
         width={104}
       />
-      <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.06em] text-muted">
+      <p className="mb-1 text-2xs font-extrabold uppercase tracking-[0.06em] text-muted">
         {badgeCategoryLabels[badge.category]}
       </p>
       <p className="text-xs font-extrabold leading-tight text-foreground">
@@ -348,7 +348,7 @@ function BadgeTile({ badge }: { badge: BadgeDefinition }) {
       </p>
       <p
         className={cn(
-          "mt-1.5 text-[10px] font-bold text-muted",
+          "mt-1.5 text-2xs font-bold text-muted",
           badge.state === "earned" && "text-success",
         )}
       >
@@ -445,18 +445,18 @@ export function JourneySettings({
           />
           <div className="min-w-0">
             <h2
-              className="text-[30px] font-extrabold tracking-[-0.03em] text-foreground"
+              className="text-3xl font-extrabold tracking-[-0.03em] text-foreground"
               id="journey-profile-title"
             >
               {displayName}
             </h2>
-            <p className="mt-0.5 text-[15px] text-muted">{region}</p>
+            <p className="mt-0.5 text-base text-muted">{region}</p>
             <div className="mt-3.5 flex flex-wrap gap-2">
               <SettingsOutlineButton disabled type="button">
                 Share
               </SettingsOutlineButton>
               <Link
-                className="inline-flex min-h-0 items-center justify-center rounded-full border border-border bg-transparent px-5 py-2 text-[13px] font-bold text-foreground transition-colors hover:border-muted-foreground"
+                className="inline-flex min-h-0 items-center justify-center rounded-full border border-border bg-transparent px-5 py-2 text-sm font-bold text-foreground transition-colors hover:border-muted-foreground"
                 href="/settings/profile"
               >
                 Settings

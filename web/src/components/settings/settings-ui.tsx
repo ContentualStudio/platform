@@ -19,7 +19,7 @@ export function SettingsSectionLabel({
 }) {
   return (
     <h2
-      className="mb-4 text-[13px] font-semibold uppercase tracking-[0.04em] text-muted"
+      className="mb-4 type-card-title text-foreground"
       id={id}
     >
       {children}
@@ -49,7 +49,7 @@ export function SettingsRow({
         >
           {title}
         </p>
-        <p className="mt-0.5 text-[13px] leading-5 text-muted">{description}</p>
+        <p className="mt-0.5 text-sm leading-5 text-muted">{description}</p>
       </div>
       <div className="shrink-0">{action}</div>
     </div>
@@ -66,7 +66,7 @@ export function SettingsStatusBadge({
   return (
     <span
       className={cn(
-        "rounded-full bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted",
+        "rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-muted",
         variant === "connected" && "bg-[#E8FFE8] text-[#34c759] dark:bg-[#1a3a1a] dark:text-[#77dc91]",
       )}
     >
@@ -91,7 +91,7 @@ export function SettingsPrimaryButton({
   return (
     <button
       className={cn(
-        "inline-flex min-h-0 items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13px] font-semibold text-background transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-accent dark:text-white",
+        "inline-flex min-h-0 items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-accent dark:text-white",
         className,
       )}
       disabled={disabled}
@@ -121,7 +121,7 @@ export function SettingsOutlineButton({
   return (
     <button
       className={cn(
-        "inline-flex min-h-0 items-center justify-center gap-2 rounded-full border border-border bg-transparent px-4 py-2 text-[13px] font-semibold text-muted transition-colors hover:border-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex min-h-0 items-center justify-center gap-2 rounded-full border border-border bg-transparent px-4 py-2 text-sm font-semibold text-muted transition-colors hover:border-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
         destructive &&
           "border-destructive text-destructive hover:border-destructive hover:text-destructive",
         className,
@@ -172,7 +172,7 @@ export function SettingsFieldLabel({
 }) {
   return (
     <label
-      className="text-[13px] font-semibold text-foreground"
+      className="text-sm font-semibold text-foreground"
       htmlFor={htmlFor}
     >
       {children}

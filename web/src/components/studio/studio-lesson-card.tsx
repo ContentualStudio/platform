@@ -83,7 +83,7 @@ export function StudioFilterField({
   return (
     <div className="min-w-0">
       <label
-        className="mb-1.5 block ps-0.5 text-[10px] font-extrabold uppercase tracking-[0.07em] text-muted"
+        className="mb-1.5 block ps-0.5 text-2xs font-extrabold uppercase tracking-[0.07em] text-muted"
         htmlFor={id}
       >
         {label}
@@ -95,7 +95,7 @@ export function StudioFilterField({
         )}
       >
         <select
-          className="size-full cursor-pointer appearance-none bg-transparent px-3.5 pe-10 text-[13px] font-bold text-foreground outline-none"
+          className="size-full cursor-pointer appearance-none bg-transparent px-3.5 pe-10 text-sm font-bold text-foreground outline-none"
           id={id}
           onChange={(event) => onChange(event.target.value)}
           value={value}
@@ -138,7 +138,7 @@ export function StudioLessonCard({
           src={lesson.image}
         />
         <div className="absolute inset-0 bg-linear-to-b from-black/20 via-transparent to-black/10" />
-        <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-[rgba(18,18,18,0.78)] px-2.5 py-1.5 text-[11px] font-extrabold text-white backdrop-blur-sm">
+        <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-[rgba(18,18,18,0.78)] px-2.5 py-1.5 text-xs font-extrabold text-white backdrop-blur-sm">
           {lesson.formatLabel}
         </span>
         {lesson.locked ? (
@@ -149,24 +149,24 @@ export function StudioLessonCard({
         ) : null}
       </div>
       <span className="flex flex-1 flex-col p-5">
-        <h3 className="mb-2 text-[19px] leading-tight tracking-[-0.015em] text-foreground">
+        <h3 className="mb-2 type-card-title text-foreground">
           {lesson.title}
         </h3>
-        <p className="text-[13px] leading-snug text-muted">{lesson.summary}</p>
+        <p className="text-sm text-muted-foreground">{lesson.summary}</p>
         <span className="mt-[18px] flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-[#fff0e9] px-2.5 py-1.5 text-[11px] font-bold text-[#ad1d07] dark:bg-[#4a2114] dark:text-[#ffad86]">
+          <span className="rounded-full bg-[#fff0e9] px-2.5 py-1.5 text-xs font-bold text-[#ad1d07] dark:bg-[#4a2114] dark:text-[#ffad86]">
             {lesson.platformLabel}
           </span>
           {lesson.matched ? (
-            <span className="rounded-full bg-[#e8f7ef] px-2.5 py-1.5 text-[11px] font-bold text-[#216a49] dark:bg-[#173a29] dark:text-[#89ddb3]">
+            <span className="rounded-full bg-[#e8f7ef] px-2.5 py-1.5 text-xs font-bold text-[#216a49] dark:bg-[#173a29] dark:text-[#89ddb3]">
               Matches your day
             </span>
           ) : null}
-          <span className="rounded-full bg-surface px-2.5 py-1.5 text-[11px] font-bold text-muted">
+          <span className="rounded-full bg-surface px-2.5 py-1.5 text-xs font-bold text-muted">
             {lesson.level}
           </span>
         </span>
-        <span className="mt-auto flex justify-between gap-3 pt-[18px] text-[11px] font-semibold text-muted">
+        <span className="mt-auto flex justify-between gap-3 pt-[18px] text-xs font-semibold text-muted">
           <span>{lesson.durationLabel}</span>
           <span>{lesson.topicLabel}</span>
         </span>
@@ -340,7 +340,7 @@ function LessonDetail({
         <p className="text-xs font-bold uppercase text-accent">
           {detail?.lessonType ?? card?.format ?? "Studio"} lesson
         </p>
-        <DialogTitle className="mt-2 text-2xl md:text-3xl">{title}</DialogTitle>
+        <DialogTitle className="mt-2 text-2xl leading-normal tracking-tight">{title}</DialogTitle>
         <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted">
           {(detail?.platforms ?? card?.platforms ?? []).map((platform) => (
             <span className="rounded-full bg-surface px-3 py-1" key={platform}>

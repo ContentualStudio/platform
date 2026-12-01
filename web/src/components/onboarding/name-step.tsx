@@ -13,7 +13,7 @@ export function NameStep({ value, onChange }: NameStepProps) {
     <div className="flex w-full flex-col items-start">
       <OnboardingHeading
         accent="name"
-        className="mb-6 text-2xl md:text-4xl font-semibold tracking-tight text-foreground"
+        className="mb-6 type-step-title text-foreground"
         text="What's your name?"
       />
       <Input

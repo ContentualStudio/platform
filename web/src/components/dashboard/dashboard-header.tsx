@@ -107,16 +107,16 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
   return (
     <header className="mb-8 flex items-start justify-between gap-6">
       <div className="min-w-0">
-        <p className="mb-2 text-[15px] font-semibold text-muted">
+        <p className="mb-2 text-base font-semibold text-muted">
           <span className="text-foreground">Today</span>
           {formattedDate ? ` - ${formattedDate}` : null}
         </p>
         {pageTitle ? (
-          <h1 className="text-4xl font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground">
+          <h1 className="type-page-title text-foreground">
             {pageTitle}
           </h1>
         ) : (
-          <h1 className="text-4xl font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground">
+          <h1 className="type-page-title text-foreground">
             {now ? timeGreeting(now) : "Hello"}
             {firstName ? `, ${firstName}` : ""}
           </h1>

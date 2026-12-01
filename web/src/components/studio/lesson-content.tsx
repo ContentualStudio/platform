@@ -184,7 +184,7 @@ function LessonTemplate({
       </div>
       <div>
         <p className="text-xs font-bold uppercase text-accent">PDF template</p>
-        <h3 className="mt-2 text-2xl">
+        <h3 className="mt-2 type-section-title">
           Ready to use in your next planning session
         </h3>
         <p className="my-4 text-muted">{lesson.summary}</p>

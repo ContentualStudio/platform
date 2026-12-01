@@ -158,7 +158,7 @@ function SnapshotError({
       >
         Analytics snapshot
       </p>
-      <h2 className="mb-2 text-xl font-bold text-foreground">
+      <h2 className="mb-2 type-card-title text-foreground">
         Insights are unavailable
       </h2>
       <p className="mb-6 max-w-sm text-base text-muted-foreground">
@@ -197,7 +197,7 @@ function SnapshotState({
           >
             Analytics snapshot
           </p>
-          <h2 className="mb-2 text-3xl font-extrabold leading-snug tracking-tight text-foreground">
+          <h2 className="mb-2 type-section-title text-foreground">
             Connect Instagram
           </h2>
           <p className="max-w-sm text-base text-muted-foreground">

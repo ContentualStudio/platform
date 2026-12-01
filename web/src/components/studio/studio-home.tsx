@@ -108,12 +108,12 @@ export function StudioHome({
                 : "Your current programme"}
             </p>
             {hasContextualLessons ? (
-              <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#8d2d0e] shadow-[0_5px_16px_rgba(124,48,15,0.08)] dark:bg-white/10 dark:text-[#ffbf9e]">
+              <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#8d2d0e] shadow-[0_5px_16px_rgba(124,48,15,0.08)] dark:bg-white/10 dark:text-[#ffbf9e]">
                 <Check aria-hidden className="size-3.5 text-accent" />
                 {platformLabel} lesson variant selected
               </span>
             ) : null}
-            <h2 className="max-w-[620px] text-[28px] leading-[1.18] tracking-[-0.025em] text-[#111] dark:text-white">
+            <h2 className="max-w-[620px] type-section-title text-[#111] dark:text-white">
               {currentDay > 0
                 ? `${hasContextualLessons ? "Lessons for " : ""}Day ${currentDay} of ${programmeTitle}`
                 : programmeTitle}
@@ -127,7 +127,7 @@ export function StudioHome({
             </p>
           </div>
           <aside className="relative z-1 w-full max-w-[270px] justify-self-end rounded-[22px] bg-white/78 p-5 shadow-[0_12px_34px_rgba(124,48,15,0.08)] backdrop-blur-md dark:bg-white/7">
-            <div className="flex items-center justify-between gap-3 text-[13px] text-[#8f6657] dark:text-[#c4a79c]">
+            <div className="flex items-center justify-between gap-3 text-sm text-[#8f6657] dark:text-[#c4a79c]">
               <span>Programme progress</span>
               <strong className="text-[#111] dark:text-white">
                 {currentDay > 0
@@ -145,7 +145,7 @@ export function StudioHome({
               />
             </div>
             <Link
-              className="text-[13px] font-bold text-foreground underline underline-offset-4"
+              className="text-sm font-bold text-foreground underline underline-offset-4"
               href="/programs?tab=tasks"
             >
               View today&apos;s tasks
@@ -158,7 +158,7 @@ export function StudioHome({
         <div className="mb-5 flex flex-wrap items-end justify-between gap-5">
           <div>
             <h2
-              className="text-[28px] font-extrabold leading-[1.15] tracking-[-0.025em] text-foreground"
+              className="type-section-title text-foreground"
               id="studio-for-you-title"
             >
               {copy.heading}
@@ -207,10 +207,10 @@ export function StudioHome({
             <Lightbulb aria-hidden className="size-6" />
           </div>
           <div className="min-w-0 flex-1">
-            <strong className="block text-[15px] text-foreground">
+            <strong className="block text-base text-foreground">
               Go deeper after today&apos;s task
             </strong>
-            <span className="mt-1 block text-[13px] leading-snug text-muted">
+            <span className="mt-1 block text-sm leading-snug text-muted">
               Finished today&apos;s work? Open{" "}
               <span className="font-semibold text-foreground">
                 {forYouLessons[0].title}

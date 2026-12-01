@@ -51,7 +51,7 @@ export function DailyTasksPanel({
   return (
     <div className="mx-auto w-full max-w-[1360px]">
       <div className="mb-6">
-        <h2 className="text-4xl font-extrabold leading-heading tracking-tight text-foreground">
+        <h2 className="type-section-title text-foreground">
           Daily Tasks
         </h2>
         <p className="mt-1 text-base text-muted">{programmeTitle}</p>

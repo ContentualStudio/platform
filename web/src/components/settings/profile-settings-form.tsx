@@ -259,7 +259,7 @@ export function ProfileSettingsForm({
               id="profile-email"
               value={profile.user.email}
             />
-            <p className="mt-0.5 text-[11px] text-muted">
+            <p className="mt-0.5 text-xs text-muted">
               Used for sign-in and notifications. Not editable here.
             </p>
           </Field>
@@ -277,7 +277,7 @@ export function ProfileSettingsForm({
               rows={3}
               value={values.bio}
             />
-            <p className="mt-0.5 text-[11px] text-muted">
+            <p className="mt-0.5 text-xs text-muted">
               {values.bio.length}/280
             </p>
             {fieldErrors.bio ? <FieldError>{fieldErrors.bio}</FieldError> : null}
@@ -327,7 +327,7 @@ export function ProfileSettingsForm({
                 </option>
               ))}
             </select>
-            <p className="mt-0.5 text-[11px] text-muted">
+            <p className="mt-0.5 text-xs text-muted">
               Used to deliver your daily tasks at 7 AM local time.
             </p>
             {fieldErrors.timezone ? (
@@ -352,7 +352,7 @@ export function ProfileSettingsForm({
         </SettingsPrimaryButton>
         {status === "saved" ? (
           <span
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-success"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-success"
             role="status"
           >
             <Check className="size-4" /> Changes saved successfully

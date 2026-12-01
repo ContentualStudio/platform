@@ -31,7 +31,7 @@ export function PrimaryPlatformStep({
     <div className="flex w-full flex-col items-start">
       <OnboardingHeading
         accent="primary focus"
-        className="mb-6 text-2xl font-semibold tracking-tight text-foreground md:text-4xl"
+        className="mb-6 type-step-title text-foreground"
         text="Which platform is your primary focus?"
       />
       <p className="mb-8 text-muted-foreground">

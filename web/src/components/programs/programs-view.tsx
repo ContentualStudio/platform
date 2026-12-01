@@ -194,7 +194,7 @@ function PotentialAchievements({ achievements }: { achievements: UserAchievement
       className="rounded-3xl bg-surface p-7"
     >
       <h2
-        className="mb-5 text-2xl font-semibold tracking-tight text-foreground"
+        className="mb-5 type-section-title text-foreground"
         id="potential-achievements-title"
       >
         Potential Achievements

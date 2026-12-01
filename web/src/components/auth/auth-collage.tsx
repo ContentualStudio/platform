@@ -214,12 +214,12 @@ function CollageFace({
           frame.tone === "light" ? "bg-black" : "bg-accent",
         )}
       >
-        <p className="text-[clamp(15px,1.22vw,19px)] leading-[1.38]">
+        <p className="text-base lg:text-lg leading-[1.38]">
           <strong className="font-extrabold">{lead}</strong>
           {rest}
         </p>
         {quote.source ? (
-          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/65">
+          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-white/65">
             {quote.source}
           </p>
         ) : null}

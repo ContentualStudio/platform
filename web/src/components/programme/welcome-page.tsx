@@ -146,7 +146,7 @@ function WelcomeHero({
             {back.label}
           </Link>
         ) : null}
-        <p className="mb-1 text-[15px] font-medium uppercase tracking-[0.04em] text-muted">
+        <p className="mb-1 text-base font-medium uppercase tracking-[0.04em] text-muted">
           {eyebrow}
           {name ? "," : ""}
         </p>
@@ -154,16 +154,16 @@ function WelcomeHero({
           <p
             className={cn(
               birthstone.className,
-              "mb-3 text-[42px] leading-none text-[#ff5a1f]",
+              "mb-3 text-5xl leading-none text-[#ff5a1f]",
             )}
           >
             {name}!
           </p>
         ) : null}
-        <h1 className="mx-auto mt-1.5 mb-4 max-w-200 text-[clamp(2.75rem,7vw,5.25rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-foreground text-balance">
+        <h1 className="mx-auto mt-1.5 mb-4 max-w-200 text-fluid-xl font-extrabold leading-[0.98] tracking-[-0.04em] text-foreground text-balance">
           {programme.title}
         </h1>
-        <p className="mx-auto mb-6.5 max-w-[54ch] text-[17px] leading-relaxed text-muted">
+        <p className="mx-auto mb-6.5 max-w-[54ch] text-lg leading-relaxed text-muted">
           This challenge is broken down into daily tasks designed to help you
           see results!
         </p>
@@ -209,7 +209,7 @@ function WelcomeHero({
 
 function HeroChip({ children, icon }: { children: ReactNode; icon: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.75 rounded-full border border-white/18 bg-black/45 px-3.5 py-2 text-[13px] font-semibold tracking-[0.01em] text-white backdrop-blur-md max-sm:px-3 max-sm:py-1.75 max-sm:text-xs">
+    <span className="inline-flex items-center gap-1.75 rounded-full border border-white/18 bg-black/45 px-3.5 py-2 text-sm font-semibold tracking-[0.01em] text-white backdrop-blur-md max-sm:px-3 max-sm:py-1.75 max-sm:text-xs">
       {icon}
       {children}
     </span>
@@ -304,16 +304,16 @@ function WelcomeContent({
               {index + 1}
             </span>
             <div>
-              <h2 className="mt-1 mb-1.5 text-[17px] font-bold text-foreground">
+              <h2 className="mt-1 mb-1.5 text-lg font-bold text-foreground">
                 {step.title}
               </h2>
-              <p className="mb-2.5 text-[15px] leading-relaxed text-muted">
+              <p className="mb-2.5 text-base leading-relaxed text-muted">
                 {step.summary}
               </p>
               <ul className="flex flex-col gap-2">
                 {step.points.map((point) => (
                   <li
-                    className="relative pl-5 text-[15px] leading-normal text-muted before:absolute before:top-1.75 before:left-0.5 before:size-1.5 before:rounded-full before:bg-accent"
+                    className="relative pl-5 text-base leading-normal text-muted before:absolute before:top-1.75 before:left-0.5 before:size-1.5 before:rounded-full before:bg-accent"
                     key={point}
                   >
                     {point}
@@ -334,7 +334,7 @@ function WelcomeContent({
       ) : null}
 
       <section className="w-full px-6 pt-20 pb-24 text-center">
-        <h2 className="mb-5.5 text-[clamp(1.875rem,4vw,3rem)] font-extrabold tracking-[-0.03em] text-foreground">
+        <h2 className="mb-5.5 text-fluid-md font-extrabold tracking-[-0.03em] text-foreground">
           Start your programme
         </h2>
         {canBegin ? (
@@ -362,7 +362,7 @@ function FactTile({
         {icon}
         {title}
       </h2>
-      <p className="mt-2.5 text-[15px] leading-normal text-foreground">{body}</p>
+      <p className="mt-2.5 text-base leading-normal text-foreground">{body}</p>
     </article>
   );
 }
@@ -382,7 +382,7 @@ function FounderVideo({
 
   return (
     <section className="mt-14 w-full max-w-270 px-10 max-md:px-5.5">
-      <h2 className="mb-4.5 text-[clamp(1.375rem,3vw,2rem)] font-extrabold tracking-[-0.02em] text-foreground">
+      <h2 className="mb-4.5 text-2xl md:text-4xl font-extrabold tracking-[-0.02em] text-foreground">
         Watch our breakdown video to get started!
       </h2>
       <div className="relative h-[clamp(240px,34vw,420px)] overflow-hidden rounded-[28px] bg-immersive-surface shadow-[0_24px_60px_rgba(0,0,0,0.14)]">
@@ -457,7 +457,7 @@ function BeginButton({
 }) {
   return (
     <button
-      className="inline-flex min-h-0 items-center justify-center gap-2 rounded-full bg-[#ff5a1f] px-13 py-4 text-[17px] font-semibold text-white shadow-[0_8px_24px_rgb(255_90_31/0.3)] transition hover:-translate-y-0.5 hover:bg-[#e04e15] hover:shadow-[0_12px_32px_rgb(255_90_31/0.4)] disabled:pointer-events-none disabled:opacity-40"
+      className="inline-flex min-h-0 items-center justify-center gap-2 rounded-full bg-[#ff5a1f] px-13 py-4 text-lg font-semibold text-white shadow-[0_8px_24px_rgb(255_90_31/0.3)] transition hover:-translate-y-0.5 hover:bg-[#e04e15] hover:shadow-[0_12px_32px_rgb(255_90_31/0.4)] disabled:pointer-events-none disabled:opacity-40"
       disabled={isPending}
       onClick={onClick}
       type="button"
@@ -508,9 +508,9 @@ function StartUnavailable({
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <p className="text-[15px] text-immersive-fg/80">{message}</p>
+      <p className="text-base text-immersive-fg/80">{message}</p>
       <Link
-        className="inline-flex items-center justify-center rounded-full bg-[#ff5a1f] px-10 py-3.5 text-[16px] font-semibold text-white transition hover:bg-[#e04e15]"
+        className="inline-flex items-center justify-center rounded-full bg-[#ff5a1f] px-10 py-3.5 text-base font-semibold text-white transition hover:bg-[#e04e15]"
         href={href}
       >
         {action}
@@ -558,7 +558,7 @@ function WelcomeSkeleton({ eyebrow, name }: { eyebrow: string; name: string | nu
   return (
     <main className="flex min-h-dvh w-full animate-pulse flex-col items-center overflow-hidden bg-background">
       <section className="w-full px-6 pt-26 pb-11 text-center">
-        <p className="mb-1 text-[15px] uppercase tracking-[0.04em] text-muted">
+        <p className="mb-1 text-base uppercase tracking-[0.04em] text-muted">
           {eyebrow}
           {name ? "," : ""}
         </p>
@@ -566,7 +566,7 @@ function WelcomeSkeleton({ eyebrow, name }: { eyebrow: string; name: string | nu
           <p
             className={cn(
               birthstone.className,
-              "mb-3 text-[42px] leading-none text-[#ff5a1f]",
+              "mb-3 text-5xl leading-none text-[#ff5a1f]",
             )}
           >
             {name}!

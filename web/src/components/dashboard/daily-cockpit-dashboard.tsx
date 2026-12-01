@@ -317,12 +317,12 @@ export function DailyCockpitDashboard({
         className="absolute inset-0 bg-[linear-gradient(135deg,rgba(249,86,22,0.22),transparent_52%)]"
       />
       <div className="relative z-1 max-w-140">
-        <div className="mb-2.5 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.1em]">
+        <div className="mb-2.5 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.1em]">
           <i className="size-1.5 rounded-full bg-accent" />
           Day {progress.currentDay || 1} · {programmeTitle}
         </div>
         <h2
-          className="mb-1.5 text-[29px] leading-[1.08] tracking-tight"
+          className="mb-1.5 type-section-title"
         >
           {selectedTask?.title ?? "One clear action today."}
         </h2>
@@ -337,7 +337,7 @@ export function DailyCockpitDashboard({
     </section>
   );
 
-  const taskCtaClass = "relative h-11.5 rounded-full bg-accent px-5.5 text-sm font-bold text-white hover:opacity-90";
+  const taskCtaClass = "relative h-11.5 rounded-full bg-accent px-5.5 text-base font-bold text-white hover:opacity-90";
 
   const taskCard = (
     <section
@@ -345,20 +345,20 @@ export function DailyCockpitDashboard({
       className="relative min-h-115 w-full overflow-hidden rounded-[30px] bg-surface p-7.5"
     >
       <p
-        className="relative mb-2 text-[11px] font-extrabold uppercase tracking-[0.09em] text-accent"
+        className="relative mb-2 text-xs font-extrabold uppercase tracking-[0.09em] text-accent"
       >
         Today&apos;s task
       </p>
       <div className="relative mb-4 flex flex-wrap items-start justify-between gap-5">
         <div>
           <h2
-            className="text-[30px] font-bold leading-[1.12] tracking-tight text-foreground"
+            className="type-section-title text-foreground"
             id="today-task-title"
           >
             {selectedTask?.title ?? emptyState.title}
           </h2>
           <p
-            className="mt-2 text-sm leading-relaxed text-muted"
+            className="mt-2 text-base text-muted-foreground"
           >
             {selectedTask
               ? taskDescription(selectedTask, programmeDescription)
@@ -380,7 +380,7 @@ export function DailyCockpitDashboard({
       {steps.length > 0 ? (
         <>
           <div
-            className="relative mb-2 flex justify-between gap-3.5 text-xs font-semibold text-muted"
+            className="relative mb-2 flex justify-between gap-3.5 text-sm font-semibold text-muted"
           >
             <span>
               {stepCount} of {steps.length} steps complete
@@ -408,10 +408,10 @@ export function DailyCockpitDashboard({
                 <button
                   aria-pressed={complete}
                   className={cn(
-                    "flex min-w-0 items-center gap-2.5 rounded-[17px] border border-transparent bg-background px-3.25 py-3.25 text-left text-xs font-semibold leading-snug transition-colors",
+                    "flex min-w-0 items-center gap-2.5 rounded-[17px] border border-transparent bg-background px-3.25 py-3.25 text-left text-sm font-semibold leading-relaxed transition-colors",
                     complete
                       ? "text-foreground"
-                      : "text-muted hover:border-border hover:text-foreground",
+                      : "text-muted-foreground hover:border-border hover:text-foreground",
                     !canInteract && "cursor-default opacity-70",
                   )}
                   disabled={!canInteract}
@@ -476,16 +476,16 @@ export function DailyCockpitDashboard({
           <Check className="size-5" strokeWidth={2.8} />
         </div>
       ) : null}
-      <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.09em] text-accent">
+      <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.09em] text-accent">
         Daily check-in
       </p>
       <h2
-        className="text-[30px] font-bold leading-[1.12] tracking-tight text-foreground"
+        className="type-section-title text-foreground"
         id="daily-checkin-title"
       >
         Log activity
       </h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted">
+      <p className="mt-2 text-base text-muted-foreground">
         How did today&apos;s{" "}
         {selectedTask?.title.toLowerCase().includes("script")
           ? "script task"
@@ -516,13 +516,13 @@ export function DailyCockpitDashboard({
       </div>
 
       <label
-        className="mb-2 block text-xs font-bold text-muted"
+        className="mb-2 block text-sm font-bold text-muted"
         htmlFor="daily-reflection"
       >
         Quick reflection <span className="font-medium">(optional)</span>
       </label>
       <textarea
-        className="min-h-15 w-full resize-y rounded-2xl border border-border bg-background px-3.5 py-3 text-xs font-medium leading-snug text-foreground outline-none focus:border-accent focus:ring-[3px] focus:ring-accent/10"
+        className="min-h-15 w-full resize-y rounded-2xl border border-border bg-background px-3.5 py-3 text-base font-medium text-foreground outline-none focus:border-accent focus:ring-[3px] focus:ring-accent/10"
         disabled={!canInteract}
         id="daily-reflection"
         maxLength={180}
@@ -532,7 +532,7 @@ export function DailyCockpitDashboard({
       />
 
       <Button
-        className="mt-3 h-11.5 w-full rounded-full bg-accent text-sm font-bold text-white hover:opacity-90"
+        className="mt-3 h-11.5 w-full rounded-full bg-accent text-base font-bold text-white hover:opacity-90"
         disabled={!canInteract || !outcome || isSaving}
         onClick={() => void saveActivity()}
         type="button"
@@ -544,7 +544,7 @@ export function DailyCockpitDashboard({
       <p
         aria-live="polite"
         className={cn(
-          "mt-3 min-h-4 text-xs font-semibold",
+          "mt-3 min-h-4 text-sm font-semibold",
           recordedOutcome ? "text-success" : "text-muted",
         )}
         role="status"
@@ -581,10 +581,10 @@ export function DailyCockpitDashboard({
   const upNextCard = (
     <section className="flex min-h-31.5 items-center justify-between gap-5.5 rounded-[30px] bg-surface px-6.5 py-6">
       <div>
-        <p className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted">
+        <p className="text-2xs font-extrabold uppercase tracking-[0.08em] text-muted">
           Up next
         </p>
-        <p className="mt-1 text-[22px] font-extrabold tracking-tight text-foreground">
+        <p className="mt-1 type-card-title text-foreground">
           {nextTask?.title ?? "Programme complete"}
         </p>
         <p className="mt-1 text-xs text-muted">
@@ -720,7 +720,7 @@ function DayButton({
         day.dayNumber ? `, day ${day.dayNumber}` : ""
       }, ${dayLabel}${isToday ? ", today" : `, ${statusLabel}`}`}
       className={cn(
-        "flex h-17 min-w-0 flex-col items-center justify-center gap-px rounded-[18px] border-0 font-inherit transition-[transform,background,color,box-shadow] duration-200",
+        "flex h-17 min-w-0 flex-col items-center justify-center gap-px rounded-[18px] border-0 transition-[transform,background,color,box-shadow] duration-200",
         DAY_STATUS_CLASS[statusLabel],
         selected && !isToday && "ring-2 ring-accent/40",
         !day.dayNumber && "cursor-default",
@@ -732,10 +732,10 @@ function DayButton({
       <span className="text-2xs font-extrabold uppercase">
         {day.weekdayLabel}
       </span>
-      <span className="text-[21px] font-bold leading-none">
+      <span className="text-xl font-bold leading-none">
         {day.dayOfMonth}
       </span>
-      <span className="mt-0.5 max-w-full truncate px-1 text-2xs font-extrabold uppercase tracking-wide">
+      <span className="mt-0.5 max-w-full truncate text-2xs font-extrabold uppercase sm:px-1 sm:tracking-wide">
         {dayLabel}
       </span>
     </button>
@@ -793,15 +793,15 @@ function StatusPill({
   value: string;
 }) {
   return (
-    <div className="relative flex min-w-28 items-center gap-2.5 rounded-[20px] border border-border bg-background px-3.5 py-3.25">
+    <div className="relative flex min-w-0 flex-col items-center gap-2 rounded-[20px] border border-border bg-background px-2 py-3.25 text-center sm:min-w-28 sm:flex-row sm:gap-2.5 sm:px-3.5 sm:text-left">
       <span className="grid size-8.5 shrink-0 place-items-center rounded-xl bg-surface text-accent">
         <Icon aria-hidden className="size-4.25" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-bold leading-tight text-foreground">
+        <p className="text-sm font-bold leading-body text-foreground">
           {value}
         </p>
-        <p className="mt-0.5 text-[10px] text-muted">{label}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
       </div>
     </div>
   );
@@ -1059,7 +1059,7 @@ function OutcomeButton({
       aria-pressed={active}
       ref={buttonRef}
       className={cn(
-        "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-[19px] border border-border bg-background text-xs font-bold transition-[border-color,background,transform] duration-200",
+        "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-[19px] border border-border bg-background text-sm font-bold transition-[border-color,background,transform] duration-200",
         active && "border-accent bg-accent/10 text-accent shadow-[0_0_0_2px_rgba(249,86,22,0.08)]",
         !active && "hover:-translate-y-px hover:border-accent",
         disabled && "cursor-not-allowed opacity-60",
@@ -1087,10 +1087,10 @@ function MiniStat({
     <div className="flex items-center gap-2.5 rounded-[17px] bg-background px-3 py-3">
       <Icon aria-hidden className="size-5.75 shrink-0 text-accent" />
       <div>
-        <p className="text-[19px] font-extrabold leading-none text-foreground">
+        <p className="text-xl font-extrabold leading-none text-foreground">
           {value}
         </p>
-        <p className="mt-1 text-[9px] font-bold uppercase text-muted">{label}</p>
+        <p className="mt-1 text-2xs font-bold uppercase text-muted">{label}</p>
       </div>
     </div>
   );

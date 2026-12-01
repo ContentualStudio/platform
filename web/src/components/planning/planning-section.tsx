@@ -23,7 +23,7 @@ export function PlanningSection({
     <section className={cn("rounded-lg bg-surface p-6", className)}>
       <header className="mb-5 flex items-start justify-between gap-4">
         <div>
-          <h2 className="mb-0.5 text-2xl font-semibold text-foreground">
+          <h2 className="mb-0.5 type-section-title text-foreground">
             {title}
           </h2>
           <p className="m-0 max-w-[480px] text-sm leading-loose text-muted">

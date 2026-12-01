@@ -179,7 +179,7 @@ const HOW_IT_WORKS = [
 function OverviewCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rounded-3xl bg-surface p-6">
-      <h3 className="mb-4 text-lg font-bold text-foreground">{title}</h3>
+      <h3 className="mb-4 type-card-title text-foreground">{title}</h3>
       {children}
     </section>
   );

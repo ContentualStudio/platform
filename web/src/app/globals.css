@@ -56,20 +56,9 @@
   --color-tint-purple-soft: var(--ds-tint-purple-soft);
 
   --font-sans: var(--font-metropolis);
-  --font-metropolis: var(--font-metropolis);
-  --font-georgia: var(--font-ivypresto);
-  --font-ivypresto: var(--font-ivypresto);
+  --font-display: var(--font-ivypresto);
 
-  /* THE TYPE SCALE.
-     Tailwind's stock rem ladder is retired with `--text-*: initial` so there
-     is exactly one scale in the app. Before this, the default ladder was live
-     at 173 call sites *alongside* 141 arbitrary `text-[Npx]` values — so
-     text-sm (14px), text-[13px] and text-[15px] all shipped at once. These
-     names now carry the design's own pixel values.
-
-     Sizes are in rem so they honour a reader's browser font-size preference.
-     With `html { font-size: 16px }` they are numerically identical to the px
-     values in the comments. */
+  /* Shared type scale in rem so it follows the reader’s default font size. */
   --text-*: initial;
 
   --text-2xs: 0.625rem; /* 10px */
@@ -110,9 +99,7 @@
   --text-6xl--line-height: 1.05;
   --text-6xl--letter-spacing: -0.03em;
 
-  /* Fluid display sizes. Every endpoint is a rung on the fixed ladder above,
-     so a heading that scales with the viewport can never land on a size that
-     is not in the scale. */
+  /* Fluid display sizes use the fixed scale for their endpoints. */
   --text-fluid-sm: clamp(1.75rem, 3.5vw, 2rem); /* 28 → 32 */
   --text-fluid-sm--line-height: 1.15;
   --text-fluid-sm--letter-spacing: -0.02em;
@@ -187,15 +174,44 @@
   --color-sidebar-ring: var(--ds-accent);
 }
 
+/* Match the role of the text across screens, independent of the HTML heading level. */
+@utility type-page-title {
+  font-size: var(--text-fluid-sm);
+  font-weight: 800;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-tight);
+}
+
+@utility type-section-title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-tight);
+}
+
+@utility type-card-title {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-tight);
+}
+
+@utility type-step-title {
+  font-size: clamp(var(--text-2xl), 4vw, var(--text-4xl));
+  font-weight: 600;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-tight);
+}
+
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
   color-scheme: light;
 
-  --font-metropolis:
-    "Metropolis", -apple-system, BlinkMacSystemFont, "Helvetica Neue",
-    system-ui, sans-serif;
-  --font-ivypresto: "IvyPresto Display", Georgia, "Times New Roman", serif;
+  --font-metropolis: var(--font-metropolis-local, "Metropolis"),
+    -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+  --font-ivypresto: var(--font-ivypresto-local, "IvyPresto Display"),
+    Georgia, "Times New Roman", serif;
 
   --ds-bg: #ffffff;
   --ds-surface: #f5f5f5;
@@ -359,7 +375,7 @@ body {
 }
 
 html {
-  font-size: 16px;
+  font-size: 100%;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -369,7 +385,8 @@ body {
   background: var(--ds-bg);
   color: var(--ds-fg);
   font-family: var(--font-metropolis);
-  line-height: 1.5;
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
   overflow-x: hidden;
 }
 

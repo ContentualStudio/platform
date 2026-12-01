@@ -111,10 +111,10 @@ export function WelcomeVideo({
             aria-hidden="true"
             className="mx-auto mb-5.5 block h-1 w-12 rounded-full bg-accent"
           />
-          <h1 className="text-[clamp(1.875rem,3.6vw,2.875rem)] font-extrabold leading-snug tracking-tighter text-immersive-fg">
+          <h1 className="text-fluid-md font-extrabold leading-snug tracking-tighter text-immersive-fg">
             Thank You{name ? `, ${name}` : ""}!
           </h1>
-          <p className="mt-3.5 text-[clamp(1rem,1.6vw,1.1875rem)] font-medium leading-normal text-immersive-fg/72">
+          <p className="mt-3.5 text-lg font-medium leading-normal text-immersive-fg/72">
             Let&apos;s get your journey started. Welcome to Contentual.
           </p>
         </div>

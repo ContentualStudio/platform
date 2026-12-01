@@ -100,7 +100,7 @@ function EligibleHeader({
   if (embedded) {
     return (
       <header className="mb-6">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h2 className="type-section-title text-foreground">
           All Programmes
         </h2>
         <p className="mt-1.5 text-sm text-muted">
@@ -117,7 +117,7 @@ function EligibleHeader({
       <p className="mb-2 text-xs font-extrabold uppercase text-accent">
         Available to you
       </p>
-      <h1 className="text-3xl font-bold tracking-tight text-foreground">
+      <h1 className="type-page-title text-foreground">
         Start a programme
       </h1>
       <p className="mt-2 max-w-xl text-sm leading-loose text-muted">
@@ -197,7 +197,7 @@ function EligibleProgrammeCard({
         ) : null}
       </div>
 
-      <h2 className="text-xl font-bold leading-normal tracking-tight text-foreground">
+      <h2 className="type-card-title text-foreground">
         {programme.title}
       </h2>
       {programme.description ? (

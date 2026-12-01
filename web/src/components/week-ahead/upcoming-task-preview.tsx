@@ -54,7 +54,7 @@ export function UpcomingTaskPreview({
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           Day {dayNumber} · Preview
         </p>
-        <h1 className="mt-2 text-fluid-sm font-black leading-snug tracking-tight text-foreground">
+        <h1 className="mt-2 type-page-title text-foreground">
           {task.title}
         </h1>
 

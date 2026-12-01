@@ -40,7 +40,7 @@ async function PlatformsContent({
 
   return (
     <section className="w-full max-w-3xl">
-      <h1 className="mb-2 text-2xl font-bold text-foreground">
+      <h1 className="mb-2 type-page-title text-foreground">
         Connected platforms
       </h1>
       <p className="mb-8 text-base text-muted">

@@ -6,7 +6,7 @@ import "./globals.css";
 
 const metropolis = localFont({
   display: "swap",
-  variable: "--font-metropolis",
+  variable: "--font-metropolis-local",
   src: [
     { path: "../fonts/metropolis/Metropolis-Thin.otf", weight: "100", style: "normal" },
     { path: "../fonts/metropolis/Metropolis-ThinItalic.otf", weight: "100", style: "italic" },
@@ -31,7 +31,7 @@ const metropolis = localFont({
 
 const ivyPresto = localFont({
   display: "swap",
-  variable: "--font-ivypresto",
+  variable: "--font-ivypresto-local",
   src: "../fonts/ivypresto/ivy-presto-display.otf"
 });
 
@@ -50,16 +50,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${metropolis.variable} ${ivyPresto.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{ __html: THEME_PRE_PAINT_SCRIPT }}
         />
       </head>
-      <body
-        className={`${metropolis.variable} ${ivyPresto.variable}`}
-        suppressHydrationWarning
-      >
+      <body suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>

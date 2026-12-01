@@ -18,7 +18,7 @@ export function SectionPlaceholder({
           <Icon className="size-5" />
         </div>
         <p className="mb-2 text-sm font-semibold text-accent">Coming soon</p>
-        <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
+        <h1 className="type-page-title text-foreground">
           {title}
         </h1>
         <p className="mt-3 text-base leading-6 text-muted-foreground">
