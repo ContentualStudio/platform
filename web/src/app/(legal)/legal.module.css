@@ -1,0 +1,85 @@
+.document {
+  margin-top: calc(var(--spacing) * 8);
+  overflow-wrap: anywhere;
+}
+
+.document h1,
+.document h2,
+.document h3 {
+  font-weight: 700;
+  line-height: var(--leading-heading);
+}
+
+.document h1 {
+  font-size: var(--text-fluid-sm);
+}
+
+.document h2 {
+  margin-top: calc(var(--spacing) * 8);
+  font-size: var(--text-2xl);
+}
+
+.document h3 {
+  margin-top: calc(var(--spacing) * 6);
+  font-size: var(--text-xl);
+}
+
+.document p,
+.document ul,
+.document ol,
+.tableScroll {
+  margin-top: calc(var(--spacing) * 3);
+}
+
+.document ul,
+.document ol {
+  padding-inline-start: calc(var(--spacing) * 6);
+}
+
+.document ul {
+  list-style: disc;
+}
+
+.document ol {
+  list-style: decimal;
+}
+
+.document li + li {
+  margin-top: calc(var(--spacing) * 2);
+}
+
+.document a {
+  text-decoration: underline;
+  text-underline-offset: var(--spacing);
+}
+
+.tableScroll {
+  overflow-x: auto;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--radius-xl);
+}
+
+.tableScroll table {
+  width: 100%;
+  min-width: var(--container-sm);
+}
+
+.tableScroll th,
+.tableScroll td {
+  padding: calc(var(--spacing) * 3);
+  border-bottom: 1px solid var(--ds-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.tableScroll th {
+  background: var(--ds-surface);
+}
+
+.tableScroll tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.tableScroll p:first-child {
+  margin-top: 0;
+}

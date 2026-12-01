@@ -76,6 +76,11 @@ export default function LandingPage() {
             Sign Up
           </Link>
         </div>
+        <nav aria-label="Legal" className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm text-immersive-fg">
+          <Link className="underline underline-offset-4" href="/privacy">Privacy Policy</Link>
+          <Link className="underline underline-offset-4" href="/terms">Terms of Service</Link>
+          <Link className="underline underline-offset-4" href="/delete-your-data">Delete your data</Link>
+        </nav>
       </div>
     </main>
   );
