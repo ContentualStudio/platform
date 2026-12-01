@@ -8,6 +8,7 @@ import {
 import { adminInviteTemplate } from "./templates/admin-invite.template";
 import { loginCodeTemplate } from "./templates/login-code.template";
 import { dailyTaskNoticeTemplate } from "./templates/daily-task-notice.template";
+import { escapeHtml } from "./templates/escape-html";
 
 interface ResendSendResponse {
   id?: string;
@@ -47,6 +48,20 @@ export class EmailService {
     return this.sendTransactionalEmail({
       to: input.to,
       ...adminInviteTemplate({ invitedBy: input.invitedBy, signInUrl: input.signInUrl }),
+    });
+  }
+
+  async sendAccountDeletionRequest(input: { id: string; email: string }) {
+    const account = `Account ID: ${input.id}\nAccount email: ${input.email}`;
+    const note = "This user confirmed an account deletion request in Settings. Verify their subscription status, process the request, and email them when it is complete.";
+
+    return this.sendTransactionalEmail({
+      to: "support@contentual.studio",
+      replyTo: input.email,
+      subject: "Contentual Studio account deletion request",
+      text: `${note}\n\n${account}`,
+      html: `<p>${note}</p><p>${escapeHtml(account).replace("\n", "<br>")}</p>`,
+      idempotencyKey: `account-deletion/${input.id}`,
     });
   }
 

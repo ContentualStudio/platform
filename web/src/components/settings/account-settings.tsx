@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PlanningModal } from "@/components/planning/planning-modal";
+import { AccountDeletionSettings } from "@/components/settings/account-deletion-settings";
 import {
   SettingsOutlineButton,
   SettingsPrimaryButton,
@@ -125,14 +126,7 @@ export function AccountSettings({
           description="Download all your activity and profile data"
           title="Export my data"
         />
-        <SettingsRow
-          action={
-            <ChevronRight className="size-4 text-destructive opacity-50" />
-          }
-          description="Permanently remove your data within 30 days"
-          title="Delete my account"
-          type="delete"
-        />
+        <AccountDeletionSettings />
       </section>
     </div>
   );

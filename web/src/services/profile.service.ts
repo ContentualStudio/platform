@@ -93,3 +93,14 @@ export async function removeAvatar(): Promise<ProfileResponse> {
 
   return parseProfileResponse(result.response, result.rawPayload);
 }
+
+export async function requestAccountDeletion(): Promise<void> {
+  const { response } = await apiFetch("/profile/me/account-deletion", {
+    method: "POST",
+    body: JSON.stringify({ confirmed: true }),
+  });
+
+  if (response.status !== 202) {
+    throw new ProfileServiceError("We couldn't submit your request.");
+  }
+}
