@@ -10,6 +10,7 @@ function row(overrides: Record<string, unknown> = {}) {
     title: "Lesson",
     summary: "A lesson.",
     attachmentsIds: ["3"],
+    attachments: [{ title: "Worksheet", url: "https://cdn.example/worksheet.pdf" }],
     body: { root: {} },
     minimumTier: "creator",
     lessonType: "video",
@@ -56,13 +57,13 @@ test("tags stay visible on a locked card", async () => {
   assert.equal(lessons[0].programmeDayEnd, 7);
 });
 
-test("the list orders newest first with a total tiebreak", async () => {
+test("the list orders coded lessons first and uses a total tiebreak", async () => {
   const queries: string[] = [];
   await service([row()], queries).listLessons(freeEntitlements);
 
   assert.match(
     queries[0]?.replace(/\s+/g, " ") ?? "",
-    /ORDER BY "publishedAt" DESC, "sourceDocumentId"/,
+    /ORDER BY "lessonOrder" ASC NULLS LAST, "publishedAt" DESC, "sourceDocumentId"/,
   );
 });
 
@@ -75,6 +76,7 @@ test("body content is withheld when locked and returned when open", async () => 
   assert.equal(locked?.locked, true);
   assert.equal(locked?.body, null);
   assert.deepEqual(locked?.attachmentsIds, []);
+  assert.deepEqual(locked?.attachments, []);
   assert.equal(locked?.vimeoVideoId, null);
   assert.equal(locked?.templateMediaId, null);
   assert.equal(locked?.templateUrl, null);
@@ -89,6 +91,7 @@ test("body content is withheld when locked and returned when open", async () => 
   assert.equal(open?.locked, false);
   assert.deepEqual(open?.body, { root: {} });
   assert.deepEqual(open?.attachmentsIds, ["3"]);
+  assert.deepEqual(open?.attachments, [{ title: "Worksheet", url: "https://cdn.example/worksheet.pdf" }]);
   assert.equal(open?.vimeoVideoId, "123");
   assert.equal(open?.templateMediaId, "m1");
   assert.equal(open?.templateUrl, "https://cdn.example/template.pdf");

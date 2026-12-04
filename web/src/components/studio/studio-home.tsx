@@ -115,7 +115,7 @@ export function StudioHome({
             ) : null}
             <h2 className="max-w-[620px] type-section-title text-[#111] dark:text-white">
               {currentDay > 0
-                ? `${hasContextualLessons ? "Lessons for " : ""}Day ${currentDay} of ${programmeTitle}`
+                ? `${hasContextualLessons ? "Lessons for " : ""}Task ${currentDay} of ${programmeTitle}`
                 : programmeTitle}
             </h2>
             <p className="mt-2.5 max-w-[650px] leading-relaxed text-[#6f5146] dark:text-[#c4a79c]">
@@ -123,7 +123,7 @@ export function StudioHome({
                 ? `These lessons match your active programme and ${platformLabel} focus. Open one when you need guidance for today's work.`
                 : currentDay > 0
                   ? "Your programme is running. Browse the library while recommendations for your programme are prepared."
-                  : "Your programme is ready. Explore the library before day 1 begins."}
+                  : "Your programme is ready. Explore the library before Task 1 begins."}
             </p>
           </div>
           <aside className="relative z-1 w-full max-w-[270px] justify-self-end rounded-[22px] bg-white/78 p-5 shadow-[0_12px_34px_rgba(124,48,15,0.08)] backdrop-blur-md dark:bg-white/7">
@@ -131,8 +131,8 @@ export function StudioHome({
               <span>Programme progress</span>
               <strong className="text-[#111] dark:text-white">
                 {currentDay > 0
-                  ? `Day ${currentDay} of ${totalDays}`
-                  : `Day 1 of ${totalDays}`}
+                  ? `Task ${currentDay} of ${totalDays}`
+                  : `Task 1 of ${totalDays}`}
               </strong>
             </div>
             <div

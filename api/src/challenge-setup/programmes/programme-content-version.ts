@@ -29,6 +29,8 @@ export interface ProgrammeContentSnapshotProgramme {
   ctaText: string | null;
   milestones: unknown[];
   insightMoments: unknown[];
+  /** Absent on snapshots published before programme resources existed. */
+  resources?: unknown[];
 }
 
 export interface ProgrammeContentSnapshotModule {

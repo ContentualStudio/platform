@@ -3,7 +3,12 @@ import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { tierKeyOrFree, type TierKey } from "../../billing/billing-tiers";
 import type { SqlQueryable } from "../../database/queryable";
-import type { Programme, ExpectationsCard, FounderVideo } from "./programme-content";
+import type {
+  Programme,
+  ExpectationsCard,
+  FounderVideo,
+  ProgrammeResource,
+} from "./programme-content";
 import type { ProgrammeTask } from "./programme-task-content";
 import type {
   ProgrammeContentSnapshotLesson,
@@ -140,6 +145,8 @@ export interface ProgrammeMirrorRow {
   founderVideoUrl: string | null;
   insightMoments: unknown;
   milestones: unknown;
+  /** Absent before the resources column existed. */
+  resources?: unknown;
   slug: string;
   sourceDocumentId: string;
   title: string;
@@ -219,7 +226,7 @@ const PROGRAMME_SELECT_COLUMNS = `
   programme."durationDays", programme."expectations", programme."experienceLevel",
   programme."founderVideoUrl", programme."insightMoments", programme."milestones",
   programme."slug", programme."sourceDocumentId", programme."title", programme."track",
-  programme."minimumTier"
+  programme."minimumTier", programme."resources"
 `;
 
 const PROGRAMME_SQL = `
@@ -227,7 +234,7 @@ const PROGRAMME_SQL = `
     "access", "ctaText", "description", "difficulty", "durationDays",
     "expectations", "experienceLevel", "founderVideoUrl",
     "insightMoments", "milestones", "slug",
-    "sourceDocumentId", "title", "track", "minimumTier"
+    "sourceDocumentId", "title", "track", "minimumTier", "resources"
   FROM "programme"
   WHERE ("slug" = $1 OR "sourceDocumentId" = $1)
   LIMIT 1
@@ -417,7 +424,9 @@ function mapProgramme(row: ProgrammeMirrorRow): Programme {
   const durationDays = Number(row.durationDays ?? 0);
   const slug = row.slug || row.sourceDocumentId;
   const durationLabel = durationDays
-    ? `${durationDays} ${durationDays === 1 ? "day" : "days"}`
+    ? slug === "first-take"
+      ? `${durationDays} tasks`
+      : `${durationDays} ${durationDays === 1 ? "day" : "days"}`
     : "";
 
   return {
@@ -426,7 +435,7 @@ function mapProgramme(row: ProgrammeMirrorRow): Programme {
     access: programmeAccess(row.access),
     description: row.description ?? "",
     features: durationDays
-      ? [{ icon: "clock", label: `${durationLabel} programme` }]
+      ? [{ icon: "clock", label: slug === "first-take" ? durationLabel : `${durationLabel} programme` }]
       : [],
     difficulty: difficultyNumber(row.difficulty),
     level: levelName(row.experienceLevel),
@@ -439,7 +448,27 @@ function mapProgramme(row: ProgrammeMirrorRow): Programme {
     minimumTier: tierKeyOrFree(row.minimumTier),
     milestones: arrayValue(row.milestones),
     insightMoments: arrayValue(row.insightMoments),
+    resources: programmeResources(row.resources),
   };
+}
+
+// Mirror and snapshot both carry [{ title, url }]; anything else is dropped so
+// a malformed row can never render a broken download link.
+function programmeResources(value: unknown): ProgrammeResource[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const { title, url } = item as Record<string, unknown>;
+    if (typeof title !== "string" || !title || typeof url !== "string") return [];
+    try {
+      const parsed = new URL(url);
+      return ["https:", "http:"].includes(parsed.protocol)
+        ? [{ title, url: parsed.href }]
+        : [];
+    } catch {
+      return [];
+    }
+  });
 }
 
 function mapTask(row: ProgrammeTaskMirrorRow): ProgrammeTask | undefined {
@@ -866,6 +895,7 @@ function mapSnapshotProgramme(row: ProgrammeContentSnapshotProgramme): Programme
     founderVideoUrl: row.founderVideoUrl,
     insightMoments: row.insightMoments,
     milestones: row.milestones,
+    resources: row.resources ?? [],
     slug: row.key,
     sourceDocumentId: row.id,
     title: row.title,

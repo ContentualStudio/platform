@@ -1,5 +1,7 @@
 "use client";
 
+import { Award } from "lucide-react";
+import { dayNumberOf, richTextText } from "@/lib/programme-tasks";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,7 +25,7 @@ import type {
 
 const PROGRAMME_TABS: { id: ProgramsTab; label: string }[] = [
   { id: "overview", label: "Overview" },
-  { id: "tasks", label: "Daily Tasks" },
+  { id: "tasks", label: "Tasks" },
   { id: "achievements", label: "Achievements" },
   { id: "programmes", label: "All Programmes" },
 ];
@@ -77,13 +79,25 @@ export function ProgramsView(props: ProgramsViewProps) {
     [router],
   );
 
+  const milestones = props.programme?.milestones ?? [];
+  const usesMilestones = milestones.length > 0 || props.programme?.id === "first-take";
+  const completedIds = new Set(
+    props.taskProgress?.filter((record) => record.outcome === "completed").map((record) => record.taskId),
+  );
+  const completedTaskNumbers = new Set(
+    props.tasks?.filter((task) => completedIds.has(task.id)).map(dayNumberOf),
+  );
+  const milestoneBadges = milestones.length > 0
+    ? <MilestoneBadges milestones={milestones} completedTaskNumbers={completedTaskNumbers} />
+    : null;
+
   return (
     <div className="w-full">
       <ProgramsTabNav onSelect={selectTab} tab={tab} tabs={tabs} />
 
       {props.programme !== null && tab === "overview" ? (
         <ProgrammeOverview
-          achievements={<PotentialAchievements achievements={props.achievements} />}
+          achievements={usesMilestones ? milestoneBadges : <PotentialAchievements achievements={props.achievements} />}
           onSeeTasks={() => selectTab("tasks")}
           programme={props.programme}
           progress={props.progress}
@@ -98,7 +112,11 @@ export function ProgramsView(props: ProgramsViewProps) {
         />
       ) : null}
       {props.programme !== null && tab === "achievements" ? (
-        <AchievementsPanel achievements={props.achievements} progress={props.progress} />
+        usesMilestones ? milestoneBadges ?? (
+          <p className="rounded-3xl bg-surface p-6 text-sm text-muted">
+            Programme milestones will appear here when available.
+          </p>
+        ) : <AchievementsPanel achievements={props.achievements} progress={props.progress} />
       ) : null}
       {tab === "programmes" ? (
         programmes ? (
@@ -168,6 +186,36 @@ function ProgramsTabNav({
         </Link>
       </div>
     </nav>
+  );
+}
+
+function MilestoneBadges({
+  milestones,
+  completedTaskNumbers,
+}: {
+  milestones: NonNullable<Programme["milestones"]>;
+  completedTaskNumbers: Set<number>;
+}) {
+  return (
+    <section className="rounded-3xl bg-surface p-7" aria-labelledby="milestone-badges-title">
+      <h2 className="mb-5 type-section-title" id="milestone-badges-title">Milestone badges</h2>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[...milestones].sort((a, b) => a.triggerDay - b.triggerDay).map((milestone, index) => {
+          const earned = completedTaskNumbers.has(milestone.triggerDay);
+          const copy = richTextText(milestone.copy);
+          return (
+            <li className="rounded-2xl bg-background p-4" key={index}>
+              <Award aria-hidden className={cn("mb-2 size-7", earned ? "text-accent" : "text-muted")} />
+              <h3 className="font-semibold">{milestone.name}</h3>
+              {copy ? <p className="mt-1 text-sm text-muted">{copy}</p> : null}
+              <p className="mt-2 text-sm font-medium">
+                {earned ? `Earned · Task ${milestone.triggerDay}` : `Complete Task ${milestone.triggerDay}`}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

@@ -10,6 +10,10 @@ import {
   taskContentTypeOptions,
   validateLessonBeforePublish,
 } from "./content-validation";
+import {
+  normaliseVimeoReference,
+  validateVimeoReference,
+} from "./vimeo-reference";
 
 const shownForLessonTypes =
   (...types: readonly string[]) =>
@@ -72,6 +76,10 @@ export const Lessons: CollectionConfig = {
       name: "contentType",
       type: "select",
       options: optionsFrom(taskContentTypeOptions),
+      admin: {
+        description:
+          "Optional. Set it only when the lesson is specific to one medium; leave blank for lessons that apply to any medium. Studio nudges a lesson to creators working on its content type.",
+      },
     },
     {
       name: "programmeRelevance",
@@ -100,9 +108,28 @@ export const Lessons: CollectionConfig = {
     },
     {
       name: "vimeoVideoId",
+      // Label only: renaming the field itself would need a DB migration.
+      label: "Vimeo share link",
       type: "text",
+      validate: validateVimeoReference,
+      hooks: {
+        beforeValidate: [({ value }) => normaliseVimeoReference(value)],
+      },
       admin: {
         condition: shownForLessonTypes("video", "masterclass"),
+        description:
+          "Paste the Vimeo share link. Unlisted videos need the hash after the ID (e.g. https://vimeo.com/123456789/abc123def4) or they will not play.",
+      },
+    },
+    {
+      name: "videoDurationSeconds",
+      label: "Video duration (seconds)",
+      type: "number",
+      min: 1,
+      validate: positiveIntegerValidator("videoDurationSeconds"),
+      admin: {
+        condition: shownForLessonTypes("video", "masterclass"),
+        description: "Enter the video's total runtime in seconds. For example, 7:48 is 468 seconds.",
       },
     },
     {

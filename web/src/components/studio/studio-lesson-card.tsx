@@ -167,7 +167,7 @@ export function StudioLessonCard({
           </span>
         </span>
         <span className="mt-auto flex justify-between gap-3 pt-[18px] text-xs font-semibold text-muted">
-          <span>{lesson.durationLabel}</span>
+          {lesson.durationLabel ? <span>{lesson.durationLabel}</span> : null}
           <span>{lesson.topicLabel}</span>
         </span>
       </span>
@@ -324,6 +324,9 @@ function LessonDetail({
         image: card?.image ?? "/brand/auth/creator-phone.jpg",
       }
     : null;
+  const durationLabel = detail
+    ? studioDurationLabel(detail.lessonType, detail.summary, detail.videoDurationSeconds)
+    : card?.durationLabel;
   return (
     <DialogContent
       onOpenAutoFocus={() => {
@@ -350,13 +353,8 @@ function LessonDetail({
           <span className="rounded-full bg-surface px-3 py-1">
             {detail?.skillLevel ?? card?.level}
           </span>
-          {detail || card ? (
-            <span className="rounded-full bg-surface px-3 py-1">
-              {card?.durationLabel ??
-                (detail
-                  ? studioDurationLabel(detail.lessonType, detail.summary)
-                  : "")}
-            </span>
+          {durationLabel ? (
+            <span className="rounded-full bg-surface px-3 py-1">{durationLabel}</span>
           ) : null}
         </div>
       </header>

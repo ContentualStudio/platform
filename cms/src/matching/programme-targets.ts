@@ -1,5 +1,7 @@
 import type { Payload, Where } from "payload";
 import { randomUUID } from "node:crypto";
+import { programmeResources } from "../content-sync/mappings";
+import { displayTitle } from "../display-title";
 import { relationshipSourceId } from "../payload-values";
 import type {
   ProgrammeTarget,
@@ -176,7 +178,10 @@ async function loadProgrammeSnapshot(
   const modules = modulesResult.docs as unknown as Record<string, unknown>[];
   const tasks = tasksResult.docs as unknown as Record<string, unknown>[];
   const lessonIds = lessonIdsFor(document, modules, tasks);
-  const lessons = await loadLessons(payload, lessonIds);
+  const [lessons, resources] = await Promise.all([
+    loadLessons(payload, lessonIds),
+    loadResources(payload, document),
+  ]);
   if (lessons === null) {
     return null;
   }
@@ -208,11 +213,45 @@ async function loadProgrammeSnapshot(
   }
 
   return {
-    programme: programmeSnapshot(document, sourceDocumentId),
+    programme: { ...programmeSnapshot(document, sourceDocumentId), resources },
     modules: normalizedModules,
     lessons: normalizedLessons,
     tasks: normalizedTasks,
   };
+}
+
+// The programme is read at depth 0, so resource files arrive as media ids and
+// are resolved to download URLs here, matching the content mirror.
+async function loadResources(
+  payload: Payload,
+  document: Record<string, unknown>,
+): Promise<{ title: string; url: string }[]> {
+  const items = Array.isArray(document.resources)
+    ? (document.resources as Record<string, unknown>[])
+    : [];
+  const ids = items
+    .map((item) => relationshipSourceId(item?.file))
+    .filter((id): id is string => Boolean(id));
+  if (ids.length === 0) return [];
+
+  const media = await payload.find({
+    collection: "media",
+    depth: 0,
+    limit: ids.length,
+    overrideAccess: true,
+    pagination: false,
+    where: { id: { in: ids } },
+  });
+  const byId = new Map(
+    media.docs.map((doc) => [String(doc.id), doc as unknown]),
+  );
+
+  return programmeResources(
+    items.map((item) => ({
+      ...item,
+      file: byId.get(relationshipSourceId(item?.file) ?? "") ?? null,
+    })),
+  );
 }
 
 function publishedWhere(where: Where): Where {
@@ -228,7 +267,7 @@ function programmeSnapshot(
   return {
     id: sourceDocumentId,
     key: stringValue(document.key),
-    title: stringValue(document.title),
+    title: (displayTitle(document.title) ?? ""),
     description: nullableString(document.description),
     access: nullableString(document.access),
     durationDays: nullableNumber(document.durationDays),
@@ -328,7 +367,7 @@ function normalizeModule(
 ): ProgrammeContentSnapshot["modules"][number] | null {
   const id = relationshipSourceId(document.id);
   const key = stringValue(document.slug);
-  const title = stringValue(document.title);
+  const title = (displayTitle(document.title) ?? "");
   const order = nullableNumber(document.order);
 
   if (!id || !key || !title || order === null) {
@@ -350,7 +389,7 @@ function normalizeLesson(
 ): ProgrammeContentSnapshot["lessons"][number] | null {
   const id = relationshipSourceId(document.id);
   const key = stringValue(document.slug);
-  const title = stringValue(document.title);
+  const title = (displayTitle(document.title) ?? "");
 
   if (!id || !key || !title) {
     return null;
@@ -373,7 +412,7 @@ function normalizeTask(
 ): ProgrammeContentSnapshot["tasks"][number] | null {
   const id = relationshipSourceId(document.id);
   const key = stringValue(document.slug);
-  const title = stringValue(document.title);
+  const title = (displayTitle(document.title) ?? "");
   const contentType = nullableString(document.contentType);
   const dayNumber = nullableNumber(document.dayNumber);
   const orderWithinDay = nullableNumber(document.orderWithinDay);

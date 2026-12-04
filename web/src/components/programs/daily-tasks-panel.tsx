@@ -52,7 +52,7 @@ export function DailyTasksPanel({
     <div className="mx-auto w-full max-w-[1360px]">
       <div className="mb-6">
         <h2 className="type-section-title text-foreground">
-          Daily Tasks
+          Programme tasks
         </h2>
         <p className="mt-1 text-base text-muted">{programmeTitle}</p>
       </div>
@@ -71,7 +71,7 @@ export function DailyTasksPanel({
           published.
         </p>
       ) : (
-        <ol aria-label="Programme days" className="mt-8 grid">
+        <ol aria-label="Programme tasks" className="mt-8 grid">
           {timeline.map((day, index) => (
             <TimelineNode
               day={day}
@@ -131,7 +131,7 @@ function WeekStrip({
         return (
           <button
             aria-current={tone === "today" ? "date" : undefined}
-            aria-label={`${day.weekdayLabel} ${day.dayOfMonth}, day ${day.dayNumber}, ${label}${
+            aria-label={`${day.weekdayLabel} ${day.dayOfMonth}, task ${day.dayNumber}, ${label}${
               state ? `, ${TASK_DAY_STATE_LABELS[state]}` : ""
             }`}
             className={cn(
@@ -219,7 +219,7 @@ function TimelineNode({
   const head = (
     <span className="flex flex-wrap items-center justify-between gap-3">
       <span className={cn("text-base font-bold", TITLE_CLASS[state])}>
-        Day {dayNumber} · {task.title}
+        Task {dayNumber} · {task.title}
       </span>
       <span
         className={cn(

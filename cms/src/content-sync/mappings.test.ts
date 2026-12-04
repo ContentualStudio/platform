@@ -64,6 +64,7 @@ test("projects a programme with stable source and relationship ids", () => {
       founderVideoUrl: "text",
       insightMoments: "jsonb",
       lessonIds: "text[]",
+      resources: "jsonb",
       milestones: "jsonb",
       minimumTier: "text",
       slug: "text",
@@ -89,6 +90,7 @@ test("projects a programme with stable source and relationship ids", () => {
       // Relationship ids are normalised to text so the mirror column type is
       // stable whichever shape Payload returns.
       lessonIds: ["9", "10", "11"],
+      resources: [],
       milestones: [{ name: "First post", triggerDay: 3, copy: { root: {} } }],
       // Unset on a document published before the gate existed: open.
       minimumTier: "free",
@@ -102,7 +104,7 @@ test("projects a programme with stable source and relationship ids", () => {
 test("projects a lesson's ordered attachment ids", () => {
   const projection = projectDocument("lessons", {
     _status: "published",
-    attachments: [{ id: 4 }, 8, { id: "9" }],
+    attachments: [{ id: 4, alt: "Worksheet", url: "https://cdn.example/worksheet.pdf" }, 8, { id: "9" }],
     body: null,
     id: 7,
     slug: "lesson-7",
@@ -113,6 +115,9 @@ test("projects a lesson's ordered attachment ids", () => {
 
   assert.deepEqual(projection.values, {
     attachmentsIds: ["4", "8", "9"],
+    attachments: [{ title: "Worksheet", url: "https://cdn.example/worksheet.pdf" }],
+    lessonOrder: null,
+    videoDurationSeconds: null,
     body: null,
     minimumTier: "free",
     slug: "lesson-7",
@@ -148,13 +153,17 @@ test("projects a tagged lesson with every new column kind", () => {
     slug: "lesson-7",
     summary: "A lesson.",
     templateFile: { id: "m1", url: "https://cdn.example/t.pdf" },
-    title: "Lesson",
+    title: "P1 – M10 – L2: Lesson",
+    videoDurationSeconds: 468,
     updatedAt: "2026-07-20T10:00:00.000Z",
     vimeoVideoId: "123",
   });
 
   assert.deepEqual(projection.columns, {
     attachmentsIds: "text[]",
+    attachments: "jsonb",
+    lessonOrder: "integer[]",
+    videoDurationSeconds: "integer",
     body: "jsonb",
     contentType: "text",
     lessonType: "text",
@@ -173,6 +182,9 @@ test("projects a tagged lesson with every new column kind", () => {
   });
   assert.deepEqual(projection.values, {
     attachmentsIds: [],
+    attachments: [],
+    lessonOrder: [1, 10, 2],
+    videoDurationSeconds: 468,
     body: { root: {} },
     contentType: "video",
     lessonType: "video",
@@ -600,5 +612,40 @@ test("refuses malformed priority rather than silently changing the winner", () =
       () => projectDocument("engine-rules", ruleDoc({ priority })),
       /Priority/,
     );
+  }
+});
+
+test("titles drop the CMS-only code prefix when mirrored", async () => {
+  const { displayTitle } = await import("./mappings");
+  assert.equal(
+    displayTitle("P1 - M1 - L1: How People Discover Content"),
+    "How People Discover Content",
+  );
+  assert.equal(displayTitle("P1 - M2: Finding Your Angle"), "Finding Your Angle");
+  assert.equal(displayTitle("P1: First Take"), "First Take");
+  assert.equal(displayTitle("P1 – M1 – T3:  Post it"), "Post it");
+  assert.equal(displayTitle("How People Discover Content"), "How People Discover Content");
+  assert.equal(displayTitle("Step 1: Plan"), "Step 1: Plan");
+  assert.equal(displayTitle("P1 - M1 - L1:"), "P1 - M1 - L1:");
+  assert.equal(displayTitle(""), null);
+});
+
+test("programme resources mirror as title and resolved URL", async () => {
+  const { programmeResources } = await import("./mappings");
+  const previous = process.env.PAYLOAD_PUBLIC_SERVER_URL;
+  process.env.PAYLOAD_PUBLIC_SERVER_URL = "https://cms.example.com";
+  try {
+    assert.deepEqual(
+      programmeResources([
+        { title: "Creator Setup Checklist", file: { id: 1, url: "/api/media/file/checklist.pdf" } },
+        { title: "No file", file: null },
+        { title: "", file: { id: 2, url: "/api/media/file/x.pdf" } },
+        { title: "Unpopulated", file: 3 },
+      ]),
+      [{ title: "Creator Setup Checklist", url: "https://cms.example.com/api/media/file/checklist.pdf" }],
+    );
+    assert.deepEqual(programmeResources(undefined), []);
+  } finally {
+    process.env.PAYLOAD_PUBLIC_SERVER_URL = previous;
   }
 });

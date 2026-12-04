@@ -345,10 +345,6 @@ export function validateLessonFields(
     errors.push("skillLevel is required when publishing a lesson");
   }
 
-  if (!isPresent(input.contentType)) {
-    errors.push("contentType is required when publishing a lesson");
-  }
-
   if (!Array.isArray(input.platforms) || input.platforms.length === 0) {
     errors.push("platforms is required when publishing a lesson");
   }

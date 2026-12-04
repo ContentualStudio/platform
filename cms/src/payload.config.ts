@@ -53,7 +53,15 @@ const requiredEnv = (name: string) => {
   return value;
 };
 
-const s3Endpoint = process.env.AWS_S3_ENDPOINT;
+const s3Endpoint = process.env.AWS_S3_ENDPOINT?.trim() || undefined;
+
+// A non-URL endpoint (e.g. a placeholder) only surfaces as an "Invalid URL"
+// 500 on the first upload, so reject it at boot. Leave it unset for AWS S3.
+if (s3Endpoint && !URL.canParse(s3Endpoint)) {
+  throw new Error(
+    `AWS_S3_ENDPOINT must be a full URL (e.g. https://...) or unset for AWS S3; got "${s3Endpoint}"`,
+  );
+}
 const s3ForcePathStyle = process.env.AWS_S3_FORCE_PATH_STYLE === "true";
 const cdnBaseUrl = (process.env.AWS_S3_CDN_BASE_URL ?? "").replace(/\/+$/, "");
 const s3Bucket = process.env.AWS_S3_BUCKET_NAME ?? "";
@@ -134,12 +142,8 @@ export default buildConfig({
       collections: {
         media: {
           prefix: "payload/media",
-          // Serve media from the CDN rather than proxying bytes through Payload.
-          disablePayloadAccessControl: true,
-          generateFileURL: ({ filename, prefix }) =>
-            [cdnBaseUrl, prefix, encodeURIComponent(filename)]
-              .filter(Boolean)
-              .join("/"),
+          // The bucket is private, so files are proxied through Payload's
+          // /api/media/file/:filename route rather than linked on S3 directly.
         },
       },
       bucket: s3Bucket,

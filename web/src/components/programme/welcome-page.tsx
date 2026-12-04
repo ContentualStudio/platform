@@ -1,5 +1,7 @@
 "use client";
 
+import { FIRST_TAKE_FLOW } from "@/lib/programs";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,6 +38,7 @@ import type {
 import type { ReactNode } from "react";
 import { coverForProgramme } from "@/lib/programme-cover";
 import { cn } from "@/lib/utils";
+import { ProgrammeResources } from "./programme-resources";
 
 const birthstone = Birthstone({
   subsets: ["latin"],
@@ -164,7 +167,7 @@ function WelcomeHero({
           {programme.title}
         </h1>
         <p className="mx-auto mb-6.5 max-w-[54ch] text-lg leading-relaxed text-muted">
-          This challenge is broken down into daily tasks designed to help you
+          This programme is broken down into short tasks designed to help you
           see results!
         </p>
         {start === "startable" ? (
@@ -283,12 +286,12 @@ function WelcomeContent({
           title="Purpose"
         />
         <FactTile
-          body={`${programme.durationDays} days, ${programme.durationDays} small wins.`}
+          body={programme.id === "first-take" ? `${programme.durationDays} tasks over about 4–5 weeks.` : programme.durationLabel}
           icon={<Clock3 aria-hidden className="size-3.75" />}
           title="Duration"
         />
         <FactTile
-          body="Each day unlocks a bite-sized challenge, tutorial, and tip to help you improve and post consistently."
+          body={programme.id === "first-take" ? "One task per available day, with guidance and dedicated publishing slots." : "Each day unlocks a bite-sized challenge, tutorial, and tip to help you improve and post consistently."}
           icon={<AlignLeft aria-hidden className="size-3.75" />}
           title="Format"
         />
@@ -298,7 +301,7 @@ function WelcomeContent({
         aria-label="How it works"
         className="mt-14 grid w-full max-w-270 grid-cols-2 gap-x-12 gap-y-7.5 px-10 max-[900px]:grid-cols-1 max-md:px-5.5"
       >
-        {HOW_IT_WORKS.map((step, index) => (
+        {(programme.id === "first-take" ? FIRST_TAKE_FLOW.map(({ title, body }) => ({ title, summary: body, points: [] })) : HOW_IT_WORKS).map((step, index) => (
           <article className="grid grid-cols-[44px_1fr] gap-4.5" key={step.title}>
             <span className="grid size-11 place-items-center rounded-full border border-border bg-background font-extrabold text-accent">
               {index + 1}
@@ -324,6 +327,15 @@ function WelcomeContent({
           </article>
         ))}
       </section>
+
+      {programme.resources?.length ? (
+        <section className="mx-auto w-full max-w-2xl px-6 pt-16">
+          <h2 className="mb-4 text-lg font-bold text-foreground">
+            Before you start
+          </h2>
+          <ProgrammeResources resources={programme.resources} />
+        </section>
+      ) : null}
 
       {programme.founderVideo ? (
         <FounderVideo

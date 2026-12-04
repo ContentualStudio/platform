@@ -5,7 +5,7 @@ import {
   programmeTaskSchema,
 } from "../schemas/programme-task.schema";
 import {
-  checklistStepsFromTask,
+  taskInstructions,
   dailyTaskEmptyState,
   richTextText,
 } from "./programme-tasks";
@@ -26,22 +26,29 @@ function lexical(...lines: string[]) {
   };
 }
 
-test("checklist steps come from the authored instructions", () => {
-  const task = programmeTaskSchema.parse({
-    ...baseTask,
-    instructions: lexical("Set up the shot", "Record three takes"),
-  });
-
-  assert.deepEqual(checklistStepsFromTask(task), [
-    "Set up the shot",
-    "Record three takes",
-  ]);
+test("Task 5 keeps information above four individually checkable numbered items", () => {
+  const { root } = lexical("Publish slot", "Studio module and resources");
+  const steps = ["Find a hook", "Draft it", "Read it aloud", "Save it"];
+  assert.deepEqual(taskInstructions({
+    root: {
+      children: [
+        ...root.children,
+        {
+          type: "list",
+          listType: "number",
+          children: steps.map((text) => ({ type: "listitem", children: [{ text }] })),
+        },
+      ],
+    },
+  }), { info: ["Publish slot", "Studio module and resources"], steps });
 });
 
-test("a task with no authored instructions falls back to its title", () => {
-  const task = programmeTaskSchema.parse(baseTask);
-
-  assert.deepEqual(checklistStepsFromTask(task), ["Film a talking head"]);
+test("plain legacy instructions preserve info and extract explicit numbering", () => {
+  assert.deepEqual(taskInstructions("Read this first.\n1. Set up\n2) Record"), {
+    info: ["Read this first."],
+    steps: ["Set up", "Record"],
+  });
+  assert.deepEqual(taskInstructions(undefined), { info: [], steps: [] });
 });
 
 test("authored rich text reads back as one paragraph, and absent fields as nothing", () => {

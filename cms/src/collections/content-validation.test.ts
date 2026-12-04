@@ -341,7 +341,6 @@ test("publishing a lesson requires every tag", () => {
   const required = [
     "lessonType",
     "skillLevel",
-    "contentType",
     "platforms",
     "programmeRelevance",
     "programmeDayStart",
@@ -618,5 +617,16 @@ test("programme publication validates milestone bounds and insight triggers", as
       );
       return true;
     },
+  );
+});
+
+test("a lesson publishes without a content type (any medium)", () => {
+  assert.deepEqual(
+    validateLessonFields(validLesson({ contentType: undefined }), true),
+    [],
+  );
+  assert.deepEqual(
+    validateLessonFields(validLesson({ contentType: null }), true),
+    [],
   );
 });

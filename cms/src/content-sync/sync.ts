@@ -12,6 +12,10 @@ import {
   type SyncedCollection,
 } from "./mappings";
 
+// Lessons and programmes mirror resolved media URLs, so their uploads are
+// populated one level deep at sync time.
+const collectionsWithMedia = new Set<string>(["lessons", "programmes"]);
+
 function assertSyncedCollection(value: string): SyncedCollection {
   if (!isSyncedCollection(value)) {
     throw new Error(`Unsupported content mirror collection: ${value}`);
@@ -31,7 +35,7 @@ export async function reconcileDocument(
   try {
     const result = await payload.find({
       collection,
-      depth: collection === "lessons" ? 1 : 0,
+      depth: collectionsWithMedia.has(collection) ? 1 : 0,
       limit: 1,
       overrideAccess: true,
       pagination: false,
@@ -94,7 +98,7 @@ export async function backfillCollection(
   try {
     const result = await payload.find({
       collection,
-      depth: collection === "lessons" ? 1 : 0,
+      depth: collectionsWithMedia.has(collection) ? 1 : 0,
       limit: 0,
       overrideAccess: true,
       pagination: false,

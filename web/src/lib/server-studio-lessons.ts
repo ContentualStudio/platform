@@ -9,6 +9,7 @@ const studioLessonSchema = z.object({
   slug: z.string(),
   title: z.string(),
   summary: z.string().nullable(),
+  videoDurationSeconds: z.number().int().positive().nullish(),
   attachmentsCount: z.number().int().nonnegative(),
   /** Authored in the CMS: the lowest plan that opens the body. */
   minimumTier: billingTierKeySchema.catch("free"),

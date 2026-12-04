@@ -205,6 +205,9 @@ export interface Lesson {
   lessonType: 'article' | 'video' | 'masterclass' | 'template';
   skillLevel?: ('beginner' | 'intermediate' | 'advanced') | null;
   platforms?: ('instagram' | 'youtube' | 'tiktok' | 'linkedin')[] | null;
+  /**
+   * Optional. Set it only when the lesson is specific to one medium; leave blank for lessons that apply to any medium. Studio nudges a lesson to creators working on its content type.
+   */
   contentType?: ('video' | 'photo' | 'caption' | 'story') | null;
   programmeRelevance?: (number | Programme)[] | null;
   programmeDayStart?: number | null;
@@ -224,7 +227,14 @@ export interface Lesson {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Paste the Vimeo share link. Unlisted videos need the hash after the ID (e.g. https://vimeo.com/123456789/abc123def4) or they will not play.
+   */
   vimeoVideoId?: string | null;
+  /**
+   * Enter the video's total runtime in seconds. For example, 7:48 is 468 seconds.
+   */
+  videoDurationSeconds?: number | null;
   templateFile?: (number | null) | Media;
   /**
    * Ordered lesson resources. Existing PDF templates are migrated into this list.
@@ -281,6 +291,16 @@ export interface Programme {
     [k: string]: unknown;
   } | null;
   ctaText?: string | null;
+  /**
+   * Programme-level downloads that don't belong to a single lesson, e.g. the Creator Setup Checklist used before Task 1. Shown to creators in this order.
+   */
+  resources?:
+    | {
+        title: string;
+        file: number | Media;
+        id?: string | null;
+      }[]
+    | null;
   milestones?:
     | {
         name: string;
@@ -834,6 +854,7 @@ export interface LessonsSelect<T extends boolean = true> {
   programmeDayEnd?: T;
   body?: T;
   vimeoVideoId?: T;
+  videoDurationSeconds?: T;
   templateFile?: T;
   attachments?: T;
   minimumTier?: T;
@@ -860,6 +881,13 @@ export interface ProgrammesSelect<T extends boolean = true> {
   founderVideoUrl?: T;
   expectations?: T;
   ctaText?: T;
+  resources?:
+    | T
+    | {
+        title?: T;
+        file?: T;
+        id?: T;
+      };
   milestones?:
     | T
     | {

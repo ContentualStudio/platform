@@ -1,5 +1,7 @@
 "use client";
 
+import { FIRST_TAKE_FLOW } from "@/lib/programs";
+
 import { ArrowRight, CalendarDays, Check, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,6 +9,7 @@ import { useRef, useState, type ReactNode } from "react";
 import type { ChallengeProgress } from "@/lib/challenge-progress";
 import { coverForProgramme } from "@/lib/programme-cover";
 import type { Programme } from "@/schemas/challenge-setup.schema";
+import { ProgrammeResources } from "@/components/programme/programme-resources";
 
 /**
  * Programs › Overview, design direction "Welcome 3": the programme as a hero
@@ -70,7 +73,7 @@ export function ProgrammeOverview({
                 type="button"
               >
                 <CalendarDays aria-hidden className="size-4" />
-                See daily tasks
+                See tasks
               </button>
             </div>
 
@@ -122,7 +125,7 @@ export function ProgrammeOverview({
 
         <OverviewCard title="How the programme works">
           <ol className="grid gap-4">
-            {HOW_IT_WORKS.map((step, index) => (
+            {(programme.id === "first-take" ? FIRST_TAKE_FLOW : HOW_IT_WORKS).map((step, index) => (
               <li className="flex gap-3.5" key={step.title}>
                 <span
                   aria-hidden
@@ -138,6 +141,12 @@ export function ProgrammeOverview({
             ))}
           </ol>
         </OverviewCard>
+
+        {programme.resources?.length ? (
+          <OverviewCard title="Resources">
+            <ProgrammeResources resources={programme.resources} />
+          </OverviewCard>
+        ) : null}
 
         <OverviewCard title="Intro video">
           <div ref={videoRef}>
@@ -209,7 +218,7 @@ function ProgrammeProgress({ progress }: { progress: ChallengeProgress }) {
       </div>
       <p className="mt-2 flex justify-between text-xs font-semibold text-immersive-fg/75">
         <span>
-          Day {progress.currentDay} of {progress.totalDays}
+          Task {progress.currentDay} of {progress.totalDays}
         </span>
         <span>{progress.progressPercent}% complete</span>
       </p>
@@ -265,11 +274,11 @@ function IntroVideo({
 }
 
 function programmeFacts(programme: Programme): string[] {
-  return [
+  return [...new Set([
     programme.durationLabel,
     programme.level,
     ...programme.features.slice(0, 2).map((feature) => feature.label),
-  ].filter((fact): fact is string => Boolean(fact?.trim()));
+  ].filter((fact) => Boolean(fact?.trim())))];
 }
 
 /** Up to three short points from the authored expectations, else the programme's own facts. */
@@ -286,7 +295,7 @@ function expectations(programme: Programme): string[] {
   if (sentences.length > 0) return sentences;
 
   const fallback = [
-    programme.durationLabel ? `${programme.durationLabel} of short daily tasks` : null,
+    programme.id === "first-take" ? "One task per available day" : programme.durationLabel ? `${programme.durationLabel} of short daily tasks` : null,
     ...programme.features.slice(0, 2).map((feature) => feature.label),
   ].filter((item): item is string => Boolean(item));
 
