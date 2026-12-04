@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Camera, Clock, Send } from "lucide-react";
-import { checklistStepsFromTask, richTextText } from "@/lib/programme-tasks";
+import { taskInstructions, richTextText } from "@/lib/programme-tasks";
 import { cn } from "@/lib/utils";
 import type { ProgrammeTask } from "@/schemas/programme-task.schema";
 
@@ -38,7 +38,7 @@ export function UpcomingTaskPreview({
   const openingLine = task.openingLine?.trim();
   const whyItMatters = richTextText(task.whyItMatters);
   const outputDescription = richTextText(task.outputDescription);
-  const steps = checklistStepsFromTask(task);
+  const { info, steps } = taskInstructions(task.instructions);
 
   return (
     <main className="w-full pb-14">
@@ -52,7 +52,7 @@ export function UpcomingTaskPreview({
 
       <article className="rounded-2xl bg-surface p-6 md:p-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-          Day {dayNumber} · Preview
+          Task {dayNumber} · Preview
         </p>
         <h1 className="mt-2 type-page-title text-foreground">
           {task.title}
@@ -106,7 +106,13 @@ export function UpcomingTaskPreview({
           <Section title="What you end up with">{outputDescription}</Section>
         ) : null}
 
-        {steps.length > 0 ? (
+        {info.length ? (
+        <div className="mb-4 grid gap-2 text-sm text-muted">
+          {info.map((line, index) => <p key={index}>{line}</p>)}
+        </div>
+      ) : null}
+
+      {steps.length > 0 ? (
           <section className="mt-6">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
               Steps

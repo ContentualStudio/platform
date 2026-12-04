@@ -34,7 +34,7 @@ import {
   type ChallengeProgress,
 } from "@/lib/challenge-progress";
 import {
-  checklistStepsFromTask,
+  taskInstructions,
   dailyTaskEmptyState,
   dayNumberOf,
   nextTaskForDay,
@@ -96,7 +96,7 @@ export function DailyCockpitDashboard({
   const [selectedDay, setSelectedDay] = React.useState(defaultDay);
   const selectedCalendarDay = progress.days[selectedDay - 1];
   const selectedTask = taskForDay(tasks, selectedDay);
-  const steps = selectedTask ? checklistStepsFromTask(selectedTask) : [];
+  const { info, steps } = taskInstructions(selectedTask?.instructions);
   const [checkedSteps, setCheckedSteps] = React.useState<boolean[]>([]);
   const [outcome, setOutcome] = React.useState<Outcome | null>(null);
   const [reflection, setReflection] = React.useState("");
@@ -250,7 +250,7 @@ export function DailyCockpitDashboard({
       <StatusPill
         icon={CalendarDays}
         label="Current programme"
-        value={`Day ${progress.currentDay || 1} of ${progress.totalDays}`}
+        value={`Task ${progress.currentDay || 1} of ${progress.totalDays}`}
       />
       <StatusPill
         icon={Flame}
@@ -319,7 +319,7 @@ export function DailyCockpitDashboard({
       <div className="relative z-1 max-w-140">
         <div className="mb-2.5 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.1em]">
           <i className="size-1.5 rounded-full bg-accent" />
-          Day {progress.currentDay || 1} · {programmeTitle}
+          Task {progress.currentDay || 1} · {programmeTitle}
         </div>
         <h2
           className="mb-1.5 type-section-title"
@@ -375,6 +375,12 @@ export function DailyCockpitDashboard({
 
       {selectedTask ? (
         <TaskMeta inverted={false} task={selectedTask} />
+      ) : null}
+
+      {info.length ? (
+        <div className="mb-4 grid gap-2 text-base text-muted-foreground">
+          {info.map((line, index) => <p key={index}>{line}</p>)}
+        </div>
       ) : null}
 
       {steps.length > 0 ? (
@@ -1133,7 +1139,7 @@ function readChecklist(taskId: string, length: number): boolean[] {
   }
 
   try {
-    const raw = window.localStorage.getItem(`contentual:dashboard:checklist:${taskId}`);
+    const raw = window.localStorage.getItem(`contentual:dashboard:checklist:ordered:${taskId}`);
     const parsed = raw ? (JSON.parse(raw) as boolean[]) : [];
 
     return Array.from({ length }, (_, index) => Boolean(parsed[index]));
@@ -1144,7 +1150,7 @@ function readChecklist(taskId: string, length: number): boolean[] {
 
 function writeChecklist(taskId: string, values: boolean[]) {
   window.localStorage.setItem(
-    `contentual:dashboard:checklist:${taskId}`,
+    `contentual:dashboard:checklist:ordered:${taskId}`,
     JSON.stringify(values),
   );
 }

@@ -140,6 +140,24 @@ export const programmeSchema = z.object({
     .optional(),
   snapshot: z.array(programmeSnapshotStatSchema).optional(),
   expectations: z.object({ title: z.string(), body: z.string() }).optional(),
+  // A malformed CMS milestone is dropped rather than failing the whole programme.
+  milestones: z
+    .array(
+      z
+        .object({
+          name: z.string(),
+          triggerDay: z.number().int().positive(),
+          copy: z.unknown().optional(),
+        })
+        .nullable()
+        .catch(null),
+    )
+    .transform((items) => items.filter((item) => item !== null))
+    .optional()
+    .catch(undefined),
+  resources: z
+    .array(z.object({ title: z.string(), url: z.string() }))
+    .optional(),
 });
 
 export type Programme = z.infer<typeof programmeSchema>;
