@@ -46,7 +46,7 @@ export function ActiveChallenge({
             <p className="text-5xl font-black leading-none tracking-tight text-foreground">
               {progress.hasStarted ? (
                 <>
-                  Day {dayNumber}
+                  Task {dayNumber}
                   <span className="text-muted">/{totalDays}</span>
                 </>
               ) : (

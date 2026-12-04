@@ -47,7 +47,7 @@ export function WeekAheadView({ weekAhead }: { weekAhead: WeekAhead }) {
 
       {weekAhead.days.length > 0 && weekAhead.reachesProgrammeEnd ? (
         <p className="mt-6 rounded-2xl bg-surface px-5 py-4 text-sm text-muted">
-          Day {weekAhead.durationDays} is the last day of this programme - the
+          Task {weekAhead.durationDays} is the last task of this programme - the
           week ahead ends here.
         </p>
       ) : null}

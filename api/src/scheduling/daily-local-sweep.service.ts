@@ -96,7 +96,7 @@ const CLAIM_SQL = `
       FOR UPDATE SKIP LOCKED
       LIMIT 1
    )
-  RETURNING "id", "userId", "localDate"
+  RETURNING "id", "userId", "localDate"::text AS "localDate"
 `;
 
 // Fenced on the lease token: a worker whose claim was taken over cannot report
@@ -174,7 +174,7 @@ export class DailyLocalSweepService {
       claimed += 1;
 
       try {
-        const outcome = await job.run(run.userId, String(run.localDate));
+        const outcome = await job.run(run.userId, run.localDate);
 
         await this.dataSource.query(FINISH_SQL, [run.id, leaseToken, outcome]);
         if (outcome === "skipped") {
