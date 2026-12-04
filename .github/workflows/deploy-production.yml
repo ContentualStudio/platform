@@ -1,0 +1,83 @@
+# Deploy production on Railway when main changes.
+#
+# Railway's GitHub app has no access to this org, so pushes do not reach
+# Railway on their own. This workflow asks Railway to build the pushed commit
+# for each service whose files changed, then waits for the result.
+name: deploy-production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # The dev repository shares this file through scripts/push-prod.sh.
+    if: github.repository == 'ContentualStudio/platform'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      ENVIRONMENT_ID: 2b2db587-587f-4bb3-905e-d7cdf2cf4d3b
+      BEFORE: ${{ github.event.before }}
+      EVENT: ${{ github.event_name }}
+      CMS_URL: https://payload-cms-production-f56c3f2b.up.railway.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Deploy changed services
+        run: |
+          set -euo pipefail
+          api() {
+            local response
+            response=$(curl -sS --fail-with-body -X POST https://backboard.railway.com/graphql/v2 \
+              -H "Project-Access-Token: $RAILWAY_TOKEN" -H "Content-Type: application/json" -d "$1")
+            if jq -e '.errors' <<<"$response" >/dev/null; then echo "$response" >&2; return 1; fi
+            echo "$response"
+          }
+
+          # A manual run, or a push whose previous commit is unknown, deploys everything.
+          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            changed=ALL
+          else
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          fi
+          shared='^(packages/|package\.json$|yarn\.lock$|\.yarnrc\.yml$|\.yarn/)'
+
+          declare -A started=()
+          for entry in "api 97cb55eb-8d87-4056-a3da-da602323c42f api" "payload-cms 471c99c8-6178-441a-a6ad-e68cc2bbb334 cms" "web 171421fb-bf09-40db-8eef-9483b1ec39ed web"; do
+            read -r name service dir <<<"$entry"
+            if [ "$changed" != ALL ] && ! grep -qE -e "^$dir/" -e "$shared" <<<"$changed"; then
+              echo "$name: no changes, skipped"
+              continue
+            fi
+            body=$(jq -nc --arg s "$service" --arg e "$ENVIRONMENT_ID" --arg c "$GITHUB_SHA" \
+              '{query: "mutation($s: String!, $e: String!, $c: String) { serviceInstanceDeployV2(serviceId: $s, environmentId: $e, commitSha: $c) }", variables: {s: $s, e: $e, c: $c}}')
+            started[$name]=$(api "$body" | jq -r '.data.serviceInstanceDeployV2')
+            echo "$name: deployment ${started[$name]} started"
+          done
+
+          failed=0
+          for name in "${!started[@]}"; do
+            id=${started[$name]}
+            while true; do
+              body=$(jq -nc --arg id "$id" '{query: "query($id: String!) { deployment(id: $id) { status } }", variables: {id: $id}}')
+              status=$(api "$body" | jq -r '.data.deployment.status')
+              case "$status" in
+                SUCCESS) echo "$name: SUCCESS"; break ;;
+                FAILED|CRASHED|REMOVED|SKIPPED) echo "::error::$name deployment $id ended $status"; failed=1; break ;;
+              esac
+              sleep 15
+            done
+            # Payload's job worker starts on the first request, and content sync waits for it.
+            if [ "$name" = payload-cms ] && [ "$status" = SUCCESS ]; then
+              curl -sS -o /dev/null -w "payload-cms warm-up: %{http_code}\n" "$CMS_URL/admin"
+            fi
+          done
+          exit $failed
