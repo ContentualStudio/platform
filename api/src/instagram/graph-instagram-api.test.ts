@@ -66,12 +66,13 @@ test("the access token travels in a header, never in the url", async () => {
 });
 
 test("an account response maps to the domain shape", async () => {
-  const { api } = build([
+  const { api, calls } = build([
     {
       body: {
         id: "ig-99",
         username: "creator",
         followers_count: 1200,
+        follows_count: 0,
         account_type: "BUSINESS",
       },
     },
@@ -84,8 +85,11 @@ test("an account response maps to the domain shape", async () => {
     externalAccountId: "ig-99",
     username: "creator",
     followerCount: 1200,
+    followingCount: 0,
     accountType: "professional",
   });
+  const fields = new URL(calls[0].url).searchParams.get("fields")?.split(",");
+  assert.ok(fields?.includes("follows_count"));
 });
 
 test("only PERSONAL reads as personal, so a new subtype is not mistaken for it", async () => {
@@ -103,6 +107,7 @@ test("only PERSONAL reads as personal, so a new subtype is not mistaken for it",
 
     assert.ok(result.ok);
     assert.equal(result.value.accountType, expected);
+    assert.equal(result.value.followingCount, null);
   }
 });
 

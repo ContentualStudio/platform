@@ -39,6 +39,7 @@ function fakeGraph(followerCount: number) {
       externalAccountId: "stub:handle",
       username: "handle",
       followerCount,
+      followingCount: 85,
     }),
   };
 }
@@ -129,6 +130,7 @@ test(
 
     const connectResult = await service.connect(user.id, { credential: "handle:12000" });
     assert.equal(connectResult.connected, true);
+    assert.equal((await service.getAnalyticsSnapshot(user.id)).snapshot?.following, 85);
 
     // Compared as a set: all four are emitted in one transaction, so the outbox
     // records no order between them and asserting a sequence would be asserting
@@ -163,8 +165,16 @@ test(
     assert.equal(connections[0]?.connectionOrdinal, 1);
 
     const eventsBeforeResync = (await outboxEventNames()).length;
-    const reSyncResult = await service.syncFollowers(user.id, { credential: "handle:12000" });
+    const reSyncResult = await service.syncFollowers(user.id, {
+      account: {
+        externalAccountId: "stub:handle",
+        username: "handle",
+        followerCount: 12_000,
+        followingCount: 0,
+      },
+    });
     assert.deepEqual(reSyncResult.reachedTiers, []);
+    assert.equal((await service.getAnalyticsSnapshot(user.id)).snapshot?.following, 0);
     assert.equal((await outboxEventNames()).length, eventsBeforeResync);
 
     const disconnectResult = await service.disconnect(user.id);

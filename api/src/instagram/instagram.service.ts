@@ -84,7 +84,7 @@ const GET_LAST_PULL_SQL = `
 const INITIAL_SYNC_WINDOW_MS = 10 * 60_000;
 
 const GET_LATEST_SNAPSHOT_SQL = `
-  SELECT "localDate", "followerCount"
+  SELECT "localDate", "followerCount", "followingCount"
   FROM "follower_snapshot"
   WHERE "userId" = $1 AND "platform" = $2
   ORDER BY "localDate" DESC, "recordedAt" DESC
@@ -163,10 +163,13 @@ const GET_TOP_POSTS_SQL = `
 // One authoritative reading per user/platform/day — a re-sync the same day
 // overwrites it rather than accumulating history.
 const UPSERT_SNAPSHOT_SQL = `
-  INSERT INTO "follower_snapshot" ("userId", "platform", "localDate", "followerCount")
-  VALUES ($1, $2, $3::date, $4)
+  INSERT INTO "follower_snapshot"
+    ("userId", "platform", "localDate", "followerCount", "followingCount")
+  VALUES ($1, $2, $3::date, $4, $5)
   ON CONFLICT ("userId", "platform", "localDate")
-  DO UPDATE SET "followerCount" = EXCLUDED."followerCount", "recordedAt" = now()
+  DO UPDATE SET "followerCount" = EXCLUDED."followerCount",
+                "followingCount" = EXCLUDED."followingCount",
+                "recordedAt" = now()
 `;
 
 // One statement for every tier this sync crosses. A tier already reached
@@ -214,6 +217,7 @@ export interface AnalyticsSnapshotResult {
   readonly syncing: boolean;
   readonly snapshot: {
     readonly followers: number;
+    readonly following: number | null;
     readonly followerDeltaWeek: number | null;
     readonly connectedSince: string;
     /**
@@ -322,7 +326,7 @@ export class InstagramService {
         batch,
         userId,
         await this.localDateForUser(manager, userId),
-        account.followerCount,
+        account,
       );
 
       return Boolean(inserted);
@@ -388,7 +392,7 @@ export class InstagramService {
         batch,
         userId,
         await this.localDateForUser(manager, userId),
-        account.followerCount,
+        account,
       );
     });
 
@@ -427,6 +431,7 @@ export class InstagramService {
     const [latest] = returnedRows<{
       localDate: string;
       followerCount: number;
+      followingCount: number | null;
     }>(latestResult);
     const [lastPull] = returnedRows<{ pulledAt: Date | string | null }>(
       lastPullResult,
@@ -463,6 +468,7 @@ export class InstagramService {
       syncing,
       snapshot: {
         followers: latest.followerCount,
+        following: latest.followingCount ?? null,
         followerDeltaWeek: previousWeek
           ? latest.followerCount - previousWeek.followerCount
           : null,
@@ -549,13 +555,15 @@ export class InstagramService {
     batch: ContentEventBatch,
     userId: string,
     localDate: string,
-    followerCount: number,
+    account: InstagramGraphAccount,
   ): Promise<readonly number[]> {
+    const { followerCount, followingCount } = account;
     await manager.query(UPSERT_SNAPSHOT_SQL, [
       userId,
       PLATFORM,
       localDate,
       followerCount,
+      followingCount ?? null,
     ]);
 
     const crossedTiers = followerMilestoneTiers.filter(

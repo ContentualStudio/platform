@@ -66,6 +66,7 @@ export class TokenBackedInstagramGraph implements InstagramGraphPort {
       externalAccountId: result.value.externalAccountId,
       username: result.value.username,
       followerCount: result.value.followerCount,
+      followingCount: result.value.followingCount ?? null,
     };
   }
 }
