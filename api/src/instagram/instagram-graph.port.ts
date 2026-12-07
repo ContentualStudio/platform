@@ -6,6 +6,7 @@ export interface InstagramGraphAccount {
   readonly externalAccountId: string;
   readonly username: string;
   readonly followerCount: number;
+  readonly followingCount?: number | null;
 }
 
 export interface FetchInstagramAccountInput {

@@ -52,6 +52,7 @@ export interface InstagramAccount {
   readonly externalAccountId: string;
   readonly username: string;
   readonly followerCount: number;
+  readonly followingCount?: number | null;
   readonly accountType: "professional" | "personal";
 }
 

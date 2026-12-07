@@ -15,6 +15,7 @@ const account = {
   externalAccountId: "ig-1",
   username: "creator",
   followerCount: 1200,
+  followingCount: 85,
   accountType: "professional" as const,
 };
 
@@ -85,6 +86,7 @@ test("the result is narrowed to the existing port's shape", async () => {
     externalAccountId: "ig-1",
     username: "creator",
     followerCount: 1200,
+    followingCount: 85,
   });
 });
 

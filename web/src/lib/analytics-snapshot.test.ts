@@ -74,3 +74,24 @@ test("a response from an api without the syncing flag reads as not syncing", () 
 
   assert.equal(parsed.syncing, false);
 });
+
+test("the response schema preserves a zero following count and accepts an older snapshot", () => {
+  const snapshot = {
+    connectedSince: "2025-10-01T12:00:00.000Z",
+    followerDeltaWeek: null,
+    followers: 975,
+    latestDay: null,
+  };
+
+  assert.equal(
+    analyticsSnapshotResponseSchema.parse({
+      connected: true,
+      snapshot: { ...snapshot, following: 0 },
+    }).snapshot?.following,
+    0,
+  );
+  assert.equal(
+    analyticsSnapshotResponseSchema.parse({ connected: true, snapshot }).snapshot?.following,
+    undefined,
+  );
+});

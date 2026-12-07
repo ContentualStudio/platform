@@ -41,6 +41,7 @@ interface AccountResponse {
   id?: string;
   username?: string;
   followers_count?: number;
+  follows_count?: number;
   account_type?: string;
 }
 
@@ -174,7 +175,7 @@ export class GraphInstagramApi implements InstagramApiPort {
 
   async fetchAccount(accessToken: string): Promise<InstagramResult<InstagramAccount>> {
     const url = this.graphUrl("/me", {
-      fields: "id,username,account_type,followers_count",
+      fields: "id,username,account_type,followers_count,follows_count",
     });
 
     const result = await instagramRequest<AccountResponse>(
@@ -196,6 +197,7 @@ export class GraphInstagramApi implements InstagramApiPort {
       externalAccountId: id,
       username,
       followerCount: result.value.followers_count ?? 0,
+      followingCount: result.value.follows_count ?? null,
       // Meta spells these BUSINESS, CREATOR, MEDIA_CREATOR and PERSONAL. Only
       // the last one is a problem for us, so anything else is professional —
       // which also means a new professional subtype does not silently read as

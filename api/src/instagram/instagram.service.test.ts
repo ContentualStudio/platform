@@ -32,7 +32,7 @@ interface FakeDbOptions {
 
 interface SnapshotDbOptions {
   liveConnection?: { connectedAt: Date } | null;
-  latestSnapshot?: { localDate: string; followerCount: number } | null;
+  latestSnapshot?: { localDate: string; followerCount: number; followingCount?: number } | null;
   previousWeekFollowerCount?: number | null;
   latestDay?: {
     localDate: string;
@@ -164,11 +164,11 @@ test("analytics snapshot reports a disconnected user without reading snapshots",
   assert.deepEqual(queries[0]?.params, [user.id, "instagram"]);
 });
 
-test("analytics snapshot returns the current followers and signed week delta", async () => {
+test("analytics snapshot returns both counts and the signed follower delta", async () => {
   const connectedAt = new Date("2025-10-01T12:00:00.000Z");
   const { service } = buildSnapshotService({
     liveConnection: { connectedAt },
-    latestSnapshot: { localDate: "2025-10-15", followerCount: 1_250 },
+    latestSnapshot: { localDate: "2025-10-15", followerCount: 1_250, followingCount: 85 },
     previousWeekFollowerCount: 1_000,
   });
 
@@ -177,6 +177,7 @@ test("analytics snapshot returns the current followers and signed week delta", a
     syncing: false,
     snapshot: {
       followers: 1_250,
+      following: 85,
       followerDeltaWeek: 250,
       connectedSince: connectedAt.toISOString(),
       latestDay: null,
@@ -221,6 +222,7 @@ test("analytics snapshot keeps the current value but shows a neutral state witho
     syncing: false,
     snapshot: {
       followers: 250,
+      following: null,
       followerDeltaWeek: null,
       connectedSince: "2025-10-01T12:00:00.000Z",
       latestDay: null,

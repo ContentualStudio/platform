@@ -10,11 +10,11 @@ import {
 import { BetterAuthUserEntity } from "../../auth/entities";
 
 // Read-only schema mirror for `migration:generate` — every write to this
-// table goes through raw SQL in InstagramService. Index and constraint names
-// match 1784730000000-PlatformConnections exactly.
+// table goes through raw SQL in InstagramService.
 @Entity({ name: "follower_snapshot" })
 @Index("UQ_follower_snapshot_day", ["userId", "platform", "localDate"], { unique: true })
 @Check("CHK_follower_snapshot_count", `"followerCount" >= 0`)
+@Check("CHK_follower_snapshot_following_count", `"followingCount" >= 0`)
 export class FollowerSnapshotEntity {
   @PrimaryGeneratedColumn("increment", { type: "bigint" })
   id!: string;
@@ -37,6 +37,9 @@ export class FollowerSnapshotEntity {
 
   @Column("integer", { name: "followerCount" })
   followerCount!: number;
+
+  @Column("integer", { name: "followingCount", nullable: true })
+  followingCount!: number | null;
 
   @Column("timestamptz", { name: "recordedAt", default: () => "now()" })
   recordedAt!: Date;

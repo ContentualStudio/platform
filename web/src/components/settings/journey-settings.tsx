@@ -419,6 +419,7 @@ export function JourneySettings({
   const bio = profile.stage1.bio?.trim();
   const region = profile.stage1.region || "Region not set";
   const followers = analytics?.snapshot?.followers ?? null;
+  const following = analytics?.snapshot?.following ?? null;
   const completed = setup?.programmeCompleted === true;
   const history: HistoryEntry[] = programme
     ? [
@@ -472,7 +473,10 @@ export function JourneySettings({
 
         <div className="min-w-[244px] min-[900px]:ml-auto">
           <div className="mb-4 flex gap-9">
-            <JourneyMetric label="Following" value={null} />
+            <JourneyMetric
+              label="Following"
+              value={following?.toLocaleString("en-US") ?? null}
+            />
             <JourneyMetric
               label="Followers"
               value={

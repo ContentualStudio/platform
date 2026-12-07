@@ -11,6 +11,7 @@ export const analyticsSnapshotResponseSchema = z
         connectedSince: z.string().min(1),
         followerDeltaWeek: z.number().int().nullable(),
         followers: z.number().int().nonnegative(),
+        following: z.number().int().nonnegative().nullable().optional(),
         // The most recent day Instagram reported account insights for. Each
         // metric is null when Instagram did not report it, never zero.
         latestDay: z
