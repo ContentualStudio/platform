@@ -36,6 +36,8 @@ jobs:
           cache: yarn
       - run: corepack enable
       - run: yarn install --immutable
+      - name: Build shared workspace packages
+        run: yarn workspace @contentual/api build:deps
       - name: Create isolated databases
         env:
           PGPASSWORD: postgres
@@ -50,9 +52,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contentual_cms_ci
           PAYLOAD_SECRET: disposable-ci-payload-secret
-        run: |
-          yarn workspace @contentual/cms build:deps
-          yarn workspace @contentual/cms migrate
+        run: yarn workspace @contentual/cms migrate
       - name: Run API tests
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contentual_ci
