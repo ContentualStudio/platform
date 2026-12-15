@@ -53,12 +53,16 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contentual_cms_ci
           PAYLOAD_SECRET: disposable-ci-payload-secret
         run: yarn workspace @contentual/cms migrate
+      - name: Type-check the API
+        run: yarn workspace @contentual/api exec tsc --noEmit
       - name: Run API tests
         env:
+          TS_NODE_TRANSPILE_ONLY: "true"
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contentual_ci
         run: yarn workspace @contentual/api test
       - name: Run API integration tests
         env:
+          TS_NODE_TRANSPILE_ONLY: "true"
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contentual_ci
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contentual_api_test
         run: yarn workspace @contentual/api test:integration
