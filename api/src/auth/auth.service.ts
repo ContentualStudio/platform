@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Request, Response as ExpressResponse } from "express";
+import type { Request, Response as ExpressResponse } from "express";
 import { Pool } from "pg";
 import { EmailService } from "../email/email.service";
 import { EmailSendResult } from "../email/email.types";
@@ -594,7 +594,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
         ? undefined
         : JSON.stringify(request.body ?? {});
 
-    return new Request(url, {
+    return new globalThis.Request(url, {
       body,
       headers,
       method,
