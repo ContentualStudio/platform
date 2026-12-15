@@ -172,12 +172,12 @@ export function ProgrammeOverview({
 
 const HOW_IT_WORKS = [
   {
-    title: "Daily Challenge Flow",
-    body: "Unlock today's challenge, watch a short tutorial, then create and post using the prompt.",
+    title: "How tasks work",
+    body: "Open your next task, watch a short tutorial, then create and post using the prompt.",
   },
   {
     title: "Win Streaks & Rewards",
-    body: "Every completed day builds your streak and moves you closer to the next badge.",
+    body: "Every completed task builds your streak and moves you closer to the next badge.",
   },
   {
     title: "Reminders & Guidance",
@@ -295,7 +295,7 @@ function expectations(programme: Programme): string[] {
   if (sentences.length > 0) return sentences;
 
   const fallback = [
-    programme.id === "first-take" ? "One task per available day" : programme.durationLabel ? `${programme.durationLabel} of short daily tasks` : null,
+    programme.id === "first-take" ? `${programme.durationDays} tasks over about 4–5 weeks` : null,
     ...programme.features.slice(0, 2).map((feature) => feature.label),
   ].filter((item): item is string => Boolean(item));
 

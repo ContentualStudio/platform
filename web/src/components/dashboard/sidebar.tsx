@@ -14,13 +14,16 @@ import {
 import { UpgradeNudge } from "@/components/billing/upgrade-nudge";
 import { useTheme } from "@/components/theme/theme-provider";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { showDeferredLaunchFeatures } from "@/lib/launch-visibility";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/dashboard", icon: HomeNavIcon, label: "Home" },
   { href: "/programs", icon: ProgramsNavIcon, label: "Programs" },
   { href: "/analytics", icon: AnalyticsNavIcon, label: "Analytics" },
-  { href: "/planning", icon: PlanningNavIcon, label: "Planning" },
+  ...(showDeferredLaunchFeatures
+    ? [{ href: "/planning", icon: PlanningNavIcon, label: "Planning" }]
+    : []),
   { href: "/studio", icon: StudioNavIcon, label: "Studio" },
 ];
 

@@ -595,8 +595,8 @@ export function DailyCockpitDashboard({
         </p>
         <p className="mt-1 text-xs text-muted">
           {nextTask
-            ? `Unlocks on day ${dayNumberOf(nextTask)}`
-            : "You have reached the final day."}
+            ? `Task ${dayNumberOf(nextTask)} of ${progress.totalDays}`
+            : "You have reached the final task."}
         </p>
         {/* The planning surface: this card names one day, the week-ahead
             view names the next six. */}
@@ -723,7 +723,7 @@ function DayButton({
     <button
       aria-current={isToday ? "date" : undefined}
       aria-label={`${day.weekdayLabel} ${day.dayOfMonth}${
-        day.dayNumber ? `, day ${day.dayNumber}` : ""
+        day.dayNumber ? `, task ${day.dayNumber}` : ""
       }, ${dayLabel}${isToday ? ", today" : `, ${statusLabel}`}`}
       className={cn(
         "flex h-17 min-w-0 flex-col items-center justify-center gap-px rounded-[18px] border-0 transition-[transform,background,color,box-shadow] duration-200",

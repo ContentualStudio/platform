@@ -224,10 +224,10 @@ const taskSources: TaskSource[] = [
     openingLine:
       "Before you make anything, understand the platform you are making it for. Most beginners skip this. Do not.",
     instruction:
-      "Complete The Studio module: Platform Literacy 101. Two lessons. After both lessons write down three observations about your platform in your Planning notes. What does it reward. What does it punish. What does the content that performs best have in common.",
+      "Complete The Studio module: Platform Literacy 101. Two lessons. After both lessons write down three observations about your platform in your own notes. What does it reward. What does it punish. What does the content that performs best have in common.",
     whyItMatters:
-      "Making content for a platform you do not understand is like cooking a meal without knowing who you are feeding. The platform has specific rules about what gets seen and what does not. Knowing those rules before Day 2 means every decision from here is informed, not guessed.",
-    output: "Three written observations about your platform saved in Planning notes.",
+      "Making content for a platform you do not understand is like cooking a meal without knowing who you are feeding. The platform has specific rules about what gets seen and what does not. Knowing those rules before Task 2 means every decision from here is informed, not guessed.",
+    output: "Three written observations about your platform saved in your own notes.",
     pausePrompt:
       "None on Protect days. The lesson and observation exercise is the reflection.",
   },
@@ -245,10 +245,10 @@ const taskSources: TaskSource[] = [
     openingLine:
       "Before you film anything, you need to know what you stand for. Not in a grand philosophical way. Just one sentence that answers three questions.",
     instruction:
-      "Answer these three questions in writing. What do you make. Who is it for. Why does it matter to them. Then combine your three answers into one sentence. That sentence is your content compass. Save it as a card in your Planning section. It does not change until this programme ends.",
+      "Answer these three questions in writing. What do you make. Who is it for. Why does it matter to them. Then combine your three answers into one sentence. That sentence is your content compass. Save it in your own notes. It does not change until this programme ends.",
     whyItMatters:
       "Every content decision you make from here gets easier when you have this sentence. It is a filter. Without it every idea looks equally valid and you will freeze every time you try to plan.",
-    output: "One sentence saved as a Content Compass Card in the Planning section.",
+    output: "One sentence saved as a Content Compass Card in your own notes.",
     pausePrompt:
       "Could you talk about this topic for the next six months without running out of things to say?",
   },
@@ -266,11 +266,11 @@ const taskSources: TaskSource[] = [
     openingLine:
       "Your compass tells you the direction. Your pillars are the three lanes you drive in.",
     instruction:
-      "Based on your content compass, define three content pillars. Every piece of content you make in this programme sits inside one of them. Rules: no pillar broader than two words. Each pillar specific enough that a stranger could look at your content and know which pillar it belongs to. Save all three as your Pillars Board in Planning alongside your Compass Card.",
+      "Based on your content compass, define three content pillars. Every piece of content you make in this programme sits inside one of them. Rules: no pillar broader than two words. Each pillar specific enough that a stranger could look at your content and know which pillar it belongs to. Save all three alongside your content compass in your own notes.",
     whyItMatters:
       "Pillars stop you from jumping all over the place, which is one of the fastest ways to confuse an algorithm and lose an audience. They also give you a content planning shortcut: when you sit down to plan a batch you do not start from zero, you start from three.",
     output:
-      "Three content pillars saved in the Pillars Board in Planning. Named, described in one sentence each.",
+      "Three content pillars saved alongside your content compass. Named, described in one sentence each.",
     pausePrompt:
       "If someone followed you only for Pillar 1, would they still find Pillars 2 and 3 relevant to their life?",
   },
@@ -290,9 +290,9 @@ const taskSources: TaskSource[] = [
     instruction:
       "Complete The Studio module: Hooks, Storytelling and Your First Take. Three lessons. After all three lessons: film two practice hooks back to back on camera using a different hook formula for each take. Watch both back immediately and score each against the four-point framework: Hook, Clarity, Energy, Finish. For every Not Yet write one sentence on what you would change. This footage stays private. It never leaves the app.",
     whyItMatters:
-      "The first time most people hear their own voice on camera they are so distracted by how they sound that they cannot evaluate anything useful. Getting that shock out of the way privately means your Day 6 filming session is a second exposure, not a first. Second exposures are dramatically less frightening.",
+      "The first time most people hear their own voice on camera they are so distracted by how they sound that they cannot evaluate anything useful. Getting that shock out of the way privately means your Task 6 filming session is a second exposure, not a first. Second exposures are dramatically less frightening.",
     output:
-      "Two practice tapes scored against four-point framework. Notes saved in Planning. Footage stored privately in app vault. Never published.",
+      "Two practice tapes scored against four-point framework. Notes saved in your own notes. Footage stored privately in app vault. Never published.",
     pausePrompt:
       "None on Protect days. The practice tape and self-review is the reflection.",
   },
@@ -314,8 +314,8 @@ const taskSources: TaskSource[] = [
     whyItMatters:
       "Creators who script before they film produce content that is more structured, more watchable, and faster to edit. You are not writing a performance script. You are writing a map. You know every turning before the journey starts.",
     output:
-      "Three script skeletons saved in Planning. One per pillar. Using the Studio script template.",
-    pausePrompt: "Which of the three scripts excites you most to film? Start with that one tomorrow.",
+      "Three script skeletons saved in your own notes. One per pillar. Using the Studio script template.",
+    pausePrompt: "Which of the three scripts excites you most to film? Start with that one in your next filming session.",
   },
   {
     dayNumber: 6,
@@ -327,15 +327,15 @@ const taskSources: TaskSource[] = [
     publishSlot: false,
     postNumber: null,
     objective:
-      "Film all three Batch One pieces back to back in one session using the Day 5 scripts.",
+      "Film all three Batch One pieces back to back in one session using the Task 5 scripts.",
     openingLine:
       "Filming day. This is the first time you film with a real hook, a real structure, and a real sense of who you are making this for. That is a different thing to just turning the camera on.",
     instruction:
-      "Set up your filming space. Check lighting and background are consistent across all three pieces. Start with the script that excited you most on Day 5. Film all three pieces back to back. Do not stop to edit. Do not review footage between takes. One session. Three pieces. Multiple takes are fine. The goal is footage you can work with, not a perfect performance. Do not edit today.",
+      "Set up your filming space. Check lighting and background are consistent across all three pieces. Start with the script that excited you most on Task 5. Film all three pieces back to back. Do not stop to edit. Do not review footage between takes. One session. Three pieces. Multiple takes are fine. The goal is footage you can work with, not a perfect performance. Do not edit today.",
     whyItMatters:
       "Batching keeps creative energy consistent across all three pieces. If you film one piece today and one next week they will feel like they come from two different people. One session, same energy, same setup, same voice.",
-    output: "Three pieces of footage filmed and saved. Ready for Day 7 self-review.",
-    pausePrompt: "What felt different about filming with a script compared to the practice takes on Day 4?",
+    output: "Three pieces of footage filmed and saved. Ready for Task 7 self-review.",
+    pausePrompt: "What felt different about filming with a script compared to the practice takes on Task 4?",
   },
   {
     dayNumber: 7,
@@ -351,11 +351,11 @@ const taskSources: TaskSource[] = [
     openingLine:
       "Two things happen today. You review what you made. Then you put the best one out into the world. The review comes first. Do not rush it to get to the publish.",
     instruction:
-      "Part one: Watch each of your three Batch One pieces back once in full without stopping. Score each against the four-point framework: Hook, Clarity, Energy, Finish. For every Not Yet write one sentence on what you would change. Pick your strongest piece. Save review notes in Planning. Part two: Take your strongest piece. Light edit only - cut dead air at start and end, add captions if your platform uses them. Write your caption or title using a hook formula from Day 4. Publish it. Do not go back and change it after it goes live.",
+      "Part one: Watch each of your three Batch One pieces back once in full without stopping. Score each against the four-point framework: Hook, Clarity, Energy, Finish. For every Not Yet write one sentence on what you would change. Pick your strongest piece. Save review notes in your own notes. Part two: Take your strongest piece. Light edit only - cut dead air at start and end, add captions if your platform uses them. Write your caption or title using a hook formula from Task 4. Publish it. Do not go back and change it after it goes live.",
     whyItMatters:
       "The self-review is not a hurdle before the publish. It is the coaching step that makes the publish intentional. You are not posting and hoping. You are posting with a specific piece you chose for a specific reason. That is already different to how most beginners operate.",
     output:
-      "Self-review notes for all three pieces saved in Planning. Live Post 1 published. Publish timestamp logged in app.",
+      "Self-review notes for all three pieces saved in your own notes. Live Post 1 published. Publish timestamp logged in app.",
     pausePrompt: "How did hitting publish actually feel compared to how you imagined it would?",
   },
   {
@@ -368,14 +368,14 @@ const taskSources: TaskSource[] = [
     publishSlot: false,
     postNumber: null,
     objective:
-      "Before tomorrow's research module, understand what you are looking for and why. Set up your research environment.",
+      "Before the next research module, understand what you are looking for and why. Set up your research environment.",
     openingLine:
       "Tomorrow you learn how to research your niche properly. Today you prepare so the lesson lands with context rather than theory.",
     instruction:
-      "Open your platform and spend 20 minutes consuming content in your niche as a creator, not a viewer. Do not scroll passively. Pay attention to what stops you. What hooks make you watch past the first three seconds. Note three pieces that made you think: I wish I had made that. Save the links in your Planning notes with one word on why each one caught you. This pre-research activates the right questions before the module tomorrow.",
+      "Open your platform and spend 20 minutes consuming content in your niche as a creator, not a viewer. Do not scroll passively. Pay attention to what stops you. What hooks make you watch past the first three seconds. Note three pieces that made you think: I wish I had made that. Save the links in your own notes with one word on why each one caught you. This pre-research activates the right questions before the next module.",
     whyItMatters:
-      "Learning about research techniques is twice as effective when you already have a specific question the research is trying to answer. Day 8 gives you that question before Day 9 gives you the method.",
-    output: "Three content examples saved in Planning with one-word observation each. Ready for Day 9 module.",
+      "Learning about research techniques is twice as effective when you already have a specific question the research is trying to answer. Task 8 gives you that question before Task 9 gives you the method.",
+    output: "Three content examples saved in your own notes with one-word observation each. Ready for Task 9 module.",
     pausePrompt: "What is the one thing those three pieces had in common that made you stop scrolling?",
   },
   {
@@ -392,11 +392,11 @@ const taskSources: TaskSource[] = [
     openingLine:
       "The creators who grow consistently are not just creative. They are also researchers. Today you learn how to do both.",
     instruction:
-      "Complete The Studio module: Finding What Works in Your Niche. Two lessons. After both lessons: open your platform and find five pieces of content in your niche that performed significantly better than average for that creator at a similar stage to you. Write down the topic, the hook opening, and one thing you think made it work. Save as your Niche Research List in Planning. This list feeds your Batch Two planning on Day 10. Then publish Live Post 2: take your second Batch One piece, edit lightly, apply one improvement from today's research to the caption or hook, and publish.",
+      "Complete The Studio module: Finding What Works in Your Niche. Two lessons. After both lessons: open your platform and find five pieces of content in your niche that performed significantly better than average for that creator at a similar stage to you. Write down the topic, the hook opening, and one thing you think made it work. Save as your Niche Research List in your own notes. This list feeds your Batch Two planning on Task 10. Then publish Live Post 2: take your second Batch One piece, edit lightly, apply one improvement from today's research to the caption or hook, and publish.",
     whyItMatters:
       "Most beginners create from instinct alone. That is fine at the start but it is slow. Researching what works in your niche gives you a shortcut: proven hook formats, proven topic angles, proven structures already tested by the algorithm. You are not copying. You are learning from evidence.",
     output:
-      "Niche Research List saved in Planning. Five content examples with topic, hook, and one observation each. Live Post 2 published.",
+      "Niche Research List saved in your own notes. Five content examples with topic, hook, and one observation each. Live Post 2 published.",
     pausePrompt: "None on Protect days. The research output is the reflection.",
   },
   {
@@ -413,11 +413,11 @@ const taskSources: TaskSource[] = [
     openingLine:
       "Planning day. You are building Batch Two today and you are not starting from a blank canvas. You have three pillars, a niche research list, and two published posts worth of experience behind you.",
     instruction:
-      "Plan five new pieces of content for Batch Two. At least two pieces should be directly inspired by proven hook formats from your Day 9 research. One piece per pillar minimum. Write a script skeleton for each piece using the four-element structure. Hook, setup, main point, close. Half a page per script. Save all five in Planning. Then publish Live Post 3: take your third Batch One piece, edit lightly, apply one improvement from Day 9 research to caption or hook, and publish.",
+      "Plan five new pieces of content for Batch Two. At least two pieces should be directly inspired by proven hook formats from your Task 9 research. One piece per pillar minimum. Write a script skeleton for each piece using the four-element structure. Hook, setup, main point, close. Half a page per script. Save all five in your own notes. Then publish Live Post 3: take your third Batch One piece, edit lightly, apply one improvement from Task 9 research to caption or hook, and publish.",
     whyItMatters:
       "Planning and publishing on the same day works here because publishing requires a light edit and caption write only. The creative load is planning, not production. You are thinking and publishing, not filming and publishing.",
-    output: "Five Batch Two scripts saved in Planning. Live Post 3 published.",
-    pausePrompt: "How is planning content today different from how you planned it on Day 5?",
+    output: "Five Batch Two scripts saved in your own notes. Live Post 3 published.",
+    pausePrompt: "How is planning content today different from how you planned it on Task 5?",
   },
   {
     dayNumber: 11,
@@ -429,11 +429,11 @@ const taskSources: TaskSource[] = [
     publishSlot: false,
     postNumber: null,
     objective:
-      "Film all five Batch Two pieces in one session using the scripts from Day 10. Allow two hours.",
+      "Film all five Batch Two pieces in one session using the scripts from Task 10. Allow two hours.",
     openingLine:
-      "Filming day. Five pieces today. That is more than last time. You have done this before though. The session will feel faster than Day 6 because you know the process now.",
+      "Filming day. Five pieces today. That is more than last time. You have done this before though. The session will feel faster than Task 6 because you know the process now.",
     instruction:
-      "LONGER SESSION TODAY: Block out two hours. Set up your filming space exactly as you did for Batch One. Same background, same lighting. Film all five pieces back to back using your Day 10 scripts. Multiple takes are fine. Keep moving forward. Do not stop to review footage between takes. When you are done save all footage. Do not edit today.",
+      "LONGER SESSION TODAY: Block out two hours. Set up your filming space exactly as you did for Batch One. Same background, same lighting. Film all five pieces back to back using your Task 10 scripts. Multiple takes are fine. Keep moving forward. Do not stop to review footage between takes. When you are done save all footage. Do not edit today.",
     whyItMatters:
       "Five pieces in one session is not too many. It is efficient. Every piece you make in this session costs you the same setup time. Filming one piece at a time means doing that setup 15 times over the programme instead of three. Batching is the professional workflow.",
     output: "Five Batch Two pieces filmed and saved. Ready for editing across Days 14 and beyond.",
@@ -452,10 +452,10 @@ const taskSources: TaskSource[] = [
     openingLine:
       "Data day. Not analysis day. Not conclusion day. Just the first time you open the dashboard and look at what is there.",
     instruction:
-      "Open your analytics dashboard. Find three numbers only for each published post: total views or plays, watch time percentage or average view duration, and your top engagement action. Write all three numbers down for each post in Planning notes. Do not compare yourself to other creators. Do not judge the numbers as good or bad. You do not have enough posts yet to draw meaningful conclusions. Then publish Live Post 4: take your first Batch Two piece, edit lightly using hook formula from Day 4 for caption, and publish.",
+      "Open your analytics dashboard. Find three numbers only for each published post: total views or plays, watch time percentage or average view duration, and your top engagement action. Write all three numbers down for each post in your own notes. Do not compare yourself to other creators. Do not judge the numbers as good or bad. You do not have enough posts yet to draw meaningful conclusions. Then publish Live Post 4: take your first Batch Two piece, edit lightly using hook formula from Task 4 for caption, and publish.",
     whyItMatters:
       "Avoiding your analytics does not make the numbers better. It just means you are making decisions without information. The sooner you get comfortable looking at data, the sooner the data becomes useful.",
-    output: "Analytics notes for Posts 1 to 3 saved in Planning. Live Post 4 published.",
+    output: "Analytics notes for Posts 1 to 3 saved in your own notes. Live Post 4 published.",
     pausePrompt:
       "Looking at the three posts side by side, is there any difference in the numbers you can point to a specific decision to explain?",
   },
@@ -472,10 +472,10 @@ const taskSources: TaskSource[] = [
     openingLine:
       "You can make the best piece of content in your niche and nobody will see it if the packaging is wrong. Today you learn the packaging.",
     instruction:
-      "Complete The Studio module: Packaging Your Content. Two lessons covering how thumbnails and titles work on long-form platforms and how captions and on-screen text work on short-form platforms. After both lessons: go back to one of your published posts and rewrite the caption or title using a technique from today. Note in Planning whether it changes performance over the next 48 hours. Then publish Live Post 5: take your second Batch Two piece, apply the packaging technique you just learned before publishing.",
+      "Complete The Studio module: Packaging Your Content. Two lessons covering how thumbnails and titles work on long-form platforms and how captions and on-screen text work on short-form platforms. After both lessons: go back to one of your published posts and rewrite the caption or title using a technique from today. Note in your own notes whether it changes performance over the next 48 hours. Then publish Live Post 5: take your second Batch Two piece, apply the packaging technique you just learned before publishing.",
     whyItMatters:
       "Packaging is the difference between content that gets clicked and content that gets ignored. Same piece, different title or thumbnail, completely different performance. You are applying what you learn the same day you learn it. That is when knowledge becomes skill.",
-    output: "One existing post updated with improved packaging. Live Post 5 published with packaging applied. Notes on changes saved in Planning.",
+    output: "One existing post updated with improved packaging. Live Post 5 published with packaging applied. Notes on changes saved in your own notes.",
     pausePrompt: "None on Protect days. The packaging application is the reflection.",
   },
   {
@@ -487,10 +487,10 @@ const taskSources: TaskSource[] = [
     timeEstimateMinutes: 90,
     publishSlot: false,
     postNumber: null,
-    objective: "Edit three pieces from Batch Two. Apply packaging techniques from Day 13 to all three. Save ready for publishing in Phase 3.",
+    objective: "Edit three pieces from Batch Two. Apply packaging techniques from Task 13 to all three. Save ready for publishing in Phase 3.",
     openingLine: "Edit session. Three pieces today. Getting them ready now means no scramble later in Phase 3.",
     instruction:
-      "Edit three pieces from Batch Two. Apply what you learned about packaging on Day 13 to all three: titles or captions using a proven hook format, thumbnails if your platform uses them, captions or on-screen text if relevant. Do not over-edit. Cut dead air. Tighten pacing. Add captions. Save all three pieces as ready to publish.",
+      "Edit three pieces from Batch Two. Apply what you learned about packaging on Task 13 to all three: titles or captions using a proven hook format, thumbnails if your platform uses them, captions or on-screen text if relevant. Do not over-edit. Cut dead air. Tighten pacing. Add captions. Save all three pieces as ready to publish.",
     whyItMatters:
       "Having three edited pieces sitting ready means Phase 3 never starts from zero. You are banking effort today that pays off across Days 15 to 19.",
     output: "Three Batch Two pieces edited, packaged, and saved ready to publish as Live Posts 6, 7 and 8.",
@@ -509,10 +509,10 @@ const taskSources: TaskSource[] = [
     openingLine:
       "Data literacy day. Not because the numbers are everything. Because knowing which numbers to look at means you stop being distracted by the ones that do not matter yet.",
     instruction:
-      "Complete The Studio module: Reading Your Numbers Without Panicking. Two lessons. After both lessons: open your analytics and identify your best performing post based on the primary metric for your platform. Write one sentence in Planning explaining why you think that post outperformed the others. One sentence. Specificity matters more than length. Then publish Live Post 6: this is the first of the three Batch Two pieces you edited on Day 14. Light check on caption then publish.",
+      "Complete The Studio module: Reading Your Numbers Without Panicking. Two lessons. After both lessons: open your analytics and identify your best performing post based on the primary metric for your platform. Write one sentence in your own notes explaining why you think that post outperformed the others. One sentence. Specificity matters more than length. Then publish Live Post 6: this is the first of the three Batch Two pieces you edited on Task 14. Light check on caption then publish.",
     whyItMatters:
       "Most beginner creators look at the wrong numbers and draw the wrong conclusions. This lesson teaches you what to look for first so the data becomes useful rather than anxiety-inducing.",
-    output: "One sentence in Planning explaining what made the best performing post work. Live Post 6 published.",
+    output: "One sentence in your own notes explaining what made the best performing post work. Live Post 6 published.",
     pausePrompt: "None on Protect days. The analytics observation is the reflection.",
   },
   {
@@ -524,13 +524,13 @@ const taskSources: TaskSource[] = [
     timeEstimateMinutes: 45,
     publishSlot: false,
     postNumber: null,
-    objective: "Review all published posts using the analytics framework from Day 15. Find the pattern. Do not plan anything today.",
+    objective: "Review all published posts using the analytics framework from Task 15. Find the pattern. Do not plan anything today.",
     openingLine: "Audit day. You are a coach watching their own training footage. The job is to see clearly, not to judge.",
     instruction:
-      "Open your analytics and look at all published posts. For each post write three things in Planning: the hook you used, the view or play count, and one thing you would change if you made it again today. Then rank all posts from strongest to weakest based on your primary metric. At the bottom write one sentence completing this statement: my strongest post worked because it had something my weakest post did not, and that thing was blank. Do not plan your next batch today. Just look and think.",
+      "Open your analytics and look at all published posts. For each post write three things in your own notes: the hook you used, the view or play count, and one thing you would change if you made it again today. Then rank all posts from strongest to weakest based on your primary metric. At the bottom write one sentence completing this statement: my strongest post worked because it had something my weakest post did not, and that thing was blank. Do not plan your next batch today. Just look and think.",
     whyItMatters:
-      "The gap between Day 15 and today is intentional. Day 15 introduces the framework. Today you apply it. There is a full day between seeing the data and acting on it because insight takes time to form. Acting on data the same day you see it usually produces reactive decisions rather than informed ones.",
-    output: "Full content audit saved in Planning. All posts ranked. One insight sentence written.",
+      "The gap between Task 15 and today is intentional. Task 15 introduces the framework. Today you apply it. Taking a break between seeing the data and acting on it gives the insight time to form. Acting on data the same day you see it usually produces reactive decisions rather than informed ones.",
+    output: "Full content audit saved in your own notes. All posts ranked. One insight sentence written.",
     pausePrompt: "What pattern do you see across your top three posts that was not visible when you looked at each one individually?",
   },
   {
@@ -542,14 +542,14 @@ const taskSources: TaskSource[] = [
     timeEstimateMinutes: 75,
     publishSlot: true,
     postNumber: 7,
-    objective: "Use your Day 16 audit to plan seven new pieces. At least three must be data-informed iterations of your strongest posts.",
+    objective: "Use your Task 16 audit to plan seven new pieces. At least three must be data-informed iterations of your strongest posts.",
     openingLine: "Planning day. But this time you are not planning from instinct or from a research list alone. You are planning from your own data. That is a different and more powerful thing.",
     instruction:
-      "Based on your Day 16 content audit, plan seven new pieces for Batch Three. Rules: at least three pieces must directly iterate on your strongest posts using the double-down principle. Keep the topic and change the format or angle. Keep the format and adjust the depth of the value. Or keep the topic and format and rewrite the hook. The remaining four pieces can be planned from your pillars and niche research as usual. Write a script skeleton for all seven using the four-element structure. Save all in Planning. Then publish Live Post 7: this is the second of the three Batch Two pieces edited on Day 14.",
+      "Based on your Task 16 content audit, plan seven new pieces for Batch Three. Rules: at least three pieces must directly iterate on your strongest posts using the double-down principle. Keep the topic and change the format or angle. Keep the format and adjust the depth of the value. Or keep the topic and format and rewrite the hook. The remaining four pieces can be planned from your pillars and niche research as usual. Write a script skeleton for all seven using the four-element structure. Save all in your own notes. Then publish Live Post 7: this is the second of the three Batch Two pieces edited on Task 14.",
     whyItMatters:
       "Iterating on what has already worked is not repetition. It is how every experienced creator grows. You are taking a proven signal and asking what else it can teach you.",
-    output: "Seven Batch Three scripts saved in Planning. At least three are data-informed iterations. Live Post 7 published.",
-    pausePrompt: "How different does planning feel now that you have real data and a research list to work from compared to Day 5?",
+    output: "Seven Batch Three scripts saved in your own notes. At least three are data-informed iterations. Live Post 7 published.",
+    pausePrompt: "How different does planning feel now that you have real data and a research list to work from compared to Task 5?",
   },
   {
     dayNumber: 18,
@@ -563,10 +563,10 @@ const taskSources: TaskSource[] = [
     objective: "Film all seven Batch Three pieces in one session. Allow two and a half hours.",
     openingLine: "Your biggest filming day. Seven pieces. Block out two and a half hours. You have done this twice before. The process is familiar. The only variable today is execution.",
     instruction:
-      "LONGER SESSION TODAY: Block out two and a half hours. Set up your filming space. Same setup as previous batches for visual consistency. Film all seven pieces in sequence using your Day 17 scripts. Take as many takes as needed on each piece. Keep moving forward. Do not review footage between pieces. When you are done, save all footage.",
+      "LONGER SESSION TODAY: Block out two and a half hours. Set up your filming space. Same setup as previous batches for visual consistency. Film all seven pieces in sequence using your Task 17 scripts. Take as many takes as needed on each piece. Keep moving forward. Do not review footage between pieces. When you are done, save all footage.",
     whyItMatters: "Seven pieces in one session means content ready to publish for weeks after this programme ends. That is the system working exactly as designed.",
     output: "Seven Batch Three pieces filmed and saved.",
-    pausePrompt: "How long did this session take compared to your Day 6 Batch One session?",
+    pausePrompt: "How long did this session take compared to your Task 6 Batch One session?",
   },
   {
     dayNumber: 19,
@@ -577,12 +577,12 @@ const taskSources: TaskSource[] = [
     timeEstimateMinutes: 45,
     publishSlot: true,
     postNumber: 8,
-    objective: "Learn how to build a simple weekly content workflow. Map your own sustainable system in the Planning section.",
-    openingLine: "Today you build the thing that makes everything you have learned in this programme last beyond Day 21.",
+    objective: "Learn how to build a simple weekly content workflow. Map your own sustainable system in your own notes.",
+    openingLine: "Today you build the thing that makes everything you have learned in this programme last beyond Task 21.",
     instruction:
-      "Complete The Studio module: Building Your Content System. Two lessons covering how to design a simple weekly content workflow and how to schedule and space your published content for maximum consistency. After both lessons: map your own one-page weekly content schedule in the Planning section. Include your planned posting days, your batch session day each month, your research day, and your analytics check day. This schedule should be realistic for your actual life, not aspirational. Then publish Live Post 8: this is the third of the three Batch Two pieces edited on Day 14. Edit lightly if needed and publish.",
+      "Complete The Studio module: Building Your Content System. Two lessons covering how to design a simple weekly content workflow and how to schedule and space your published content for maximum consistency. After both lessons: map your own one-page weekly content schedule in your own notes. Include your planned posting days, your batch session day each month, your research day, and your analytics check day. This schedule should be realistic for your actual life, not aspirational. Then publish Live Post 8: this is the third of the three Batch Two pieces edited on Task 14. Edit lightly if needed and publish.",
     whyItMatters: "A system is what separates creators who sustain from creators who burn out. Without a system every week starts from scratch. With a system the creative energy goes into the content, not the logistics.",
-    output: "One-page weekly content schedule saved in Planning. Live Post 8 published.",
+    output: "One-page weekly content schedule saved in your own notes. Live Post 8 published.",
     pausePrompt: "None on Protect days. The system map is the reflection.",
   },
   {
@@ -595,12 +595,12 @@ const taskSources: TaskSource[] = [
     publishSlot: false,
     postNumber: null,
     objective: "Edit five pieces from Batch Three. Apply all packaging knowledge. These become your programme finale posts and your ongoing bank.",
-    openingLine: "Last big edit session. Five pieces today. Two go live tomorrow. Three stay in the bank for after the programme ends.",
+    openingLine: "Last big edit session. Five pieces today. Two go live in the final two tasks. Three stay in the bank for after the programme ends.",
     instruction:
       "LONGER SESSION TODAY: Block out two hours. Select your five strongest pieces from Batch Three based on script quality and instinct from the filming session. Edit all five: cut dead air, tighten pacing, add captions, write titles or captions using proven hook formats, add thumbnails if your platform uses them. Apply the full packaging process to all five. The remaining two Batch Three pieces stay unedited in your content bank, filed and labelled clearly.",
-    whyItMatters: "Ending this programme with two unedited pieces already filmed and five edited pieces ready means the week after Day 21 has no pressure and no blank canvas. You already know what you are posting and you already have the footage.",
+    whyItMatters: "Ending this programme with two unedited pieces already filmed and five edited pieces ready means the week after Task 21 has no pressure and no blank canvas. You already know what you are posting and you already have the footage.",
     output: "Five Batch Three pieces fully edited and ready. Two pieces saved unedited in content bank. Clearly labelled.",
-    pausePrompt: "Compare this edit session to your Day 7 edit when you published your first post. What do you know now that you had no idea about then?",
+    pausePrompt: "Compare this edit session to your Task 7 edit when you published your first post. What do you know now that you had no idea about then?",
   },
 ];
 
@@ -621,11 +621,11 @@ const day21Tasks: FirstTakeTaskSpec[] = [
     objective: "Write your own 30-day content plan and publish your ninth post.",
     openingLine: "Last day. First, write down what comes next in your own words.",
     instruction:
-      "Write your 30-day forward plan in the Planning section. Cover six things: your content compass in your own words, your three pillars with one sentence on each, your weekly posting rhythm with specific days, your next batch date within the next four weeks, your one metric to track for the next 30 days, and one creative goal to achieve by Day 52. Then publish Live Post 9, one of the five Batch Three pieces you edited on Day 20. Apply full packaging before publishing.",
+      "Write your 30-day forward plan in your own notes. Cover six things: your content compass in your own words, your three pillars with one sentence on each, your weekly posting rhythm with specific days, your next batch date within the next four weeks, your one metric to track for the next 30 days, and one creative goal to achieve by the end of the next 30 days. Then publish Live Post 9, one of the five Batch Three pieces you edited on Task 20. Apply full packaging before publishing.",
     whyItMatters:
       "The 30-day forward plan converts the programme from a closed experience into an ongoing practice. Writing it before the finale publish turns the end of the programme into a deliberate next step.",
-    output: "30-day forward plan saved in Planning. Live Post 9 published.",
-    pausePrompt: "Optional: What is the one thing you know now that you wish you had known on Day 1?",
+    output: "30-day forward plan saved in your own notes. Live Post 9 published.",
+    pausePrompt: "Optional: What is the one thing you know now that you wish you had known on Task 1?",
     sourceReference: `${SOURCE_WORKBOOK}, Task Copy row 21 (split 1 of 2)`,
   },
   {
@@ -644,11 +644,11 @@ const day21Tasks: FirstTakeTaskSpec[] = [
     objective: "Publish your tenth post and complete the First Take programme.",
     openingLine: "The plan is written. Now send off the programme with the final post.",
     instruction:
-      "Publish Live Post 10, one of the five Batch Three pieces you edited on Day 20. Edit any final details, apply full packaging, and publish. Mark the programme complete in the app.",
+      "Publish Live Post 10, one of the five Batch Three pieces you edited on Task 20. Edit any final details, apply full packaging, and publish. Mark the programme complete in the app.",
     whyItMatters:
       "The two finale posts mark the end of the programme with momentum rather than a passive stop. You started this programme having never posted with intention. You finish it having published ten times and written your own plan for what comes next.",
     output: "Live Post 10 published. Programme marked complete in app.",
-    pausePrompt: "Optional: What is the one thing you know now that you wish you had known on Day 1?",
+    pausePrompt: "Optional: What is the one thing you know now that you wish you had known on Task 1?",
     sourceReference: `${SOURCE_WORKBOOK}, Task Copy row 21 (split 2 of 2)`,
   },
 ];
@@ -674,7 +674,7 @@ export const firstTakeV11Manifest: FirstTakeV11Manifest = {
     difficulty: "easy",
     track: "starter",
     expectations:
-      "Complete Beginner. Never posted with intention. Zero to two accidental posts maximum. Expect 30 to 150 minutes per day. The first real filming session is Day 6, the first live publish is Day 7, and the programme ends with ten published posts and a 30-day forward plan. Anyone who has posted consistently for more than four weeks should use 30-Day Foundations instead.",
+      "Complete Beginner. Never posted with intention. Zero to two accidental posts maximum. First Take has 21 tasks and typically takes about 4–5 weeks. Allow 30 to 150 minutes per task. The first real filming session is Task 6, the first live publish is Task 7, and the programme ends with ten published posts and a 30-day forward plan. Anyone who has posted consistently for more than four weeks should use 30-Day Foundations instead.",
     ctaText: "Start First Take",
     sourceReference: `${SOURCE_DOC}, What This Programme Is and Who This Programme Is For`,
   },
@@ -751,7 +751,7 @@ export const firstTakeV11Manifest: FirstTakeV11Manifest = {
       order: 6,
       dayNumber: 19,
       overview:
-        "Final module in First Take. It teaches a simple, sustainable weekly content workflow, formalises the batch production model used throughout the programme, and produces the weekly schedule that feeds into the Day 21 forward plan.",
+        "Final module in First Take. It teaches a simple, sustainable weekly content workflow, formalises the batch production model used throughout the programme, and produces the weekly schedule that feeds into the Task 21 forward plan.",
       lessons: [
         { slug: "designing-your-weekly-workflow", order: 1 },
         { slug: "scheduling-and-spacing-content", order: 2 },
@@ -943,7 +943,7 @@ export const firstTakeV11Manifest: FirstTakeV11Manifest = {
     {
       slug: "30-day-forward-plan-template",
       title: "30-Day Forward Plan Template",
-      description: "Six sections: compass, pillars, weekly rhythm, next batch date, one metric, and one creative goal by Day 52.",
+      description: "Six sections: compass, pillars, weekly rhythm, next batch date, one metric, and one creative goal for the next 30 days.",
       referencedDays: [21],
       lessonSlug: "scheduling-and-spacing-content",
       sourceReference: `${SOURCE_WORKBOOK}, Templates Required row 7`,

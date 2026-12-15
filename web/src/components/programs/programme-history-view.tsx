@@ -297,7 +297,7 @@ function HistoryRowContent({
           {entry.completionPercent}%
         </strong>
         <span className="text-xs font-semibold text-muted">
-          {entry.completedDays} of {entry.durationDays} days
+          {entry.completedDays} of {entry.durationDays} complete
         </span>
       </span>
     </>

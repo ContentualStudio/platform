@@ -237,7 +237,7 @@ function experienceLabel(level: string) {
 const HOW_IT_WORKS: { title: string; summary: string; points: string[] }[] = [
   {
     title: "Daily Challenge Flow",
-    summary: "A simple daily loop that keeps you creating without overthinking.",
+    summary: "A simple routine that keeps you creating without overthinking.",
     points: [
       "Unlock today's challenge.",
       "Watch a short 1-2 min tutorial.",
@@ -248,7 +248,7 @@ const HOW_IT_WORKS: { title: string; summary: string; points: string[] }[] = [
   {
     title: "Win Streaks & Rewards",
     summary:
-      "Consistency compounds - every completed day builds momentum and unlocks rewards.",
+      "Consistency compounds - every completed task builds momentum and unlocks rewards.",
     points: [
       "Badges for every completed challenge.",
       "Streak milestones as your run grows.",
@@ -291,7 +291,7 @@ function WelcomeContent({
           title="Duration"
         />
         <FactTile
-          body={programme.id === "first-take" ? "One task per available day, with guidance and dedicated publishing slots." : "Each day unlocks a bite-sized challenge, tutorial, and tip to help you improve and post consistently."}
+          body={programme.id === "first-take" ? "Work through guided tasks with dedicated publishing slots." : "Each day unlocks a bite-sized challenge, tutorial, and tip to help you improve and post consistently."}
           icon={<AlignLeft aria-hidden className="size-3.75" />}
           title="Format"
         />

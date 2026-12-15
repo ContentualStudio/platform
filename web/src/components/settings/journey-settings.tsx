@@ -18,6 +18,7 @@ import {
 } from "@/lib/badge-catalogue";
 import type { AnalyticsSnapshotResponse } from "@/lib/analytics-snapshot";
 import { deriveChallengeProgress } from "@/lib/challenge-progress";
+import { showDeferredLaunchFeatures } from "@/lib/launch-visibility";
 import { getPlatformMark } from "@/lib/platform-marks";
 import { cn } from "@/lib/utils";
 import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
@@ -452,10 +453,32 @@ export function JourneySettings({
               {displayName}
             </h2>
             <p className="mt-0.5 text-base text-muted">{region}</p>
+            {analytics?.connected ? (
+              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                <JourneyMetric
+                  label="Following"
+                  value={following?.toLocaleString("en-US") ?? null}
+                />
+                <JourneyMetric
+                  label="Followers"
+                  value={followers?.toLocaleString("en-US") ?? null}
+                />
+              </div>
+            ) : null}
             <div className="mt-3.5 flex flex-wrap gap-2">
-              <SettingsOutlineButton disabled type="button">
-                Share
-              </SettingsOutlineButton>
+              {analytics?.connected === false ? (
+                <Link
+                  className="inline-flex items-center rounded-full border border-border px-5 py-2 text-sm font-bold text-foreground transition-colors hover:border-muted-foreground"
+                  href="/platforms"
+                >
+                  Connect Instagram
+                </Link>
+              ) : null}
+              {showDeferredLaunchFeatures ? (
+                <SettingsOutlineButton disabled type="button">
+                  Share
+                </SettingsOutlineButton>
+              ) : null}
               <Link
                 className="inline-flex min-h-0 items-center justify-center rounded-full border border-border bg-transparent px-5 py-2 text-sm font-bold text-foreground transition-colors hover:border-muted-foreground"
                 href="/settings/profile"
@@ -471,29 +494,20 @@ export function JourneySettings({
           </div>
         </div>
 
-        <div className="min-w-[244px] min-[900px]:ml-auto">
-          <div className="mb-4 flex gap-9">
-            <JourneyMetric
-              label="Following"
-              value={following?.toLocaleString("en-US") ?? null}
-            />
-            <JourneyMetric
-              label="Followers"
-              value={
-                followers === null ? null : followers.toLocaleString("en-US")
-              }
-            />
-          </div>
+        <div className="min-[900px]:ml-auto">
           <SocialLinks platforms={profile.stage1.platforms ?? []} />
         </div>
       </section>
 
-      <div className="mb-9 grid gap-7 min-[980px]:grid-cols-[0.9fr_1.1fr]">
-        <LevelProgressCard />
-        <AchievementsSummaryCard />
-      </div>
-
-      <BadgeCollectionSection />
+      {showDeferredLaunchFeatures ? (
+        <>
+          <div className="mb-9 grid gap-7 min-[980px]:grid-cols-[0.9fr_1.1fr]">
+            <LevelProgressCard />
+            <AchievementsSummaryCard />
+          </div>
+          <BadgeCollectionSection />
+        </>
+      ) : null}
 
       <section aria-labelledby="challenge-history-title">
         <h2
