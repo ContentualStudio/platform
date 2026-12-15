@@ -61,6 +61,7 @@ function failingPayload(message: string): Payload {
 function programmeDoc(overrides: Record<string, unknown> = {}) {
   return {
     _status: "published",
+    access: "open",
     description: null,
     id: 5,
     lessons: [],

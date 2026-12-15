@@ -63,4 +63,6 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contentual_api_test
         run: yarn workspace @contentual/api test:integration
       - name: Run CMS tests
+        env:
+          APP_MIRROR_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contentual_ci
         run: yarn workspace @contentual/cms test
