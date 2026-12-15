@@ -80,6 +80,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contentual
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'design-check-ci-secret' }}
+      NEXT_PUBLIC_API_URL: http://localhost:3001
     steps:
       - uses: actions/checkout@v4
 

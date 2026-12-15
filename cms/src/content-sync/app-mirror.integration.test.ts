@@ -42,6 +42,7 @@ beforeEach(async () => {
 function programme(id: number, title: string, lessons: unknown[]) {
   return projectDocument("programmes", {
     _status: "published",
+    access: "open",
     description: null,
     id,
     lessons,
