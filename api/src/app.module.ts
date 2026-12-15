@@ -35,9 +35,12 @@ import { ProgrammeEnrolmentModule } from "./programme-enrolment/programme-enrolm
 import { ProgrammeDayServeJob } from "./programme-enrolment/programme-day-serve.job";
 import { StorageModule } from "./storage/storage.module";
 
+import { validateRuntimeEnv } from "./config/validate-runtime-env";
+
 @Module({
   imports: [
     ConfigModule.forRoot({
+      validate: validateRuntimeEnv,
       envFilePath: [".env.local", ".env"],
       load: [
         adminAuthConfig,
