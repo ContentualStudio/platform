@@ -4,6 +4,13 @@
   --color-background: var(--ds-bg);
   --color-foreground: var(--ds-fg);
   --color-foreground-soft: var(--ds-fg-soft);
+  --color-ink: var(--ds-ink);
+  --color-up-next: var(--ds-up-next);
+  --color-up-next-link: var(--ds-up-next-link);
+  --color-programme-history-title: var(--ds-programme-history-title);
+  --color-programme-history-copy: var(--ds-programme-history-copy);
+  --color-settings-inactive: var(--ds-settings-inactive);
+  --background-image-programme-history: var(--ds-programme-history-gradient);
   --color-surface: var(--ds-surface);
   --color-surface-raised: var(--ds-surface-raised);
   --color-muted: var(--ds-muted);
@@ -67,10 +74,10 @@
   --text-xs: 0.6875rem; /* 11px */
   --text-xs--line-height: 1.4;
 
-  --text-sm: 0.8125rem; /* 13px */
+  --text-sm: 0.875rem; /* 14px */
   --text-sm--line-height: 1.5;
 
-  --text-base: 0.9375rem; /* 15px */
+  --text-base: 1rem; /* 16px */
   --text-base--line-height: 1.5;
 
   --text-lg: 1.0625rem; /* 17px */
@@ -99,6 +106,23 @@
   --text-6xl--line-height: 1.05;
   --text-6xl--letter-spacing: -0.03em;
 
+  --text-landing-title: 3rem;
+  --text-landing-title--line-height: 1.25;
+  --text-dashboard-hero: 1.8125rem;
+  --text-dashboard-hero--line-height: 1.15;
+  --text-dashboard-card: 2.125rem;
+  --text-dashboard-card--line-height: 1.15;
+  --text-next-task: 1.625rem;
+  --text-next-task--line-height: 1.2;
+  --text-history-title: 1.375rem;
+  --text-history-title--line-height: 1.25;
+  --text-programme-title: clamp(1.75rem, 4.5vw, 2.75rem);
+  --text-programme-card: 1.125rem;
+  --text-programme-card--line-height: 1.25;
+  --text-programme-action: 0.9375rem;
+  --text-profile-name: 1.875rem;
+  --text-profile-name--line-height: 1.15;
+
   /* Fluid display sizes use the fixed scale for their endpoints. */
   --text-fluid-sm: clamp(1.75rem, 3.5vw, 2rem); /* 28 → 32 */
   --text-fluid-sm--line-height: 1.15;
@@ -126,12 +150,20 @@
   --leading-relaxed: 1.5;
   --leading-loose: 1.6;
   --leading-airy: 1.8;
+  --leading-programme-copy: 1.625;
 
   --tracking-*: initial;
   --tracking-tighter: -0.03em;
   --tracking-tight: -0.02em;
   --tracking-normal: 0em;
   --tracking-wide: 0.04em;
+  --tracking-auth-divider: 0.52px;
+  --tracking-auth-label: 0.26px;
+  --tracking-eyebrow: 0.1em;
+
+  --spacing-studio-content: 73.75rem;
+  --spacing-studio-card: 24.9375rem;
+  --spacing-history-banner: 6.625rem;
 
   /* THE RADIUS LADDER.
      Tailwind's stock ladder is retired for the same reason as the type scale.
@@ -149,11 +181,16 @@
   --radius-2xl: var(--ds-radius-2xl); /* 28px */
   --radius-3xl: var(--ds-radius-3xl); /* 36px */
   --radius-4xl: var(--ds-radius-4xl); /* 40px */
+  --radius-badge: var(--ds-radius-badge);
+  --radius-programme-card: var(--ds-radius-programme-card);
+  --radius-programme-hero: var(--ds-radius-programme-hero);
+  --radius-history-banner: var(--ds-radius-history-banner);
   --radius-full: 9999px;
 
   --shadow-*: initial;
   --shadow-none: none;
   --shadow-soft: var(--ds-shadow-soft);
+  --shadow-accent: var(--ds-shadow-accent);
   --shadow-raised: var(--ds-shadow-raised);
   --shadow-menu: var(--ds-shadow-menu);
   --shadow-lifted: var(--ds-shadow-lifted);
@@ -179,7 +216,7 @@
   font-size: var(--text-fluid-sm);
   font-weight: 800;
   line-height: var(--leading-heading);
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: var(--tracking-tighter);
 }
 
 @utility type-section-title {
@@ -218,6 +255,20 @@
   --ds-surface-raised: #ffffff;
   --ds-fg: #000000;
   --ds-fg-soft: #111111;
+
+  /* These fixed surfaces keep the same foreground contrast in both themes. */
+  --ds-ink: #000;
+  --ds-up-next: var(--ds-fg-soft);
+  --ds-up-next-link: #ffad86;
+
+  --ds-programme-history-gradient: linear-gradient(
+    90deg,
+    light-dark(#fff0e9, #3d1b0f),
+    light-dark(#fff8f4, #271713)
+  );
+  --ds-programme-history-title: #733822;
+  --ds-programme-history-copy: #6f5146;
+  --ds-settings-inactive: #777777;
   --ds-muted: #a0a0a0;
   --ds-muted-strong: #555555;
   --ds-border: #e0e0e0;
@@ -275,6 +326,10 @@
   --ds-accent-selection: rgb(249 86 22 / 0.18);
   --ds-error-focus-ring: rgb(211 47 47 / 0.1);
 
+  --ds-radius-badge: 4px;
+  --ds-radius-programme-card: 24px;
+  --ds-radius-programme-hero: 32px;
+  --ds-radius-history-banner: 30px;
   --ds-radius-xs: 2px;
   --ds-radius-sm: 6px;
   --ds-radius-md: 10px;
@@ -284,6 +339,7 @@
   --ds-radius-3xl: 36px;
   --ds-radius-4xl: 40px;
 
+  --ds-shadow-accent: 0 8px 20px color-mix(in srgb, var(--ds-accent) 24%, transparent);
   --ds-shadow-soft: 0 2px 20px rgb(0 0 0 / 0.06);
   --ds-shadow-raised: 0 4px 24px rgb(0 0 0 / 0.05);
   --ds-shadow-menu: 0 8px 24px rgb(0 0 0 / 0.08);
@@ -318,6 +374,11 @@
 }
 
 [data-theme="dark"] {
+  --ds-up-next: var(--ds-immersive-bg);
+  --ds-programme-history-title: #ffbf9e;
+  --ds-programme-history-copy: #c4a79c;
+  --ds-settings-inactive: #888888;
+
   color-scheme: dark;
 
   --ds-bg: #121212;

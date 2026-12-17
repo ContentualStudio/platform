@@ -68,6 +68,12 @@ Use each service's `.env.example` to start local development. Store deployed sec
 
 `NODE_ENV` is managed by the start command or hosting environment. `PORT` can also override the CMS's local default. `YARN_IGNORE_PATH` is a Railway build setting on all three services.
 
+## Error reporting
+
+Railway supplies `RAILWAY_ENVIRONMENT_NAME`. Set `ERROR_REPORTING_ENVIRONMENT` on the API and during the web build only when an explicit environment label is needed. Local builds default to `local`.
+
+Set `POSTHOG_PROJECT_ID` and `POSTHOG_ERROR_TRACKING_TOKEN` on the deployed web build to publish source maps to PostHog EU. The token needs Error Tracking write access and must stay server-only. The build integration removes browser maps after upload.
+
 ## Pull request gate
 
 Require **API and CMS tests and migrations** on `main` in GitHub's branch protection or branch ruleset. Require pull requests for changes to that branch if direct pushes are currently allowed. The workflow runs on all PRs and merge queue checks. Its PostgreSQL databases exist only for that run.

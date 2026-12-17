@@ -25,14 +25,16 @@ import { WeekdayStep } from "./weekday-step";
 
 interface ChallengeSetupFlowProps {
   initialStatus: ChallengeSetupStatus;
+  instagramAlreadyConnected: boolean;
   onComplete: (status: ChallengeSetupStatus) => void;
 }
 
 export function ChallengeSetupFlow({
   initialStatus,
+  instagramAlreadyConnected,
   onComplete,
 }: ChallengeSetupFlowProps) {
-  const flow = useChallengeSetupFlow({ initialStatus, onComplete });
+  const flow = useChallengeSetupFlow({ initialStatus, instagramAlreadyConnected, onComplete });
 
   // The Connect Instagram step drives its own advance (Connect / Skip) rather
   // than the shared Continue button.

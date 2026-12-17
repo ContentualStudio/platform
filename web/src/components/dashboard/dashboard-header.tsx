@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { InstagramIcon } from "@/components/settings/platform-icons";
+import { cn } from "@/lib/utils";
 import { greetingFirstName, displayNameFromProfile } from "@/lib/display-name";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
@@ -93,6 +94,8 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
       name: profile.stage1.name || profile.user.name,
     }) ?? profile.user.email;
   const pageTitle = pageTitleFromPath(pathname);
+  const isStudioHome = pathname === "/studio";
+  const isStudio = isStudioHome || pathname === "/studio/browse";
   const now = useClientNow();
   const firstName = firstNameFromProfile(profile);
 
@@ -105,12 +108,24 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
     : null;
 
   return (
-    <header className="mb-8 flex items-start justify-between gap-6">
+    <header
+      className={cn(
+        "flex items-start justify-between gap-6",
+        isStudioHome ? "mb-4" : "mb-8",
+        isStudio && "mx-auto w-full max-w-studio-content",
+      )}
+    >
       <div className="min-w-0">
-        <p className="mb-2 text-base font-semibold text-muted">
-          <span className="text-foreground">Today</span>
-          {formattedDate ? ` - ${formattedDate}` : null}
-        </p>
+        {isStudioHome ? (
+          <p className="mb-2 text-xs font-extrabold uppercase tracking-eyebrow text-accent">
+            Creator learning library
+          </p>
+        ) : (
+          <p className="mb-2 text-base font-semibold text-muted">
+            <span className="text-foreground">Today</span>
+            {formattedDate ? ` - ${formattedDate}` : null}
+          </p>
+        )}
         {pageTitle ? (
           <h1 className="type-page-title text-foreground">
             {pageTitle}

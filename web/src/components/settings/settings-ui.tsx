@@ -211,7 +211,7 @@ export function SettingsTabNav({
   return (
     <nav
       aria-label="Settings sections"
-      className="-mx-1 mb-6 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="-mx-1 mb-9 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <div className="flex min-w-max border-b-2 border-border">
         {settingsSections.map((item, index) => {
@@ -221,10 +221,11 @@ export function SettingsTabNav({
             <Link
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative whitespace-nowrap px-5 py-2.5 text-sm font-semibold text-muted transition-colors duration-150 hover:text-foreground focus-visible:z-10 focus-visible:text-foreground",
+                "relative whitespace-nowrap px-5 py-2.5 text-sm font-semibold transition-colors duration-150 hover:text-foreground focus-visible:z-10 focus-visible:text-foreground",
                 index === 0 && "pl-0",
-                active &&
-                  "text-foreground after:absolute after:-bottom-0.5 after:left-5 after:right-5 after:h-0.5 after:bg-accent",
+                active
+                  ? "text-foreground after:absolute after:-bottom-0.5 after:left-5 after:right-5 after:h-0.5 after:bg-accent"
+                  : "text-settings-inactive",
                 index === 0 && active && "after:left-0",
               )}
               href={`/settings/${item.slug}`}

@@ -1,5 +1,6 @@
 import posthog from "posthog-js";
-import { posthogHost, posthogKey } from "./config";
+import { errorEnvironment, posthogHost, posthogKey } from "./config";
+import { errorProperties } from "./error-properties";
 import { hasTrackingConsentInBrowser } from "./consent";
 
 /**
@@ -27,6 +28,7 @@ import { hasTrackingConsentInBrowser } from "./consent";
 export const POSTHOG_DISTINCT_ID_HEADER = "x-posthog-distinct-id";
 
 let started = false;
+let errorUserId: string | undefined;
 
 export function initTelemetry(): void {
   if (started || !posthogKey || typeof window === "undefined") {
@@ -53,6 +55,20 @@ export function initTelemetry(): void {
 
     // Health, not marketing. On either way.
     capture_exceptions: true,
+    before_send: (event) => {
+      if (event?.event !== "$exception") return event;
+
+      return {
+        event: event.event,
+        uuid: event.uuid,
+        timestamp: event.timestamp,
+        properties: errorProperties({
+          $exception_list: event.properties.$exception_list,
+          operation: event.properties.operation === "global-error" ? "global-error" : "browser-error",
+          digest: event.properties.digest,
+        }, errorEnvironment, errorUserId),
+      };
+    },
 
     // Without consent nothing may be written to the device, so the distinct id
     // lives in memory for this tab only and is gone when it closes.
@@ -71,6 +87,7 @@ export function initTelemetry(): void {
  * the person profile the gate exists to prevent.
  */
 export function identifyUser(userId: string): void {
+  errorUserId = userId;
   if (!started || !hasTrackingConsentInBrowser()) {
     return;
   }
@@ -85,6 +102,7 @@ export function identifyUser(userId: string): void {
  * distinct id, and their events land on the wrong person.
  */
 export function resetTelemetryIdentity(): void {
+  errorUserId = undefined;
   if (!started) {
     return;
   }

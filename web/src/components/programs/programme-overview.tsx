@@ -38,8 +38,8 @@ export function ProgrammeOverview({
   }
 
   return (
-    <div className="flex flex-col gap-5.5">
-      <section className="relative flex min-h-96 items-end overflow-hidden rounded-4xl bg-immersive-surface">
+    <div className="@container flex flex-col gap-5.5">
+      <section className="relative flex min-h-96 items-end overflow-hidden rounded-programme-hero bg-immersive-surface">
         <Image alt="" className="object-cover" fill priority sizes="100vw" src={cover} />
         <span aria-hidden className="absolute inset-0 bg-black/50" />
 
@@ -48,10 +48,10 @@ export function ProgrammeOverview({
             <p className="mb-3 text-xs font-extrabold uppercase tracking-wide text-immersive-fg">
               Your programme · Active
             </p>
-            <h2 className="text-fluid-md font-extrabold leading-heading tracking-tight">
+            <h2 className="text-programme-title font-extrabold leading-heading tracking-tighter">
               {programme.title}
             </h2>
-            <p className="mt-3.5 max-w-xl text-base leading-normal text-immersive-fg/85">
+            <p className="mt-3.5 max-w-xl text-base leading-programme-copy text-immersive-fg/85">
               {programme.description}
             </p>
 
@@ -61,14 +61,14 @@ export function ProgrammeOverview({
                 Joined
               </span>
               <Link
-                className="inline-flex min-h-13 items-center gap-2.5 rounded-full bg-accent px-7 text-sm font-bold text-accent-foreground transition-transform hover:-translate-y-0.5"
+                className="inline-flex min-h-13 items-center gap-2.5 rounded-full bg-accent px-7 text-programme-action font-bold text-accent-foreground shadow-accent transition-transform hover:-translate-y-0.5"
                 href="/dashboard"
               >
                 Continue programme
                 <ArrowRight aria-hidden className="size-4" />
               </Link>
               <button
-                className="inline-flex min-h-13 items-center gap-2.5 rounded-full border border-immersive-fg/40 px-5.5 text-sm font-bold text-immersive-fg transition-colors hover:border-immersive-fg"
+                className="inline-flex min-h-13 items-center gap-2.5 rounded-full bg-immersive-fg px-5.5 text-programme-action font-bold text-ink transition-colors hover:bg-immersive-fg/90"
                 onClick={onSeeTasks}
                 type="button"
               >
@@ -109,7 +109,7 @@ export function ProgrammeOverview({
         </div>
       </section>
 
-      <div className="grid gap-4.5 lg:grid-cols-3">
+      <div className="grid gap-4.5 @min-[52rem]:grid-cols-3">
         <OverviewCard title="What to expect">
           <ul className="grid gap-2.5">
             {expectations(programme).map((item) => (
@@ -117,7 +117,7 @@ export function ProgrammeOverview({
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
                   <Check aria-hidden className="size-3" strokeWidth={2.6} />
                 </span>
-                <span className="text-sm leading-normal text-foreground">{item}</span>
+                <span className="text-sm leading-relaxed text-foreground">{item}</span>
               </li>
             ))}
           </ul>
@@ -135,18 +135,12 @@ export function ProgrammeOverview({
                 </span>
                 <div>
                   <p className="text-sm font-bold text-foreground">{step.title}</p>
-                  <p className="mt-0.5 text-sm leading-normal text-muted">{step.body}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-muted">{step.body}</p>
                 </div>
               </li>
             ))}
           </ol>
         </OverviewCard>
-
-        {programme.resources?.length ? (
-          <OverviewCard title="Resources">
-            <ProgrammeResources resources={programme.resources} />
-          </OverviewCard>
-        ) : null}
 
         <OverviewCard title="Intro video">
           <div ref={videoRef}>
@@ -165,6 +159,12 @@ export function ProgrammeOverview({
         </OverviewCard>
       </div>
 
+      {programme.resources?.length ? (
+        <OverviewCard title="Resources">
+          <ProgrammeResources resources={programme.resources} />
+        </OverviewCard>
+      ) : null}
+
       {achievements}
     </div>
   );
@@ -173,11 +173,11 @@ export function ProgrammeOverview({
 const HOW_IT_WORKS = [
   {
     title: "Daily Challenge Flow",
-    body: "Unlock today's challenge, watch a short tutorial, then create and post using the prompt.",
+    body: "Open your next task, watch a short tutorial, then create and post using the prompt.",
   },
   {
     title: "Win Streaks & Rewards",
-    body: "Every completed day builds your streak and moves you closer to the next badge.",
+    body: "Every completed task builds your streak and moves you closer to the next badge.",
   },
   {
     title: "Reminders & Guidance",
@@ -187,8 +187,8 @@ const HOW_IT_WORKS = [
 
 function OverviewCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl bg-surface p-6">
-      <h3 className="mb-4 type-card-title text-foreground">{title}</h3>
+    <section className="min-w-0 rounded-programme-card bg-surface p-6.5">
+      <h3 className="mb-4 text-programme-card font-bold tracking-tight text-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -295,7 +295,7 @@ function expectations(programme: Programme): string[] {
   if (sentences.length > 0) return sentences;
 
   const fallback = [
-    programme.id === "first-take" ? "One task per available day" : programme.durationLabel ? `${programme.durationLabel} of short daily tasks` : null,
+    programme.id === "first-take" ? `${programme.durationDays} tasks over about 4–5 weeks` : null,
     ...programme.features.slice(0, 2).map((feature) => feature.label),
   ].filter((item): item is string => Boolean(item));
 

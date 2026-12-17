@@ -1,7 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { PostHogClientProvider } from "./posthog-client.provider";
-import { redactProperties } from "./redact";
-import { scrubError } from "./scrub-secrets";
 
 /**
  * Where an unexpected failure happened, in terms a diagnosis can start from.
@@ -54,11 +52,32 @@ export class PostHogErrorTracking {
     }
 
     try {
-      // The message and stack are scrubbed too, not just the context: a failed
-      // Graph call puts the request url — and with it any token that leaked
-      // into a query string — straight into the error it throws.
-      client.captureException(scrubError(error), context.userId ?? ANONYMOUS_ERROR_DISTINCT_ID, {
-        ...redactProperties({ ...context }),
+      const diagnostic = new Error("Unexpected API error");
+      const root = process.cwd() + "/";
+      const frames = error instanceof Error ? error.stack?.split("\n").slice(1) ?? [] : [];
+      diagnostic.stack = [
+        "Error: Unexpected API error",
+        ...frames.flatMap((line) => {
+          const rootIndex = line.lastIndexOf(root);
+          if (rootIndex < 0 || !line.trimStart().startsWith("at ")) return [];
+
+          const location = line.slice(rootIndex + root.length);
+          const match = location.match(/^((?:src|dist)\/[\w./-]+\.[cm]?[jt]s):(\d+):(\d+)\)?$/);
+          return match && !match[1].split("/").includes("..")
+            ? [`    at /api/${match[1]}:${match[2]}:${match[3]}`]
+            : [];
+        }),
+      ].join("\n");
+
+      client.captureException(diagnostic, context.userId ?? ANONYMOUS_ERROR_DISTINCT_ID, {
+        operation: context.operation,
+        route: context.route,
+        method: context.method,
+        statusCode: context.statusCode,
+        service: "api",
+        environment: process.env.ERROR_REPORTING_ENVIRONMENT ?? process.env.RAILWAY_ENVIRONMENT_NAME ?? "local",
+        $geoip_disable: true,
+        $process_person_profile: false,
         $ip: null,
       });
     } catch (captureError) {

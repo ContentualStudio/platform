@@ -1,5 +1,5 @@
-import type { ChallengeDay } from "@/lib/challenge-progress";
-import type { ProgrammeTask } from "@/schemas/programme-task.schema";
+import type { ProgrammeTask, ProgrammeTaskProgress } from "@/schemas/programme-task.schema";
+import { MS_PER_DAY, type ChallengeDay } from "./challenge-progress";
 
 export function dayNumberOf(task: ProgrammeTask): number {
   return task.dayNumber ?? (task.weekIndex - 1) * 7 + task.dayIndex;
@@ -24,6 +24,27 @@ export function nextTaskForDay(
   dayNumber: number,
 ): ProgrammeTask | undefined {
   return taskForDay(tasks, dayNumber + 1);
+}
+
+/** Count consecutive calendar days with recorded completions in this assignment. */
+export function completedTaskStreak(
+  records: ProgrammeTaskProgress[],
+  today: string,
+): number {
+  const completedDates = new Set(
+    records
+      .filter((record) => record.outcome === "completed")
+      .map((record) => record.localDate),
+  );
+  // A user still has today to log a completion before a streak is broken.
+  const start = Date.parse(today) - (completedDates.has(today) ? 0 : MS_PER_DAY);
+  let date = new Date(start);
+  let length = 0;
+  while (completedDates.has(date.toISOString().slice(0, 10))) {
+    length++;
+    date = new Date(date.getTime() - MS_PER_DAY);
+  }
+  return length;
 }
 
 export function taskInstructions(value: unknown): { info: string[]; steps: string[] } {

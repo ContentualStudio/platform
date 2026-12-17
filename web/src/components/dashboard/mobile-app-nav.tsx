@@ -9,13 +9,16 @@ import {
   ProgramsNavIcon,
   StudioNavIcon,
 } from "@/components/dashboard/nav-icons";
+import { showDeferredLaunchFeatures } from "@/lib/launch-visibility";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/dashboard", icon: HomeNavIcon, label: "Home" },
   { href: "/programs", icon: ProgramsNavIcon, label: "Programs" },
   { href: "/analytics", icon: AnalyticsNavIcon, label: "Analytics" },
-  { href: "/planning", icon: PlanningNavIcon, label: "Planning" },
+  ...(showDeferredLaunchFeatures
+    ? [{ href: "/planning", icon: PlanningNavIcon, label: "Planning" }]
+    : []),
   { href: "/studio", icon: StudioNavIcon, label: "Studio" },
 ] as const;
 
@@ -34,7 +37,8 @@ export function MobileAppNav() {
     <nav
       aria-label="Mobile app navigation"
       className={cn(
-        "fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-50 grid grid-cols-5 gap-0 rounded-[22px] p-1.75",
+        "fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-50 grid gap-0 rounded-[22px] p-1.75",
+        showDeferredLaunchFeatures ? "grid-cols-5" : "grid-cols-4",
         "bg-surface/94 shadow-menu backdrop-blur-lg",
         "max-[920px]:grid min-[921px]:hidden",
       )}

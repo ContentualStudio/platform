@@ -132,7 +132,7 @@ function StudioLessonCardSkeleton() {
 /** Studio home: header, programme banner and the For-you grid. */
 export function StudioHomeSkeleton() {
   return (
-    <div aria-hidden data-skeleton className="mx-auto w-full max-w-6xl pb-24">
+    <div aria-hidden data-skeleton className="@container mx-auto w-full max-w-studio-content pb-24">
       <div className="mb-9.5 flex flex-wrap items-end justify-between gap-7">
         <div>
           <div className="mb-2.5 h-3 w-40 rounded-full bg-foreground/5" />
@@ -147,7 +147,7 @@ export function StudioHomeSkeleton() {
           <div className="mb-2 h-8 w-40 rounded-lg bg-foreground/5" />
           <div className="h-4 w-72 rounded-lg bg-foreground/5" />
         </div>
-        <div className="grid gap-5.5 min-[900px]:grid-cols-3">
+        <div className="grid gap-4 @min-[34rem]:grid-cols-2 @min-[55rem]:grid-cols-3">
           {["one", "two", "three"].map((item) => (
             <StudioLessonCardSkeleton key={item} />
           ))}
@@ -160,7 +160,7 @@ export function StudioHomeSkeleton() {
 /** Studio browse: header, filter bar, search and the library grid. */
 export function StudioBrowseSkeleton() {
   return (
-    <div aria-hidden data-skeleton className="mx-auto w-full max-w-6xl pb-24">
+    <div aria-hidden data-skeleton className="@container mx-auto w-full max-w-studio-content pb-24">
       <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
         <div>
           <div className="mb-2 h-3 w-28 rounded-full bg-foreground/5" />
@@ -178,7 +178,7 @@ export function StudioBrowseSkeleton() {
       <div className="relative mb-5 max-w-xl">
         <div className="h-11 w-full rounded-xl bg-foreground/5" />
       </div>
-      <div className="grid gap-5.5 min-[900px]:grid-cols-3">
+      <div className="grid gap-4 @min-[34rem]:grid-cols-2 @min-[55rem]:grid-cols-3">
         {["one", "two", "three", "four", "five", "six"].map((item) => (
           <StudioLessonCardSkeleton key={item} />
         ))}

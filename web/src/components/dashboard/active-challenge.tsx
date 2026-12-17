@@ -55,7 +55,7 @@ export function ActiveChallenge({
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Button asChild className={cardButtonClass} size="sm">
-                <Link href="/programs?tab=tasks">View Daily Tasks</Link>
+                <Link href="/programs?tab=tasks">View Tasks</Link>
               </Button>
               <Button asChild size="sm" variant="outline">
                 <Link href="/week-ahead">Week Ahead</Link>
@@ -94,7 +94,7 @@ export function ActiveChallenge({
             <p className="text-2xl font-semibold text-foreground">
               {progress.hasStarted
                 ? "Challenges Completion Streak"
-                : `Day 1 opens on ${startsOnLabel}.`}
+                : `Task 1 opens on ${startsOnLabel}.`}
             </p>
           </div>
         </Card>

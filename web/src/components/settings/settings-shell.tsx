@@ -1,5 +1,7 @@
 "use client";
 
+import type { ProgrammeHistory } from "@/schemas/programme-history.schema";
+
 import { usePathname } from "next/navigation";
 import { ProfileSettingsForm } from "@/components/settings/profile-settings-form";
 import { NotificationsSettings } from "@/components/settings/notifications-settings";
@@ -23,6 +25,7 @@ export function SettingsSectionPanel({
   catalogue,
   checkoutState,
   connection,
+  history,
   notifications,
   profile,
   section: sectionProp,
@@ -33,6 +36,7 @@ export function SettingsSectionPanel({
   catalogue: BillingCatalogue | null;
   checkoutState: CheckoutReturnState;
   connection: InstagramConnectionResponse | null;
+  history: ProgrammeHistory | null;
   profile: ProfileResponse;
   section: SettingsSection;
   setup: ChallengeSetupStatus | null;
@@ -42,7 +46,7 @@ export function SettingsSectionPanel({
   const section = settingsSectionFromPathname(pathname) ?? sectionProp;
 
   return (
-    <div className="motion-safe:animate-[auth-fade-slide-in_200ms_ease]">
+    <div className="min-[921px]:pl-10 motion-safe:animate-[auth-fade-slide-in_200ms_ease]">
       {section === "profile" ? <ProfileSettingsForm profile={profile} /> : null}
       {section === "linked" ? (
         <LinkedAccountsSettings
@@ -51,11 +55,11 @@ export function SettingsSectionPanel({
           setup={setup}
         />
       ) : null}
-      {section === "journey" ? (
+      {section === "journey" && history ? (
         <JourneySettings
           analytics={analytics}
+          history={history}
           profile={profile}
-          setup={setup}
         />
       ) : null}
       {section === "notifications" ? (

@@ -75,7 +75,7 @@ export function ProgrammeSuggestionCta({ suggestion }: ProgrammeSuggestionCtaPro
 
       <Button
         asChild
-        className="h-11.5 shrink-0 rounded-full bg-accent px-6 text-sm font-bold text-accent-foreground hover:opacity-90"
+        className="h-11.5 shrink-0 rounded-full bg-accent px-6 text-sm font-bold text-accent-foreground shadow-accent hover:opacity-90"
       >
         <Link href={`/programs/${encodeURIComponent(suggestion.slug)}/welcome`}>
           <StartLabel />

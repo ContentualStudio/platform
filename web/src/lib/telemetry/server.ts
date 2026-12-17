@@ -1,5 +1,6 @@
 import { PostHog } from "posthog-node";
-import { posthogHost, posthogKey } from "./config";
+import { errorEnvironment, posthogHost, posthogKey } from "./config";
+import { errorProperties } from "./error-properties";
 
 /**
  * The one server-side PostHog client for the web app.
@@ -19,6 +20,22 @@ const client = posthogKey
       host: posthogHost,
       flushAt: 1,
       flushInterval: 0,
+      before_send: (event) => {
+        if (event?.event !== "$exception") return event;
+        const { distinct_id: distinctId, ...properties } = errorProperties(
+          event.properties ?? {},
+          errorEnvironment,
+          event.distinctId,
+        );
+
+        return {
+          event: event.event,
+          uuid: event.uuid,
+          timestamp: event.timestamp,
+          distinctId: String(distinctId),
+          properties,
+        };
+      },
     })
   : null;
 
@@ -70,7 +87,13 @@ export function captureServerError(
     client.captureException(
       error,
       context.userId ?? ANONYMOUS_ERROR_DISTINCT_ID,
-      { ...context, $ip: null },
+      {
+        operation: context.operation,
+        source: context.source,
+        route: context.route,
+        method: context.method,
+        digest: context.digest,
+      },
     );
   } catch {
     // Nothing useful to do: the reporting channel is the thing that failed.

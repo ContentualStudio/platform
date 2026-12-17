@@ -46,14 +46,16 @@ test("captures the failure against the authenticated user", () => {
   });
 
   assert.equal(captures.length, 1);
-  // Not the same object: the exception is scrubbed on the way out, which means
-  // a copy. The message and name are what a diagnosis actually reads.
+  // Retain diagnostic context without copying free-form error text.
   const captured = captures[0].error as Error;
-  assert.equal(captured.message, "boom");
+  assert.equal(captured.message, "Unexpected API error");
   assert.equal(captured.name, "Error");
   assert.equal(captures[0].distinctId, "user-1");
   assert.equal(captures[0].properties?.operation, "POST /challenge-setup/complete");
   assert.equal(captures[0].properties?.statusCode, 500);
+  assert.equal(captures[0].properties?.service, "api");
+  assert.ok(captures[0].properties?.environment);
+  assert.equal(captures[0].properties?.userId, undefined);
 });
 
 // An unattributed failure still has to be findable rather than scattered across
@@ -99,11 +101,17 @@ test("an absent client captures nothing and does not throw", () => {
 // The context bag was always structurally safe — it is a fixed, narrow shape.
 // The exception itself was not: a failed Graph call puts the request url, and
 // any token that leaked into it, straight into the error it throws.
-test("a token inside the exception never reaches the capture", () => {
+test("raw exception text and outside frames never reach the capture", () => {
   const { service, captures } = tracking();
   const token = "IGQVJYaGxsdGVzdHRva2VuZm9yc2NydWJiaW5n";
 
-  service.captureException(new Error(`exchange failed: access_token=${token}`), {
+  const email = "private@example.invalid";
+  const failure = new Error(`exchange failed: access_token=${token} for ${email}`);
+  failure.stack = `Error: ${failure.message}
+    at worker (${process.cwd()}/src/instagram/worker.ts:12:9)
+    at outsider (/tmp/${email}.js:15:3)`;
+
+  service.captureException(failure, {
     operation: "InstagramTokenService.refresh",
     userId: "user-1",
   });
@@ -112,4 +120,6 @@ test("a token inside the exception never reaches the capture", () => {
 
   assert.ok(!captured.message.includes(token));
   assert.ok(!String(captured.stack ?? "").includes(token));
+  assert.ok(!String(captured.stack ?? "").includes(email));
+  assert.match(captured.stack ?? "", /worker.ts:12:9/);
 });

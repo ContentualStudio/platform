@@ -219,7 +219,7 @@ function EligibleProgrammeCard({
           <div>
             <Button
               asChild
-              className="h-11.5 w-full rounded-full bg-accent text-sm font-bold text-accent-foreground hover:opacity-90"
+              className="h-11.5 w-full rounded-full bg-accent text-sm font-bold text-accent-foreground shadow-accent hover:opacity-90"
             >
               <Link href="/settings/account">
                 <Lock aria-hidden className="size-4" />
@@ -246,7 +246,7 @@ function EligibleProgrammeCard({
         ) : (
           <Button
             asChild
-            className="h-11.5 w-full rounded-full bg-accent text-sm font-bold text-accent-foreground hover:opacity-90"
+            className="h-11.5 w-full rounded-full bg-accent text-sm font-bold text-accent-foreground shadow-accent hover:opacity-90"
             disabled={busy}
           >
             <Link

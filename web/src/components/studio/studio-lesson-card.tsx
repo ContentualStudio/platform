@@ -21,7 +21,7 @@ import { tierDisplayName } from "@/schemas/billing.schema";
  * source of truth beats re-pasting the class string per call site.
  */
 export const studioPrimaryButtonClass =
-  "inline-flex min-h-[42px] items-center justify-center rounded-full bg-accent px-5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(249,86,22,0.18)] transition-[transform,background] hover:-translate-y-px hover:bg-[#e9470b]";
+  "inline-flex min-h-[42px] items-center justify-center rounded-full bg-accent px-5 text-sm font-bold text-white shadow-accent transition-[transform,background] hover:-translate-y-px hover:bg-[#e9470b]";
 
 export function StudioPrimaryButton({
   children,
@@ -125,7 +125,7 @@ export function StudioLessonCard({
   return (
     <button
       aria-label={`Open ${lesson.title}`}
-      className="group flex w-full flex-col overflow-hidden rounded-[26px] bg-background text-left shadow-[0_0_0_1px_var(--border),0_12px_36px_rgba(20,20,20,0.045)] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_0_0_1px_rgba(249,86,22,0.5),0_18px_42px_rgba(20,20,20,0.09)]"
+      className="group flex w-full flex-col overflow-hidden rounded-[26px] border border-border bg-background text-left transition-[transform,border-color,box-shadow] hover:-translate-y-1 hover:border-accent/50 hover:shadow-soft @min-[55rem]:min-h-studio-card"
       onClick={() => onOpen(lesson)}
       type="button"
     >
@@ -134,7 +134,7 @@ export function StudioLessonCard({
           alt=""
           className="object-cover"
           fill
-          sizes="(min-width: 900px) 33vw, 100vw"
+          sizes="(min-width: 1200px) 383px, (min-width: 620px) 50vw, 100vw"
           src={lesson.image}
         />
         <div className="absolute inset-0 bg-linear-to-b from-black/20 via-transparent to-black/10" />

@@ -10,6 +10,7 @@ import {
 } from "@/lib/server-billing";
 import { getChallengeSetupServer } from "@/lib/server-challenge-setup";
 import { getNotificationPreferencesServer } from "@/lib/server-notifications";
+import { getProgrammeHistoryServer } from "@/lib/server-programme-history";
 import { getInstagramConnectionServer } from "@/lib/server-instagram-connection";
 import { getProfileServer } from "@/lib/server-profile";
 import { parseSettingsSection } from "@/lib/settings";
@@ -54,7 +55,7 @@ async function SettingsSectionContent({
     notFound();
   }
 
-  const [profile, setup, notifications, analytics, connection, billing, catalogue] =
+  const [profile, setup, notifications, analytics, connection, billing, catalogue, history] =
     await Promise.all([
       getProfileServer(),
       getChallengeSetupServer(),
@@ -63,6 +64,7 @@ async function SettingsSectionContent({
       getInstagramConnectionServer(),
       section === "account" ? getBillingMeServer() : Promise.resolve(null),
       section === "account" ? getBillingCatalogueServer() : Promise.resolve(null),
+      section === "journey" ? getProgrammeHistoryServer() : Promise.resolve(null),
     ]);
 
   if (!profile) {
@@ -75,6 +77,7 @@ async function SettingsSectionContent({
       billing={billing}
       catalogue={catalogue}
       checkoutState={checkoutReturnState(query.checkout)}
+      history={history}
       connection={connection}
       notifications={notifications}
       profile={profile}

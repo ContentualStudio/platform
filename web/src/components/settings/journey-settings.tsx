@@ -17,10 +17,11 @@ import {
   type BadgeDefinition,
 } from "@/lib/badge-catalogue";
 import type { AnalyticsSnapshotResponse } from "@/lib/analytics-snapshot";
-import { deriveChallengeProgress } from "@/lib/challenge-progress";
+import { showDeferredLaunchFeatures } from "@/lib/launch-visibility";
 import { getPlatformMark } from "@/lib/platform-marks";
 import { cn } from "@/lib/utils";
-import type { ChallengeSetupStatus } from "@/schemas/challenge-setup.schema";
+import { formatHistoryDate, historyStatusLabel, historyTitle, historyTone } from "@/lib/programme-history";
+import type { ProgrammeHistory, ProgrammeHistoryEntry } from "@/schemas/programme-history.schema";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
 
 const NO_VALUE = "-";
@@ -45,7 +46,7 @@ function JourneyMetric({
 }) {
   return (
     <div>
-      <strong className="block text-4xl font-extrabold leading-none tracking-[-0.03em] text-foreground">
+      <strong className="block text-xl font-extrabold leading-none tracking-[-0.03em] text-foreground">
         {value ?? NO_VALUE}
       </strong>
       <span className="mt-1.5 block text-sm text-muted">{label}</span>
@@ -200,7 +201,7 @@ function AchievementsSummaryCard() {
 
       <div className="mb-3 flex items-center justify-between gap-[18px]">
         <div>
-          <strong className="block text-4xl font-extrabold leading-none tracking-[-0.04em] text-foreground">
+          <strong className="block text-xl font-extrabold leading-none tracking-[-0.04em] text-foreground">
             {earnedCount}
           </strong>
           <span className="mt-1 block text-xs text-muted">
@@ -358,78 +359,83 @@ function BadgeTile({ badge }: { badge: BadgeDefinition }) {
   );
 }
 
-interface HistoryEntry {
-  completed: boolean;
-  percent: number;
-  title: string;
-}
-
-function ChallengeHistoryRow({ completed, percent, title }: HistoryEntry) {
+function ChallengeHistoryRow({
+  entry,
+  timezone,
+}: {
+  entry: ProgrammeHistoryEntry;
+  timezone: string | null;
+}) {
+  const tone = historyTone(entry);
+  const completed = tone === "completed";
   const Icon = completed ? CheckCheck : Clock;
+  const title = historyTitle(entry);
 
   return (
-    <li className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-0">
-      <div className="flex min-w-0 items-center gap-3">
+    <li className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+      <div className="flex items-start gap-3">
         <span
           aria-hidden
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-[10px]",
-            completed
-              ? "bg-[#E8FFE8] text-success"
-              : "bg-accent-soft text-accent",
+            "grid size-11 shrink-0 place-items-center rounded-lg",
+            completed ? "bg-success/15 text-success" : "bg-accent-soft text-accent",
           )}
         >
-          <Icon className="size-[18px]" />
+          <Icon className="size-5" />
         </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-foreground">
-            {title}
-          </p>
-          <p
-            className={cn(
-              "text-xs",
-              completed ? "text-muted" : "font-semibold text-accent",
-            )}
-          >
-            {completed ? "Completed" : "In Progress"}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <h3 className="text-base font-bold text-foreground">{title}</h3>
+            <span className={cn(
+              "rounded-full bg-control px-2.5 py-1 text-xs font-semibold",
+              tone === "progress" ? "text-accent-text" : "text-muted",
+            )}>
+              {historyStatusLabel(entry)}
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            Started {formatHistoryDate(entry.startedAt, timezone)}
           </p>
         </div>
       </div>
-      <span className="text-sm font-bold text-foreground">{percent}%</span>
+
+      <div className="mt-4 flex items-center gap-3">
+        <div
+          aria-label={`${title} completion`}
+          aria-valuemax={100}
+          aria-valuemin={0}
+          aria-valuenow={entry.completionPercent}
+          className="h-2 flex-1 overflow-hidden rounded-full bg-border"
+          role="progressbar"
+        >
+          <div
+            className={cn("h-full rounded-full", completed ? "bg-success" : "bg-accent")}
+            style={{ width: `${entry.completionPercent}%` }}
+          />
+        </div>
+        <span className="min-w-10 text-right text-sm font-bold tabular-nums text-foreground">
+          {entry.completionPercent}%
+        </span>
+      </div>
     </li>
   );
 }
 
 export function JourneySettings({
   analytics,
+  history,
   profile,
-  setup,
 }: {
   analytics: AnalyticsSnapshotResponse | null;
+  history: ProgrammeHistory;
   profile: ProfileResponse;
-  setup: ChallengeSetupStatus | null;
 }) {
-  const programme = setup?.assignedProgramme;
-  const progress = deriveChallengeProgress({
-    day1ScheduledFor: setup?.day1ScheduledFor ?? null,
-    durationDays: programme?.durationDays,
-    timezone: profile.stage1.timezone,
-  });
   const displayName = profile.stage1.name || profile.user.name;
   const bio = profile.stage1.bio?.trim();
   const region = profile.stage1.region || "Region not set";
-  const followers = analytics?.snapshot?.followers ?? null;
   const following = analytics?.snapshot?.following ?? null;
-  const completed = setup?.programmeCompleted === true;
-  const history: HistoryEntry[] = programme
-    ? [
-        {
-          completed,
-          percent: completed ? 100 : (progress?.progressPercent ?? 0),
-          title: programme.title,
-        },
-      ]
-    : [];
+  const followers = analytics?.snapshot?.followers ?? null;
+  const entries = [...history.inProgress, ...history.past];
 
   return (
     <div className="w-full pb-11">
@@ -438,24 +444,51 @@ export function JourneySettings({
         className="mb-10 flex flex-col items-start gap-8 rounded-[28px] bg-surface p-7 min-[900px]:flex-row min-[900px]:items-center"
       >
         <div className="flex min-w-0 items-center gap-[22px]">
-          <UserAvatar
-            className="size-[88px] bg-[var(--ds-accent-gradient)] text-background"
-            fallback="icon"
-            image={profile.user.image}
-            name={displayName}
-          />
+          <Link
+            aria-label="Edit profile photo"
+            className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            href="/settings/profile"
+          >
+            <UserAvatar
+              className="size-22 border border-border bg-accent-soft text-xl text-accent-text"
+              image={profile.user.image}
+              name={displayName}
+            />
+          </Link>
           <div className="min-w-0">
             <h2
-              className="text-3xl font-extrabold tracking-[-0.03em] text-foreground"
+              className="text-profile-name font-extrabold tracking-[-0.03em] text-foreground"
               id="journey-profile-title"
             >
               {displayName}
             </h2>
             <p className="mt-0.5 text-base text-muted">{region}</p>
+            {analytics?.connected ? (
+              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                <JourneyMetric
+                  label="Following"
+                  value={following?.toLocaleString("en-US") ?? null}
+                />
+                <JourneyMetric
+                  label="Followers"
+                  value={followers?.toLocaleString("en-US") ?? null}
+                />
+              </div>
+            ) : null}
             <div className="mt-3.5 flex flex-wrap gap-2">
-              <SettingsOutlineButton disabled type="button">
-                Share
-              </SettingsOutlineButton>
+              {analytics?.connected === false ? (
+                <Link
+                  className="inline-flex items-center rounded-full border border-border px-5 py-2 text-sm font-bold text-foreground transition-colors hover:border-muted-foreground"
+                  href="/platforms"
+                >
+                  Connect Instagram
+                </Link>
+              ) : null}
+              {showDeferredLaunchFeatures ? (
+                <SettingsOutlineButton className="border-immersive-fg bg-immersive-fg text-ink" disabled type="button">
+                  Share
+                </SettingsOutlineButton>
+              ) : null}
               <Link
                 className="inline-flex min-h-0 items-center justify-center rounded-full border border-border bg-transparent px-5 py-2 text-sm font-bold text-foreground transition-colors hover:border-muted-foreground"
                 href="/settings/profile"
@@ -471,29 +504,20 @@ export function JourneySettings({
           </div>
         </div>
 
-        <div className="min-w-[244px] min-[900px]:ml-auto">
-          <div className="mb-4 flex gap-9">
-            <JourneyMetric
-              label="Following"
-              value={following?.toLocaleString("en-US") ?? null}
-            />
-            <JourneyMetric
-              label="Followers"
-              value={
-                followers === null ? null : followers.toLocaleString("en-US")
-              }
-            />
-          </div>
+        <div className="min-[900px]:ml-auto">
           <SocialLinks platforms={profile.stage1.platforms ?? []} />
         </div>
       </section>
 
-      <div className="mb-9 grid gap-7 min-[980px]:grid-cols-[0.9fr_1.1fr]">
-        <LevelProgressCard />
-        <AchievementsSummaryCard />
-      </div>
-
-      <BadgeCollectionSection />
+      {showDeferredLaunchFeatures ? (
+        <>
+          <div className="mb-9 grid gap-7 min-[980px]:grid-cols-[0.9fr_1.1fr]">
+            <LevelProgressCard />
+            <AchievementsSummaryCard />
+          </div>
+          <BadgeCollectionSection />
+        </>
+      ) : null}
 
       <section aria-labelledby="challenge-history-title">
         <h2
@@ -502,22 +526,24 @@ export function JourneySettings({
         >
           Challenge History
         </h2>
-        <div className="rounded-[22px] bg-surface p-6">
-          {history.length === 0 ? (
-            <div className="flex min-h-[120px] flex-col items-center justify-center gap-3 text-center">
-              <Clock aria-hidden className="size-10 text-muted opacity-40" />
-              <p className="text-sm text-muted">
-                No programmes yet. Start your first challenge!
-              </p>
-            </div>
-          ) : (
-            <ul>
-              {history.map((entry) => (
-                <ChallengeHistoryRow key={entry.title} {...entry} />
-              ))}
-            </ul>
-          )}
-        </div>
+        {entries.length === 0 ? (
+          <div className="flex min-h-30 flex-col items-center justify-center gap-3 rounded-xl border border-border bg-surface p-6 text-center">
+            <Clock aria-hidden className="size-10 text-muted opacity-40" />
+            <p className="text-sm text-muted">
+              No programmes yet. Start your first challenge!
+            </p>
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {entries.map((entry) => (
+              <ChallengeHistoryRow
+                key={entry.enrolmentId}
+                entry={entry}
+                timezone={profile.stage1.timezone ?? null}
+              />
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

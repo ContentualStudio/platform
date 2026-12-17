@@ -23,6 +23,8 @@
       "accent 4.8:1 or better, so there it is the accent itself."
     ],
     "themeInvariant": [
+      "--ds-ink",
+      "--ds-up-next-link",
       "--ds-immersive-bg",
       "--ds-immersive-surface",
       "--ds-immersive-fg"
@@ -32,7 +34,8 @@
       ["--ds-bg", "--ds-immersive-bg"],
       ["--ds-surface", "--ds-control"],
       ["--ds-fg", "--ds-border-strong"],
-      ["--ds-accent", "--ds-accent-text"]
+      ["--ds-accent", "--ds-accent-text"],
+      ["--ds-muted", "--ds-settings-inactive"]
     ],
     "adjacent": [
       ["--ds-bg", "--ds-surface"],

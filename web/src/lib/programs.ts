@@ -14,8 +14,8 @@ export function parseProgramsTab(
 
 export const FIRST_TAKE_FLOW = [
   {
-    title: "One task per available day",
-    body: "Work through 21 tasks in order, usually over 4–5 weeks. A missed day won’t reset earned milestones.",
+    title: "Work through 21 tasks",
+    body: "Follow the tasks in order, usually over about 4–5 weeks. A missed day won’t reset earned milestones.",
   },
   {
     title: "Publish on scheduled tasks",

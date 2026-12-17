@@ -378,7 +378,7 @@ test("each For-you branch has its own copy", () => {
     {
       heading: "For you",
       subcopy:
-        "Nothing lines up with day 4 of your programme yet - the full library is open.",
+        "Nothing lines up with Task 4 of your programme yet - the full library is open.",
     },
   );
   assert.deepEqual(
@@ -388,7 +388,7 @@ test("each For-you branch has its own copy", () => {
     ),
     {
       heading: "For you",
-      subcopy: "Picked for day 4 of First Take.",
+      subcopy: "Picked for Task 4 of First Take.",
     },
   );
 });
@@ -538,7 +538,7 @@ test("general lessons distinguish an enrolled programme waiting for day one", ()
     {
       heading: "For you",
       subcopy:
-        "Your programme starts on day 1 - explore the newest lessons in the meantime.",
+        "Explore the newest lessons while you wait for your first task.",
     },
   );
 });

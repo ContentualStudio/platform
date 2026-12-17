@@ -30,3 +30,5 @@ export const posthogHost =
  * and CI must run every path without an analytics credential.
  */
 export const telemetryEnabled = Boolean(posthogKey);
+
+export const errorEnvironment = process.env.NEXT_PUBLIC_ERROR_ENVIRONMENT ?? "local";

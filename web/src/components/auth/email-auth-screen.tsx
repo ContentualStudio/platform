@@ -72,7 +72,7 @@ export function EmailAuthScreen({
         <form onSubmit={onSubmit}>
           <FieldGroup>
             <Field data-invalid={Boolean(emailError) || undefined}>
-              <FieldLabel htmlFor="email">Email address</FieldLabel>
+              <FieldLabel className="tracking-auth-label" htmlFor="email">Email address</FieldLabel>
               <Input
                 aria-describedby={emailError ? "email-error" : undefined}
                 aria-invalid={Boolean(emailError)}

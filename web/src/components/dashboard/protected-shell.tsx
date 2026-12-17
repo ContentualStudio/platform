@@ -28,7 +28,7 @@ export function ProtectedShell({
       </Suspense>
       <div
         className={cn(
-          "flex-1 overflow-y-auto",
+          "min-w-0 flex-1 overflow-y-auto",
           !noPadding &&
             "p-6 pb-24 max-[920px]:px-6 max-[920px]:py-8 min-[921px]:p-10 min-[921px]:pb-10",
         )}

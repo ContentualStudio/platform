@@ -54,12 +54,21 @@ export function isStage2FieldValid(
 // Answered fields are always a contiguous prefix (you can't advance past a
 // step without a valid answer, and going back never clears a later step), so
 // the resume point is the first field that doesn't validate.
-export function findResumeIndex(answers: Stage2FormState): number {
-  const index = stage2Steps.findIndex(
+export function getStage2Steps(instagramAlreadyConnected: boolean) {
+  return instagramAlreadyConnected
+    ? stage2Steps.filter((field) => field !== "instagramConnected")
+    : stage2Steps;
+}
+
+export function findResumeIndex(
+  answers: Stage2FormState,
+  steps: readonly Stage2FieldName[] = stage2Steps,
+): number {
+  const index = steps.findIndex(
     (field) => !isStage2FieldValid(field, answers),
   );
 
-  return index === -1 ? stage2Steps.length - 1 : index;
+  return index === -1 ? steps.length - 1 : index;
 }
 
 /**

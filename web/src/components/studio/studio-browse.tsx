@@ -96,7 +96,7 @@ export function StudioBrowse({
   });
 
   return (
-    <div className="w-full pb-24">
+    <div className="@container mx-auto w-full max-w-studio-content pb-24">
       <Link
         className="mb-7 inline-flex items-center gap-2 text-sm font-bold text-muted transition-colors hover:text-foreground"
         href="/studio"
@@ -227,7 +227,7 @@ export function StudioBrowse({
       </div>
 
       {filteredCards.length > 0 ? (
-        <div className="grid gap-[22px] min-[900px]:grid-cols-3">
+        <div className="grid gap-4 @min-[34rem]:grid-cols-2 @min-[55rem]:grid-cols-3">
           {filteredCards.map((lesson) => (
             <StudioLessonCard
               key={lesson.id}

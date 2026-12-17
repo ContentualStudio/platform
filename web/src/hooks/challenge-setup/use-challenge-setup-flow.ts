@@ -8,7 +8,6 @@ import {
 } from "@/schemas/challenge-setup.schema";
 import { ChallengeSetupServiceError } from "@/services/challenge-setup.service";
 import {
-  stage2Steps,
   useChallengeSetupStore,
   type Stage2FieldName,
 } from "@/stores/challenge-setup-store";
@@ -18,7 +17,7 @@ import {
   hydrateStage2Answers,
   buildFinalStage2SavePayload,
   isStage2FieldValid,
-  resolvePrimaryPlatformForSelection,
+  getStage2Steps,
   stage2StepPayload,
 } from "./stage2-hydration";
 import {
@@ -28,15 +27,20 @@ import {
 
 interface UseChallengeSetupFlowArgs {
   initialStatus: ChallengeSetupStatus;
+  instagramAlreadyConnected: boolean;
   onComplete: (status: ChallengeSetupStatus) => void;
 }
 
 export function useChallengeSetupFlow({
   initialStatus,
+  instagramAlreadyConnected,
   onComplete,
 }: UseChallengeSetupFlowArgs) {
   const router = useRouter();
-  const stepIndex = useChallengeSetupStore((state) => state.stepIndex);
+  const steps = getStage2Steps(instagramAlreadyConnected);
+  const stepIndex = useChallengeSetupStore((state) =>
+    Math.min(state.stepIndex, steps.length - 1),
+  );
   const answers = useChallengeSetupStore((state) => state.answers);
   const submitError = useChallengeSetupStore((state) => state.submitError);
   const goToStep = useChallengeSetupStore((state) => state.goToStep);
@@ -58,12 +62,16 @@ export function useChallengeSetupFlow({
     hydrated.current = true;
     const hydratedAnswers = hydrateStage2Answers(initialStatus.answers);
 
-    hydrate(hydratedAnswers, findResumeIndex(hydratedAnswers));
+    if (instagramAlreadyConnected) {
+      // The final save includes this verified connection even though its step is hidden.
+      hydratedAnswers.instagramConnected = true;
+    }
+    hydrate(hydratedAnswers, findResumeIndex(hydratedAnswers, steps));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const field = stage2Steps[stepIndex];
-  const isLastStep = stepIndex === stage2Steps.length - 1;
+  const field = steps[stepIndex];
+  const isLastStep = stepIndex === steps.length - 1;
   const isFirstStep = stepIndex === 0;
 
   const isFieldValid = React.useCallback(
@@ -185,7 +193,7 @@ export function useChallengeSetupFlow({
     setAnswer,
     stepIndex,
     submitError,
-    totalSteps: stage2Steps.length,
+    totalSteps: steps.length,
   };
 }
 

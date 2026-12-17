@@ -11,6 +11,7 @@ import { RecommendationScreen } from "./recommendation-screen";
 
 interface ChallengeSetupExperienceProps {
   initialStatus: ChallengeSetupStatus;
+  instagramAlreadyConnected: boolean;
   name: string | null;
 }
 
@@ -22,6 +23,7 @@ type Step =
 
 export function ChallengeSetupExperience({
   initialStatus,
+  instagramAlreadyConnected,
   name,
 }: ChallengeSetupExperienceProps) {
   const router = useRouter();
@@ -77,6 +79,7 @@ export function ChallengeSetupExperience({
   return (
     <ChallengeSetupFlow
       initialStatus={initialStatus}
+      instagramAlreadyConnected={instagramAlreadyConnected}
       onComplete={(status) => setStep({ kind: "loading", status })}
     />
   );

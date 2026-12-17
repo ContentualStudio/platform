@@ -158,21 +158,21 @@ export const programmeContent: Programme[] = [
     description:
       "The entry point to Contentual for complete beginners who have never posted with intention.",
     features: [
-      { icon: "clock", label: "21-Day First Publish Programme" },
+      { icon: "clock", label: "21 tasks over about 4–5 weeks" },
       { icon: "calendar", label: "Batch, publish, and build a repeatable workflow" },
     ],
     difficulty: 1,
     level: "Beginner",
-    durationLabel: "3 Weeks",
+    durationLabel: "21 tasks",
     durationDays: 21,
     snapshot: [
-      { label: "Duration", value: "21 days" },
-      { label: "Cadence", value: "One task per day" },
+      { label: "Duration", value: "About 4–5 weeks" },
+      { label: "Cadence", value: "21 tasks" },
       { label: "Focus", value: "First publish & repeatable workflow" },
     ],
     expectations: {
       title: "What to honestly expect",
-      body: "This is for someone who has thought about starting to post content for months but has never done it with intention. Expect 30 to 150 minutes per day, a first real filming session on Day 6, a first live publish on Day 7, and ten published posts plus a 30-day forward plan by Day 21.",
+      body: "This is for someone who has thought about starting to post content for months but has never done it with intention. Expect 30 to 150 minutes per task, a first real filming session on Task 6, a first live publish on Task 7, and ten published posts plus a 30-day forward plan by Task 21.",
     },
     ctaText: "Start First Take",
     track: "starter",

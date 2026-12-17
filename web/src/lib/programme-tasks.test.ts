@@ -5,10 +5,30 @@ import {
   programmeTaskSchema,
 } from "../schemas/programme-task.schema";
 import {
+  completedTaskStreak,
   taskInstructions,
   dailyTaskEmptyState,
   richTextText,
 } from "./programme-tasks";
+
+test("a streak counts distinct consecutive logged completions, including across months", () => {
+  const record = (localDate: string, outcome: "completed" | "skipped" = "completed") => ({
+    localDate,
+    outcome,
+    recordedAt: `${localDate}T12:00:00Z`,
+    taskId: `task-${localDate}`,
+  });
+  const records = [
+    record("2026-11-28"),
+    record("2026-11-29", "skipped"),
+    record("2026-11-30"),
+    record("2026-11-30"),
+    record("2026-12-01"),
+  ];
+  assert.equal(completedTaskStreak(records, "2026-12-01"), 2);
+  assert.equal(completedTaskStreak(records, "2026-12-02"), 2);
+  assert.equal(completedTaskStreak(records, "2026-12-03"), 0);
+});
 
 const baseTask = {
   id: "task-1",

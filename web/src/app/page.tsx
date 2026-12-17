@@ -56,7 +56,7 @@ async function LandingContent() {
         className="absolute inset-0 z-1 bg-linear-to-r from-immersive-bg/60 from-16% via-immersive-bg/40 via-46% to-immersive-bg/18 max-[1100px]:from-immersive-bg/70 max-[1100px]:from-30% max-[1100px]:to-immersive-bg/46"
       />
 
-      <div className="relative z-3 max-w-190 px-8 py-8 min-[921px]:pl-65">
+      <div className="relative z-3 max-w-215 px-8 py-8 min-[921px]:pl-65">
         <Image
           alt="Contentual.studio"
           className="mb-16 h-auto w-65 drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)]"
@@ -65,7 +65,7 @@ async function LandingContent() {
           src="/brand/wordmark-studio.png"
           width={472}
         />
-        <h1 className="mb-8 text-3xl font-medium leading-normal tracking-tight text-immersive-fg [text-shadow:0_2px_22px_rgba(0,0,0,0.6)] min-[921px]:text-5xl min-[921px]:leading-normal">
+        <h1 className="mb-8 text-3xl font-medium leading-normal tracking-tight text-immersive-fg [text-shadow:0_2px_22px_rgba(0,0,0,0.6)] min-[921px]:text-landing-title">
           Join a community of
           <br />
           creators, better your
@@ -76,13 +76,13 @@ async function LandingContent() {
         </h1>
         <div className="flex flex-wrap gap-3 min-[921px]:gap-7">
           <Link
-            className="flex h-13 w-35 items-center justify-center rounded-full bg-immersive-fg font-bold text-immersive-bg transition-transform hover:scale-[1.02]"
+            className="flex h-13 w-35 items-center justify-center rounded-full bg-immersive-fg text-base font-bold text-ink transition-transform hover:scale-[1.02]"
             href="/auth/sign"
           >
             Log In
           </Link>
           <Link
-            className="flex h-13 w-[145px] items-center justify-center rounded-full bg-immersive-fg font-bold text-immersive-bg transition-transform hover:scale-[1.02]"
+            className="flex h-13 w-[145px] items-center justify-center rounded-full bg-immersive-fg text-base font-bold text-ink transition-transform hover:scale-[1.02]"
             href="/auth/signup"
           >
             Sign Up

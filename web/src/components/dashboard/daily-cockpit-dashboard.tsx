@@ -34,12 +34,13 @@ import {
   type ChallengeProgress,
 } from "@/lib/challenge-progress";
 import {
-  taskInstructions,
+  completedTaskStreak,
   dailyTaskEmptyState,
   dayNumberOf,
   nextTaskForDay,
   richTextText,
   taskForDay,
+  taskInstructions,
 } from "@/lib/programme-tasks";
 import { dayTypeLabel } from "@/lib/daily-tasks";
 import { cn } from "@/lib/utils";
@@ -95,6 +96,7 @@ export function DailyCockpitDashboard({
   );
   const [selectedDay, setSelectedDay] = React.useState(defaultDay);
   const selectedCalendarDay = progress.days[selectedDay - 1];
+  const selectedDayIsToday = selectedCalendarDay?.date === todayDateKey;
   const selectedTask = taskForDay(tasks, selectedDay);
   const { info, steps } = taskInstructions(selectedTask?.instructions);
   const [checkedSteps, setCheckedSteps] = React.useState<boolean[]>([]);
@@ -134,7 +136,7 @@ export function DailyCockpitDashboard({
   const emptyState = dailyTaskEmptyState(dayState, tasks.length > 0);
   const canInteract =
     dayState === "active" && Boolean(selectedTask) && !recordedOutcome;
-  const streakDays = Math.max(0, progress.currentDay - 1);
+  const streakDays = completedTaskStreak(Object.values(recordedOutcomes), todayDateKey);
 
   React.useEffect(() => {
     setSelectedDay(resolveSelectedDay(progress, todayDateKey));
@@ -296,7 +298,7 @@ export function DailyCockpitDashboard({
 
   const editorialStrip = (
     <section
-      aria-label="Today's programme focus"
+      aria-label="Programme focus"
       className="relative flex min-h-46 items-end overflow-hidden rounded-[28px] px-7 py-6.5 text-white"
     >
       <Image
@@ -319,10 +321,10 @@ export function DailyCockpitDashboard({
       <div className="relative z-1 max-w-140">
         <div className="mb-2.5 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.1em]">
           <i className="size-1.5 rounded-full bg-accent" />
-          Task {progress.currentDay || 1} · {programmeTitle}
+          Task {selectedDay} · {programmeTitle}
         </div>
         <h2
-          className="mb-1.5 type-section-title"
+          className="mb-1.5 text-dashboard-hero font-bold tracking-tighter"
         >
           {selectedTask?.title ?? "One clear action today."}
         </h2>
@@ -337,22 +339,22 @@ export function DailyCockpitDashboard({
     </section>
   );
 
-  const taskCtaClass = "relative h-11.5 rounded-full bg-accent px-5.5 text-base font-bold text-white hover:opacity-90";
+  const taskCtaClass = "relative h-11.5 rounded-full bg-accent px-5.5 text-base font-bold text-white shadow-accent hover:opacity-90";
 
   const taskCard = (
     <section
       aria-labelledby="today-task-title"
-      className="relative min-h-115 w-full overflow-hidden rounded-[30px] bg-surface p-7.5"
+      className="relative min-h-115 w-full overflow-hidden rounded-history-banner bg-surface p-7.5"
     >
       <p
         className="relative mb-2 text-xs font-extrabold uppercase tracking-[0.09em] text-accent"
       >
-        Today&apos;s task
+        {selectedDayIsToday ? "Today’s task" : `Task ${selectedDay}`}
       </p>
       <div className="relative mb-4 flex flex-wrap items-start justify-between gap-5">
         <div>
           <h2
-            className="type-section-title text-foreground"
+            className="text-dashboard-card font-bold tracking-tighter text-foreground"
             id="today-task-title"
           >
             {selectedTask?.title ?? emptyState.title}
@@ -418,7 +420,8 @@ export function DailyCockpitDashboard({
                     complete
                       ? "text-foreground"
                       : "text-muted-foreground hover:border-border hover:text-foreground",
-                    !canInteract && "cursor-default opacity-70",
+                    !canInteract && "cursor-default",
+                    !canInteract && !complete && "opacity-70",
                   )}
                   disabled={!canInteract}
                   key={step}
@@ -427,8 +430,10 @@ export function DailyCockpitDashboard({
                 >
                   <span
                     className={cn(
-                      "flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-transparent",
-                      complete && "border-success bg-success text-white",
+                      "flex size-6 shrink-0 items-center justify-center rounded-full border",
+                      complete
+                        ? "border-tint-green/25 bg-tint-green-soft text-tint-green"
+                        : "border-border bg-surface",
                     )}
                   >
                     {complete ? (
@@ -470,7 +475,7 @@ export function DailyCockpitDashboard({
       aria-labelledby="daily-checkin-title"
       ref={checkInRef}
       className={cn(
-        "relative isolate min-h-115 w-full overflow-hidden rounded-[30px] bg-surface p-7.5",
+        "relative isolate min-h-115 w-full overflow-hidden rounded-history-banner bg-surface p-7.5",
         isCelebrating && "motion-safe:animate-[pulse_720ms_ease-out_1]",
       )}
     >
@@ -486,7 +491,7 @@ export function DailyCockpitDashboard({
         Daily check-in
       </p>
       <h2
-        className="type-section-title text-foreground"
+        className="text-dashboard-card font-bold tracking-tighter text-foreground"
         id="daily-checkin-title"
       >
         Log activity
@@ -538,7 +543,7 @@ export function DailyCockpitDashboard({
       />
 
       <Button
-        className="mt-3 h-11.5 w-full rounded-full bg-accent text-base font-bold text-white hover:opacity-90"
+        className="mt-3 h-11.5 w-full rounded-full bg-accent text-base font-bold text-white shadow-accent hover:opacity-90"
         disabled={!canInteract || !outcome || isSaving}
         onClick={() => void saveActivity()}
         type="button"
@@ -585,40 +590,36 @@ export function DailyCockpitDashboard({
   );
 
   const upNextCard = (
-    <section className="flex min-h-31.5 items-center justify-between gap-5.5 rounded-[30px] bg-surface px-6.5 py-6">
+    <section className="flex min-h-31.5 items-center justify-between gap-5.5 rounded-history-banner bg-up-next px-6.5 py-6 text-immersive-fg">
       <div>
         <p className="text-2xs font-extrabold uppercase tracking-[0.08em] text-muted">
           Up next
         </p>
-        <p className="mt-1 type-card-title text-foreground">
+        <p className="mt-1 text-next-task font-bold tracking-tighter">
           {nextTask?.title ?? "Programme complete"}
         </p>
         <p className="mt-1 text-xs text-muted">
           {nextTask
-            ? `Unlocks on day ${dayNumberOf(nextTask)}`
-            : "You have reached the final day."}
+            ? `Task ${dayNumberOf(nextTask)} of ${progress.totalDays}`
+            : "You have reached the final task."}
         </p>
         {/* The planning surface: this card names one day, the week-ahead
             view names the next six. */}
-        <Link
-          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
-          href="/week-ahead"
-        >
-          See the week ahead
-          <ArrowRight aria-hidden className="size-3.5" />
-        </Link>
-        <Link
-          className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
-          href="/programs/available"
-        >
-          Browse programmes
-          <ArrowRight aria-hidden className="size-3.5" />
-        </Link>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-up-next-link">
+          <Link className="inline-flex items-center gap-1 hover:underline" href="/week-ahead">
+            See the week ahead
+            <ArrowRight aria-hidden className="size-3.5" />
+          </Link>
+          <Link className="inline-flex items-center gap-1 hover:underline" href="/programs/available">
+            Browse programmes
+            <ArrowRight aria-hidden className="size-3.5" />
+          </Link>
+        </div>
       </div>
       {nextTask ? (
         <Button
           aria-label="Preview next task"
-          className="size-11.5 shrink-0 rounded-full bg-background hover:bg-accent hover:text-white"
+          className="size-11.5 min-h-0 shrink-0 rounded-full border-transparent bg-accent text-accent-foreground shadow-accent hover:bg-accent/80"
           onClick={() => setSelectedDay(dayNumberOf(nextTask))}
           size="icon"
           type="button"
@@ -659,7 +660,7 @@ export function DailyCockpitDashboard({
         </div>
 
         <Link
-          className="group flex min-h-22 items-center gap-5 rounded-xl bg-accent/10 px-6.5 py-4 transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-0.5 hover:bg-accent/15 hover:shadow-[0_16px_34px_rgb(249_86_22/0.18)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          className="group flex min-h-history-banner items-center gap-5 rounded-history-banner bg-programme-history px-6.5 py-4 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_rgb(249_86_22/0.18)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           href="/programs/history"
         >
           <span
@@ -672,10 +673,10 @@ export function DailyCockpitDashboard({
             <span className="block text-xs font-extrabold uppercase tracking-wide text-accent">
               Your journey
             </span>
-            <span className="block text-xl font-bold tracking-tight text-foreground">
+            <span className="block text-history-title font-bold tracking-tight text-programme-history-title">
               Programme history
             </span>
-            <span className="block text-sm text-muted">
+            <span className="block text-sm text-programme-history-copy">
               Review in-progress and completed programmes
             </span>
           </span>
@@ -718,13 +719,16 @@ function DayButton({
 }) {
   const isToday = day.date === todayDateKey;
   const statusLabel = dayStatusLabel(day, todayDateKey, hasTask, outcome);
+  const isDone = outcome === "completed";
+  const tileLabel = isDone ? "Done" : dayLabel;
+  const accessibleStatus = isToday && isDone ? "Today, Done" : statusLabel;
 
   return (
     <button
       aria-current={isToday ? "date" : undefined}
       aria-label={`${day.weekdayLabel} ${day.dayOfMonth}${
-        day.dayNumber ? `, day ${day.dayNumber}` : ""
-      }, ${dayLabel}${isToday ? ", today" : `, ${statusLabel}`}`}
+        day.dayNumber ? `, task ${day.dayNumber}` : ""
+      }, ${dayLabel}, ${accessibleStatus}`}
       className={cn(
         "flex h-17 min-w-0 flex-col items-center justify-center gap-px rounded-[18px] border-0 transition-[transform,background,color,box-shadow] duration-200",
         DAY_STATUS_CLASS[statusLabel],
@@ -742,7 +746,7 @@ function DayButton({
         {day.dayOfMonth}
       </span>
       <span className="mt-0.5 max-w-full truncate text-2xs font-extrabold uppercase sm:px-1 sm:tracking-wide">
-        {dayLabel}
+        {tileLabel}
       </span>
     </button>
   );
@@ -751,7 +755,7 @@ function DayButton({
 // Background follows the same status as the label underneath, so a done day
 // reads green at a glance and a rest day stays quiet.
 const DAY_STATUS_CLASS = {
-  Today: "bg-accent text-white shadow-[0_10px_24px_rgba(249,86,22,0.2)]",
+  Today: "bg-accent text-white shadow-accent",
   // Green text on the light mint; on the dark green fill the pale green text
   // washes out, so dark mode reads white instead.
   Done: "bg-tint-green-soft text-tint-green hover:-translate-y-0.5 dark:text-foreground",
@@ -770,16 +774,16 @@ function dayStatusLabel(
   hasTask: boolean,
   outcome: Outcome | null,
 ): DayStatus {
+  if (outcome === "completed") {
+    return "Done";
+  }
+
   if (day.date === todayDateKey) {
     return "Today";
   }
 
   if (!day.isProgrammeDay || !hasTask) {
     return "Rest";
-  }
-
-  if (outcome === "completed") {
-    return "Done";
   }
 
   if (outcome === "skipped") {
@@ -807,7 +811,7 @@ function StatusPill({
         <p className="text-sm font-bold leading-body text-foreground">
           {value}
         </p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
+        <p className="mt-0.5 text-xs text-muted">{label}</p>
       </div>
     </div>
   );

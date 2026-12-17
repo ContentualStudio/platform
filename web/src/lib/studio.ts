@@ -375,7 +375,7 @@ export function forYouSectionCopy(
       subcopy: context.programmeTitle
         ? context.currentDay > 0
           ? "Your programme is in progress - explore the newest lessons while matching recommendations are prepared."
-          : "Your programme starts on day 1 - explore the newest lessons in the meantime."
+          : "Explore the newest lessons while you wait for your first task."
         : "Explore the newest lessons from the library.",
     };
   }
@@ -385,7 +385,7 @@ export function forYouSectionCopy(
       heading: "For you",
       subcopy:
         context.currentDay > 0
-          ? `Nothing lines up with day ${context.currentDay} of your programme yet - the full library is open.`
+          ? `Nothing lines up with Task ${context.currentDay} of your programme yet - the full library is open.`
           : "Nothing lines up with your programme yet - the full library is open.",
     };
   }
@@ -394,7 +394,7 @@ export function forYouSectionCopy(
     heading: "For you",
     subcopy:
       context.currentDay > 0 && context.programmeTitle
-        ? `Picked for day ${context.currentDay} of ${context.programmeTitle}.`
+        ? `Picked for Task ${context.currentDay} of ${context.programmeTitle}.`
         : "Picked for where you are in your programme.",
   };
 }

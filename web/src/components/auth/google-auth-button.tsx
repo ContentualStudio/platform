@@ -35,7 +35,7 @@ export function GoogleAuthButton({
 }: GoogleAuthButtonProps) {
   return (
     <Button
-      className="w-full"
+      className="w-full border-ink bg-control font-normal text-foreground hover:bg-control-hover dark:border-border"
       disabled={isLoading}
       onClick={onClick}
       type="button"

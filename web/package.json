@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@contentual/programme-matching-vocabulary": "workspace:*",
+    "@posthog/cli": "0.5.30",
     "@radix-ui/react-popover": "^1.1.19",
     "@radix-ui/react-slot": "^1.3.0",
     "@tanstack/react-query": "^5.101.2",

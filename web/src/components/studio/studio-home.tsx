@@ -73,14 +73,9 @@ export function StudioHome({
   }
 
   return (
-    <div className="w-full pb-24">
+    <div className="@container mx-auto w-full max-w-studio-content pb-24">
       <header className="mb-[38px] flex flex-wrap items-end justify-between gap-7">
         <div>
-          {/* The app header renders this route's <h1>; repeating it here gave
-              the page two h1s and printed "Studio" twice. */}
-          <p className="mb-2.5 text-xs font-extrabold uppercase tracking-[0.1em] text-accent">
-            Creator learning library
-          </p>
           <p className="max-w-[660px] text-base leading-[1.65] text-muted">
             Learn what you need for the work in front of you, then return to the
             full library whenever you want to go deeper.
@@ -113,7 +108,7 @@ export function StudioHome({
                 {platformLabel} lesson variant selected
               </span>
             ) : null}
-            <h2 className="max-w-[620px] type-section-title text-[#111] dark:text-white">
+            <h2 className="max-w-[620px] text-3xl font-bold text-[#111] dark:text-white">
               {currentDay > 0
                 ? `${hasContextualLessons ? "Lessons for " : ""}Task ${currentDay} of ${programmeTitle}`
                 : programmeTitle}
@@ -129,7 +124,7 @@ export function StudioHome({
           <aside className="relative z-1 w-full max-w-[270px] justify-self-end rounded-[22px] bg-white/78 p-5 shadow-[0_12px_34px_rgba(124,48,15,0.08)] backdrop-blur-md dark:bg-white/7">
             <div className="flex items-center justify-between gap-3 text-sm text-[#8f6657] dark:text-[#c4a79c]">
               <span>Programme progress</span>
-              <strong className="text-[#111] dark:text-white">
+              <strong className="shrink-0 whitespace-nowrap text-[#111] dark:text-white">
                 {currentDay > 0
                   ? `Task ${currentDay} of ${totalDays}`
                   : `Task 1 of ${totalDays}`}
@@ -158,7 +153,7 @@ export function StudioHome({
         <div className="mb-5 flex flex-wrap items-end justify-between gap-5">
           <div>
             <h2
-              className="type-section-title text-foreground"
+              className="text-3xl font-bold text-foreground"
               id="studio-for-you-title"
             >
               {copy.heading}
@@ -176,7 +171,7 @@ export function StudioHome({
         </div>
 
         {forYouLessons.length > 0 ? (
-          <div className="grid gap-[22px] min-[900px]:grid-cols-3">
+          <div className="grid gap-4 @min-[34rem]:grid-cols-2 @min-[55rem]:grid-cols-3">
             {forYouLessons.map((lesson) => (
               <StudioLessonCard
                 key={lesson.id}
