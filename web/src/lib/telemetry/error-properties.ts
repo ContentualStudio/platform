@@ -16,6 +16,9 @@ function safeFrame(input: unknown): Properties | null {
 
   return {
     filename: `/${path}`,
+    // PostHog rejects the whole stack without this field. "?" is the SDK's own
+    // placeholder; the source map supplies the real name.
+    function: "?",
     lineno: frame.lineno,
     colno: typeof frame.colno === "number" ? frame.colno : undefined,
     platform: frame.platform === "node:javascript" ? "node:javascript" : "web:javascript",

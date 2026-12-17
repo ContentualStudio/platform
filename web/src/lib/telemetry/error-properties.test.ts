@@ -31,6 +31,7 @@ test("keeps deployment tags and bundle coordinates without copying personal data
   assert.ok(!encoded.includes("$session_id"));
   assert.ok(!encoded.includes("$device_id"));
   assert.ok(encoded.includes("/_next/static/chunks/page.js"));
+  assert.ok(encoded.includes('"function":"?"'));
   assert.ok(encoded.includes("9caf92e8-c3f9-4d1f-a8e5-0937e5aa60fe"));
   assert.equal(result.distinct_id, "user-1");
   assert.equal(result.environment, "staging");
