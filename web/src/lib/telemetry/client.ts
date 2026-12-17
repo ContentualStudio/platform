@@ -62,11 +62,15 @@ export function initTelemetry(): void {
         event: event.event,
         uuid: event.uuid,
         timestamp: event.timestamp,
-        properties: errorProperties({
-          $exception_list: event.properties.$exception_list,
-          operation: event.properties.operation === "global-error" ? "global-error" : "browser-error",
-          digest: event.properties.digest,
-        }, errorEnvironment, errorUserId),
+        properties: {
+          ...errorProperties({
+            $exception_list: event.properties.$exception_list,
+            operation: event.properties.operation === "global-error" ? "global-error" : "browser-error",
+            digest: event.properties.digest,
+          }, errorEnvironment, errorUserId),
+          // The public project key. posthog-js drops any event that loses it here.
+          token: event.properties.token,
+        },
       };
     },
 
