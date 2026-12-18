@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   deploy:
-    # The dev repository shares this file through scripts/push-prod.sh.
+    # The dev repository has the same history and this file, but must not deploy.
     if: github.repository == 'ContentualStudio/platform'
     runs-on: ubuntu-latest
     timeout-minutes: 45
