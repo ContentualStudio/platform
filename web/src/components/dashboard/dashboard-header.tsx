@@ -4,7 +4,6 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { UserMenu } from "@/components/dashboard/user-menu";
-import { InstagramIcon } from "@/components/settings/platform-icons";
 import { cn } from "@/lib/utils";
 import { greetingFirstName, displayNameFromProfile } from "@/lib/display-name";
 import type { ProfileResponse } from "@/schemas/onboarding.schema";
@@ -138,8 +137,7 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
         )}
         {pathname === "/analytics" ? (
           <p className="mt-2 flex items-center gap-1.5 text-base text-muted">
-            <InstagramIcon className="size-4" />
-            Instagram Channel Performance
+            Channel performance on Instagram
           </p>
         ) : null}
       </div>

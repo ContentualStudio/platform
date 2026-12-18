@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 // lucide-react dropped its brand marks in v1, so the platform glyphs are
 // inline SVGs — same approach as GoogleIcon in components/auth. They paint in
 // `currentColor` so the caller tints them with a design token.
+// Every platform glyph renders at 30px (size-7.5): Meta's brand rules forbid
+// the Instagram glyph below 29x29px, and the others match it.
 
 interface PlatformIconProps {
   className?: string;
@@ -66,7 +68,7 @@ export function PinterestIcon({ className }: PlatformIconProps) {
 
 /**
  * Brand glyph for questionnaire option rows — full brand color, no tile.
- * Matches design `.option-platform .brand-mark` at 22px.
+ * 30px, not the design's 22px: Meta forbids the Instagram glyph below 29px.
  */
 export function PlatformOptionMark({
   icon: Icon,
@@ -80,7 +82,7 @@ export function PlatformOptionMark({
   return (
     <Icon
       className={cn(
-        "size-[22px] shrink-0",
+        "size-7.5 shrink-0",
         selected ? "text-inherit" : brandColor,
       )}
     />
@@ -108,7 +110,7 @@ export function PlatformIcon({
         tone,
       )}
     >
-      <Icon className="size-5.5" />
+      <Icon className="size-7.5" />
     </span>
   );
 }

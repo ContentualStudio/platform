@@ -136,7 +136,7 @@ function ConnectedInstagramCard({
       <div className="mb-4 flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <PlatformBrandTile title="Instagram">
-            <InstagramIcon className="size-[22px] text-[#E4405F]" />
+            <InstagramIcon className="size-7.5 text-[#E4405F]" />
           </PlatformBrandTile>
           <div className="min-w-0">
             <p className="text-base font-bold text-foreground">Instagram</p>
@@ -209,7 +209,7 @@ function DisconnectedInstagramCard() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <PlatformBrandTile title="Instagram">
-            <InstagramIcon className="size-[22px] text-[#E4405F]" />
+            <InstagramIcon className="size-7.5 text-[#E4405F]" />
           </PlatformBrandTile>
           <div className="min-w-0">
             <p className="text-base font-bold text-foreground">Instagram</p>
@@ -257,7 +257,7 @@ function ComingSoonCard({
 }
 
 function cnIcon(tone: string) {
-  return `size-[22px] ${tone}`;
+  return `size-7.5 ${tone}`;
 }
 
 export function LinkedAccountsSettings({

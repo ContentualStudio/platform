@@ -77,7 +77,7 @@ function SocialLinks({ platforms }: { platforms: readonly string[] }) {
               className="flex size-[38px] items-center justify-center rounded-xl border border-border bg-background"
               title={platform}
             >
-              <Icon className={cn("size-5", mark.brandColor)} />
+              <Icon className={cn("size-7.5", mark.brandColor)} />
             </span>
           </li>
         );
