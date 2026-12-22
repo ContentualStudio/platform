@@ -90,6 +90,8 @@ function createHarness() {
       removedAvatars.push(userId);
     },
     find: async () => null,
+    currentUrl: (image: string | null) =>
+      image?.replace("https://old.example.com", "https://www.example.com") ?? null,
   };
   const service = new ProfileService(
     profileRepository as never,
@@ -167,6 +169,20 @@ test("updateThemePreference persists and returns the selected theme", async () =
     themePreference: "dark",
   });
   assert.equal(result.preferences.theme, "dark");
+});
+
+test("getProfile serves a picture saved under an old host from the current one", async () => {
+  const harness = createHarness();
+
+  const result = await harness.service.getProfile({
+    ...user,
+    image: "https://old.example.com/profile/me/avatar?v=abc123",
+  });
+
+  assert.equal(
+    result.user.image,
+    "https://www.example.com/profile/me/avatar?v=abc123",
+  );
 });
 
 test("uploadAvatar stores the bytes and persists the served URL", async () => {

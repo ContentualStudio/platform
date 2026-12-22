@@ -111,6 +111,16 @@ export class AvatarStoreService {
   }
 
   /**
+   * The stored URL keeps the host it was saved under, so after a domain change
+   * it is rebuilt on today's host. Provider URLs pass through untouched.
+   */
+  currentUrl(image: string | null): string | null {
+    const version = image?.match(/\/profile\/me\/avatar\?v=(\w+)$/)?.[1];
+
+    return version ? this.urlFor(version) : image;
+  }
+
+  /**
    * Absolute, because it is stored on the user row and rendered by the
    * browser. `auth.publicUrl` is where the browser reaches this api — its own
    * port locally, the first-party `/api-proxy` prefix once deployed.
