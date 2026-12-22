@@ -274,7 +274,7 @@ export class ProfileService {
       user: {
         id: user.id,
         email: user.email,
-        image: user.image,
+        image: this.avatarStore.currentUrl(user.image),
         name: user.name,
       },
       stage1: {
